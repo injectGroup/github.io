@@ -25,6 +25,27 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
       "Book your biometrics appointment on the official site; reply here with the date and time.",
     proofHint: "appointment date/time",
   }),
+  "s3-asylum-interview": Object.freeze({
+    taskId: "s3-asylum-interview",
+    milestoneKey: "visa_interview",
+    command:
+      "When you have a screening or interview date, reply here with the date and time so it can go on your calendar.",
+    proofHint: "interview/screening date/time",
+  }),
+  "s3-family-ihs": Object.freeze({
+    taskId: "s3-family-ihs",
+    milestoneKey: "vac_biometrics",
+    command:
+      "Complete IHS and book biometrics on the official flow; reply here with the biometrics date and time.",
+    proofHint: "biometrics date/time",
+  }),
+  "s3-visitors-border": Object.freeze({
+    taskId: "s3-visitors-border",
+    milestoneKey: "vac_biometrics",
+    command:
+      "If biometrics is required for your visit, book on the official site and reply here with the date and time.",
+    proofHint: "biometrics date/time, or not-required confirmation",
+  }),
 });
 
 /**
@@ -65,9 +86,13 @@ function memberStatedActBooking(message, taskId) {
     /\b(?:do not|don't|dont)\s+need\b/i.test(text) ||
     /\bnot\s+required\b/i.test(text) ||
     /\bexempt\b/i.test(text) ||
-    /\bno\s+TB\s+test\s+(?:needed|required)\b/i.test(text)
+    /\bno\s+TB\s+test\s+(?:needed|required)\b/i.test(text) ||
+    /\bno\s+biometrics?\s+(?:needed|required)\b/i.test(text)
   ) {
-    return contract.milestoneKey === "tb_test";
+    return (
+      contract.milestoneKey === "tb_test" ||
+      contract.milestoneKey === "vac_biometrics"
+    );
   }
 
   if (

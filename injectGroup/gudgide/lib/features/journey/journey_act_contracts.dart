@@ -45,6 +45,27 @@ const kJourneyActContracts = <String, JourneyActContract>{
         'Book your biometrics appointment on the official site; reply here with the date and time.',
     proofHint: 'appointment date/time',
   ),
+  's3-asylum-interview': JourneyActContract(
+    taskId: 's3-asylum-interview',
+    milestoneKey: 'visa_interview',
+    command:
+        'When you have a screening or interview date, reply here with the date and time so it can go on your calendar.',
+    proofHint: 'interview/screening date/time',
+  ),
+  's3-family-ihs': JourneyActContract(
+    taskId: 's3-family-ihs',
+    milestoneKey: 'vac_biometrics',
+    command:
+        'Complete IHS and book biometrics on the official flow; reply here with the biometrics date and time.',
+    proofHint: 'biometrics date/time',
+  ),
+  's3-visitors-border': JourneyActContract(
+    taskId: 's3-visitors-border',
+    milestoneKey: 'vac_biometrics',
+    command:
+        'If biometrics is required for your visit, book on the official site and reply here with the date and time.',
+    proofHint: 'biometrics date/time, or not-required confirmation',
+  ),
 };
 
 JourneyActContract? journeyActContractFor(String? taskId) {

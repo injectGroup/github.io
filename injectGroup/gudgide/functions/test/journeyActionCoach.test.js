@@ -61,6 +61,19 @@ test("TB learn prompt is act-mode and forbids close-on-link", () => {
   );
 });
 
+test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s1-learn-overview",
+    journeyTaskKind: "learn",
+    journeyCollectFields: [],
+  });
+  assert.match(prompt, /PREPARE → INSTRUCT/);
+  assert.match(prompt, /LONG RUNWAY/);
+  assert.match(prompt, /Never unlock paid human advisors/);
+});
+
 test("non action-coach interview-complete still closes", () => {
   const prompt = buildSystemInstruction({
     ...BASE,

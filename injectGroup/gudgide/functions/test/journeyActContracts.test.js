@@ -11,14 +11,27 @@ const {
   mergeRelocationMilestones,
 } = require("../lib/relocationMilestones");
 
-test("act contracts cover TB, flights, and VAC", () => {
+test("act contracts cover TB, flights, VAC, interview, family, visitors", () => {
   assert.equal(journeyActContractFor("s3-tb-test")?.milestoneKey, "tb_test");
   assert.equal(journeyActContractFor("s3-flights-book")?.milestoneKey, "flight");
   assert.equal(
     journeyActContractFor("s3-ng-visa-appointment")?.milestoneKey,
     "vac_biometrics"
   );
+  assert.equal(
+    journeyActContractFor("s3-asylum-interview")?.milestoneKey,
+    "visa_interview"
+  );
+  assert.equal(
+    journeyActContractFor("s3-family-ihs")?.milestoneKey,
+    "vac_biometrics"
+  );
+  assert.equal(
+    journeyActContractFor("s3-visitors-border")?.milestoneKey,
+    "vac_biometrics"
+  );
   assert.equal(journeyActContractFor("s3-landing-cash"), null);
+  assert.equal(journeyActContractFor("s3-students-cas"), null);
 });
 
 test("flight milestone sanitizes", () => {

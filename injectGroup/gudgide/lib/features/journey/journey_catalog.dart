@@ -928,7 +928,11 @@ class JourneyCatalog {
       title: 'Screening interview prep and arrival rights briefing',
       whyItMatters: 'Know your rights pack before screening.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover screening prep and rights.',
+      learnBody:
+          'Prepare rights and screening watch-fors, then instruct them to reply '
+          'with the interview date when they have it so it can go on the calendar.',
+      openingAsk:
+          'Do you already have a screening or interview date, or shall we prep what to expect first?',
     ),
     const JourneyTaskDef(
       id: 's3-family-ihs',
@@ -938,7 +942,11 @@ class JourneyCatalog {
       whyItMatters:
           'Health surcharge and biometrics must match the application.',
       kind: JourneyTaskKind.submitFile,
-      learnBody: 'Cover IHS and biometrics timing, then upload your pack.',
+      learnBody:
+          'Prepare IHS and biometrics watch-fors, instruct them to complete the '
+          'official flow and reply with the biometrics date, then upload the pack.',
+      openingAsk:
+          'Have you paid IHS yet, and do you have a biometrics appointment date?',
     ),
     const JourneyTaskDef(
       id: 's3-innovator-file',
@@ -997,7 +1005,12 @@ class JourneyCatalog {
       whyItMatters:
           'Practice answers that match your itinerary before you travel.',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover biometrics and border questions.',
+      learnBody:
+          'Prepare border Q&A and biometrics watch-fors. If biometrics is required, '
+          'instruct them to book officially and reply with the date; otherwise confirm '
+          'not required and practise itinerary-matched answers.',
+      openingAsk:
+          'Is biometrics required for your visit, and have you practised your border answers?',
     ),
     const JourneyTaskDef(
       id: 's3-other-dossier',
