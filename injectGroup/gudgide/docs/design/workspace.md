@@ -50,7 +50,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 ### Documents UI (not a card pile)
 
-1. `AppSectionIntro` — member-owned backup; used for journey backup and checks they request; removable with account erasure
+1. `AppSectionIntro` — first-view-only pitch: frustration of needing a paper you forgot → won’t happen again (hides after first open)
 2. Focus band — vault readiness progress (“N of M ready”)
 3. Bento KPI tiles — Missing · Ready · Needs re-check (tap filters)
 4. Primary strip — **Add document** · **Check names and dates** (Plus)

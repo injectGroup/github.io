@@ -487,8 +487,9 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                     child: AppSectionIntro(
                       title: 'Your documents',
                       child: const Text(
-                        'Member-owned backup for journey papers. Used for your '
-                        'checklist and checks you request. Removable with account erasure.',
+                        'You know how frustrating it is when you need a document '
+                        'and you forgot it? That won’t happen again — keep the '
+                        'papers you need here.',
                       ),
                     ),
                   ),
