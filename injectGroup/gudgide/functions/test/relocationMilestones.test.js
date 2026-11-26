@@ -82,10 +82,27 @@ test("formatLogisticsPlanBlock includes Path A framing and milestones", () => {
     },
     "one month for visa interview and TB test"
   );
-  assert.match(block, /WORKING LOGISTICS PLAN/);
+  assert.match(block, /WORKING ACT \/ LOGISTICS PLAN/);
   assert.match(block, /NOT immigration advice/i);
   assert.match(block, /tb_test: provisional/);
   assert.match(block, /timelineNote/);
+  assert.match(block, /OPEN/);
+});
+
+test("formatLogisticsPlanBlock marks booked/done as CLOSED for landing-cash", () => {
+  const block = formatLogisticsPlanBlock(
+    {
+      tb_test: { status: "booked", targetWindow: "12 Dec", note: "" },
+      vac_biometrics: { status: "done", targetWindow: "20 Dec", note: "" },
+      flight: { status: "booked", targetWindow: "5 Jan", note: "" },
+    },
+    ""
+  );
+  assert.match(block, /CLOSED/);
+  assert.match(block, /do NOT remind/i);
+  assert.match(block, /s3-landing-cash/);
+  assert.match(block, /tb_test: booked/);
+  assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*tb_test/);
 });
 
 test("heuristicMilestonesFromText extracts TB and visa interview windows", () => {

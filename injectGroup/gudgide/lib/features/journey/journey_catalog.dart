@@ -1060,10 +1060,19 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Landing cash planned',
       learnBody:
-          'Build a first-90-days cash buffer plan covering rent deposit, travel, '
-          'food, and setup. This is a plan draft — not a booking gate.',
+          'Build a first-90-days cash + arrival plan (Draft). Cover: (1) cash lines — '
+          'rent/deposit or halls, food, SIM, toiletries, emergency float; (2) airport to '
+          'housing — prefer Tube/rail/coach over black cabs; download Citymapper (or '
+          'TfL Go) before you fly and plan the route with bags; contactless/Oyster beats '
+          'cash tickets; (3) move-in date vs flight date — who holds keys, early/late '
+          'check-in fees, temporary night if needed; (4) students — orientation/enrolment '
+          'dates, campus card, bank intro letter, part-time work only within CAS hours; '
+          '(5) watch-fors — unmetered cab touts, “help with bags” fees, paying deposit '
+          'before a verified viewing. Do NOT re-list TB/VAC/visa appointments that are '
+          'already booked or done — those live on their own steps. This is a plan draft, '
+          'not a booking gate. No Meet & Greet / partner products in this build.',
       openingAsk:
-          'How are you sizing the first weeks of cash after you land?',
+          'How are you sizing the first weeks of cash after you land — and how will you get from the airport to housing without burning money on a black cab?',
     ),
     const JourneyTaskDef(
       id: 's3-tb-test',

@@ -119,25 +119,40 @@ function mergeRelocationMilestones(existing, patchRaw, opts = {}) {
  */
 function formatLogisticsPlanBlock(milestones, timelineNote) {
   const clean = sanitizeRelocationMilestones(milestones);
-  const lines = [];
+  const openLines = [];
+  const closedLines = [];
   for (const id of MILESTONE_IDS) {
     const m = clean[id];
     if (!m) continue;
     const windowBit = m.targetWindow ? ` · window: ${m.targetWindow}` : "";
     const noteBit = m.note ? ` · ${m.note}` : "";
-    lines.push(`- ${id}: ${m.status}${windowBit}${noteBit}`);
+    const line = `- ${id}: ${m.status}${windowBit}${noteBit}`;
+    if (m.status === "booked" || m.status === "done") {
+      closedLines.push(line);
+    } else {
+      openLines.push(line);
+    }
   }
   const note = String(timelineNote || "").trim();
-  if (!lines.length && !note) {
+  if (!openLines.length && !closedLines.length && !note) {
     return "";
   }
   const noteLine = note ? `- timelineNote: ${note.slice(0, 240)}` : "";
   return [
     "WORKING ACT / LOGISTICS PLAN (Path A information — appointment/calendar + settle/career completion proofs; NOT immigration advice or route recommendation):",
-    ...(lines.length ? lines : ["- (no structured milestones yet)"]),
+    ...(openLines.length
+      ? ["OPEN (still need action — bridge only on these):", ...openLines]
+      : ["OPEN: (none)"]),
+    ...(closedLines.length
+      ? [
+          "CLOSED (booked/done — do NOT remind, re-ask, or put in landing-cash todos):",
+          ...closedLines,
+        ]
+      : []),
     ...(noteLine ? [noteLine] : []),
     "- Status meanings: provisional = working window; booked = member confirmed an appointment/booking; done = member completed the ACT proof for this step.",
     "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished the required action.",
+    "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
   ].join("\n");
 }
 

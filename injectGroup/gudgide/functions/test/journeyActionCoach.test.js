@@ -75,6 +75,30 @@ test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt
   assert.match(prompt, /Never unlock paid human advisors/);
 });
 
+test("landing-cash coach skips closed TB/VAC and includes arrival travel fuel", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    pathway: "students",
+    journeyTaskId: "s3-landing-cash",
+    journeyTaskTitle: "90-day landing cash plan",
+    journeyTaskKind: "submitText",
+    journeyCollectFields: ["fundingSource", "otherNote"],
+    relocationMilestones: {
+      tb_test: { status: "booked", targetWindow: "12 Dec", note: "" },
+      vac_biometrics: { status: "done", targetWindow: "20 Dec", note: "" },
+      flight: { status: "booked", targetWindow: "5 Jan", note: "" },
+    },
+  });
+  assert.match(prompt, /LANDING-CASH/);
+  assert.match(prompt, /Citymapper|TfL Go/i);
+  assert.match(prompt, /black cab/i);
+  assert.match(prompt, /orientation/i);
+  assert.match(prompt, /CLOSED/);
+  assert.match(prompt, /never lead with TB\/VAC/i);
+  assert.match(prompt, /Meet & Greet/i);
+});
+
 test("non action-coach interview-complete still closes", () => {
   const prompt = buildSystemInstruction({
     ...BASE,

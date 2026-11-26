@@ -220,6 +220,17 @@ void main() {
     }
   });
 
+  test('landing cash learnBody covers travel save and skips closed appointments', () {
+    final cash = JourneyCatalog.allTasks
+        .firstWhere((t) => t.id == 's3-landing-cash');
+    final body = cash.learnBody?.toLowerCase() ?? '';
+    expect(body, contains('citymapper'));
+    expect(body, contains('black cab'));
+    expect(body, contains('orientation'));
+    expect(body, contains('move-in'));
+    expect(body, contains('booked or done'));
+  });
+
   test('Stage 3 act-loop split: flights, cash, TB', () {
     final ids = JourneyCatalog.allTasks.map((t) => t.id).toSet();
     expect(ids, containsAll(['s3-flights-book', 's3-landing-cash', 's3-tb-test']));
