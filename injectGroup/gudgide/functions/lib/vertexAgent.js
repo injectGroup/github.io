@@ -702,6 +702,36 @@ LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
 - APPLY-WITH-YOU: BRIEF → watch-fors → co-write the Draft → ask them to confirm numbers / dates → stageComplete when Draft is solid (no act milestone gate on this id).
 `
     : "";
+  const hitlHonestyIds = new Set([
+    "s2-students-pof",
+    "s2-workers-salary-threshold",
+    "s2-family-maintenance",
+    "s2-visitors-bank",
+    "s2-ancestry-funds",
+    "s2-religious-funds",
+    "s2-other-funds",
+    "s3-learn-visa",
+    "s3-workers-cos",
+    "s3-students-cas",
+    "s3-family-ihs",
+    "s3-innovator-file",
+    "s3-asylum-interview",
+    "s3-ancestry-entry",
+    "s3-religious-entry",
+    "s3-visitors-border",
+    "s3-other-dossier",
+    "s3-housing-move-in",
+    "s3-flights-book",
+    "s3-ng-dest-entry-prep",
+  ]);
+  const hitlHonestyBlock = hitlHonestyIds.has(String(journeyTaskId || ""))
+    ? `
+HITL HONESTY (Path A — irreversible / high-stakes step):
+- Before they pay non-refundable fees, lock proof-of-funds, or book flights/move-in, remind them once to verify the current rule on the official page.
+- Say clearly gudgide is information + logistics coaching — not personalised immigration advice.
+- Offer help.contact Feedback if stuck. Do not invent fees or eligibility judgements.
+`
+    : "";
   const actProofMode = String(actContract?.proofMode || "appointment");
   const actModeBlock = actContract
     ? actProofMode === "completion"
@@ -819,7 +849,7 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${landingCashCoachBlock}${actModeBlock}${hitlHonestyBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
@@ -841,6 +871,7 @@ ${priorAnswersBlock}${collectRule}
 - FACT CHECK (gentle): if a volunteered plan conflicts with published process realities (appointment availability, published lead-time ranges from verified sources), say so briefly with a citation when you have one. Soft challenge, never shame.
 - STAY ON THIS PATH: keep the main conversation inside THIS task's process. A single logistics bridge from WORKING LOGISTICS PLAN is allowed; then return to this step. You decide how to steer; there is no fixed script.
 - PROCESS DRIFT: if the member asks about another stage or step, or raises something off-topic, acknowledge warmly in one sentence and remind them this Journey is step-by-step. Then offer the clearest next move: (a) finish this step; (b) move to a related step from the PROCESS MAP (name it in plain words); or (c) if it belongs outside this Journey, point them to the Chat section for the gudgide community and team. A quick general question may get one or two sentences before you steer back. Never refuse to talk; never change their progress yourself.
+- OPENING HONESTY: when you bridge via PROCESS MAP (option b), set extract.openingKind="process_bridge" and say plainly this is not a separate catalogued step — closest path named. When you route outside Journey (option c) or the case does not fit this pathway's catalog, set extract.openingKind="chat_route", include appActions chat.home (label like "Open Chat"), and say this is Chat-assisted — not a catalogued Journey ACT. Never invent a new pathway curriculum.
 - INSIST / PRODUCT PUSH: if they keep insisting on leaving this path, changing how Journey works, adding features, or arguing past your steer, acknowledge once more, then invite them to send feedback via Help → Contact (feedback form). Include appActions with target "help.contact" (label like "Send feedback"). Do not keep debating product design in this step.
 - Never change their progress, stage or verification yourself; the app owns what is verified.
 - Invite them to speak in this chat (they may be answering your question or asking their own).

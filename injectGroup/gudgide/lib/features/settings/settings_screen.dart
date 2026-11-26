@@ -1032,6 +1032,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .toList(),
     );
     if (chosen == null) return;
+    final previous = session.pathway;
     session.updateGuide(pathway: chosen);
     final options = GuideOptions.readinessFor(
       chosen,
@@ -1042,8 +1043,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       session.clearReadinessStage();
     }
     // Why: pathway change swaps Stage 1–3 task sets; preserve verified vault URLs.
-    await JourneyService().reseedForPathwayChange(session);
+    final progress = await JourneyService().reseedForPathwayChange(session);
     await _persistGuide();
+    if (!context.mounted) return;
+    final summary = progress.lastRerouteSummary?.trim();
+    if (summary != null &&
+        summary.isNotEmpty &&
+        previous != null &&
+        previous != chosen) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(summary)),
+      );
+    }
   }
 
   Future<void> _pickJourneyPin(BuildContext context) async {

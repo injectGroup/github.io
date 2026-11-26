@@ -12,6 +12,7 @@ import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_form_reveal.dart';
+import 'package:gudgide/features/journey/journey_hitl_honesty.dart';
 import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
@@ -236,6 +237,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// Local view of act-contract milestone status from companion extracts.
   String? _actMilestoneStatus;
 
+  /// `process_bridge` | `chat_route` from companion extract.openingKind.
+  String? _openingHonestyKind;
+
   /// Companion finished this step — only real signals unlock Submit.
   ///
   /// Why: chat prose alone must not unlock Submit; need stageComplete and/or
@@ -259,7 +263,24 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     return journeyActMilestoneSatisfied(_actMilestoneStatus);
   }
 
+  void _ingestOpeningHonestyFromReply(RagReply reply) {
+    final kind = '${reply.extract?['openingKind'] ?? ''}'.trim().toLowerCase();
+    if (kind == 'process_bridge' || kind == 'chat_route') {
+      _openingHonestyKind = kind;
+      return;
+    }
+    // Why: also honour appActions that already point to Chat as a soft signal.
+    final toChat = reply.appActions.any((a) {
+      final t = '${a['target'] ?? ''}'.toLowerCase();
+      return t == 'chat.home' || t.startsWith('chat.');
+    });
+    if (toChat && kind.isEmpty) {
+      _openingHonestyKind = 'chat_route';
+    }
+  }
+
   void _ingestActMilestoneFromReply(RagReply reply) {
+    _ingestOpeningHonestyFromReply(reply);
     final contract = journeyActContractFor(widget.task.id);
     if (contract == null) return;
     final raw = reply.extract?['relocationMilestones'];
@@ -1118,6 +1139,37 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                         );
                       },
                     ),
+                    if (journeyTaskNeedsHitlHonesty(widget.task.id)) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        journeyHitlHonestyBanner(taskId: widget.task.id),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    if (_openingHonestyKind == 'process_bridge') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'This is not a separate catalogued Journey step — '
+                        'bridging to the closest step on your process map. '
+                        'Finish this step, jump when ready, or ask Chat.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    if (_openingHonestyKind == 'chat_route') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'This is not a catalogued Journey step for your pathway. '
+                        'Use Chat for route-specific help, or stay here to finish '
+                        'this spine step.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                     if (widget.task.aiAuditFeedback.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(

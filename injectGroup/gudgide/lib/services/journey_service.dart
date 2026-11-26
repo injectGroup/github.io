@@ -9,6 +9,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
 import 'package:gudgide/services/auth_service.dart';
@@ -110,38 +111,69 @@ class JourneyService {
     return loaded;
   }
 
-  /// Re-seed incomplete tasks when pathway changes; keep vault URLs on verified tasks.
+  /// Re-seed when pathway changes using the carry / retire contract.
+  ///
+  /// Keeps vault URLs + companion threads on tasks that still match the new
+  /// catalog; deletes retired pathway-scoped tasks; records [lastRerouteSummary].
   Future<JourneyProgress> reseedForPathwayChange(SessionState session) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    final toPathway = session.pathway ?? MigrationPathway.other;
     final fresh = _buildFromCatalog(session);
     if (uid == null) {
+      final offlinePlan = planPathwayReroute(
+        from: session.journey?.pathway,
+        to: toPathway,
+        priorTaskIds: session.journey?.tasks.map((t) => t.id) ?? const [],
+        corridor: session.corridor,
+        destinationCountry: session.destinationCountry,
+        selectedTracks: session.journey?.selectedTracks ?? const {},
+      );
+      fresh.lastRerouteSummary = offlinePlan.memberSummary;
       session.applyJourneyProgress(fresh);
       return fresh;
     }
 
+    final journeySnap = await _journeyRef(uid).get();
+    final priorPathway = _pathwayFrom(
+      '${journeySnap.data()?['pathway'] ?? session.journey?.pathway?.name ?? ''}',
+    );
     final existing = await _tasksRef(uid).get();
-    final verifiedById = <String, Map<String, dynamic>>{};
+    final priorIds = existing.docs.map((d) => d.id).toList();
+    final plan = planPathwayReroute(
+      from: priorPathway,
+      to: toPathway,
+      priorTaskIds: priorIds,
+      corridor: session.corridor,
+      destinationCountry: session.destinationCountry,
+      selectedTracks: session.journey?.selectedTracks ?? const {},
+    );
+    fresh.lastRerouteSummary = plan.memberSummary;
+
+    final keepById = <String, Map<String, dynamic>>{};
     for (final doc in existing.docs) {
       final d = doc.data();
       final history = d['companionHistory'];
       final hasCompanion = history is List && history.isNotEmpty;
-      // Why: keep vault + companion threads across pathway reseed, not only verified.
-      if (d['status'] == 'verified' ||
+      final keepPayload = d['status'] == 'verified' ||
           d['attachedFileUrl'] != null ||
-          hasCompanion) {
-        verifiedById[doc.id] = d;
+          hasCompanion;
+      // Why: only carry state for tasks that still exist on the new pathway.
+      if (keepPayload && plan.carryTaskIds.contains(doc.id)) {
+        keepById[doc.id] = d;
       }
     }
 
     final batch = _db.batch();
+    // Why: delete retired pathway tasks (even if verified) and unfinished shared
+    // tasks; only merge keepById (carry + verified/vault/companion).
     for (final doc in existing.docs) {
-      if (!verifiedById.containsKey(doc.id)) {
+      if (!keepById.containsKey(doc.id)) {
         batch.delete(doc.reference);
       }
     }
 
     for (final task in fresh.tasks) {
-      final prior = verifiedById[task.id];
+      final prior = keepById[task.id];
       if (prior != null) {
         task.status = _parseStatus(prior['status'] as String?);
         task.submissionText = '${prior['submissionText'] ?? ''}';
@@ -160,14 +192,47 @@ class JourneyService {
       );
     }
 
-    batch.set(
-      _journeyRef(uid),
-      _journeyDocMap(session, fresh),
-      SetOptions(merge: true),
-    );
+    final meta = _journeyDocMap(session, fresh);
+    meta['lastRerouteSummary'] = plan.memberSummary;
+    meta['lastRerouteAt'] = FieldValue.serverTimestamp();
+    meta['lastRerouteFrom'] = priorPathway?.name;
+    meta['lastRerouteTo'] = toPathway.name;
+    batch.set(_journeyRef(uid), meta, SetOptions(merge: true));
     await batch.commit();
+
+    // Why: purpose/housing milestones are pathway-flavoured — drop so the new
+    // path re-proves them; shared travel milestones stay on the user profile.
+    if (plan.dropMilestoneKeys.isNotEmpty) {
+      await _dropPathwayMilestones(uid, plan.dropMilestoneKeys);
+    }
+
+    repairJourneyStageStatuses(
+      fresh,
+      isPlus: isPlusMember(session.profile),
+    );
     session.applyJourneyProgress(fresh);
     return fresh;
+  }
+
+  Future<void> _dropPathwayMilestones(
+    String uid,
+    Set<String> keys,
+  ) async {
+    if (keys.isEmpty) return;
+    final userRef = _db.collection('users').doc(uid);
+    final snap = await userRef.get();
+    final raw = snap.data()?['relocationMilestones'];
+    if (raw is! Map) return;
+    final next = Map<String, dynamic>.from(raw);
+    var changed = false;
+    for (final key in keys) {
+      if (next.remove(key) != null) changed = true;
+    }
+    if (!changed) return;
+    await userRef.set({
+      'relocationMilestones': next,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// Sets relocation arrival/intake anchor used by Workspace backward scheduling.
@@ -752,6 +817,9 @@ class JourneyService {
       'shareStageWinInChat': progress.shareStageWinInChat,
       'sharedStageWinIds': progress.sharedStageWinIds,
       'entryStageId': progress.entryStageId ?? session.journeyEntryStageId,
+      if (progress.lastRerouteSummary != null &&
+          progress.lastRerouteSummary!.trim().isNotEmpty)
+        'lastRerouteSummary': progress.lastRerouteSummary,
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
           ? Timestamp.fromDate(progress.arrivedAt!)
@@ -777,6 +845,10 @@ class JourneyService {
     progress.targetArrivalAt = _parseTime(data['targetArrivalAt']);
     progress.shareStageWinInChat = data['shareStageWinInChat'] == true;
     progress.arrivedAt = _parseTime(data['arrivedAt']);
+    final rerouteSummary = '${data['lastRerouteSummary'] ?? ''}'.trim();
+    if (rerouteSummary.isNotEmpty) {
+      progress.lastRerouteSummary = rerouteSummary;
+    }
     if (data['badges'] is List) {
       progress.badges
         ..clear()

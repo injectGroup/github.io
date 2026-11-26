@@ -568,6 +568,32 @@ class JourneyCatalog {
       openingAsk:
           'Do you know which details you should never post in chat?',
     ),
+    // Why: thin pathway packs stay honest — shared spine + Chat for gaps.
+    const JourneyTaskDef(
+      id: 's1-chat-assisted-pathway',
+      stageId: 'stage-1',
+      title: 'How Chat helps on this pathway',
+      whyItMatters:
+          'This pathway uses the shared Journey spine; Chat fills route-specific gaps.',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: [
+        'students',
+        'workers',
+        'family',
+        'britishCitizen',
+        'nigerianCitizen',
+      ],
+      learnBody:
+          'Confirm they understand: Journey steps cover funding, documents, '
+          'travel, and arrival. For Asylum, Visitor, Religious, Innovator, '
+          'Ancestry/YMS, or Other edge cases, use Chat (and official sources) '
+          'when a step is not catalogued. Never invent eligibility. Offer '
+          'appActions chat.home when they want peer logistics.',
+      openingAsk:
+          'Shall we use Journey for the shared spine, and Chat when your case '
+          'needs a route-specific answer?',
+      badgeOnVerify: 'Chat-assisted pathway noted',
+    ),
   ];
 
   // —— Stage 2 ——
@@ -2249,6 +2275,60 @@ class JourneyCatalog {
       openingAsk:
           'Which local registrations do you already know need updating?',
       badgeOnVerify: 'Returnee admin',
+    ),
+    // Why: thin NG Stages 5–7 education pack — UK-complete depth is GB; NG gets
+    // awareness ACTs so destination NG is not an ambiguous cliff after Stage 4.
+    const JourneyTaskDef(
+      id: 's5-ng-dest-career-edu',
+      stageId: 'stage-5',
+      destinationScope: 'NG',
+      title: 'Work and income basics in Nigeria',
+      whyItMatters:
+          'Local contracts, tax registration, and scam-safe job offers decide early income safety.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Sketch how you will earn in the first months (salary, freelancing, '
+          'business). Prefer written offers and official tax registration pages. '
+          'Never pay upfront for a “guaranteed” job. Verify current rules on '
+          'official sources — this is education, not personalised tax advice.',
+      openingAsk:
+          'How do you expect to earn in the first three months, and what still needs checking?',
+      badgeOnVerify: 'NG career brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-ng-dest-family-edu',
+      stageId: 'stage-6',
+      destinationScope: 'NG',
+      title: 'Family and school planning in Nigeria',
+      whyItMatters:
+          'School calendars and family registrations are easier when planned before the rush.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'If moving with family, note school term timing and documents schools '
+          'usually ask for. Prefer official school/board pages. Remittance and '
+          'family support products are education-only here — no money-transfer marketplace.',
+      openingAsk:
+          'Are you relocating solo or with family, and what school timing matters?',
+      badgeOnVerify: 'NG family brief',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-ng-dest-wealth-edu',
+      stageId: 'stage-7',
+      destinationScope: 'NG',
+      title: 'Careful wealth and scam awareness in Nigeria',
+      whyItMatters:
+          'Investment and “guaranteed return” pitches are a common diaspora risk.',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Build a simple personal wealth education plan: emergency buffer first, '
+          'then regulated products. Treat unsolicited investment WhatsApp pitches '
+          'as scams until proven otherwise. No invest/trade marketplace in this build.',
+      openingAsk:
+          'What is your first money priority after settling — buffer, housing, or school fees?',
+      badgeOnVerify: 'NG wealth brief',
+      excludedPathways: ['britishCitizen'],
     ),
   ];
 }

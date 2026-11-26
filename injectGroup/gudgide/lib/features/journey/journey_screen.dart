@@ -7,6 +7,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/stage_congrats_sheet.dart';
@@ -113,6 +114,32 @@ class _JourneyScreenState extends State<JourneyScreen>
                   children: [
                     Text('Stage ${activeStage.number} · ${activeStage.title}'),
                     if (hasTarget) Text('Target: $targetLabel'),
+                    if (isJourneyPathwayChatAssisted(session.pathway)) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        journeyPathwayDepthBanner(session.pathway),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    if ((session.destinationCountry ?? 'GB')
+                            .toUpperCase() ==
+                        'NG') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Destination Nigeria: Stages 1–4 plus a thin Stage 5–7 '
+                        'education pack. UK routes stay the deepest Journey spine.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    if ((progress.lastRerouteSummary ?? '')
+                        .trim()
+                        .isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        progress.lastRerouteSummary!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ],
                 ),
               ),

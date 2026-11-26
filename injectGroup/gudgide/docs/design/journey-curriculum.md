@@ -128,6 +128,16 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **Pathway purity:** Student titles and companion scripts stay study/enrolment framed through Stages 1–4. Worker employment framing stays on Worker tasks. Intentional Student career steps live in Stage 5 (`s5-students-work-rules`, `s5-students-land-job-search`, …) — not mixed into Stage 3 slash titles.
 
+**Pathway depth (Stage 1–3 audit):** Journey-complete = Student, Worker, Family, British citizen, Nigerian citizen. Chat-assisted = Asylum, Visitor, Temporary/Religious, Innovator, Ancestry/YMS, Other (`s1-chat-assisted-pathway` + Overview banner). See `journey_pathway_completeness.dart`.
+
+**Pathway re-route:** Settings pathway change runs `planPathwayReroute` → carry matching verified tasks, retire pathway-scoped mismatches, drop purpose/housing milestones, keep shared travel milestones (`journey_pathway_reroute.dart`). Member sees a summary SnackBar + Overview line.
+
+**Opening honesty:** Companion sets `extract.openingKind` = `process_bridge` | `chat_route`; task sheet shows an honesty line. Never invent a new pathway curriculum.
+
+**HITL honesty:** Irreversible gates (visa filing, PoF, flight, move-in, …) show a Path A official-source banner even when `FeatureFlags.advisors` is off (`journey_hitl_honesty.dart`).
+
+**Destination NG:** Stages 1–4 foundation + thin Stage 5–7 education pack (`s5-ng-dest-career-edu`, `s6-ng-dest-family-edu`, `s7-ng-dest-wealth-edu`). Positioning: UK-complete depth, NG-aware with thin later stages — not ambiguous.
+
 **Landing cash (`s3-landing-cash`):** Draft = first-90-days cash including the FX buffer from `s3-fx-transfer`. Housing search, move-in, transit, and mark-arrived live on their own steps. Booked/done TB/VAC/visa/flight are CLOSED and must not reappear as todos here.
 
 **Student ACT pack (Apple-safe):** `s4-students-campus-first`, `s5-students-work-rules`, `s5-students-land-job-search`, `s5-students-network-compete`, `s5-students-sponsor-ready`. No in-app job board or company listings — member researches the official sponsor register and applies themselves.

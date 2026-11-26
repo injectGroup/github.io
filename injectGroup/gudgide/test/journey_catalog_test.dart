@@ -164,6 +164,9 @@ void main() {
     ).map((t) => t.id).toSet();
     expect(ngWorkers, contains('s1-ng-dest-overview'));
     expect(ngWorkers, contains('s4-ng-dest-first-90'));
+    expect(ngWorkers, contains('s5-ng-dest-career-edu'));
+    expect(ngWorkers, contains('s6-ng-dest-family-edu'));
+    expect(ngWorkers, contains('s7-ng-dest-wealth-edu'));
     expect(ngWorkers, isNot(contains('s3-workers-cos')));
     expect(ngWorkers, isNot(contains('s1-learn-overview')));
 

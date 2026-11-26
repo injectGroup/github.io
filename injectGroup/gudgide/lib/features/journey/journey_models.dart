@@ -437,6 +437,7 @@ class JourneyProgress {
     this.shareStageWinInChat = false,
     List<String>? sharedStageWinIds,
     this.entryStageId,
+    this.lastRerouteSummary,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
@@ -463,6 +464,9 @@ class JourneyProgress {
 
   /// Onboarding pin: `stage-1` … `stage-5` (where the user starts).
   String? entryStageId;
+
+  /// Last pathway-switch summary for Settings / Journey honesty.
+  String? lastRerouteSummary;
 
   bool wasStageWinShared(String stageId) => sharedStageWinIds.contains(stageId);
 
