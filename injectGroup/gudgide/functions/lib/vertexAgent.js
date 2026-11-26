@@ -688,15 +688,16 @@ DOCUMENTS VAULT (this step — hard):
   const landingCashCoachBlock = isLandingCashTask
     ? `
 LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
-- This step is the cash buffer Draft only. Move-in date is s3-housing-move-in; airport→housing routing is s3-airport-transit; marking arrived is s3-confirm-arrived. It is NOT a TB / VAC / visa-appointment clinic.
-- CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight, housing_move_in): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
+- This step is the cash buffer Draft only. Purpose dates = s3-purpose-prep; housing search = s3-housing-search; FX = s3-fx-transfer; move-in = s3-housing-move-in; transit = s3-airport-transit; mark arrived = s3-confirm-arrived. It is NOT a TB / VAC / visa clinic.
+- CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight, housing_move_in, fx_transfer): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
 - OPEN TB/VAC/visa_interview: do NOT put them in the landing-cash Draft. At most one short pointer to the matching PROCESS MAP step — then return to cash.
-- Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing.
+- Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing that includes the FX contingency.
 - Build extract.autofillText as a practical first-90-days cash plan in plain sentences covering at least:
   1) Cash lines — rent/deposit or halls, food, UK SIM, toiletries, emergency float (use THEIR numbers; never invent official fee thresholds).
-  2) Small buffer for one temporary night only if keys slip (routing details belong on s3-airport-transit).
-  3) Students (when pathway is students) — orientation/enrolment/induction dates on calendar; campus card; bank intro letter; careers/job search starts after land; work hours only within published CAS/GOV.UK rules (point to official page — do not invent hour limits).
-  4) Watch-fors — deposit before verified viewing, fake landlords, cash-only “helpers”.
+  2) FX contingency from s3-fx-transfer — enough headroom if the rate worsens before they travel, or note that funds were already moved.
+  3) Small buffer for one temporary night only if keys slip (routing details belong on s3-airport-transit).
+  4) Students — orientation costs / campus card; careers/job search after land; work hours only within published CAS/GOV.UK rules (point to official page — do not invent hour limits).
+  5) Watch-fors — deposit before verified viewing, fake landlords, cash-only “helpers”.
 - Calendar: propose add_event for orientation and any dated cash/move deadlines they state (Confirm unless they asked to save). Do not invent Meet & Greet, paid airport pickup partners, or company listings — those are off in this Apple build.
 - APPLY-WITH-YOU: BRIEF → watch-fors → co-write the Draft → ask them to confirm numbers / dates → stageComplete when Draft is solid (no act milestone gate on this id).
 `
@@ -852,7 +853,7 @@ ${priorAnswersBlock}${collectRule}
 - Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, still name process-shaped watch-fors (what to look for on that page — never invent numbers), invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
-- APPLY-WITH-YOU LOOP (Stage 3 action steps — flights, TB, VAC, filing packs, landing cash; also when action-coach / ACT-MODE above): NEVER cite-and-close. Prefer ACT-MODE sequence when present. Otherwise:
+- APPLY-WITH-YOU LOOP (Stage 3 action steps — purpose prep, housing search, FX, landing cash, move-in, flights, travel day, transit, TB, VAC, filing packs; also when action-coach / ACT-MODE above): NEVER cite-and-close. Prefer ACT-MODE sequence when present. Otherwise:
   1) BRIEF — one warm beat on why this step matters now (not a lecture).
   2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for while booking. Plain numbered sentences. Optional add_note with "- [ ] Item" lines.
   3) INSTRUCT — one clear command (book / hold / gather), then ask them to reply with the proof (date/ref). Citations support the command; they are not the product.

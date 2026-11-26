@@ -34,8 +34,8 @@ class JourneyCatalog {
       number: 3,
       title: 'Application, visa and arrival',
       summary:
-          'File the application, plan move-in and flights, get from the airport '
-          'to housing on Tube or bus, then mark arrived.',
+          'File the visa, prepare school or start dates, find housing, protect '
+          'your money from FX swings, book travel, then reach your place.',
     ),
     JourneyStageDef(
       id: 'stage-4',
@@ -1033,105 +1033,9 @@ class JourneyCatalog {
       badgeOnVerify: 'Pre-visa advisor booked',
       excludedPathways: ['britishCitizen'],
     ),
-    // Why: Stage 3 act-loop — housing move-in → flights timed after → cash →
-    // airport transit → confirm arrived (sets arrivedAt). TB/VAC stay
-    // instruct-to-act. Legacy `s3-landing-plan` / `s3-citizen-landing-plan`
-    // promote onto flights + cash on load.
-    const JourneyTaskDef(
-      id: 's3-housing-move-in',
-      stageId: 'stage-3',
-      title: 'Confirm housing move-in date',
-      whyItMatters:
-          'Landing before keys or hostel check-in wastes money on emergency nights.',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Move-in date set',
-      learnBody:
-          'Get the house, halls, or hostel availability / move-in (or check-in) '
-          'date in writing. Prefer landing about one or two days after that date '
-          'so keys or check-in are ready — not the night before. Note who meets '
-          'you or how you collect keys, and any early/late check-in fees. Reply '
-          'with the available-from / move-in date so it can go on the calendar. '
-          'Do not invent Meet & Greet or partner pickup products.',
-      openingAsk:
-          'What is your housing or hostel available-from / move-in date — and is it confirmed in writing?',
-      collectFields: ['timelineNote', 'otherNote'],
-    ),
-    const JourneyTaskDef(
-      id: 's3-flights-book',
-      stageId: 'stage-3',
-      title: 'Book your flight',
-      whyItMatters:
-          'Arrival week fails when flights are left late or land before housing is ready.',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Flight booked',
-      learnBody:
-          'Time the flight after the housing move-in / available-from date from '
-          'the previous step — ideally land one or two days after keys or '
-          'check-in open, not the night before. Prepare briefly (timing vs '
-          'visa/TB), then instruct the member to book or hold a flight and reply '
-          'with the travel date or booking reference so it can go on the '
-          'calendar with a 2-day reminder.',
-      openingAsk:
-          'Have you booked or held a flight that lands about one or two days after your move-in date?',
-    ),
-    const JourneyTaskDef(
-      id: 's3-landing-cash',
-      stageId: 'stage-3',
-      title: '90-day landing cash plan',
-      whyItMatters:
-          'Arrival week fails when the cash buffer for deposit, travel, and setup is vague.',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Landing cash planned',
-      learnBody:
-          'Build a first-90-days cash plan (Draft). Cover cash lines — rent/deposit '
-          'or halls, food, SIM, toiletries, emergency float, and a small buffer for '
-          'one temporary night only if keys slip. Students: orientation/enrolment '
-          'dates, campus card, bank intro letter, part-time work only within CAS '
-          'hours. Watch-fors — paying deposit before a verified viewing. Airport '
-          '→ housing routing lives on the next step (Citymapper / Tube). Do NOT '
-          're-list TB/VAC/visa appointments that are already booked or done. This '
-          'is a plan draft, not a booking gate. No Meet & Greet / partner products.',
-      openingAsk:
-          'How are you sizing the first weeks of cash after you land — rent, food, SIM, and a small emergency float?',
-    ),
-    const JourneyTaskDef(
-      id: 's3-airport-transit',
-      stageId: 'stage-3',
-      title: 'Airport to housing on Tube or bus',
-      whyItMatters:
-          'Black cabs and touts can wipe a week of landing cash in one ride.',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Transit route ready',
-      learnBody:
-          'Before you fly, download Citymapper (or TfL Go). Plan the door-to-door '
-          'route from your arrival airport to the house or hostel with luggage — '
-          'prefer Tube, Elizabeth line, Overground, National Rail, or coach; use '
-          'contactless or Oyster. Avoid black cabs, airport touts, and unmetered '
-          '“taxi” offers. Reply when the app is installed and you have a saved or '
-          'screenshot route (or a clear written plan). No Meet & Greet / paid '
-          'partner pickup in this build.',
-      openingAsk:
-          'Have you installed Citymapper (or TfL Go) and planned the Tube or bus route to your housing?',
-      collectFields: ['otherNote'],
-    ),
-    const JourneyTaskDef(
-      id: 's3-confirm-arrived',
-      stageId: 'stage-3',
-      title: 'Mark arrived after you reach housing',
-      whyItMatters:
-          'Stage 4 settle work starts only once you have landed and reached your place.',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Arrived',
-      learnBody:
-          'This is the last Stage 3 step. After your flight, follow the Citymapper '
-          '/ transit plan to the house or hostel on Tube or bus — not a black cab. '
-          'When you have landed and reached housing (or your booked first night), '
-          'confirm that clearly in Draft or chat. Completing this marks you as '
-          'arrived and opens Stage 4.',
-      openingAsk:
-          'Have you landed and reached your housing or hostel — ready to mark arrived?',
-      collectFields: ['otherNote'],
-    ),
+    // Why: dependency order — appointments and vault before logistics; never
+    // confirm move-in before purpose prep, housing search, and FX/cash. Legacy
+    // `s3-landing-plan` / `s3-citizen-landing-plan` promote onto flights + cash.
     const JourneyTaskDef(
       id: 's3-tb-test',
       stageId: 'stage-3',
@@ -1204,6 +1108,191 @@ class JourneyCatalog {
       openingAsk:
           'Shall we open Documents together and confirm every important paper '
           'is saved digitally there?',
+      collectFields: ['otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-purpose-prep',
+      stageId: 'stage-3',
+      title: 'Prepare school, job, or settle start dates',
+      whyItMatters:
+          'Housing and flights only make sense after you know when course, job, '
+          'or settle milestones actually start.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Start dates planned',
+      learnBody:
+          'After visa filing is in motion, lock the purpose calendar before '
+          'hunting housing or flights. Students: enrolment / orientation / '
+          'induction dates, campus card steps, halls application windows, and '
+          'what the uni says you must bring. Workers: employment start date, '
+          'first-week location, and whether you need short temporary housing '
+          'until first pay. Family: school term dates for children when '
+          'relevant. Citizens / others: settle priorities for the first weeks. '
+          'Capture dates in Draft and calendar; do not invent fee thresholds. '
+          'Do not jump to booking a flight yet.',
+      openingAsk:
+          'What are your course, job, or settle start dates — and what still needs booking or confirming?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-housing-search',
+      stageId: 'stage-3',
+      title: 'Find halls, hostel, or first housing',
+      whyItMatters:
+          'You cannot confirm a move-in date until you have a real place lined up.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Housing search underway',
+      learnBody:
+          'Help them search for halls, a hostel, or a first private place that '
+          'matches their start dates and budget. Prefer university halls or '
+          'known hostels for the first nights when unsure. Never pay a deposit '
+          'before a verified viewing or a written offer from a real landlord / '
+          'agent. Watch for advance-fee housing scams and “guaranteed rooms” '
+          'from strangers. Shortlist options, note lead times, and only then '
+          'move toward a written available-from date on the next step. No Meet '
+          '& Greet or partner listings in this build.',
+      openingAsk:
+          'Where are you looking for first housing — halls, hostel, or private — and what is still not confirmed?',
+      collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-fx-transfer',
+      stageId: 'stage-3',
+      title: 'Protect money from exchange-rate swings',
+      whyItMatters:
+          'Visa waits can last months; a weaker rate can shrink the landing budget '
+          'below what you planned.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'FX plan set',
+      learnBody:
+          'Build an FX / transfer plan (Draft) before locking housing deposits or '
+          'flights. Cover: (1) today’s rough GBP need vs home-currency funds; '
+          '(2) risk that rates move against them over months of waiting; (3) '
+          'options — keep a contingency buffer sized for a worse rate, convert / '
+          'transfer earlier in tranches via a regulated provider, or a mix; '
+          '(4) fees vs rate, and avoiding unregulated “best rate” touts; '
+          '(5) what stays in home currency until nearer travel. Use THEIR '
+          'numbers; never invent official thresholds. Point to comparing '
+          'regulated providers — do not pick a brand for them. Link this plan '
+          'to the next cash-budget step.',
+      openingAsk:
+          'How will you handle exchange-rate risk if the wait runs for months — buffer, earlier transfer, or both?',
+      collectFields: ['fundingSource', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-landing-cash',
+      stageId: 'stage-3',
+      title: '90-day landing cash plan',
+      whyItMatters:
+          'Arrival week fails when the cash buffer for deposit, travel, and setup is vague.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Landing cash planned',
+      learnBody:
+          'Build a first-90-days cash plan (Draft) that already includes the FX '
+          'buffer or transfer plan from the previous step. Cover cash lines — '
+          'rent/deposit or halls, food, SIM, toiletries, emergency float, one '
+          'temporary night if keys slip, and the FX contingency so a weaker rate '
+          'does not leave them short. Students: orientation costs and campus '
+          'card; work only within published CAS hours. Watch-fors — deposit '
+          'before verified viewing. Airport→housing routing comes later '
+          '(Citymapper / Tube). Do NOT re-list TB/VAC/visa appointments that are '
+          'already booked or done. No Meet & Greet / partner products.',
+      openingAsk:
+          'With your FX plan in mind, how are you sizing the first weeks of cash — rent, food, SIM, emergency float, and rate buffer?',
+    ),
+    const JourneyTaskDef(
+      id: 's3-housing-move-in',
+      stageId: 'stage-3',
+      title: 'Confirm housing move-in date',
+      whyItMatters:
+          'Landing before keys or hostel check-in wastes money on emergency nights.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Move-in date set',
+      learnBody:
+          'Only after housing search and cash/FX are realistic: get the house, '
+          'halls, or hostel available-from / move-in (or check-in) date in '
+          'writing. Prefer landing about one or two days after that date so keys '
+          'or check-in are ready — not the night before. Note who meets you or '
+          'how you collect keys, early/late check-in fees, and a backup night if '
+          'keys slip. Reply with the date for the calendar. Do not invent Meet & '
+          'Greet or partner pickup products.',
+      openingAsk:
+          'Now that housing is lined up, what is the written available-from / move-in date?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-flights-book',
+      stageId: 'stage-3',
+      title: 'Book your flight',
+      whyItMatters:
+          'Arrival week fails when flights are left late or land before housing is ready.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Flight booked',
+      learnBody:
+          'Book only after move-in / available-from is confirmed. Time the flight '
+          'to land about one or two days after keys or check-in open — not the '
+          'night before. Prepare briefly (timing vs visa/TB), then instruct them '
+          'to book or hold and reply with the travel date or booking reference '
+          'for a 2-day calendar reminder. Check baggage allowance against what '
+          'they will carry on Tube/bus later.',
+      openingAsk:
+          'Have you booked or held a flight that lands about one or two days after your move-in date?',
+    ),
+    const JourneyTaskDef(
+      id: 's3-travel-day',
+      stageId: 'stage-3',
+      title: 'Travel-day pack and landing float',
+      whyItMatters:
+          'Missing documents, a dead phone, or no contactless card can strand someone at the airport.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Travel day ready',
+      learnBody:
+          'Co-write a travel-day checklist (Draft): passport / visa evidence, '
+          'housing address and host contact, flight booking, charged phone + '
+          'power bank, Citymapper or TfL Go already installed, contactless or '
+          'debit card for transit (not only cash), small landing cash float, '
+          'medicines, and a printed or offline copy of the airport→housing '
+          'route. Remind them black cabs and touts are expensive — the next '
+          'step locks the Tube/bus plan. No Meet & Greet products.',
+      openingAsk:
+          'What is still missing from your travel-day pack — documents, phone power, contactless, or landing cash float?',
+      collectFields: ['otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-airport-transit',
+      stageId: 'stage-3',
+      title: 'Airport to housing on Tube or bus',
+      whyItMatters:
+          'Black cabs and touts can wipe a week of landing cash in one ride.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Transit route ready',
+      learnBody:
+          'Before you fly, download Citymapper (or TfL Go). Plan the door-to-door '
+          'route from your arrival airport to the house or hostel with luggage — '
+          'prefer Tube, Elizabeth line, Overground, National Rail, or coach; use '
+          'contactless or Oyster. Avoid black cabs, airport touts, and unmetered '
+          '“taxi” offers. Reply when the app is installed and you have a saved or '
+          'screenshot route (or a clear written plan). No Meet & Greet / paid '
+          'partner pickup in this build.',
+      openingAsk:
+          'Have you installed Citymapper (or TfL Go) and planned the Tube or bus route to your housing?',
+      collectFields: ['otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-confirm-arrived',
+      stageId: 'stage-3',
+      title: 'Mark arrived after you reach housing',
+      whyItMatters:
+          'Stage 4 settle work starts only once you have landed and reached your place.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Arrived',
+      learnBody:
+          'This is the last Stage 3 step. After your flight, follow the Citymapper '
+          '/ transit plan to the house or hostel on Tube or bus — not a black cab. '
+          'When you have landed and reached housing (or your booked first night), '
+          'confirm that clearly in Draft or chat. Completing this marks you as '
+          'arrived and opens Stage 4.',
+      openingAsk:
+          'Have you landed and reached your housing or hostel — ready to mark arrived?',
       collectFields: ['otherNote'],
     ),
   ];

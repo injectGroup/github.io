@@ -5,8 +5,24 @@ import 'package:gudgide/features/journey/journey_act_contracts.dart';
 void main() {
   test('Stage 3 arrival handoff contracts', () {
     expect(
+      journeyActContractFor('s3-purpose-prep')?.milestoneKey,
+      'purpose_start',
+    );
+    expect(
+      journeyActContractFor('s3-housing-search')?.milestoneKey,
+      'housing_search',
+    );
+    expect(
+      journeyActContractFor('s3-fx-transfer')?.milestoneKey,
+      'fx_transfer',
+    );
+    expect(
       journeyActContractFor('s3-housing-move-in')?.milestoneKey,
       'housing_move_in',
+    );
+    expect(
+      journeyActContractFor('s3-travel-day')?.milestoneKey,
+      'travel_day',
     );
     expect(
       journeyActContractFor('s3-airport-transit')?.proofMode,

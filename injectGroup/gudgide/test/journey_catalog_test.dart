@@ -220,51 +220,105 @@ void main() {
     }
   });
 
-  test('landing cash learnBody stays on cash and defers transit', () {
+  test('landing cash learnBody includes FX contingency and defers transit', () {
     final cash = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's3-landing-cash');
     final body = cash.learnBody?.toLowerCase() ?? '';
     expect(body, contains('cash'));
-    expect(body, contains('orientation'));
+    expect(body, contains('fx'));
     expect(body, contains('citymapper'));
     expect(body, contains('booked or done'));
   });
 
-  test('Stage 3 arrival handoff: move-in, transit, confirm arrived', () {
-    final ids = JourneyCatalog.allTasks.map((t) => t.id).toSet();
+  test('Stage 3 end-to-end arrival order and coverage', () {
+    final stage3 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-3')
+        .map((t) => t.id)
+        .toList();
+    final ids = stage3.toSet();
     expect(
       ids,
       containsAll([
+        's3-purpose-prep',
+        's3-housing-search',
+        's3-fx-transfer',
+        's3-landing-cash',
         's3-housing-move-in',
         's3-flights-book',
-        's3-landing-cash',
+        's3-travel-day',
         's3-airport-transit',
         's3-confirm-arrived',
+        's3-tb-test',
+        's3-documents-vault',
       ]),
     );
+
+    // Why: appointments and vault before logistics; move-in after search + FX.
+    expect(stage3.indexOf('s3-tb-test'), lessThan(stage3.indexOf('s3-purpose-prep')));
+    expect(
+      stage3.indexOf('s3-documents-vault'),
+      lessThan(stage3.indexOf('s3-purpose-prep')),
+    );
+    expect(
+      stage3.indexOf('s3-purpose-prep'),
+      lessThan(stage3.indexOf('s3-housing-search')),
+    );
+    expect(
+      stage3.indexOf('s3-housing-search'),
+      lessThan(stage3.indexOf('s3-fx-transfer')),
+    );
+    expect(
+      stage3.indexOf('s3-fx-transfer'),
+      lessThan(stage3.indexOf('s3-landing-cash')),
+    );
+    expect(
+      stage3.indexOf('s3-landing-cash'),
+      lessThan(stage3.indexOf('s3-housing-move-in')),
+    );
+    expect(
+      stage3.indexOf('s3-housing-move-in'),
+      lessThan(stage3.indexOf('s3-flights-book')),
+    );
+    expect(
+      stage3.indexOf('s3-flights-book'),
+      lessThan(stage3.indexOf('s3-travel-day')),
+    );
+    expect(
+      stage3.indexOf('s3-travel-day'),
+      lessThan(stage3.indexOf('s3-airport-transit')),
+    );
+    expect(
+      stage3.indexOf('s3-airport-transit'),
+      lessThan(stage3.indexOf('s3-confirm-arrived')),
+    );
+
+    final fx = JourneyCatalog.allTasks.firstWhere((t) => t.id == 's3-fx-transfer');
+    final fxBody = fx.learnBody!.toLowerCase();
+    expect(fxBody, contains('fx'));
+    expect(fxBody, contains('rate'));
+    expect(fxBody, contains('buffer'));
+    expect(fxBody, contains('transfer'));
+    expect(fxBody, contains('months'));
+    expect(fx.title.toLowerCase(), contains('exchange'));
+    expect(fx.whyItMatters.toLowerCase(), contains('rate'));
+
+    final search = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-housing-search',
+    );
+    expect(search.learnBody!.toLowerCase(), contains('deposit'));
+    expect(search.learnBody!.toLowerCase(), contains('viewing'));
 
     final moveIn = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-housing-move-in',
     );
-    expect(moveIn.learnBody!.toLowerCase(), contains('move-in'));
+    expect(moveIn.learnBody!.toLowerCase(), contains('after housing'));
     expect(moveIn.learnBody!.toLowerCase(), contains('one or two days'));
-
-    final flights = JourneyCatalog.allTasks.firstWhere(
-      (t) => t.id == 's3-flights-book',
-    );
-    expect(flights.learnBody!.toLowerCase(), contains('move-in'));
 
     final transit = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-airport-transit',
     );
     expect(transit.learnBody!.toLowerCase(), contains('citymapper'));
     expect(transit.learnBody!.toLowerCase(), contains('black cab'));
-
-    final arrived = JourneyCatalog.allTasks.firstWhere(
-      (t) => t.id == 's3-confirm-arrived',
-    );
-    expect(arrived.stageId, 'stage-3');
-    expect(arrived.learnBody!.toLowerCase(), contains('stage 4'));
   });
 
   test('Stage 3 documents vault steers to Documents and confirms digital save', () {

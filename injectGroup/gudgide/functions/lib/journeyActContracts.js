@@ -17,12 +17,36 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
       "Book at an approved clinic (or confirm you do not need a TB test); reply here with the appointment date and time, or say you are not required.",
     proofHint: "appointment date/time, or not-required confirmation",
   }),
+  "s3-purpose-prep": Object.freeze({
+    taskId: "s3-purpose-prep",
+    milestoneKey: "purpose_start",
+    proofMode: "completion",
+    command:
+      "Confirm course, job, or settle start dates (enrolment / orientation / start day); reply here with the dates so they can go on the calendar.",
+    proofHint: "start / orientation / enrolment dates",
+  }),
+  "s3-housing-search": Object.freeze({
+    taskId: "s3-housing-search",
+    milestoneKey: "housing_search",
+    proofMode: "completion",
+    command:
+      "Shortlist halls, hostel, or first private housing without paying a deposit before a verified viewing; reply here with your shortlist or written offer status.",
+    proofHint: "housing shortlist or written offer in progress",
+  }),
+  "s3-fx-transfer": Object.freeze({
+    taskId: "s3-fx-transfer",
+    milestoneKey: "fx_transfer",
+    proofMode: "completion",
+    command:
+      "Choose how you will handle FX risk over a long wait (buffer, earlier regulated transfer, or both); reply here with that plan in Draft.",
+    proofHint: "FX buffer and/or transfer plan",
+  }),
   "s3-housing-move-in": Object.freeze({
     taskId: "s3-housing-move-in",
     milestoneKey: "housing_move_in",
     proofMode: "appointment",
     command:
-      "Confirm your house, halls, or hostel available-from / move-in date in writing; reply here with that date so it can go on the calendar.",
+      "After housing is lined up, confirm the available-from / move-in date in writing; reply here with that date so it can go on the calendar.",
     proofHint: "move-in or available-from date",
   }),
   "s3-flights-book": Object.freeze({
@@ -32,6 +56,14 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     command:
       "Book or hold a flight that lands about one or two days after your housing move-in date; reply here with the travel date or booking reference.",
     proofHint: "travel date or booking reference",
+  }),
+  "s3-travel-day": Object.freeze({
+    taskId: "s3-travel-day",
+    milestoneKey: "travel_day",
+    proofMode: "completion",
+    command:
+      "Finish a travel-day checklist (docs, charged phone, contactless, landing float, offline route); reply here when the pack is ready.",
+    proofHint: "travel-day checklist confirmed",
   }),
   "s3-airport-transit": Object.freeze({
     taskId: "s3-airport-transit",
