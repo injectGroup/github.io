@@ -186,7 +186,7 @@ const SECTIONS = [
     menu: "Workspace",
     title: "Documents vault",
     whyItExists:
-      "One digital vault for high-value papers (passport, visa, TB, CAS/CoS, housing, CV) with pathway segments — same store Journey uploads land in.",
+      "One digital vault for high-value papers (passport, visa, TB, CAS/CoS, credentials, housing, CV) with pathway segments — same store Journey uploads land in.",
     howToUse:
       "Open Workspace → Documents. Add missing papers, then optionally run Check names and dates (Plus). Shared, Student, Work, and Travel filter one store.",
   },

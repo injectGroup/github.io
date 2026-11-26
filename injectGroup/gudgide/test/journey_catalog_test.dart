@@ -240,6 +240,9 @@ void main() {
     expect(resolveJourneyCollectFields(def), ['otherNote']);
     expect(def.learnBody, contains('workspace.documents'));
     expect(def.learnBody!.toLowerCase(), contains('confirm'));
+    expect(def.learnBody!.toLowerCase(), contains('credentials'));
+    expect(def.learnBody!.toLowerCase(), contains('never'));
+    expect(def.learnBody!.toLowerCase(), contains('do not say aptech'));
     expect(def.openingAsk!.toLowerCase(), contains('documents'));
 
     for (final pathway in MigrationPathway.values) {
