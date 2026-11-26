@@ -99,12 +99,17 @@ void main() {
     expect(
       source.contains('_draftLinkVisible'),
       isTrue,
-      reason: 'Draft link requires real draft content',
+      reason: 'Draft link is always available on submit-like steps',
+    );
+    expect(
+      source.contains('bool get _draftLinkVisible => _hasSubmissionForm'),
+      isTrue,
+      reason: 'Draft must not be gated on existing content',
     );
     expect(
       source.contains("'Draft'"),
       isTrue,
-      reason: 'Opt-in Draft action must sit next to Report this reply',
+      reason: 'Permanent Draft action must sit next to Report this reply',
     );
     expect(
       source.contains("'Hide draft'"),

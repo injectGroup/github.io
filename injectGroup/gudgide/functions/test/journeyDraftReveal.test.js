@@ -108,6 +108,6 @@ test("journey prompt still requires autofillText on submit closing turns", () =>
     journeyTaskKind: "submitText",
   });
   assert.match(prompt, /extract\.autofillText/);
-  assert.match(prompt, /Draft link appear next to Report/);
+  assert.match(prompt, /Draft is always next to Report/);
   assert.match(prompt, /Never claim the draft is ready unless extract\.autofillText/);
 });

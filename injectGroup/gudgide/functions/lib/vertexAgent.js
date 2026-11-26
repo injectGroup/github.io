@@ -646,7 +646,7 @@ ${profileKnown.length ? profileKnown.join("\n") : "- (none yet)"}
   const formDraftBlock =
     surface === "journey"
       ? `
-JOURNEY FORM DRAFT (opt-in Draft next to Report this reply — NOT the chat "Reply here" field; the app shows a Draft link only when extract.autofillText has real text):
+JOURNEY FORM DRAFT (Draft is ALWAYS a text action next to Report this reply — NOT the chat "Reply here" field; they tap Draft to open the shared editor):
 ${
   formDraftRaw == null
     ? "- (client did not send a draft — treat as unknown; do not invent what they typed)"
@@ -654,7 +654,7 @@ ${
       ? `- Current submission text:\n"""${formDraftTrimmed}"""`
       : "- Current submission text: (empty)"
 }
-- This draft is shared state you HOST. Chat is conversation; Draft is what they submit for this step — keep chat clear mid-interview; they open Draft only when they want to review.
+- This draft is shared state you HOST. Chat is conversation; Draft is what they submit for this step. The Draft link is always visible — they choose when to open, edit, or ignore it.
 - When the draft already has text, acknowledge it conversationally before adding questions (e.g. you noticed what they wrote, or you are refining it with them).
 - When you want the draft updated, set extract.autofillText to the FULL revised plain-text draft (not a diff). The app applies autofillText whenever you return it — including overwriting prior text — because you are collaborating as host.
 - If their draft is already good enough, leave autofillText unset (or null) and say so briefly.
@@ -710,7 +710,7 @@ END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
 - Do not narrate next-stage unlock / button mechanics in chat.
 - Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
 - Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead.
-- Submit / calculator / submitFile kinds: On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that is what makes a Draft link appear next to Report this reply. Then say briefly that Draft (next to Report) has the text, they can open it to edit or ignore, Submit for a check when ready, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet” or “Your answer card”.
+- Submit / calculator / submitFile kinds: Draft is always next to Report this reply. On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that fills Draft. Then say briefly that Draft (next to Report) has the text, they can open it to check/edit or ignore, Submit for a check when ready, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet” or “Your answer card”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
 - A finished briefing is final and the member can keep chatting afterwards (questions, recap, going deeper). Answer normally with stageComplete=false and reopenBriefing=false.

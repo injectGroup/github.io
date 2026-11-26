@@ -179,16 +179,15 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       widget.task.status == JourneyTaskStatus.verified ||
       widget.task.status == JourneyTaskStatus.submitted;
 
-  /// Real draft body or file — required before the Draft link appears.
+  /// Shared draft body or file (AI-filled and/or member-edited).
   bool get _hasDraftContent =>
       _text.text.trim().isNotEmpty ||
       (_fileUrl?.trim().isNotEmpty ?? false);
 
-  /// Opt-in Draft affordance (never an empty auto-card).
-  bool get _draftLinkVisible =>
-      _hasSubmissionForm && _hasDraftContent;
+  /// Permanent Draft text beside Report on submit-like steps.
+  bool get _draftLinkVisible => _hasSubmissionForm;
 
-  /// Inline Draft editor currently open under the anchor bubble.
+  /// Inline Draft editor currently open under the bubble the member tapped.
   bool get _revealSubmissionForm =>
       _draftLinkVisible && _draftExpanded;
 
@@ -196,8 +195,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
 
   /// Companion finished this step — only real signals unlock Submit.
   ///
-  /// Why: chat prose alone must not unlock; need stageComplete and/or
-  /// extract.autofillText. Draft UI still requires non-empty content.
+  /// Why: chat prose alone must not unlock Submit; need stageComplete and/or
+  /// extract.autofillText. Draft link stays always visible so they can open it.
   bool _processReadyFromReply({
     required bool stageComplete,
     String? autofill,
@@ -225,16 +224,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// Mark process ready for Submit; Draft stays collapsed until the member taps.
   void _markCompanionProcessReady() {
     _companionProcessReady = true;
-  }
-
-  void _anchorDraftToLatestModelTurn({required bool hasDraftBody}) {
-    if (!hasDraftBody) return;
-    for (var i = _history.length - 1; i >= 0; i--) {
-      if (_history[i]['role'] == 'model') {
-        _draftAnchorIndex = i;
-        return;
-      }
-    }
   }
 
   void _toggleDraftExpanded(int index) {
@@ -268,17 +257,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     });
   }
 
-  int get _effectiveDraftAnchor {
-    if (_draftAnchorIndex >= 0 &&
-        _draftAnchorIndex < _history.length &&
-        _history[_draftAnchorIndex]['role'] == 'model') {
-      return _draftAnchorIndex;
-    }
-    for (var i = _history.length - 1; i >= 0; i--) {
-      if (_history[i]['role'] == 'model') return i;
-    }
-    return -1;
-  }
 
   @override
   void initState() {
@@ -306,9 +284,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: companion opens immediately; local welcome at most once per Journey.
     _companionOpen = true;
     _restoreCompanionHistory();
-    if (_hasDraftContent) {
-      _anchorDraftToLatestModelTurn(hasDraftBody: true);
-    }
     unawaited(_restoreCompanionComposerDraft());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -625,9 +600,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
-        _anchorDraftToLatestModelTurn(
-          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
-        );
         if (reply.workspaceActions.isNotEmpty) {
           _workspaceActions = reply.workspaceActions;
         }
@@ -742,9 +714,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
-        _anchorDraftToLatestModelTurn(
-          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
-        );
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;
         }
@@ -1280,7 +1249,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                     ),
                   ),
                   // Why: Apple 1.2 — AI output must be reportable on every surface.
-                  // Draft is opt-in beside Report when companion (or member) has text.
+                  // Draft is always beside Report on submit-like steps; AI fills
+                  // the shared draft when ready — member opens, edits, or ignores.
                   if (!revealing && replyText.trim().isNotEmpty) ...[
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -1290,8 +1260,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                           icon: const AppIcon(GudgideIcon.flag, size: 16),
                           label: const Text('Report this reply'),
                         ),
-                        if (_draftLinkVisible &&
-                            index == _effectiveDraftAnchor)
+                        if (_draftLinkVisible)
                           TextButton.icon(
                             onPressed: () => _toggleDraftExpanded(index),
                             icon: AppIcon(
@@ -1309,7 +1278,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       ],
                     ),
                     if (_revealSubmissionForm &&
-                        index == _effectiveDraftAnchor) ...[
+                        _draftAnchorIndex == index) ...[
                       const SizedBox(height: 8),
                       KeyedSubtree(
                         key: _submissionFormKey,
@@ -1423,9 +1392,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
-        _anchorDraftToLatestModelTurn(
-          hasDraftBody: (autofill ?? '').trim().isNotEmpty,
-        );
         // Why: member asked to revisit a finished briefing — unlock one more finish.
         if (reply.reopenBriefing && _isLearnBriefing) {
           _briefingReopened = true;
@@ -1577,9 +1543,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                   _submissionStepDone
                       ? 'This is the draft for this step. A copy lives in '
                           'Workspace → Notes after you saved it.'
-                      : 'Optional draft for this step — edit or ignore. '
-                          'Tap Submit for a check when you are ready. '
-                          'A saved copy lives in Workspace → Notes.',
+                      : 'The companion fills this when the step is ready. '
+                          'Check, edit, or ignore — Submit for a check when you '
+                          'are ready. A saved copy lives in Workspace → Notes.',
                   style: GudGideChromeText.description(context),
                 ),
                 const SizedBox(height: 12),
