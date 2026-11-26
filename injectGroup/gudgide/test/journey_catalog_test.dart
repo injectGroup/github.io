@@ -204,4 +204,22 @@ void main() {
       }
     }
   });
+
+  test('landing plan and TB coach fuel cover watch-fors and pillars', () {
+    final landing = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-landing-plan',
+    );
+    expect(resolveJourneyCollectFields(landing), containsAll([
+      'timelineNote',
+      'fundingSource',
+      'otherNote',
+    ]));
+    expect(landing.learnBody, contains('three pillars'));
+    expect(landing.openingAsk, isNotNull);
+    expect(landing.openingAsk!, contains('pillar'));
+
+    final tb = JourneyCatalog.allTasks.firstWhere((t) => t.id == 's3-tb-test');
+    expect(tb.learnBody, contains('Watch for'));
+    expect(tb.openingAsk, contains('TB'));
+  });
 }

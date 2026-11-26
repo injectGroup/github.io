@@ -90,6 +90,30 @@ function isJourneySubmitLikeKind(kind) {
   return /submitText|submitFile|calculator/i.test(String(kind || ""));
 }
 
+/**
+ * Stage 3 logistics / filing steps that need an apply-with-you loop
+ * (watch-fors → act on official site → return → debrief) instead of
+ * cite-and-close when profile allowlist fields are already filled.
+ */
+function isJourneyActionCoachTask(taskId) {
+  const id = String(taskId || "").toLowerCase();
+  if (!id) return false;
+  return (
+    id.includes("landing-plan") ||
+    id.includes("tb-test") ||
+    id.includes("visa-appointment") ||
+    id === "s3-learn-visa" ||
+    id.includes("workers-cos") ||
+    id.includes("students-cas") ||
+    id.includes("citizen-travel") ||
+    id.includes("family-ihs") ||
+    id.includes("innovator-file") ||
+    id.includes("ancestry-entry") ||
+    id.includes("religious-entry") ||
+    id.includes("visitors-border")
+  );
+}
+
 /** True when chat claims Your answer / a draft sheet is ready for review. */
 function companionTextClaimsFormDraftReady(text) {
   return /suggested draft|prepared[\s\S]{0,100}(draft|your answer|step sheet|draft sheet)|(draft|your answer|step sheet).{0,80}(ready|prepared)|your answer now has|draft \(next to report|next to report[\s\S]{0,40}draft|review and save|in your answer|draft (for|on|in) this (step|journey)|directly in the (step|draft) sheet/i.test(
@@ -100,8 +124,12 @@ function companionTextClaimsFormDraftReady(text) {
 /**
  * Pull a draft body out of companion prose when extract.autofillText was dropped
  * (common after MAX_TOKENS truncate / hollow retry).
+ *
+ * @param {string} text
+ * @param {{ allowProseClaimFallback?: boolean }} [opts]
  */
-function salvageDraftBodyFromText(text) {
+function salvageDraftBodyFromText(text, opts = {}) {
+  const allowProseClaimFallback = Boolean(opts.allowProseClaimFallback);
   const raw = String(text || "").trim();
   if (!raw) return null;
 
@@ -127,7 +155,33 @@ function salvageDraftBodyFromText(text) {
     if (body.length >= 80) return body;
   }
 
+  // Why: CAS/Visa closing turns dump the prep notes as chat prose, then claim
+  // the draft is ready without extract.autofillText — recover that body.
+  if (allowProseClaimFallback && companionTextClaimsFormDraftReady(raw)) {
+    const body = raw
+      .replace(
+        /\n*According to[\s\S]{0,500}?\bI(?:'ve| have) prepared\b[\s\S]*$/i,
+        ""
+      )
+      .replace(/\n*\bI(?:'ve| have) prepared\b[\s\S]*$/i, "")
+      .replace(/\n*This is information about published rules[\s\S]*$/i, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    if (body.length >= 120) return body;
+  }
+
   return null;
+}
+
+/** Point the member at Draft instead of a false “step sheet” claim. */
+function rewriteDraftClaimToDraftLink(text) {
+  return String(text || "")
+    .replace(
+      /[^.!?\n]*\bI(?:'ve| have) prepared\b[^.!?\n]*(?:step sheet|draft sheet|Your answer|\bdraft\b)[^.!?\n]*[.!?]?/gi,
+      " Draft (next to Report this reply) now has your prep notes — open it to review, edit, or ignore."
+    )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /** Soften a false “draft is ready” claim when we could not recover autofillText. */
@@ -136,13 +190,10 @@ function stripFalseDraftClaim(text) {
   if (!raw || !companionTextClaimsFormDraftReady(raw)) return raw;
   const softened = raw
     .replace(
-      /I(?:'ve| have) prepared[\s\S]{0,160}?(?:step sheet|draft sheet|Your answer|draft)[\s\S]{0,100}?[.!]?/gi,
+      /[^.!?\n]*\bI(?:'ve| have) prepared\b[^.!?\n]*(?:step sheet|draft sheet|Your answer|\bdraft\b)[^.!?\n]*[.!?]?/gi,
       ""
     )
-    .replace(
-      /(?:Your answer|the (?:step|draft) sheet)[\s\S]{0,80}?(?:ready|prepared)[\s\S]{0,80}?[.!]?/gi,
-      ""
-    )
+    .replace(/[^.!?\n]*\b(?:step sheet|draft sheet)\b[^.!?\n]*[.!?]?/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const note =
@@ -178,14 +229,20 @@ function repairJourneyDraftReveal({
   // Why: only salvage when the turn is closing / claiming a draft — never unlock
   // mid-interview just because the reply used a ## Dossier heading.
   if (!autofill && (claimsDraft || complete)) {
-    const salvaged = salvageDraftBodyFromText(reply);
+    const salvaged = salvageDraftBodyFromText(reply, {
+      allowProseClaimFallback: claimsDraft,
+    });
     if (salvaged) {
       autofill = salvaged;
       nextExtract.autofillText = salvaged;
       complete = true;
+      if (claimsDraft) {
+        reply = rewriteDraftClaimToDraftLink(reply);
+      }
       console.warn("journey_draft_salvaged_from_text", {
         kind: journeyTaskKind,
         chars: salvaged.length,
+        proseFallback: claimsDraft,
       });
     }
   }
@@ -589,16 +646,24 @@ ${JSON.stringify(onboardingState)}
   });
   const interviewDone =
     collectFields.length > 0 && missingForTask.length === 0;
+  const actionCoachTask = isJourneyActionCoachTask(journeyTaskId);
   const leadTimeRealism = `- LEAD-TIME REALISM (all Journey steps): when the member claims a short personal window (e.g. one month) for TB test + VAC/biometrics/visa interview together, or WORKING LOGISTICS PLAN shows provisional items, do not treat slots as certain. Warmly note clinic and visa-centre availability varies — sometimes days, sometimes weeks or months with no openings. Urge early booking and a contingency plan. Never invent exact wait times or queue lengths; cite verifiedRules ranges when present, otherwise say unconfirmed and point to official booking surfaces.`;
 
   const collectRule =
     collectFields.length === 0
       ? `- This task has NO progressive-profile interview. Do not open a progressive interview for qualifications, salary, English scores, funding, licences, or other relocationProfile gaps. Stay focused on THIS step's process, but you MAY give one short logistics bridge beat from WORKING LOGISTICS PLAN (see TIMELINE OWNERSHIP). extract.relocationProfile must be null unless they clearly volunteer a new fact — then store only those keys.
-${leadTimeRealism}`
+${leadTimeRealism}${
+          actionCoachTask
+            ? `
+- APPLY-WITH-YOU still applies on this step even with no profile interview — brief, watch-fors, official link, assign the action, wait for their return, then debrief before stageComplete.`
+            : ""
+        }`
       : `- THIS TASK may only ASK about these missing fields (one or two per turn): ${
           missingForTask.length
             ? missingForTask.join(", ")
-            : "(none — all filled; acknowledge what you already know, help them draft if needed, then close the process)"
+            : actionCoachTask
+              ? "(none — all filled; acknowledge what you already know, then continue APPLY-WITH-YOU — do not close yet)"
+              : "(none — all filled; acknowledge what you already know, help them draft if needed, then close the process)"
         }.
 - Hard rule: NEVER re-ask facts listed under RELOCATION PROFILE or clearly stated in PRIOR JOURNEY ANSWERS.
 - Hard rule: do not open interviews for keys outside [${collectFields.join(", ")}] — but if the member volunteers an out-of-scope fact, acknowledge it and set extract.relocationProfile for that key so later tasks do not repeat it.
@@ -607,7 +672,10 @@ ${leadTimeRealism}`
 - NO-REPEAT PATH: when a prior answer already names a university, course, employer, destination, funding plan, or timeline that this step would ask for, open with a one-sentence acknowledgement of that fact and ask only the remaining gap (e.g. application status, conditional vs unconditional offer, sponsor-licence check). Never reopen with a catalogue-style "which universities have you shortlisted" (or equivalent) when institution/course is already known.
 ${leadTimeRealism}${
           interviewDone
-            ? `
+            ? actionCoachTask
+              ? `
+- Profile allowlist for this task is filled — do NOT invent new profile questions and do NOT close yet. Run APPLY-WITH-YOU (watch-fors, action, return handshake, debrief). Keep stageComplete=false until that debrief (and a full Draft for submit kinds).`
+              : `
 - Interview for this task is COMPLETE — do not invent new questions. Close the process (see END OF PROCESS below).`
             : ""
         }`;
@@ -666,6 +734,7 @@ ${
       ? `
 JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the app):
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
+- Action-coach step: ${actionCoachTask ? "YES — run APPLY-WITH-YOU (watch-fors, assign action, wait for return, debrief) before stageComplete" : "no"}.
 - Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
@@ -701,15 +770,23 @@ ${priorAnswersBlock}${collectRule}
   - Call list_workspace_summary first when unsure whether a goal already exists.
 - Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
-- HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
-- APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan): prepare briefly, share the official link from citations, say what to expect, then invite them to apply on the official site and return here when stuck or done. Stuck → Chat for peer logistics or help.contact Feedback. Never file, pay, or book for them. Tone warm but flat on high-stakes; save playful celebration for completion only.
+- HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, still name process-shaped watch-fors (what to look for on that page — never invent numbers), invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
+- APPLY-WITH-YOU LOOP (Stage 3 action steps — TB, VAC, filing packs, landing plan; also when this task is flagged as action-coach above): NEVER cite-and-close. Run these phases in order across turns as needed:
+  1) BRIEF — one warm beat on why this step matters now (not a lecture).
+  2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for or tick while on the page or while booking (clinic list, certificate validity, booking lead time, cash buffer items, document pack items, etc.). Use plain numbered sentences in chat (no markdown bullets). Prefer add_note with "- [ ] Item" lines so they can tick in Workspace → Notes; tell them the scratchpad holds the list.
+  3) LINK + EXPECT — share the official citation link, say what the page/flow is for, and what success looks like when they return (e.g. "you found whether you need a TB test and which clinic", "you have a provisional flight window and a landing-cash figure").
+  4) ASSIGN ACTION — one clear ask: open the official site / book / gather numbers, then come back here when stuck or done. Do not file, pay, or book for them.
+  5) WAIT — keep stageComplete=false after sending a link or Notes checklist. Ask them to reply when they have ticked the watch-fors or finished the action. Do not pretend the step is finished.
+  6) DEBRIEF — when they return, discuss what they found, soft-challenge unrealistic lead times, update relocationMilestones / Draft / Goals as needed, celebrate lightly only when truly done.
+  Stuck mid-loop → Chat for peer logistics or help.contact Feedback. Tone warm but flat on high-stakes; playful celebration only after debrief completion.
+- Landing-plan drafts (submit kinds): the closing autofillText MUST cover flights, TB timing (or point to the TB step), and first-90-days landing cash in plain sentences — not only recycled fundingSource/timelineNote.
 - RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Draft a “step sheet”.
-END OF PROCESS (mandatory when this task’s help/interview/draft is finished):
+END OF PROCESS (mandatory when this task’s help/interview/draft is finished — after APPLY-WITH-YOU debrief on action-coach steps):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
 - Do not narrate next-stage unlock / button mechanics in chat.
-- Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers.
-- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead.
+- Set stageComplete=true on that closing turn (Journey meaning: ready — not an onboarding field gate). Keep stageComplete=false while you still need answers, while they are away acting on a link, or before debrief on action-coach steps.
+- Learn kind only: the client auto-marks the briefing complete when you set stageComplete=true. You may say the briefing is done and they can move on — never claim you pressed a button. Learn has NO Draft — never say you prepared a draft in Draft / Your answer / a step sheet; put durable research in Workspace → Notes via add_note instead. Never set stageComplete=true merely because you shared a link or a Notes checklist.
 - Submit / calculator / submitFile kinds: Draft is always next to Report this reply. On the closing turn you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — that fills Draft. Then say briefly that Draft (next to Report) has the text, they can open it to check/edit or ignore, Submit for a check when ready, and a saved copy will live in Workspace → Notes. Never claim the draft is ready unless extract.autofillText is set this turn. Never call it a “step sheet” or “Your answer card”.
 
 REVISITING A FINISHED BRIEFING (learn kind only):
@@ -1623,8 +1700,10 @@ module.exports = {
   salvagePartialAgentJson,
   isHollowCompanionText,
   isJourneySubmitLikeKind,
+  isJourneyActionCoachTask,
   companionTextClaimsFormDraftReady,
   salvageDraftBodyFromText,
+  rewriteDraftClaimToDraftLink,
   stripFalseDraftClaim,
   repairJourneyDraftReveal,
   HOLLOW_GROUNDED_FALLBACK,

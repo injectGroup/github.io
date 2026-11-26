@@ -45,8 +45,10 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
   's3-religious-entry': ['timelineNote', 'otherNote'],
   's3-visitors-border': ['timelineNote', 'otherNote'],
   's3-other-dossier': ['otherNote'],
-  's3-landing-plan': ['timelineNote', 'fundingSource'],
-  's3-citizen-landing-plan': ['timelineNote', 'fundingSource'],
+  // otherNote holds flight window / TB status / landing-cash plan detail so the
+  // companion keeps coaching after timeline/funding were collected earlier.
+  's3-landing-plan': ['timelineNote', 'fundingSource', 'otherNote'],
+  's3-citizen-landing-plan': ['timelineNote', 'fundingSource', 'otherNote'],
 
   // —— Stage 4 ——
   's4-digital-status': ['otherNote'],

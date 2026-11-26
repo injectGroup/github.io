@@ -52,6 +52,29 @@ test("repairJourneyDraftReveal fills autofillText when claim omitted extract", (
   assert.match(String(repaired.extract?.autofillText || ""), /CAS and credibility prep/);
 });
 
+test("repairJourneyDraftReveal salvages CAS prose claim into autofillText", () => {
+  const text = `For your CAS shield, precision is everything. Verify every character matches your passport and that tuition reflects any scholarship.
+
+When it comes to credibility interview prep, speak naturally about why this course fits your career and how your funds cover maintenance.
+
+According to Student visa rules verified on GOV.UK, interviewers assess genuine intention. I have prepared your complete CAS and credibility prep draft directly in the step sheet so you can review and save it.
+
+This is information about published rules, not personalised immigration advice.`;
+  const repaired = repairJourneyDraftReveal({
+    surface: "journey",
+    journeyTaskKind: "submitText",
+    journeyTaskId: "s3-students-cas",
+    text,
+    extract: null,
+    stageComplete: false,
+  });
+  assert.equal(repaired.stageComplete, true);
+  assert.ok(String(repaired.extract?.autofillText || "").length >= 120);
+  assert.match(String(repaired.extract?.autofillText || ""), /CAS shield/);
+  assert.doesNotMatch(repaired.text, /step sheet/i);
+  assert.match(repaired.text, /Draft \(next to Report/i);
+});
+
 test("repairJourneyDraftReveal strips false claims when nothing to salvage", () => {
   const repaired = repairJourneyDraftReveal({
     surface: "journey",
@@ -63,6 +86,7 @@ test("repairJourneyDraftReveal strips false claims when nothing to salvage", () 
   assert.equal(repaired.stageComplete, false);
   assert.equal(repaired.extract?.autofillText, undefined);
   assert.match(repaired.text, /Draft/i);
+  assert.doesNotMatch(repaired.text, /step sheet/i);
   assert.doesNotMatch(
     repaired.text,
     /I have prepared your draft in the step sheet/i

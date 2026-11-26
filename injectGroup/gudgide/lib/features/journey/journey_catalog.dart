@@ -1029,7 +1029,13 @@ class JourneyCatalog {
       badgeOnVerify: 'Pre-departure ready',
       excludedPathways: ['britishCitizen'],
       learnBody:
-          'Cover flights, TB timing (see the TB test step), and landing cash.',
+          'Build one pre-departure plan with three pillars: (1) flight window '
+          'and booking status, (2) TB timing aligned with the TB test step and '
+          'visa filing, (3) first-90-days landing cash buffer for rent deposit, '
+          'travel, food, and setup. Coach watch-fors on official pages, invite '
+          'them to act, then debrief before drafting the plan.',
+      openingAsk:
+          'Which pillar is loosest right now — flights, TB timing, or landing cash — and what have you already locked in?',
     ),
     const JourneyTaskDef(
       id: 's3-citizen-landing-plan',
@@ -1040,7 +1046,11 @@ class JourneyCatalog {
           'Citizen arrivals still fail when flights or cash buffer are left late.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen pre-departure ready',
-      learnBody: 'Cover flights and landing cash.',
+      learnBody:
+          'Cover flights and a first-90-days landing cash buffer. Name watch-fors '
+          'before any booking link, invite them to act, then debrief into a short plan.',
+      openingAsk:
+          'Have you locked a flight window yet, and how are you sizing the first weeks of cash?',
     ),
     const JourneyTaskDef(
       id: 's3-tb-test',
@@ -1051,9 +1061,14 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen', 'visitors'],
       learnBody:
-          'Check whether you need a TB test, then book at an approved clinic for your country well before your visa application. Check the current rule on GOV.UK. Keep the certificate with your dossier.',
+          'Check whether you need a TB test on the current GOV.UK rule, then book '
+          'only at an approved clinic for your country well before visa filing. '
+          'Watch for: whether your nationality/residence needs a certificate, '
+          'the approved clinic list, booking lead time, certificate validity, '
+          'and keeping the certificate with your dossier. Invite them to check '
+          'the official page and return with what they found before finishing.',
       openingAsk:
-          'Have you checked whether you need a TB test, and where the approved clinic is?',
+          'Shall we check the official TB rule together — what do you already know about clinics in your country?',
     ),
     const JourneyTaskDef(
       id: 's3-ng-visa-appointment',
