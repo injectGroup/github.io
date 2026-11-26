@@ -17,13 +17,37 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
       "Book at an approved clinic (or confirm you do not need a TB test); reply here with the appointment date and time, or say you are not required.",
     proofHint: "appointment date/time, or not-required confirmation",
   }),
+  "s3-housing-move-in": Object.freeze({
+    taskId: "s3-housing-move-in",
+    milestoneKey: "housing_move_in",
+    proofMode: "appointment",
+    command:
+      "Confirm your house, halls, or hostel available-from / move-in date in writing; reply here with that date so it can go on the calendar.",
+    proofHint: "move-in or available-from date",
+  }),
   "s3-flights-book": Object.freeze({
     taskId: "s3-flights-book",
     milestoneKey: "flight",
     proofMode: "appointment",
     command:
-      "Book or hold your flight; reply here with the travel date or booking reference.",
+      "Book or hold a flight that lands about one or two days after your housing move-in date; reply here with the travel date or booking reference.",
     proofHint: "travel date or booking reference",
+  }),
+  "s3-airport-transit": Object.freeze({
+    taskId: "s3-airport-transit",
+    milestoneKey: "airport_transit",
+    proofMode: "completion",
+    command:
+      "Install Citymapper or TfL Go and plan Tube/rail/bus from the airport to housing (no black cab); reply here when the app is installed and the route is saved or clear.",
+    proofHint: "Citymapper/TfL Go installed + route planned",
+  }),
+  "s3-confirm-arrived": Object.freeze({
+    taskId: "s3-confirm-arrived",
+    milestoneKey: "arrived",
+    proofMode: "completion",
+    command:
+      "Confirm you have landed and reached your housing or hostel; reply here when that is true so Stage 4 can open.",
+    proofHint: "confirmation you reached housing after landing",
   }),
   "s3-ng-visa-appointment": Object.freeze({
     taskId: "s3-ng-visa-appointment",

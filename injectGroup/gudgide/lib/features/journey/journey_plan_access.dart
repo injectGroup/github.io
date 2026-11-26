@@ -18,11 +18,11 @@ bool isPlusMember(UserProfile profile) =>
 bool journeyStageUnlockedFor({required String stageId, required bool isPlus}) =>
     isPlus || stageId == kJourneyFreePreviewStageId;
 
-/// Stage 4 stays locked until [JourneyProgress.arrivedAt] after Stage 3 is done.
+/// Legacy stuck state: Stage 3 fully verified but Stage 4 still locked and
+/// arrival was never stamped (pre–confirm-arrived curriculum).
 ///
-/// Why: Mark arrived used to live only under Actions and required the Stage 3
-/// pill to be exactly `completed`, so members who finished Stage 3 still saw
-/// no control. Treat verified Stage 3 tasks the same as a completed pill.
+/// Why: new members mark arrived inside Stage 3 (`s3-confirm-arrived`); this
+/// helper remains for repair / tests only.
 bool journeyNeedsMarkArrived(JourneyProgress progress) {
   if (progress.arrivedAt != null) return false;
   if (progress.statusFor('stage-4') != JourneyStageUiStatus.locked) {

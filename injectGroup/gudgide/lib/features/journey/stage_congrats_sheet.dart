@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
-import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
@@ -125,17 +124,6 @@ class StageCongratsSheet extends StatelessWidget {
     if (posted) Navigator.of(context).pop();
   }
 
-  /// Why: Stage 4 stays locked until `arrivedAt`; without a congrats CTA members
-  /// finish Stage 3 and think unlock is broken (Actions Mark arrived is easy to miss).
-  Future<void> _markArrivedOpenStage4(BuildContext context) async {
-    await journeyService.markArrived(session);
-    if (!context.mounted) return;
-    Navigator.of(context).pop();
-  }
-
-  bool get _needsArrivalToOpenStage4 =>
-      stage.number == 3 && journeyNeedsMarkArrived(progress);
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -146,7 +134,8 @@ class StageCongratsSheet extends StatelessWidget {
         session.canJoinCommunityChat && progress.journeyCredibilityReady;
     final face = honourBadgeFace(medalLabel);
     final medalDef = journeyBadgeDefinition(medalLabel);
-    final needsArrival = _needsArrivalToOpenStage4;
+    final stage4Open = stage.number == 3 &&
+        progress.statusFor('stage-4') == JourneyStageUiStatus.active;
 
     return Material(
       color: scheme.surface,
@@ -226,11 +215,10 @@ class StageCongratsSheet extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (needsArrival) ...[
+                  if (stage4Open) ...[
                     const SizedBox(height: 14),
                     Text(
-                      'Stage 4 opens when you mark yourself as arrived in the UK. '
-                      'Tap below when you have landed (or for a local test run).',
+                      'Stage 4 is open — start your first 90 days settle steps.',
                       textAlign: TextAlign.center,
                       style: textTheme.bodySmall?.copyWith(
                         color: scheme.primary,
@@ -239,21 +227,10 @@ class StageCongratsSheet extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 24),
-                  if (needsArrival) ...[
-                    FilledButton(
-                      onPressed: () => _markArrivedOpenStage4(context),
-                      child: const Text("I've arrived — open Stage 4"),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton.tonal(
-                      onPressed: () => _openProgressCard(context),
-                      child: const Text('See Badges of honour'),
-                    ),
-                  ] else
-                    FilledButton(
-                      onPressed: () => _openProgressCard(context),
-                      child: const Text('See Badges of honour'),
-                    ),
+                  FilledButton(
+                    onPressed: () => _openProgressCard(context),
+                    child: const Text('See Badges of honour'),
+                  ),
                   const SizedBox(height: 10),
                   if (alreadyPosted)
                     const OutlinedButton(
@@ -277,9 +254,7 @@ class StageCongratsSheet extends StatelessWidget {
                     ),
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: Text(
-                      needsArrival ? 'Not arrived yet' : 'Continue',
-                    ),
+                    child: Text(stage4Open ? 'Open Stage 4' : 'Continue'),
                   ),
                 ],
               ),

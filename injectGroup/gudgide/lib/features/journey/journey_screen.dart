@@ -69,11 +69,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       final progress = await _journeyService.ensureSeeded(session);
       if (!mounted) return;
       setState(() {
-        // Why: after Stage 3, activeStageId stays on stage-3 until arrival —
-        // expand Stage 4 so Mark arrived is on screen without hunting Actions.
-        _expandedStageId = journeyNeedsMarkArrived(progress)
-            ? 'stage-4'
-            : progress.activeStageId;
+        _expandedStageId = progress.activeStageId;
         _loading = false;
       });
     } catch (e) {
@@ -117,19 +113,6 @@ class _JourneyScreenState extends State<JourneyScreen>
                   children: [
                     Text('Stage ${activeStage.number} · ${activeStage.title}'),
                     if (hasTarget) Text('Target: $targetLabel'),
-                    if (journeyNeedsMarkArrived(progress)) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'Stage 3 is finished. Mark arrived to unlock Stage 4 '
-                        '(housing, GP, bank, and more).',
-                        style: GudGideChromeText.body(context),
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: () => _markArrivedOpenStage4(),
-                        child: const Text('Mark arrived'),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -203,11 +186,6 @@ class _JourneyScreenState extends State<JourneyScreen>
                           icon: const AppIcon(GudgideIcon.share),
                           label: const Text('Share dossier'),
                         ),
-                        if (journeyNeedsMarkArrived(progress))
-                          FilledButton.tonal(
-                            onPressed: () => _markArrivedOpenStage4(),
-                            child: const Text('Mark arrived'),
-                          ),
                       ],
                     ),
                     SwitchListTile(
@@ -293,10 +271,6 @@ class _JourneyScreenState extends State<JourneyScreen>
                 isPlus: isPlusMember(session.profile),
                 onUpgrade: () => PlanScreen.open(context, session),
                 onTaskTap: (task) => _openTask(stage, task, progress),
-                onMarkArrived: journeyNeedsMarkArrived(progress) &&
-                        stage.id == 'stage-4'
-                    ? () => _markArrivedOpenStage4()
-                    : null,
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -465,34 +439,38 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
   }
 
-  Future<void> _markArrivedOpenStage4() async {
-    await _journeyService.markArrived(session);
-    if (!mounted) return;
-    setState(() => _expandedStageId = 'stage-4');
-    TopNoticeMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Stage 4 is open — start settling.')),
-    );
-  }
-
-  /// Why: locked stages used one generic snackbar. Stage 4 often needs
-  /// Mark arrived; other locks need the unfinished prior step — not a dead end.
+  /// Why: locked stages used one generic snackbar. Stage 4 waits on Stage 3
+  /// arrival handoff (move-in → flight → transit → confirm arrived).
   Future<void> _guideLockedStage(
     JourneyStageDef lockedStage,
     JourneyProgress progress,
   ) async {
-    final needsArrival = lockedStage.number >= 4 &&
-        lockedStage.number < 6 &&
-        journeyNeedsMarkArrived(progress);
-
-    if (needsArrival) {
+    JourneyTaskState? confirmArrived;
+    for (final t in progress.tasks) {
+      if (t.id == 's3-confirm-arrived') {
+        confirmArrived = t;
+        break;
+      }
+    }
+    if (lockedStage.number >= 4 &&
+        confirmArrived != null &&
+        confirmArrived.status != JourneyTaskStatus.verified) {
+      final confirmTask = confirmArrived;
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Mark yourself as arrived to unlock Stage ${lockedStage.number}.',
+          content: const Text(
+            'Finish Stage 3 — mark arrived after you reach housing — to open Stage 4.',
           ),
           action: SnackBarAction(
-            label: 'Mark arrived',
-            onPressed: () => _markArrivedOpenStage4(),
+            label: 'Open step',
+            onPressed: () {
+              setState(() => _expandedStageId = 'stage-3');
+              _openTask(
+                JourneyCatalog.stageById('stage-3'),
+                confirmTask,
+                progress,
+              );
+            },
           ),
         ),
       );
@@ -588,25 +566,9 @@ class _JourneyScreenState extends State<JourneyScreen>
     final after = session.journey ?? progress;
     // Why: Stage 4 unlocks only after Mark arrived — expand it when the
     // congrats CTA stamped arrival; otherwise nudge so Locked is not a dead end.
-    if (stage.number == 3) {
-      final stage4Open =
-          after.statusFor('stage-4') == JourneyStageUiStatus.active;
-      if (stage4Open) {
-        setState(() => _expandedStageId = 'stage-4');
-      } else if (journeyNeedsMarkArrived(after)) {
-        setState(() => _expandedStageId = 'stage-4');
-        TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Mark yourself as arrived to unlock Stage 4.',
-            ),
-            action: SnackBarAction(
-              label: 'Mark arrived',
-              onPressed: () => _markArrivedOpenStage4(),
-            ),
-          ),
-        );
-      }
+    if (stage.number == 3 &&
+        after.statusFor('stage-4') == JourneyStageUiStatus.active) {
+      setState(() => _expandedStageId = 'stage-4');
     }
     if (after.hasSkippedUnverified) {
       TopNoticeMessenger.of(context).showSnackBar(
@@ -668,9 +630,8 @@ class _StageCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.isPlus,
-    required this.onUpgrade,
+    required     this.onUpgrade,
     required this.onTaskTap,
-    this.onMarkArrived,
   });
 
   final JourneyStageDef stage;
@@ -680,7 +641,6 @@ class _StageCard extends StatelessWidget {
   final bool isPlus;
   final VoidCallback onUpgrade;
   final void Function(JourneyTaskState task) onTaskTap;
-  final VoidCallback? onMarkArrived;
 
   @override
   Widget build(BuildContext context) {
@@ -694,7 +654,6 @@ class _StageCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final expandLabel = expanded ? 'Collapse' : 'Expand';
     final stageTitle = 'Stage ${stage.number} · ${stage.title}';
-    final showMarkArrived = onMarkArrived != null;
 
     // Why: full-bleed stage rows; stacked header so titles are not squeezed by trailing controls.
     return Padding(
@@ -746,25 +705,6 @@ class _StageCard extends StatelessWidget {
                 ),
               ),
             ),
-            // Why: outside InkWell so Mark arrived does not also toggle expand.
-            if (showMarkArrived)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Mark yourself as arrived to unlock Stage 4.',
-                      style: GudGideChromeText.body(context),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: onMarkArrived,
-                      child: const Text('Mark arrived'),
-                    ),
-                  ],
-                ),
-              ),
             if (expanded) ...[
               const Divider(height: 1),
               if (planLocked) _PlusLockedNotice(onUpgrade: onUpgrade),

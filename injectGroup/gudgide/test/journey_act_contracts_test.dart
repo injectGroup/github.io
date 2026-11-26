@@ -3,6 +3,21 @@ import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
 
 void main() {
+  test('Stage 3 arrival handoff contracts', () {
+    expect(
+      journeyActContractFor('s3-housing-move-in')?.milestoneKey,
+      'housing_move_in',
+    );
+    expect(
+      journeyActContractFor('s3-airport-transit')?.proofMode,
+      JourneyActProofMode.completion,
+    );
+    expect(
+      journeyActContractFor('s3-confirm-arrived')?.milestoneKey,
+      'arrived',
+    );
+  });
+
   test('Stage 3 appointment contracts map to logistics milestones', () {
     expect(journeyActContractFor('s3-tb-test')?.milestoneKey, 'tb_test');
     expect(journeyActContractFor('s3-flights-book')?.milestoneKey, 'flight');

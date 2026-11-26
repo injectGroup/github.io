@@ -220,15 +220,51 @@ void main() {
     }
   });
 
-  test('landing cash learnBody covers travel save and skips closed appointments', () {
+  test('landing cash learnBody stays on cash and defers transit', () {
     final cash = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's3-landing-cash');
     final body = cash.learnBody?.toLowerCase() ?? '';
-    expect(body, contains('citymapper'));
-    expect(body, contains('black cab'));
+    expect(body, contains('cash'));
     expect(body, contains('orientation'));
-    expect(body, contains('move-in'));
+    expect(body, contains('citymapper'));
     expect(body, contains('booked or done'));
+  });
+
+  test('Stage 3 arrival handoff: move-in, transit, confirm arrived', () {
+    final ids = JourneyCatalog.allTasks.map((t) => t.id).toSet();
+    expect(
+      ids,
+      containsAll([
+        's3-housing-move-in',
+        's3-flights-book',
+        's3-landing-cash',
+        's3-airport-transit',
+        's3-confirm-arrived',
+      ]),
+    );
+
+    final moveIn = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-housing-move-in',
+    );
+    expect(moveIn.learnBody!.toLowerCase(), contains('move-in'));
+    expect(moveIn.learnBody!.toLowerCase(), contains('one or two days'));
+
+    final flights = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-flights-book',
+    );
+    expect(flights.learnBody!.toLowerCase(), contains('move-in'));
+
+    final transit = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-airport-transit',
+    );
+    expect(transit.learnBody!.toLowerCase(), contains('citymapper'));
+    expect(transit.learnBody!.toLowerCase(), contains('black cab'));
+
+    final arrived = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-confirm-arrived',
+    );
+    expect(arrived.stageId, 'stage-3');
+    expect(arrived.learnBody!.toLowerCase(), contains('stage 4'));
   });
 
   test('Stage 3 documents vault steers to Documents and confirms digital save', () {

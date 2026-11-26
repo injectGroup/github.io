@@ -69,9 +69,19 @@ bool repairJourneyStageStatuses(
     return true;
   });
 
+  final arrivedConfirmed = progress.tasks.any(
+    (t) =>
+        t.id == 's3-confirm-arrived' &&
+        t.status == JourneyTaskStatus.verified,
+  );
+
   // Why: leftover arrivedAt (e.g. prior pin merge) must not keep unlocking Stage 4
-  // or re-faking Completed while the member is still on Stages 1–3.
-  if (progress.arrivedAt != null && entryNum < 4 && preArrivalIncomplete) {
+  // or re-faking Completed while the member is still on Stages 1–3 — unless they
+  // already verified Stage 3 confirm-arrived (curriculum stamp).
+  if (progress.arrivedAt != null &&
+      entryNum < 4 &&
+      preArrivalIncomplete &&
+      !arrivedConfirmed) {
     progress.arrivedAt = null;
     mutated = true;
   }
@@ -98,7 +108,15 @@ bool repairJourneyStageStatuses(
     }
   }
 
-  if (progress.statusFor('stage-4') == JourneyStageUiStatus.locked) {
+  // Why: Stage 4 opens after Stage 3 is fully verified (including confirm-arrived),
+  // or when the member entered as a post-arrival veteran (Stages 1–3 skipped).
+  final stage3Status = progress.statusFor('stage-3');
+  final stage3ClearsArrival = allTasksVerified('stage-3') ||
+      stage3Status == JourneyStageUiStatus.completed ||
+      stage3Status == JourneyStageUiStatus.skippedUnverified ||
+      entryNum >= 4;
+  if (progress.statusFor('stage-4') == JourneyStageUiStatus.locked &&
+      stage3ClearsArrival) {
     progress.stageStatus['stage-4'] = JourneyStageUiStatus.active;
     progress.activeStageId = 'stage-4';
     reopenLockedTasks('stage-4');

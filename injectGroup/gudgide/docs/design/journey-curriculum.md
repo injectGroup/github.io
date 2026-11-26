@@ -124,7 +124,9 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **Act-loop (hard gates, Stages 3–7):** Act contracts (`journey_act_contracts.dart` / `journeyActContracts.js`) map ACT steps to `relocationMilestones` keys. **Appointment** `proofMode` (Stage 3 TB/flights/VAC/interview…): brief → instruct → date/ref → `add_event` critical → remind **2 days** before → gate `booked`/`done`. **Completion** `proofMode` (Stage 4 housing/scams/GP/bank/council tax/campus; Stage 5 CV/tax/work rights + student work hours / land job search / network-compete / sponsor-ready; Stage 6 sponsor/ILR/remittance/scam; Stage 7 wealth/trade practice): brief → instruct → member proof → milestone `done` → then `stageComplete`. Soft coach without hard gate: landing cash, CAS/CoS/dossier Draft packs. Advisor checkpoints stay behind `FeatureFlags.advisors` (Apple v1 off). Legacy verified `s3-landing-plan` / `s3-citizen-landing-plan` promote onto flights + cash.
 
-**Landing cash (`s3-landing-cash`):** Draft = first-90-days cash + arrival travel/settle (Tube/Citymapper vs black cab, move-in vs flight, student orientation). Booked/done TB/VAC/visa/flight are CLOSED and must not reappear as todos here; open appointments stay on their own Journey steps.
+**Stage 3 arrival handoff:** `s3-housing-move-in` (available-from / move-in date) → `s3-flights-book` (land ~1–2 days after move-in) → `s3-landing-cash` (cash Draft) → `s3-airport-transit` (Citymapper / TfL Go, Tube/bus, no black cab) → `s3-confirm-arrived` (stamps `arrivedAt`). Completing Stage 3 unlocks Stage 4 — no separate Overview Mark arrived gate.
+
+**Landing cash (`s3-landing-cash`):** Draft = first-90-days cash only (student orientation when relevant). Move-in, transit, and mark-arrived live on their own Stage 3 steps. Booked/done TB/VAC/visa/flight are CLOSED and must not reappear as todos here.
 
 **Student ACT pack (Apple-safe):** `s4-students-campus-first`, `s5-students-work-rules`, `s5-students-land-job-search`, `s5-students-network-compete`, `s5-students-sponsor-ready`. No in-app job board or company listings — member researches the official sponsor register and applies themselves.
 

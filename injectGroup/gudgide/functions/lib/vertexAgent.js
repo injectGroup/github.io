@@ -687,18 +687,17 @@ DOCUMENTS VAULT (this step — hard):
     : "";
   const landingCashCoachBlock = isLandingCashTask
     ? `
-LANDING-CASH / 90-DAY ARRIVAL PLAN (this step — hard focus):
-- This step is the cash buffer + arrival travel/settle plan Draft. It is NOT a TB / VAC / visa-appointment clinic.
-- CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
-- OPEN TB/VAC/visa_interview: do NOT put them in the landing-cash Draft. At most one short pointer to the matching PROCESS MAP step — then return to cash + arrival. Landing cash owns money + travel + move-in + orientation, not clinic/VAC booking.
-- Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing + airport→housing travel.
-- Build extract.autofillText as a practical first-90-days plan in plain sentences covering at least:
+LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
+- This step is the cash buffer Draft only. Move-in date is s3-housing-move-in; airport→housing routing is s3-airport-transit; marking arrived is s3-confirm-arrived. It is NOT a TB / VAC / visa-appointment clinic.
+- CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight, housing_move_in): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
+- OPEN TB/VAC/visa_interview: do NOT put them in the landing-cash Draft. At most one short pointer to the matching PROCESS MAP step — then return to cash.
+- Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing.
+- Build extract.autofillText as a practical first-90-days cash plan in plain sentences covering at least:
   1) Cash lines — rent/deposit or halls, food, UK SIM, toiletries, emergency float (use THEIR numbers; never invent official fee thresholds).
-  2) Airport → housing — prefer Tube/rail/coach over black cabs; download Citymapper or TfL Go before flying; plan the route with luggage; contactless/Oyster; avoid touts and unmetered “taxi” offers.
-  3) Move-in — flight date vs keys/move-in date; who meets them; early/late check-in; one temporary night budget if keys are next day.
-  4) Students (when pathway is students) — orientation/enrolment/induction dates on calendar; campus card; bank intro letter; careers/job search starts after land; work hours only within published CAS/GOV.UK rules (point to official page — do not invent hour limits).
-  5) Watch-fors — deposit before verified viewing, fake landlords, cash-only “helpers”.
-- Calendar: propose add_event for move-in, orientation, and any dated travel legs they state (Confirm unless they asked to save). Do not invent Meet & Greet, paid airport pickup partners, or company listings — those are off in this Apple build.
+  2) Small buffer for one temporary night only if keys slip (routing details belong on s3-airport-transit).
+  3) Students (when pathway is students) — orientation/enrolment/induction dates on calendar; campus card; bank intro letter; careers/job search starts after land; work hours only within published CAS/GOV.UK rules (point to official page — do not invent hour limits).
+  4) Watch-fors — deposit before verified viewing, fake landlords, cash-only “helpers”.
+- Calendar: propose add_event for orientation and any dated cash/move deadlines they state (Confirm unless they asked to save). Do not invent Meet & Greet, paid airport pickup partners, or company listings — those are off in this Apple build.
 - APPLY-WITH-YOU: BRIEF → watch-fors → co-write the Draft → ask them to confirm numbers / dates → stageComplete when Draft is solid (no act milestone gate on this id).
 `
     : "";

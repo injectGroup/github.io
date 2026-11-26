@@ -252,6 +252,7 @@ class JourneyService {
       task.completedAt = DateTime.now();
       task.aiAuditFeedback = 'Briefing acknowledged.';
       _awardBadge(progress, task.def.badgeOnVerify);
+      _stampArrivedIfConfirmTask(progress, task);
       await _saveTask(session, progress, task);
       await _maybeCompleteStage(session, progress, task.def.stageId);
       // Why: Workspace calendar must reflect verified deliverables without a manual Refresh.
@@ -268,6 +269,7 @@ class JourneyService {
     if (audit.verified) {
       task.completedAt = DateTime.now();
       _awardBadge(progress, task.def.badgeOnVerify);
+      _stampArrivedIfConfirmTask(progress, task);
     }
     await _saveTask(session, progress, task);
 
@@ -380,6 +382,16 @@ class JourneyService {
     } catch (e) {
       debugPrint('extractJourneyInsight_skip: $e');
     }
+  }
+
+  /// Why: Stage 3 ends with `s3-confirm-arrived` — stamp arrival there so
+  /// Stage 4 unlocks from curriculum completion, not a separate Overview CTA.
+  void _stampArrivedIfConfirmTask(
+    JourneyProgress progress,
+    JourneyTaskState task,
+  ) {
+    if (task.id != 's3-confirm-arrived') return;
+    progress.arrivedAt ??= DateTime.now();
   }
 
   /// True when a live stage just flipped to completed (for confetti / Trailblazer prompt).
@@ -1058,7 +1070,8 @@ class JourneyService {
     final badge = 'Stage ${stage.number} complete';
     _awardBadge(progress, badge);
 
-    // Unlock next non-coming-soon stage (post-arrival stages need arrivedAt).
+    // Unlock next non-coming-soon stage. Stage 3 ends with confirm-arrived
+    // (stamps arrivedAt); Stage 4 opens when Stage 3 is fully verified.
     JourneyStageDef? next;
     for (final s in JourneyCatalog.stages) {
       if (s.number == stage.number + 1) {
@@ -1069,10 +1082,6 @@ class JourneyService {
     if (next != null) {
       if (next.comingSoon) {
         progress.stageStatus[next.id] = JourneyStageUiStatus.comingSoon;
-      } else if (next.number >= 4 &&
-          next.number < 6 &&
-          progress.arrivedAt == null) {
-        // Stay completed on stage 3 until user marks arrived.
       } else {
         progress.stageStatus[next.id] = JourneyStageUiStatus.active;
         progress.activeStageId = next.id;

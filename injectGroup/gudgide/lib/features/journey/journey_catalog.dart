@@ -32,9 +32,10 @@ class JourneyCatalog {
     JourneyStageDef(
       id: 'stage-3',
       number: 3,
-      title: 'Application, visa and pre-departure',
+      title: 'Application, visa and arrival',
       summary:
-          'File the application, run your pre-visa self-check, and prepare arrival.',
+          'File the application, plan move-in and flights, get from the airport '
+          'to housing on Tube or bus, then mark arrived.',
     ),
     JourneyStageDef(
       id: 'stage-4',
@@ -1032,24 +1033,46 @@ class JourneyCatalog {
       badgeOnVerify: 'Pre-visa advisor booked',
       excludedPathways: ['britishCitizen'],
     ),
-    // Why: Stage 3 act-loop — flights and TB are instruct-to-act (book →
-    // reply with date → calendar → remind → gate). Cash stays a plan draft.
-    // Legacy ids `s3-landing-plan` / `s3-citizen-landing-plan` are retired;
-    // load repair promotes verified legacy rows onto these new ids.
+    // Why: Stage 3 act-loop — housing move-in → flights timed after → cash →
+    // airport transit → confirm arrived (sets arrivedAt). TB/VAC stay
+    // instruct-to-act. Legacy `s3-landing-plan` / `s3-citizen-landing-plan`
+    // promote onto flights + cash on load.
+    const JourneyTaskDef(
+      id: 's3-housing-move-in',
+      stageId: 'stage-3',
+      title: 'Confirm housing move-in date',
+      whyItMatters:
+          'Landing before keys or hostel check-in wastes money on emergency nights.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Move-in date set',
+      learnBody:
+          'Get the house, halls, or hostel availability / move-in (or check-in) '
+          'date in writing. Prefer landing about one or two days after that date '
+          'so keys or check-in are ready — not the night before. Note who meets '
+          'you or how you collect keys, and any early/late check-in fees. Reply '
+          'with the available-from / move-in date so it can go on the calendar. '
+          'Do not invent Meet & Greet or partner pickup products.',
+      openingAsk:
+          'What is your housing or hostel available-from / move-in date — and is it confirmed in writing?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
     const JourneyTaskDef(
       id: 's3-flights-book',
       stageId: 'stage-3',
       title: 'Book your flight',
       whyItMatters:
-          'Arrival week fails when flights are left late or unconfirmed.',
+          'Arrival week fails when flights are left late or land before housing is ready.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Flight booked',
       learnBody:
-          'Prepare briefly (timing vs visa/TB), then instruct the member to '
-          'book or hold a flight and reply with the travel date or booking '
-          'reference so it can go on the calendar with a 2-day reminder.',
+          'Time the flight after the housing move-in / available-from date from '
+          'the previous step — ideally land one or two days after keys or '
+          'check-in open, not the night before. Prepare briefly (timing vs '
+          'visa/TB), then instruct the member to book or hold a flight and reply '
+          'with the travel date or booking reference so it can go on the '
+          'calendar with a 2-day reminder.',
       openingAsk:
-          'Have you booked or held a flight yet — and what date are you aiming for?',
+          'Have you booked or held a flight that lands about one or two days after your move-in date?',
     ),
     const JourneyTaskDef(
       id: 's3-landing-cash',
@@ -1060,19 +1083,54 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Landing cash planned',
       learnBody:
-          'Build a first-90-days cash + arrival plan (Draft). Cover: (1) cash lines — '
-          'rent/deposit or halls, food, SIM, toiletries, emergency float; (2) airport to '
-          'housing — prefer Tube/rail/coach over black cabs; download Citymapper (or '
-          'TfL Go) before you fly and plan the route with bags; contactless/Oyster beats '
-          'cash tickets; (3) move-in date vs flight date — who holds keys, early/late '
-          'check-in fees, temporary night if needed; (4) students — orientation/enrolment '
-          'dates, campus card, bank intro letter, part-time work only within CAS hours; '
-          '(5) watch-fors — unmetered cab touts, “help with bags” fees, paying deposit '
-          'before a verified viewing. Do NOT re-list TB/VAC/visa appointments that are '
-          'already booked or done — those live on their own steps. This is a plan draft, '
-          'not a booking gate. No Meet & Greet / partner products in this build.',
+          'Build a first-90-days cash plan (Draft). Cover cash lines — rent/deposit '
+          'or halls, food, SIM, toiletries, emergency float, and a small buffer for '
+          'one temporary night only if keys slip. Students: orientation/enrolment '
+          'dates, campus card, bank intro letter, part-time work only within CAS '
+          'hours. Watch-fors — paying deposit before a verified viewing. Airport '
+          '→ housing routing lives on the next step (Citymapper / Tube). Do NOT '
+          're-list TB/VAC/visa appointments that are already booked or done. This '
+          'is a plan draft, not a booking gate. No Meet & Greet / partner products.',
       openingAsk:
-          'How are you sizing the first weeks of cash after you land — and how will you get from the airport to housing without burning money on a black cab?',
+          'How are you sizing the first weeks of cash after you land — rent, food, SIM, and a small emergency float?',
+    ),
+    const JourneyTaskDef(
+      id: 's3-airport-transit',
+      stageId: 'stage-3',
+      title: 'Airport to housing on Tube or bus',
+      whyItMatters:
+          'Black cabs and touts can wipe a week of landing cash in one ride.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Transit route ready',
+      learnBody:
+          'Before you fly, download Citymapper (or TfL Go). Plan the door-to-door '
+          'route from your arrival airport to the house or hostel with luggage — '
+          'prefer Tube, Elizabeth line, Overground, National Rail, or coach; use '
+          'contactless or Oyster. Avoid black cabs, airport touts, and unmetered '
+          '“taxi” offers. Reply when the app is installed and you have a saved or '
+          'screenshot route (or a clear written plan). No Meet & Greet / paid '
+          'partner pickup in this build.',
+      openingAsk:
+          'Have you installed Citymapper (or TfL Go) and planned the Tube or bus route to your housing?',
+      collectFields: ['otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-confirm-arrived',
+      stageId: 'stage-3',
+      title: 'Mark arrived after you reach housing',
+      whyItMatters:
+          'Stage 4 settle work starts only once you have landed and reached your place.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Arrived',
+      learnBody:
+          'This is the last Stage 3 step. After your flight, follow the Citymapper '
+          '/ transit plan to the house or hostel on Tube or bus — not a black cab. '
+          'When you have landed and reached housing (or your booked first night), '
+          'confirm that clearly in Draft or chat. Completing this marks you as '
+          'arrived and opens Stage 4.',
+      openingAsk:
+          'Have you landed and reached your housing or hostel — ready to mark arrived?',
+      collectFields: ['otherNote'],
     ),
     const JourneyTaskDef(
       id: 's3-tb-test',
@@ -1160,7 +1218,7 @@ class JourneyCatalog {
           'Legal ID, healthcare, banking, and housing come before optimisation.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Mark yourself as arrived to unlock this stage. Complete digital '
+          'You marked arrived at the end of Stage 3. Now complete digital '
           'status, GP, bank and tax ID, and a lease review. Check high-stakes '
           'documents against official guidance. If landlords '
           'or the NHS delay you, move calendar dates.',
@@ -1175,10 +1233,10 @@ class JourneyCatalog {
           'Citizens skip eVisa setup — focus on NI, GP, bank, tax, and a safe lease.',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Mark yourself as arrived. Reclaim or confirm your National Insurance '
-          'number, register with a GP, open a UK bank account, and review any '
-          'lease before you sign. Check high-stakes contracts against '
-          'official guidance.',
+          'You marked arrived at the end of Stage 3. Reclaim or confirm your '
+          'National Insurance number, register with a GP, open a UK bank '
+          'account, and review any lease before you sign. Check high-stakes '
+          'contracts against official guidance.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',

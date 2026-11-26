@@ -47,8 +47,11 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
   's3-other-dossier': ['otherNote'],
   's3-documents-vault': ['otherNote'],
   // Act / plan split (legacy s3-landing-plan / s3-citizen-landing-plan retired).
+  's3-housing-move-in': ['timelineNote', 'otherNote'],
   's3-flights-book': ['timelineNote', 'otherNote'],
   's3-landing-cash': ['fundingSource', 'otherNote'],
+  's3-airport-transit': ['otherNote'],
+  's3-confirm-arrived': ['otherNote'],
 
   // —— Stage 4 ——
   's4-digital-status': ['otherNote'],
