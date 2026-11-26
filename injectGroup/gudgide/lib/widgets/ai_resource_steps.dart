@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/services/ai_resource_steps_store.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Numbered resource checklist inside an AI bubble — open and tick one step at a time.
 ///
 /// Why: shared by community chat and Journey companion so official links stay
-/// visible wherever the guide claims a step sheet.
+/// visible wherever the guide claims a step sheet. Reviewed marks persist via
+/// [AiResourceStepsStore] so leave/reopen does not wipe progress.
 class AiResourceSteps extends StatefulWidget {
   const AiResourceSteps({
     super.key,
@@ -24,8 +28,37 @@ class AiResourceSteps extends StatefulWidget {
 }
 
 class _AiResourceStepsState extends State<AiResourceSteps> {
-  /// Session-local checks keyed by citation URL (or title fallback).
+  /// Reviewed citation keys (URL or messageId-index fallback).
   final Set<String> _done = {};
+  var _hydrated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_hydrate());
+  }
+
+  @override
+  void didUpdateWidget(covariant AiResourceSteps oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.messageId != widget.messageId) {
+      _hydrated = false;
+      _done.clear();
+      unawaited(_hydrate());
+    }
+  }
+
+  Future<void> _hydrate() async {
+    final loaded = await AiResourceStepsStore.load(widget.messageId);
+    if (!mounted) return;
+    setState(() {
+      // Why: merge — never clear taps that landed before prefs returned.
+      _done.addAll(loaded);
+      _hydrated = true;
+    });
+  }
+
+  Future<void> _persist() => AiResourceStepsStore.save(widget.messageId, _done);
 
   String _keyFor(Map<String, String> c, int index) {
     final url = (c['url'] ?? '').trim();
@@ -39,6 +72,7 @@ class _AiResourceStepsState extends State<AiResourceSteps> {
     await launchUrl(Uri.parse(url));
     if (!mounted) return;
     setState(() => _done.add(_keyFor(c, index)));
+    unawaited(_persist());
   }
 
   void _toggleCheck(Map<String, String> c, int index) {
@@ -50,6 +84,7 @@ class _AiResourceStepsState extends State<AiResourceSteps> {
         _done.add(key);
       }
     });
+    unawaited(_persist());
   }
 
   @override
@@ -70,9 +105,11 @@ class _AiResourceStepsState extends State<AiResourceSteps> {
         ),
         const SizedBox(height: 2),
         Text(
-          doneCount == 0
+          !_hydrated
               ? 'Check each link when you have reviewed it ($total steps).'
-              : 'Progress $doneCount of $total',
+              : doneCount == 0
+                  ? 'Check each link when you have reviewed it ($total steps).'
+                  : 'Progress $doneCount of $total',
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: color.withValues(alpha: 0.85)),
         ),
@@ -110,6 +147,7 @@ class _AiResourceStepsState extends State<AiResourceSteps> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
+                key: ValueKey<String>('ai_resource_step_check_$index'),
                 onTap: () => _toggleCheck(c, index),
                 customBorder: const CircleBorder(),
                 child: Padding(

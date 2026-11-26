@@ -18,6 +18,7 @@ import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
+import 'package:gudgide/services/ai_resource_steps_store.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -1403,7 +1404,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                                 if (citations.isNotEmpty) ...[
                                   const SizedBox(height: 12),
                                   AiResourceSteps(
-                                    messageId: 'journey-$index',
+                                    // Why: index shifts when opening beats heal;
+                                    // citation URLs stay stable across reopen.
+                                    messageId:
+                                        AiResourceStepsStore.journeyMessageId(
+                                      taskId: widget.task.id,
+                                      citations: citations,
+                                    ),
                                     citations: citations,
                                     color: onBubble,
                                   ),
