@@ -75,4 +75,18 @@ void main() {
       isTrue,
     );
   });
+
+  test('journeyNeedsMarkArrived when Stage 3 done and Stage 4 locked', () {
+    final progress = JourneyProgress(
+      activeStageId: 'stage-3',
+      stageStatus: {
+        'stage-3': JourneyStageUiStatus.completed,
+        'stage-4': JourneyStageUiStatus.locked,
+      },
+    );
+    expect(journeyNeedsMarkArrived(progress), isTrue);
+
+    progress.arrivedAt = DateTime.now();
+    expect(journeyNeedsMarkArrived(progress), isFalse);
+  });
 }

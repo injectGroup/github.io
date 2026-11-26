@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
@@ -133,9 +134,7 @@ class StageCongratsSheet extends StatelessWidget {
   }
 
   bool get _needsArrivalToOpenStage4 =>
-      stage.number == 3 &&
-      progress.arrivedAt == null &&
-      progress.statusFor('stage-4') == JourneyStageUiStatus.locked;
+      stage.number == 3 && journeyNeedsMarkArrived(progress);
 
   @override
   Widget build(BuildContext context) {
