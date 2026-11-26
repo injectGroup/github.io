@@ -85,6 +85,149 @@ function sanitizeOnboardingEmailReply({
   return { extract: nextExtract, stageComplete: complete, text: reply };
 }
 
+/** Submit / calculator / file kinds hide Your answer until a real draft lands. */
+function isJourneySubmitLikeKind(kind) {
+  return /submitText|submitFile|calculator/i.test(String(kind || ""));
+}
+
+/** True when chat claims Your answer / a draft sheet is ready for review. */
+function companionTextClaimsFormDraftReady(text) {
+  return /suggested draft|prepared[\s\S]{0,100}(draft|your answer|step sheet|draft sheet)|(draft|your answer|step sheet).{0,80}(ready|prepared)|your answer now has|review and save|in your answer|draft (for|on|in) this (step|journey)|directly in the (step|draft) sheet/i.test(
+    String(text || "")
+  );
+}
+
+/**
+ * Pull a draft body out of companion prose when extract.autofillText was dropped
+ * (common after MAX_TOKENS truncate / hollow retry).
+ */
+function salvageDraftBodyFromText(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return null;
+
+  const suggested = raw.match(/(?:—\s*)?Suggested draft:\s*\n([\s\S]+)$/i);
+  if (suggested?.[1]?.trim()) return suggested[1].trim();
+
+  const sep = raw.split(/\n—\n/);
+  if (sep.length >= 2) {
+    const tail = sep
+      .slice(1)
+      .join("\n—\n")
+      .replace(/^Suggested draft:\s*/i, "")
+      .trim();
+    if (tail.length >= 80) return tail;
+  }
+
+  // Why: models often dump the dossier under a clear heading then claim the sheet.
+  const headed = raw.match(
+    /(?:^|\n)#{1,3}\s*(?:CAS|credibility|dossier|visa filing|pre-departure|your draft|draft)\b[\s\S]{80,}/i
+  );
+  if (headed?.[0]) {
+    const body = headed[0].replace(/^\n+/, "").trim();
+    if (body.length >= 80) return body;
+  }
+
+  return null;
+}
+
+/** Soften a false “draft is ready” claim when we could not recover autofillText. */
+function stripFalseDraftClaim(text) {
+  const raw = String(text || "").trim();
+  if (!raw || !companionTextClaimsFormDraftReady(raw)) return raw;
+  const softened = raw
+    .replace(
+      /I(?:'ve| have) prepared[\s\S]{0,160}?(?:step sheet|draft sheet|Your answer|draft)[\s\S]{0,100}?[.!]?/gi,
+      ""
+    )
+    .replace(
+      /(?:Your answer|the (?:step|draft) sheet)[\s\S]{0,80}?(?:ready|prepared)[\s\S]{0,80}?[.!]?/gi,
+      ""
+    )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const note =
+    "I still need to place the full draft into Your answer on this step — reply “put the draft in Your answer” and I will fill that box.";
+  if (!softened) return note;
+  if (/put the draft in Your answer/i.test(softened)) return softened;
+  return `${softened}\n\n${note}`;
+}
+
+/**
+ * Why: Your answer stays hidden until autofillText / stageComplete. Models often
+ * claim the draft is ready while truncation dropped extract.autofillText — repair
+ * that so the sheet appears with content, or stop claiming a sheet that is not there.
+ */
+function repairJourneyDraftReveal({
+  surface,
+  journeyTaskKind,
+  text,
+  extract,
+  stageComplete,
+}) {
+  if (surface !== "journey" || !isJourneySubmitLikeKind(journeyTaskKind)) {
+    return { text, extract, stageComplete: Boolean(stageComplete) };
+  }
+
+  const nextExtract =
+    extract && typeof extract === "object" ? { ...extract } : {};
+  let autofill = String(nextExtract.autofillText || "").trim();
+  let complete = Boolean(stageComplete);
+  let reply = String(text || "");
+  const claimsDraft = companionTextClaimsFormDraftReady(reply);
+
+  // Why: only salvage when the turn is closing / claiming a draft — never unlock
+  // mid-interview just because the reply used a ## Dossier heading.
+  if (!autofill && (claimsDraft || complete)) {
+    const salvaged = salvageDraftBodyFromText(reply);
+    if (salvaged) {
+      autofill = salvaged;
+      nextExtract.autofillText = salvaged;
+      complete = true;
+      console.warn("journey_draft_salvaged_from_text", {
+        kind: journeyTaskKind,
+        chars: salvaged.length,
+      });
+    }
+  }
+
+  if (autofill) {
+    nextExtract.autofillText = autofill;
+    if (claimsDraft || complete) complete = true;
+    return {
+      text: reply,
+      extract: nextExtract,
+      stageComplete: complete,
+    };
+  }
+
+  if (claimsDraft) {
+    console.warn("journey_draft_claim_without_autofill", {
+      kind: journeyTaskKind,
+    });
+    return {
+      text: stripFalseDraftClaim(reply),
+      extract: Object.keys(nextExtract).length ? nextExtract : null,
+      stageComplete: false,
+    };
+  }
+
+  // Finished without a draft body — still reveal an empty Your answer so the
+  // member can write / Submit; do not invent content.
+  if (complete) {
+    return {
+      text: reply,
+      extract: Object.keys(nextExtract).length ? nextExtract : null,
+      stageComplete: true,
+    };
+  }
+
+  return {
+    text: reply,
+    extract: Object.keys(nextExtract).length ? nextExtract : null,
+    stageComplete: false,
+  };
+}
+
 const toolDeclarations = [
   {
     name: "retrieve_sources",
@@ -1215,12 +1358,18 @@ async function runVertexAgent(ctx, handlers) {
       textPartLen: textPart.length,
       journeyTaskId: journeyTaskId || null,
     });
+    // Why: generic "skip large extract" caused submit-like Journey turns to drop
+    // autofillText while chat still claimed Your answer had the draft.
+    const submitLikeRetry = isJourneySubmitLikeKind(journeyTaskKind);
+    const retryTail = submitLikeRetry
+      ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Your answer / a draft sheet is ready without autofillText.'
+      : 'Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.';
     return runVertexAgent(
       {
         ...ctx,
         enableGoogleSearch: false,
         _hollowRetried: true,
-        message: `${message}\n\n[SYSTEM_RETRY] Your previous JSON was empty or truncated. Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.`,
+        message: `${message}\n\n[SYSTEM_RETRY] Your previous JSON was empty or truncated. ${retryTail}`,
       },
       handlers
     );
@@ -1276,25 +1425,33 @@ async function runVertexAgent(ctx, handlers) {
             onboardingState
           );
 
+  const repaired = repairJourneyDraftReveal({
+    surface,
+    journeyTaskKind,
+    text: sanitized.text,
+    extract: sanitized.extract,
+    stageComplete: sanitized.stageComplete,
+  });
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
-    text: sanitized.text,
+    text: repaired.text,
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
     citations: citations.slice(0, 10),
     appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
-    stageComplete: Boolean(sanitized.stageComplete),
+    stageComplete: Boolean(repaired.stageComplete),
     // Why: Journey-only unlock so a member can re-finish a briefing they revisit.
     reopenBriefing: surface === "journey" && parsed.reopenBriefing === true,
-    extract: sanitized.extract,
+    extract: repaired.extract,
     onboardingActions,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
     escalationId,
     workspaceActions,
     model: MODEL,
     location: LOCATION,
-    hollowFallback: isHollowCompanionText(sanitized.text),
+    hollowFallback: isHollowCompanionText(repaired.text),
   };
 }
 
@@ -1465,6 +1622,11 @@ module.exports = {
   parseJsonLoose,
   salvagePartialAgentJson,
   isHollowCompanionText,
+  isJourneySubmitLikeKind,
+  companionTextClaimsFormDraftReady,
+  salvageDraftBodyFromText,
+  stripFalseDraftClaim,
+  repairJourneyDraftReveal,
   HOLLOW_GROUNDED_FALLBACK,
   MODEL,
   LOCATION,
