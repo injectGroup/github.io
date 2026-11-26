@@ -435,11 +435,13 @@ class JourneyProgress {
     List<String>? badges,
     List<JourneyTaskState>? tasks,
     this.shareStageWinInChat = false,
+    List<String>? sharedStageWinIds,
     this.entryStageId,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
-        tasks = tasks ?? [];
+        tasks = tasks ?? [],
+        sharedStageWinIds = sharedStageWinIds ?? [];
 
   MigrationPathway? pathway;
   Corridor corridor;
@@ -456,8 +458,13 @@ class JourneyProgress {
   List<JourneyTaskState> tasks;
   bool shareStageWinInChat;
 
+  /// Stage ids already posted to Community Lounge (dedupe re-toggle / retries).
+  List<String> sharedStageWinIds;
+
   /// Onboarding pin: `stage-1` … `stage-5` (where the user starts).
   String? entryStageId;
+
+  bool wasStageWinShared(String stageId) => sharedStageWinIds.contains(stageId);
 
   JourneyStageUiStatus statusFor(String stageId) =>
       stageStatus[stageId] ?? JourneyStageUiStatus.locked;

@@ -73,6 +73,8 @@ class StageCongratsSheet extends StatelessWidget {
   Future<void> _enableShare(BuildContext context) async {
     final messenger = TopNoticeMessenger.of(context);
     try {
+      // Why: setShare posts the latest unshared win when flipping on; still
+      // call share for *this* stage in case a newer stage was already shared.
       await journeyService.setShareStageWinInChat(session, true);
       final posted =
           await journeyService.shareStageWinToLounge(session, stage);
@@ -102,11 +104,34 @@ class StageCongratsSheet extends StatelessWidget {
     }
   }
 
+  Future<void> _retryShare(BuildContext context) async {
+    final messenger = TopNoticeMessenger.of(context);
+    final posted =
+        await journeyService.shareStageWinToLounge(session, stage);
+    if (!context.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 7),
+        content: Text(
+          posted
+              ? 'Shared to Community Lounge.'
+              : session.canJoinCommunityChat
+                  ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
+                  : 'Finish your identity on Profile to post in Lounge.',
+        ),
+      ),
+    );
+    if (posted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final sharingOn = progress.shareStageWinInChat;
+    final alreadyPosted = progress.wasStageWinShared(stage.id);
+    final canPostNow =
+        session.canJoinCommunityChat && progress.journeyCredibilityReady;
     final face = honourBadgeFace(medalLabel);
     final medalDef = journeyBadgeDefinition(medalLabel);
 
@@ -194,18 +219,23 @@ class StageCongratsSheet extends StatelessWidget {
                     child: const Text('See Badges of honour'),
                   ),
                   const SizedBox(height: 10),
-                  if (!sharingOn)
+                  if (alreadyPosted)
+                    const OutlinedButton(
+                      onPressed: null,
+                      child: Text('Posted to Community Lounge'),
+                    )
+                  else if (!sharingOn)
                     FilledButton.tonal(
                       onPressed: () => _enableShare(context),
                       child: const Text('Share this win with the community?'),
                     )
                   else
-                    OutlinedButton(
-                      onPressed: null,
+                    FilledButton.tonal(
+                      onPressed:
+                          canPostNow ? () => _retryShare(context) : null,
                       child: Text(
-                        session.canJoinCommunityChat &&
-                                progress.journeyCredibilityReady
-                            ? 'Posted to Community Lounge'
+                        canPostNow
+                            ? 'Post Badge of honour to Lounge'
                             : 'Sharing on — complete identity to post',
                       ),
                     ),

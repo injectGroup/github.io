@@ -209,19 +209,30 @@ class _JourneyScreenState extends State<JourneyScreen>
                       onChanged: (v) async {
                         final messenger = TopNoticeMessenger.of(context);
                         try {
-                          await _journeyService.setShareStageWinInChat(
+                          final posted =
+                              await _journeyService.setShareStageWinInChat(
                             session,
                             v,
                           );
                           if (!mounted) return;
+                          final String body;
+                          if (!v) {
+                            body =
+                                'Sharing is off. Stage progress stays on your Journey only.';
+                          } else if (posted) {
+                            body =
+                                'Shared your latest stage win to Community Lounge. Future stage finishes will post too.';
+                          } else if (!session.canJoinCommunityChat) {
+                            body =
+                                'Sharing is on. Finish your identity on Profile so wins can post in Lounge.';
+                          } else {
+                            body =
+                                'Sharing is on. Your next new stage finish will post to Community Lounge.';
+                          }
                           messenger.showSnackBar(
                             SnackBar(
                               duration: const Duration(seconds: 7),
-                              content: Text(
-                                v
-                                    ? 'Sharing is on. The next stage you finish posts to Community Lounge (needs a complete identity). Past wins are not re-posted.'
-                                    : 'Sharing is off. Stage progress stays on your Journey only.',
-                              ),
+                              content: Text(body),
                             ),
                           );
                         } catch (_) {

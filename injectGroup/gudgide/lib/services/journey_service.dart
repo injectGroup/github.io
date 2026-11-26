@@ -194,7 +194,12 @@ class JourneyService {
     session.applyJourneyProgress(progress);
   }
 
-  Future<void> setShareStageWinInChat(SessionState session, bool value) async {
+  /// Toggles Lounge stage-win sharing. When turning **on**, also posts the
+  /// latest completed stage that has not been shared yet (so finishing Stage 3
+  /// then flipping the switch still celebrates in chat).
+  ///
+  /// Returns whether a Lounge message was written during this call.
+  Future<bool> setShareStageWinInChat(SessionState session, bool value) async {
     final progress = session.journey ?? await ensureSeeded(session);
     if (value && !progress.journeyCredibilityReady) {
       throw StateError('backfill_required');
@@ -208,6 +213,10 @@ class JourneyService {
       }, SetOptions(merge: true));
     }
     session.applyJourneyProgress(progress);
+    if (!value) return false;
+    final stage = latestUnsharedCompletedStage(progress);
+    if (stage == null) return false;
+    return shareStageWinToLounge(session, stage);
   }
 
   Future<void> submitTask({
@@ -729,6 +738,7 @@ class JourneyService {
         'targetArrivalAt': Timestamp.fromDate(progress.targetArrivalAt!),
       'badges': progress.badges,
       'shareStageWinInChat': progress.shareStageWinInChat,
+      'sharedStageWinIds': progress.sharedStageWinIds,
       'entryStageId': progress.entryStageId ?? session.journeyEntryStageId,
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
@@ -759,6 +769,11 @@ class JourneyService {
       progress.badges
         ..clear()
         ..addAll((data['badges'] as List).map((e) => '$e'));
+    }
+    if (data['sharedStageWinIds'] is List) {
+      progress.sharedStageWinIds
+        ..clear()
+        ..addAll((data['sharedStageWinIds'] as List).map((e) => '$e'));
     }
     if (data['selectedTracks'] is Map) {
       progress.selectedTracks
@@ -1089,6 +1104,7 @@ class JourneyService {
   ///
   /// Why: Tier 1 rooms replaced the local AI transcript; share must write
   /// Firestore Lounge messages or members never see the win in Chat.
+  /// Successful posts are recorded in [JourneyProgress.sharedStageWinIds].
   Future<bool> shareStageWinToLounge(
     SessionState session,
     JourneyStageDef stage,
@@ -1096,16 +1112,23 @@ class JourneyService {
     if (!session.canJoinCommunityChat) return false;
     final progress = session.journey;
     if (progress == null || !progress.journeyCredibilityReady) return false;
+    if (progress.wasStageWinShared(stage.id)) return true;
 
     final roomId = loungeRoomIdFor(session.corridor);
     final text =
-        'Milestone: completed Journey stage ${stage.number} — ${stage.title}.';
+        'Milestone: completed Journey stage ${stage.number} — ${stage.title}. '
+        'Badge of honour unlocked.';
     try {
       await _communityChat.sendMessage(
         roomId: roomId,
         text: text,
         session: session,
       );
+      if (!progress.sharedStageWinIds.contains(stage.id)) {
+        progress.sharedStageWinIds.add(stage.id);
+      }
+      await _persistJourneyMeta(session, progress);
+      session.applyJourneyProgress(progress);
       return true;
     } catch (e, st) {
       // Why: stage complete already succeeded; share is best-effort so a
@@ -1221,4 +1244,20 @@ class JourneyService {
     if (value is String) return DateTime.tryParse(value);
     return null;
   }
+}
+
+/// Highest-number completed stage whose win is not yet in [sharedStageWinIds].
+///
+/// Why: turning share on after a finish must celebrate that win without
+/// re-posting every historical stage.
+JourneyStageDef? latestUnsharedCompletedStage(JourneyProgress progress) {
+  JourneyStageDef? best;
+  for (final stage in JourneyCatalog.stages) {
+    if (progress.statusFor(stage.id) != JourneyStageUiStatus.completed) {
+      continue;
+    }
+    if (progress.wasStageWinShared(stage.id)) continue;
+    if (best == null || stage.number > best.number) best = stage;
+  }
+  return best;
 }
