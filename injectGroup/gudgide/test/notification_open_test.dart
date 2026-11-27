@@ -10,19 +10,23 @@ void main() {
   });
 
   test('encode and decode round-trip OS payload fields', () {
-    const target = NotificationOpenTarget(
+    final target = NotificationOpenTarget(
       notificationId: 'n1',
-      deepLink: 'chat.home',
+      deepLink: 'workspace.calendar',
       roomId: 'uk_launchpad',
       messageId: 'm9',
+      calendarDay: DateTime(2026, 12, 3),
+      documentId: 'doc_42',
     );
     final raw = encodeOsNotificationPayload(target);
     final decoded = decodeOsNotificationPayload(raw);
     expect(decoded, isNotNull);
     expect(decoded!.notificationId, 'n1');
-    expect(decoded.deepLink, 'chat.home');
+    expect(decoded.deepLink, 'workspace.calendar');
     expect(decoded.roomId, 'uk_launchpad');
     expect(decoded.messageId, 'm9');
+    expect(decoded.documentId, 'doc_42');
+    expect(decoded.calendarDay, DateTime(2026, 12, 3));
   });
 
   test('decode rejects empty or garbage payloads', () {
@@ -42,6 +46,17 @@ void main() {
     expect(NotificationLaunch.pending.value?.deepLink, 'workspace.rescue');
     expect(NotificationLaunch.take()?.deepLink, 'workspace.rescue');
     expect(NotificationLaunch.pending.value, isNull);
+  });
+
+  test('NotificationLaunch.request accepts room-only chat targets', () {
+    NotificationLaunch.request(
+      const NotificationOpenTarget(
+        deepLink: 'chat.home',
+        roomId: 'uk_lounge',
+      ),
+    );
+    expect(NotificationLaunch.pending.value?.roomId, 'uk_lounge');
+    expect(NotificationLaunch.pending.value?.messageId, isNull);
   });
 
   test('fromAppNotification copies deep link and chat target', () {

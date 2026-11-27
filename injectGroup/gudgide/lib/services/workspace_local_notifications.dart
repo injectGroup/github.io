@@ -104,6 +104,7 @@ class WorkspaceLocalNotifications {
           tz.local,
         );
         if (when.isBefore(tz.TZDateTime.now(tz.local))) continue;
+        final dueLocal = event.dueAt.toLocal();
         await _plugin.zonedSchedule(
           id: i,
           title: event.critical ? 'gudgide reminder' : 'gudgide deadline',
@@ -114,9 +115,16 @@ class WorkspaceLocalNotifications {
             vibrationEnabled: vibrationEnabled,
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          // Why: tap opens Workspace calendar (not a bare app resume).
+          // Why: tap opens Calendar on the event's due day, not "today".
           payload: encodeOsNotificationPayload(
-            const NotificationOpenTarget(deepLink: 'workspace.calendar'),
+            NotificationOpenTarget(
+              deepLink: 'workspace.calendar',
+              calendarDay: DateTime(
+                dueLocal.year,
+                dueLocal.month,
+                dueLocal.day,
+              ),
+            ),
           ),
         );
       }
@@ -162,13 +170,16 @@ class WorkspaceLocalNotifications {
       var dailySlot = 0;
       var nudgeSlot = 0;
       final now = DateTime.now();
-      final openDocs = encodeOsNotificationPayload(
-        const NotificationOpenTarget(deepLink: 'workspace.documents'),
-      );
 
       for (final doc in withExpiry) {
         final expiresAt = doc.expiresAt!;
         final title = doc.title.trim().isEmpty ? 'Document' : doc.title.trim();
+        final openDocs = encodeOsNotificationPayload(
+          NotificationOpenTarget(
+            deepLink: 'workspace.documents',
+            documentId: doc.id,
+          ),
+        );
 
         if (WorkspaceDocumentExpiry.needsDailyReminder(expiresAt, now: now) &&
             dailySlot < (_expiryDailyIdEnd - _expiryDailyIdStart + 1)) {

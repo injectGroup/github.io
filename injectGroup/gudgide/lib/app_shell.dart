@@ -68,7 +68,7 @@ class _AppShellState extends State<AppShell> {
   int index = 0;
 
   final ChatUnreadService _chatUnread = ChatUnreadService();
-  Stream<int>? _chatUnreadStream;
+  Stream<Map<String, int>>? _chatUnreadStream;
   Corridor? _chatUnreadCorridor;
   bool? _chatUnreadPlus;
   int? _lastInboxUnread;
@@ -87,7 +87,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
-  Stream<int> _watchChatUnread({
+  Stream<Map<String, int>> _watchChatUnreadByRoom({
     required Corridor corridor,
     required bool isPlus,
   }) {
@@ -98,11 +98,27 @@ class _AppShellState extends State<AppShell> {
     }
     _chatUnreadCorridor = corridor;
     _chatUnreadPlus = isPlus;
-    _chatUnreadStream = _chatUnread.watchUnreadRoomCount(
+    _chatUnreadStream = _chatUnread.watchUnreadByRoom(
       corridor: corridor,
       isPlus: isPlus,
     );
     return _chatUnreadStream!;
+  }
+
+  /// Room with the most unread activity (stable tie-break by id).
+  String? _primaryUnreadRoomId(Map<String, int> byRoom) {
+    String? bestId;
+    var bestCount = 0;
+    for (final entry in byRoom.entries) {
+      if (entry.value <= 0) continue;
+      if (bestId == null ||
+          entry.value > bestCount ||
+          (entry.value == bestCount && entry.key.compareTo(bestId) < 0)) {
+        bestId = entry.key;
+        bestCount = entry.value;
+      }
+    }
+    return bestId;
   }
 
   /// Session-only: every cold start before onboarding shows the AI launch.
@@ -399,15 +415,17 @@ class _AppShellState extends State<AppShell> {
                   size: glyph.size,
                 );
               }
-              return StreamBuilder<int>(
-                stream: _watchChatUnread(
+              return StreamBuilder<Map<String, int>>(
+                stream: _watchChatUnreadByRoom(
                   corridor: session.corridor,
                   isPlus: chatPlus,
                 ),
                 builder: (context, snap) {
                   // Why: while Chat is open, unread lives on the room dropdown
                   // — the nav badge is only for "you're elsewhere".
-                  final roomsUnread = snap.data ?? 0;
+                  final byRoom = snap.data ?? const <String, int>{};
+                  final roomsUnread = byRoom.length;
+                  final unreadRoomId = _primaryUnreadRoomId(byRoom);
                   final previous = _lastChatUnread;
                   _cachedChatUnread = roomsUnread;
                   if (previous != roomsUnread) {
@@ -438,8 +456,11 @@ class _AppShellState extends State<AppShell> {
                             systemSoundId:
                                 session.profile.systemNotificationSoundId,
                             onChatTab: index == 0,
-                            openTarget: const NotificationOpenTarget(
+                            // Why: open the unread room, not whatever Chat
+                            // was last showing.
+                            openTarget: NotificationOpenTarget(
                               deepLink: 'chat.home',
+                              roomId: unreadRoomId,
                             ),
                           ),
                         );

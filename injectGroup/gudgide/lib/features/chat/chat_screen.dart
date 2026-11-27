@@ -635,8 +635,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _onChatFocusRequested() => unawaited(_consumeChatFocus());
 
-  /// Opens the room of a reply alert, loads the reply if it is outside the
-  /// newest page, then scrolls to it and highlights it.
+  /// Opens the room of a reply / unread alert, loads the reply if it is
+  /// outside the newest page, then scrolls to it and highlights it.
   Future<void> _consumeChatFocus() async {
     final target = ChatFocus.pending.value;
     if (target == null || !mounted) return;
@@ -649,6 +649,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
 
     final targetRoom = chatRoomById(target.roomId);
+    final messageId = target.messageId?.trim();
     // Why: Free members can open Lounge replies; Journey stays Plus-only and
     // the room UI already shows the upgrade notice.
     if (!_isPlus && (targetRoom == null || targetRoom.isJourney)) {
@@ -665,6 +666,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       await _switchRoom(target.roomId);
       if (!mounted) return;
     }
+
+    // Why: OS "new chat activity" banners carry the unread room but not a
+    // message id — switching rooms is the exact destination in that case.
+    if (messageId == null || messageId.isEmpty) {
+      return;
+    }
+
     // Why: the alert's message wins over the saved reading position.
     final focusEpoch = ++_restoreEpoch;
     _positionRestored = true;
@@ -673,8 +681,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
 
-    if (!roomMessages.any((m) => m.id == target.messageId)) {
-      final fetched = await chat.loadMessage(target.roomId, target.messageId);
+    if (!roomMessages.any((m) => m.id == messageId)) {
+      final fetched = await chat.loadMessage(target.roomId, messageId);
       if (!mounted || focusEpoch != _restoreEpoch) return;
       if (fetched == null) {
         _showReplyUnavailable();
@@ -688,12 +696,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
 
     if (!mounted || focusEpoch != _restoreEpoch) return;
-    setState(() => _highlightedMessageId = target.messageId);
+    setState(() => _highlightedMessageId = messageId);
     _highlightTimer?.cancel();
     _highlightTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _highlightedMessageId = null);
     });
-    _scrollToMessage(target.messageId, epoch: focusEpoch);
+    _scrollToMessage(messageId, epoch: focusEpoch);
   }
 
   void _showReplyUnavailable() {

@@ -7,8 +7,8 @@ import 'package:gudgide/services/community_chat_service.dart';
 
 /// Exact destination for an inbox or OS notification tap.
 ///
-/// Why: deepLink stays a catalog id; optional room/message ids let Chat focus
-/// one bubble instead of only switching to the Chat tab.
+/// Why: deepLink stays a catalog id; optional room/message/day/doc ids let the
+/// shell land on the alert's item instead of only the parent tab.
 @immutable
 class NotificationOpenTarget {
   const NotificationOpenTarget({
@@ -16,6 +16,8 @@ class NotificationOpenTarget {
     this.deepLink,
     this.roomId,
     this.messageId,
+    this.calendarDay,
+    this.documentId,
   });
 
   final String? notificationId;
@@ -23,9 +25,20 @@ class NotificationOpenTarget {
   final String? roomId;
   final String? messageId;
 
+  /// Date-only day for Workspace Calendar reminders (local civil date).
+  final DateTime? calendarDay;
+
+  /// Vault document id for Documents expiry reminders.
+  final String? documentId;
+
   bool get hasRoute {
     final link = deepLink?.trim() ?? '';
     return link.isNotEmpty;
+  }
+
+  bool get hasChatTarget {
+    final room = roomId?.trim() ?? '';
+    return room.isNotEmpty;
   }
 
   factory NotificationOpenTarget.fromAppNotification(AppNotification item) {
@@ -45,8 +58,7 @@ abstract final class NotificationLaunch {
       ValueNotifier<NotificationOpenTarget?>(null);
 
   static void request(NotificationOpenTarget target) {
-    if (!target.hasRoute &&
-        (target.roomId == null || target.messageId == null)) {
+    if (!target.hasRoute && !target.hasChatTarget) {
       return;
     }
     pending.value = target;
@@ -66,10 +78,19 @@ String encodeOsNotificationPayload(NotificationOpenTarget target) {
   final deepLink = target.deepLink?.trim();
   final roomId = target.roomId?.trim();
   final messageId = target.messageId?.trim();
+  final documentId = target.documentId?.trim();
+  final day = target.calendarDay;
   if (id != null && id.isNotEmpty) map['id'] = id;
   if (deepLink != null && deepLink.isNotEmpty) map['d'] = deepLink;
   if (roomId != null && roomId.isNotEmpty) map['r'] = roomId;
   if (messageId != null && messageId.isNotEmpty) map['m'] = messageId;
+  if (documentId != null && documentId.isNotEmpty) map['g'] = documentId;
+  if (day != null) {
+    map['c'] =
+        '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+  }
   return jsonEncode(map);
 }
 
@@ -85,14 +106,29 @@ NotificationOpenTarget? decodeOsNotificationPayload(String? raw) {
       return value.isEmpty ? null : value;
     }
 
+    DateTime? day;
+    final dayRaw = pick('c');
+    if (dayRaw != null) {
+      final parts = dayRaw.split('-');
+      if (parts.length == 3) {
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        final d = int.tryParse(parts[2]);
+        if (y != null && m != null && d != null) {
+          day = DateTime(y, m, d);
+        }
+      }
+    }
+
     final target = NotificationOpenTarget(
       notificationId: pick('id'),
       deepLink: pick('d'),
       roomId: pick('r'),
       messageId: pick('m'),
+      documentId: pick('g'),
+      calendarDay: day,
     );
-    if (!target.hasRoute &&
-        (target.roomId == null || target.messageId == null)) {
+    if (!target.hasRoute && !target.hasChatTarget) {
       return null;
     }
     return target;
@@ -101,8 +137,8 @@ NotificationOpenTarget? decodeOsNotificationPayload(String? raw) {
   }
 }
 
-/// Sets [ChatFocus] when the alert points at a chat message, then opens the
-/// catalog deep link (tab / sheet).
+/// Sets [ChatFocus] when the alert points at a chat room (and message when
+/// set), then opens the catalog deep link (tab / sheet).
 Future<void> openNotificationDestination(
   BuildContext context,
   NotificationOpenTarget target,
@@ -111,19 +147,24 @@ Future<void> openNotificationDestination(
   final roomId = target.roomId?.trim();
   final messageId = target.messageId?.trim();
   final opensChat = link.isEmpty || link.startsWith('chat.');
-  if (opensChat && roomId != null && messageId != null) {
+  if (opensChat && roomId != null && roomId.isNotEmpty) {
     ChatFocus.pending.value = ChatMessageTarget(
       roomId: roomId,
       messageId: messageId,
     );
   }
   if (link.isEmpty) {
-    if (roomId != null && messageId != null) {
+    if (roomId != null && roomId.isNotEmpty) {
       await openAppNavTarget(context, 'chat.home');
     }
     return;
   }
-  await openAppNavTarget(context, link);
+  await openAppNavTarget(
+    context,
+    link,
+    calendarDay: target.calendarDay,
+    documentId: target.documentId,
+  );
 }
 
 /// Inbox row tap — mark-read is the caller's job.

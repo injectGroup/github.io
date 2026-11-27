@@ -324,10 +324,15 @@ String nametagMetaLine(RoomMessage message, {required bool isMine}) {
 
 /// One chat message to open and highlight (from a reply alert).
 class ChatMessageTarget {
-  const ChatMessageTarget({required this.roomId, required this.messageId});
+  const ChatMessageTarget({
+    required this.roomId,
+    this.messageId,
+  });
 
   final String roomId;
-  final String messageId;
+
+  /// When null, Chat only switches to [roomId] (OS unread bump).
+  final String? messageId;
 }
 
 /// Pending "open this message" request. Set by the notifications screen just

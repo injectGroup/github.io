@@ -13,12 +13,25 @@ void main() {
   });
 
   test('WorkspaceFocus request and take', () {
-    WorkspaceFocus.request(WorkspaceSection.documents);
-    expect(WorkspaceFocus.take(), WorkspaceSection.documents);
+    WorkspaceFocus.request(
+      WorkspaceSection.calendar,
+      calendarDay: DateTime(2026, 12, 3),
+    );
+    final calendar = WorkspaceFocus.take();
+    expect(calendar?.section, WorkspaceSection.calendar);
+    expect(calendar?.calendarDay, DateTime(2026, 12, 3));
     expect(WorkspaceFocus.take(), isNull);
 
+    WorkspaceFocus.request(
+      WorkspaceSection.documents,
+      documentId: 'doc_1',
+    );
+    final docs = WorkspaceFocus.take();
+    expect(docs?.section, WorkspaceSection.documents);
+    expect(docs?.documentId, 'doc_1');
+
     WorkspaceFocus.request(WorkspaceSection.notes);
-    expect(WorkspaceFocus.take(), WorkspaceSection.notes);
+    expect(WorkspaceFocus.take()?.section, WorkspaceSection.notes);
   });
 
   test('AppNavOpen includes documents peer to notes', () {

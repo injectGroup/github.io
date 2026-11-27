@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
@@ -82,7 +84,19 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   void _consumeFocus() {
     final next = WorkspaceFocus.take();
     if (next == null || !mounted) return;
-    setState(() => _section = next);
+    final day = next.calendarDay;
+    setState(() {
+      _section = next.section;
+      // Why: deadline / expiry OS taps must land on the reminder's day, not
+      // whatever civil day the member last had selected.
+      if (day != null) {
+        _selectedDay = DateTime(day.year, day.month, day.day);
+        _month = DateTime(day.year, day.month);
+      }
+    });
+    if (day != null) {
+      unawaited(_ensureMonthFor(DateTime(day.year, day.month, day.day)));
+    }
   }
 
   Future<void> _bootstrap() async {

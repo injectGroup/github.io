@@ -20,7 +20,7 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 - **Entry:** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge  
 - **Screen:** pushed `NotificationsScreen` — newest first, mark one / mark all read, empty state  
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
-- **Exact item:** optional `target: { roomId, messageId }` focuses one chat bubble (reply / reputation). Inbox taps and OS shade taps share `openNotificationDestination` / `NotificationLaunch` so a banner opens the same place — not only the parent tab.  
+- **Exact item:** optional `target: { roomId, messageId }` focuses one chat bubble (reply / reputation). OS local reminders may also carry a Calendar day (`c=YYYY-MM-DD`) or Documents vault id so the tap lands on that day/row. Chat unread banners carry the unread `roomId` (room-only focus). Inbox taps and OS shade taps share `openNotificationDestination` / `NotificationLaunch` so a banner opens the same place — not only the parent tab.  
 
 - **Settings:** two independent switches, both saved to `users/{uid}` on change (a failed save reverts the switch):
   - **In-app notifications** — `notificationsEnabled` gates **new** inbox writes (and Workspace local reminders)

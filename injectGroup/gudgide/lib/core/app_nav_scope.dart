@@ -45,7 +45,15 @@ class AppNavController {
   }
 
   /// Switch tab and/or open the pushed surface for [targetId].
-  Future<void> open(BuildContext context, String targetId) async {
+  ///
+  /// [calendarDay] / [documentId] refine Workspace landings from notification
+  /// taps so Calendar opens the reminder's day and Documents can target a row.
+  Future<void> open(
+    BuildContext context,
+    String targetId, {
+    DateTime? calendarDay,
+    String? documentId,
+  }) async {
     // Why: Admin deep links are staff-only and not in the member Help catalog.
     if (targetId.startsWith('admin.')) {
       final nav = Navigator.of(context, rootNavigator: false);
@@ -104,7 +112,10 @@ class AppNavController {
         targetId == 'workspace.calendar' ||
         targetId == 'workspace.home' ||
         targetId == 'workspace.day_chat') {
-      WorkspaceFocus.request(WorkspaceSection.calendar);
+      WorkspaceFocus.request(
+        WorkspaceSection.calendar,
+        calendarDay: calendarDay,
+      );
     }
 
     // Let IndexedStack paint the tab before pushing a secondary route.
@@ -132,7 +143,10 @@ class AppNavController {
           service: WorkspaceService(),
         );
       case AppNavOpen.documents:
-        WorkspaceFocus.request(WorkspaceSection.documents);
+        WorkspaceFocus.request(
+          WorkspaceSection.documents,
+          documentId: documentId,
+        );
         onSelectTab(3);
       case AppNavOpen.goals:
         WorkspaceFocus.request(WorkspaceSection.goals);
@@ -201,7 +215,12 @@ class AppNavScope extends InheritedWidget {
 }
 
 /// Opens a catalog target from Help or AI chips.
-Future<void> openAppNavTarget(BuildContext context, String targetId) {
+Future<void> openAppNavTarget(
+  BuildContext context,
+  String targetId, {
+  DateTime? calendarDay,
+  String? documentId,
+}) {
   final nav = AppNavScope.maybeOf(context) ?? AppNavController.active;
   if (nav == null) {
     TopNoticeMessenger.of(context).showSnackBar(
@@ -209,5 +228,10 @@ Future<void> openAppNavTarget(BuildContext context, String targetId) {
     );
     return Future.value();
   }
-  return nav.open(context, targetId);
+  return nav.open(
+    context,
+    targetId,
+    calendarDay: calendarDay,
+    documentId: documentId,
+  );
 }

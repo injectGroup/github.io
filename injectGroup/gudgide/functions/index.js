@@ -3478,7 +3478,8 @@ exports.auditJourneyTask = onCall(
         title: "Journey task needs revision",
         body:
           "Add more detail or an attachment, then submit again for verification.",
-        deepLink: "journey.actions",
+        // Why: tasks live under Stages — Actions is guide/dossier settings.
+        deepLink: "journey.stages",
         sourceId: `journey_revise_${taskKey}`,
       }).catch((err) =>
         console.warn("notif_journey_revise_failed", err?.message || String(err))
@@ -3503,7 +3504,8 @@ exports.auditJourneyTask = onCall(
       type: "journey_task",
       title: "Journey task verified",
       body: `“${title || "Your task"}” passed verification. Keep going on your Journey.`,
-      deepLink: "journey.actions",
+      // Why: tasks live under Stages — Actions is guide/dossier settings.
+      deepLink: "journey.stages",
       sourceId: `journey_verified_${taskKey}`,
     }).catch((err) =>
       console.warn("notif_journey_verified_failed", err?.message || String(err))
