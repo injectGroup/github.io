@@ -340,22 +340,104 @@ class JourneyService {
     final status = existing is Map
         ? '${existing['status'] ?? ''}'.trim().toLowerCase()
         : '';
-    if (status == 'booked' || status == 'done') return;
     final priorWindow =
         existing is Map ? '${existing['targetWindow'] ?? ''}'.trim() : '';
     final priorNote =
         existing is Map ? '${existing['note'] ?? ''}'.trim() : '';
-    next[contract.milestoneKey] = {
-      'status': 'done',
-      'targetWindow': priorWindow,
-      'note': priorNote.isNotEmpty
-          ? priorNote
-          : 'Closed when Journey step verified',
-    };
+    // Why: "Awaiting booking…" notes on CLOSED keys still fuel re-reminders.
+    final scrubbedNote = _scrubOpenActionMilestoneNote(priorNote);
+    if (status == 'booked' || status == 'done') {
+      if (scrubbedNote == priorNote) return;
+      next[contract.milestoneKey] = {
+        'status': status,
+        'targetWindow': priorWindow,
+        'note': scrubbedNote,
+      };
+    } else {
+      next[contract.milestoneKey] = {
+        'status': 'done',
+        'targetWindow': priorWindow,
+        'note': scrubbedNote,
+      };
+    }
     await userRef.set({
       'relocationMilestones': next,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  String _scrubOpenActionMilestoneNote(String note) {
+    final raw = note.trim();
+    if (raw.isEmpty) return 'Closed when Journey step verified';
+    if (RegExp(
+      r'\b(awaiting|still\s+need|book(?:ing)?\s+(?:soon|now|window)|not\s+yet\s+booked)\b',
+      caseSensitive: false,
+    ).hasMatch(raw)) {
+      return 'Closed when Journey step verified';
+    }
+    return raw;
+  }
+
+  /// Why: older verifies left `tb_test` / VAC provisional, so later cold-opens
+  /// kept re-reminding. Heal on every Journey load when the act step is verified.
+  Future<void> _repairClosedActMilestonesForVerifiedTasks(
+    String uid,
+    JourneyProgress progress,
+  ) async {
+    final verifiedActIds = progress.tasks
+        .where(
+          (t) =>
+              t.status == JourneyTaskStatus.verified &&
+              journeyActContractFor(t.id) != null,
+        )
+        .map((t) => t.id)
+        .toList();
+    if (verifiedActIds.isEmpty) return;
+    for (final id in verifiedActIds) {
+      await _closeActMilestoneForVerifiedTask(uid, id);
+    }
+  }
+
+  /// Why: retired `s3-landing-plan` calendar rows still say "Flight, TB test…"
+  /// and stay pending after the split — clear them when the replacement steps
+  /// (or TB) are already verified so Workspace stops nagging.
+  Future<void> _scrubLegacyLandingPlanCalendar(String uid) async {
+    final months = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('workspaceCalendar')
+        .get();
+    for (final doc in months.docs) {
+      final raw = doc.data()['events'];
+      if (raw is! List) continue;
+      var changed = false;
+      final next = <Map<String, dynamic>>[];
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = '${map['id'] ?? ''}';
+        final journeyTaskId = '${map['journeyTaskId'] ?? ''}';
+        final title = '${map['title'] ?? ''}';
+        final isLegacyLanding = id == 'journey_s3-landing-plan' ||
+            journeyTaskId == 's3-landing-plan' ||
+            journeyTaskId == 's3-citizen-landing-plan' ||
+            RegExp(
+              r'flight,\s*tb\s*test',
+              caseSensitive: false,
+            ).hasMatch(title);
+        if (isLegacyLanding && '${map['status']}' != 'done') {
+          map['status'] = 'done';
+          map['colorState'] = 'done';
+          changed = true;
+        }
+        next.add(map);
+      }
+      if (!changed) continue;
+      await doc.reference.set({
+        'events': next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
   }
 
   /// Sets relocation arrival/intake anchor used by Workspace backward scheduling.
@@ -1122,6 +1204,12 @@ class JourneyService {
       }
       if (writes > 0) await batch.commit();
     }
+
+    // Why: verified TB/VAC (etc.) must not stay provisional — companion bridges
+    // reopen book-TB reminders on later Stage 3 steps otherwise.
+    await _repairClosedActMilestonesForVerifiedTasks(uid, progress);
+    await _scrubLegacyLandingPlanCalendar(uid);
+
     return progress;
   }
 

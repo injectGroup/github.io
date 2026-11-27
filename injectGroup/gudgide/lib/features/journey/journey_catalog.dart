@@ -1363,10 +1363,11 @@ class JourneyCatalog {
       learnBody:
           'Book only after move-in / available-from is confirmed. Time the flight '
           'to land about one or two days after keys or check-in open — not the '
-          'night before. Prepare briefly (timing vs visa/TB), then instruct them '
-          'to book or hold and reply with the travel date or booking reference '
-          'for a 2-day calendar reminder. Check baggage allowance against what '
-          'they will carry on Tube/bus later.',
+          'night before. Prepare briefly on flight timing vs housing, then instruct '
+          'them to book or hold and reply with the travel date or booking reference '
+          'for a 2-day calendar reminder. Do NOT re-ask to book a TB test or VAC — '
+          'those belong on earlier appointment steps (already CLOSED if verified). '
+          'Check baggage allowance against what they will carry on Tube/bus later.',
       openingAsk:
           'Have you booked or held a flight that lands about one or two days after your move-in date?',
     ),

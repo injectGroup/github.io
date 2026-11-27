@@ -1060,9 +1060,11 @@ exports.ragChat = onCall(
             if (s) backfillMap[k] = s;
           }
           // Why: provisional TB/VAC/interview windows from prior chat — Path A logistics only.
+          // Skip keys whose act Journey steps are already verified (digest still mentions TB).
           const harvestedMilestones = heuristicMilestonesFromText(
             priorJourneyAnswers,
-            relocationMilestones
+            relocationMilestones,
+            { verifiedActTaskIds: priorCtx.verifiedActTaskIds || [] }
           );
           const milestoneBackfill = {};
           for (const [id, item] of Object.entries(harvestedMilestones)) {
@@ -1078,6 +1080,8 @@ exports.ragChat = onCall(
             },
             priorCtx.verifiedActTaskIds || []
           );
+          // Always feed the closed map into the prompt (even when unchanged).
+          relocationMilestones = closedFromVerified.milestones;
           const userPatch = {};
           if (Object.keys(backfillMap).length) {
             userPatch.relocationProfile = {
@@ -1093,7 +1097,6 @@ exports.ragChat = onCall(
               ...closedFromVerified.milestones,
               updatedAt: FieldValue.serverTimestamp(),
             };
-            relocationMilestones = closedFromVerified.milestones;
           }
           if (Object.keys(userPatch).length) {
             await db.collection("users").doc(uid).set(userPatch, { merge: true });

@@ -76,7 +76,7 @@ test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt
   assert.match(prompt, /Never unlock paid human advisors/);
 });
 
-test("landing-cash coach skips closed TB/VAC and includes arrival travel fuel", () => {
+test("landing-cash coach skips closed TB/VAC and stays on cash", () => {
   const prompt = buildSystemInstruction({
     ...BASE,
     surface: "journey",
@@ -92,12 +92,14 @@ test("landing-cash coach skips closed TB/VAC and includes arrival travel fuel", 
     },
   });
   assert.match(prompt, /LANDING-CASH/);
-  assert.match(prompt, /Citymapper|TfL Go/i);
-  assert.match(prompt, /black cab/i);
+  // Why: transit (Citymapper / black cab) lives on s3-airport-transit — cash coach
+  // must not re-open TB/VAC when those keys are CLOSED.
+  assert.match(prompt, /s3-airport-transit/);
   assert.match(prompt, /orientation/i);
   assert.match(prompt, /CLOSED/);
   assert.match(prompt, /never lead with TB\/VAC/i);
   assert.match(prompt, /Meet & Greet/i);
+  assert.match(prompt, /If tb_test is absent from OPEN/i);
 });
 
 test("non action-coach interview-complete still closes", () => {

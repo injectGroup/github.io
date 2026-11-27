@@ -155,21 +155,45 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
     ...(noteLine ? [noteLine] : []),
     "- Status meanings: provisional = working window; booked = member confirmed an appointment/booking; done = member completed the ACT proof for this step.",
     "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished the required action.",
-    "- After tb_test is CLOSED: never remind, re-ask, or bridge about IOM/TB appointments.",
+    "- After tb_test is CLOSED: never remind, re-ask, or bridge about IOM/TB appointments — even if timelineNote or prior chat still mentions a TB test.",
     "- After vac_biometrics is CLOSED: never remind, re-ask, or bridge about visa biometrics / VAC.",
     "- After visa_interview is CLOSED: never remind or bridge about the visa/credibility interview.",
+    "- If tb_test is absent from OPEN above: never say book / schedule / arrange a TB test on this turn.",
     "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
   ].join("\n");
+}
+
+/**
+ * Milestone keys whose Journey act steps are already verified — never reopen.
+ * @param {string[]|Iterable<string>|null|undefined} verifiedTaskIds
+ * @returns {Set<string>}
+ */
+function closedMilestoneKeysForVerifiedActTasks(verifiedTaskIds) {
+  const closed = new Set();
+  const ids = verifiedTaskIds
+    ? Array.isArray(verifiedTaskIds)
+      ? verifiedTaskIds
+      : [...verifiedTaskIds]
+    : [];
+  for (const taskId of ids) {
+    const contract = journeyActContractFor(taskId);
+    if (contract?.milestoneKey) closed.add(contract.milestoneKey);
+  }
+  return closed;
 }
 
 /**
  * Best-effort provisional milestones from free-text timeline (user digest).
  * @param {string} digest
  * @param {Record<string, object>} existing
+ * @param {{ verifiedActTaskIds?: string[] }} [opts]
  * @returns {Record<string, object>}
  */
-function heuristicMilestonesFromText(digest, existing = {}) {
+function heuristicMilestonesFromText(digest, existing = {}, opts = {}) {
   const base = sanitizeRelocationMilestones(existing);
+  const closedKeys = closedMilestoneKeysForVerifiedActTasks(
+    opts.verifiedActTaskIds
+  );
   const userBlob = String(digest || "")
     .split("\n")
     .filter((l) => /\]\s*user:/i.test(l))
@@ -185,6 +209,8 @@ function heuristicMilestonesFromText(digest, existing = {}) {
   const window = windowMatch ? windowMatch[1].trim().slice(0, 120) : "";
 
   const setProvisional = (id, note) => {
+    // Why: verified TB/VAC steps must stay CLOSED — digest still mentions TB.
+    if (closedKeys.has(id)) return;
     if (base[id] && base[id].status !== "provisional") return;
     if (base[id]?.targetWindow && !window) return;
     base[id] = {
@@ -219,6 +245,21 @@ function heuristicMilestonesFromText(digest, existing = {}) {
  * @param {string[]|Iterable<string>} verifiedTaskIds
  * @returns {{ milestones: Record<string, object>, changed: boolean }}
  */
+/**
+ * Why: stale "Awaiting booking…" notes on CLOSED milestones still nudge the
+ * companion to re-remind TB/VAC even when status is done.
+ * @param {string} note
+ * @returns {string}
+ */
+function scrubOpenActionNote(note) {
+  const raw = String(note || "").trim();
+  if (!raw) return "";
+  if (/\b(awaiting|still\s+need|book(?:ing)?\s+(?:soon|now|window)|not\s+yet\s+booked)\b/i.test(raw)) {
+    return "Closed when Journey step verified";
+  }
+  return raw.slice(0, 300);
+}
+
 function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
   const out = sanitizeRelocationMilestones(existing);
   let changed = false;
@@ -233,12 +274,17 @@ function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
     const key = contract.milestoneKey;
     const prev = out[key];
     if (prev && (prev.status === "booked" || prev.status === "done")) {
+      const cleaned = scrubOpenActionNote(prev.note);
+      if (cleaned !== prev.note) {
+        out[key] = { ...prev, note: cleaned };
+        changed = true;
+      }
       continue;
     }
     out[key] = {
       status: "done",
       targetWindow: prev?.targetWindow || "",
-      note: prev?.note || "Closed when Journey step verified",
+      note: scrubOpenActionNote(prev?.note) || "Closed when Journey step verified",
     };
     changed = true;
   }
@@ -253,4 +299,5 @@ module.exports = {
   formatLogisticsPlanBlock,
   heuristicMilestonesFromText,
   closeMilestonesForVerifiedActTasks,
+  closedMilestoneKeysForVerifiedActTasks,
 };

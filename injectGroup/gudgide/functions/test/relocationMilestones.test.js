@@ -132,6 +132,40 @@ test("closeMilestonesForVerifiedActTasks closes TB and VAC when steps verified",
   assert.match(milestones.tb_test.targetWindow || "", /December/i);
 });
 
+test("heuristic does not reopen TB when s3-tb-test is verified", () => {
+  const digest =
+    "[s1-learn-overview] user: One month for visa interview and TB test in December.";
+  const m = heuristicMilestonesFromText(
+    digest,
+    { tb_test: { status: "done", targetWindow: "December", note: "Closed" } },
+    { verifiedActTaskIds: ["s3-tb-test"] }
+  );
+  assert.equal(m.tb_test.status, "done");
+  assert.equal(m.visa_interview.status, "provisional");
+});
+
+test("heuristic skips creating provisional TB when act step verified", () => {
+  const digest =
+    "[s1-learn-overview] user: One month for visa interview and TB test.";
+  const m = heuristicMilestonesFromText(digest, {}, {
+    verifiedActTaskIds: ["s3-tb-test"],
+  });
+  assert.equal(m.tb_test, undefined);
+  assert.equal(m.visa_interview.status, "provisional");
+});
+
+test("formatLogisticsPlanBlock forbids inventing TB booking when not OPEN", () => {
+  const block = formatLogisticsPlanBlock(
+    {
+      tb_test: { status: "done", targetWindow: "", note: "Closed when verified" },
+    },
+    "one month for visa interview and TB test"
+  );
+  assert.match(block, /If tb_test is absent from OPEN/i);
+  assert.match(block, /even if timelineNote/i);
+  assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*tb_test/);
+});
+
 test("closeMilestonesForVerifiedActTasks leaves booked alone", () => {
   const { milestones, changed } = closeMilestonesForVerifiedActTasks(
     {
