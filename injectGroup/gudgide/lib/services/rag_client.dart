@@ -277,23 +277,6 @@ class RagClient {
 
   static const communityTimeout = Duration(seconds: 55);
 
-  static const sources = [
-    {
-      'title': 'UK visas and immigration',
-      'url': 'https://www.gov.uk/browse/visas-immigration',
-    },
-    {
-      'title': 'Register of licensed sponsors (workers)',
-      'url':
-          'https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers',
-    },
-    {
-      'title': 'Register of student sponsors',
-      'url':
-          'https://www.gov.uk/government/publications/register-of-licensed-sponsors-students',
-    },
-  ];
-
   static final _questionLike = RegExp(
     r"(\?|^(can|could|what|why|how|do|does|is|are|will|would|should|may|i)\b)",
     caseSensitive: false,
@@ -717,7 +700,8 @@ class RagClient {
 
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
-      citations: citations.isEmpty ? sources : citations,
+      // Why: empty citations is valid — never pad with a shared visas/sponsor pack.
+      citations: citations,
       appActions: appActions,
       checklist: checklist,
       companion: companion,
@@ -859,7 +843,7 @@ class RagClient {
       text: serverCopy.isNotEmpty
           ? serverCopy
           : 'You have used your AI allowance. See Plan for options.',
-      citations: sources.take(2).toList(),
+      citations: const [],
       appActions: const [
         {'target': 'plan.home', 'label': 'See plans'},
       ],
@@ -876,8 +860,14 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            '$note I am an AI and cannot give personalised immigration advice. For your own circumstances, use an adviser regulated by the Immigration Advice Authority. Use official GOV.UK sources below.',
-        citations: sources.take(2).toList(),
+            '$note I am an AI and cannot give personalised immigration advice. For your own circumstances, use an adviser regulated by the Immigration Advice Authority.',
+        citations: const [
+          {
+            'title': 'Immigration Advice Authority — find an adviser',
+            'url':
+                'https://portal.immigrationadviceauthority.gov.uk/find-an-adviser',
+          },
+        ],
         hitl: true,
         escalationId: 'local-esc-${DateTime.now().millisecondsSinceEpoch}',
         offline: true,
@@ -895,7 +885,8 @@ class RagClient {
           'Keep passport / CoS or CAS details ready',
           'Use only official VFS/TLS / GOV.UK channels',
         ],
-        citations: sources,
+        // Why: offline recovery is not a grounded answer — no fake ref pack.
+        citations: const [],
         offline: true,
         mode: 'offline',
       );
@@ -910,7 +901,7 @@ class RagClient {
         'Verify sponsor on the official register',
         'Prepare financial evidence per published rules',
       ],
-      citations: sources,
+      citations: const [],
       offline: true,
       mode: 'offline',
     );

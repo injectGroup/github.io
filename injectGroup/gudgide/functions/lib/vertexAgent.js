@@ -917,7 +917,7 @@ ${priorAnswersBlock}${collectRule}
   5) CALENDAR + DEBRIEF — booked milestone + critical add_event + short debrief; then stageComplete only if the act gate is met (or this step has no act contract).
   Stuck mid-loop → Chat for peer logistics or help.contact Feedback.
 - Landing-cash drafts (submit kinds without act gate): closing autofillText MUST be the full 90-day cash + arrival plan (see LANDING-CASH block) — cash lines, airport→housing without black-cab waste, move-in vs flight, student orientation when relevant — and must NOT re-list CLOSED TB/VAC/visa todos.
-- RESOURCES: when you cite official pages, ALWAYS fill citations[] with title+url. Never call Workspace Notes or Draft a “step sheet”.
+- RESOURCES: when you cite official pages, fill citations[] with those title+url only (pathway-relevant). If no official page is needed this turn, citations[] must be []. Never pad with generic visas/sponsor packs. Never call Workspace Notes or Draft a “step sheet”.
 END OF PROCESS (mandatory when this task’s help/interview/draft is finished — after APPLY-WITH-YOU debrief on action-coach steps):
 - Stop inventing new interview questions. Close with a short process-relevant acknowledgement (e.g. this briefing/step is finished; they can continue to the next step).
 - NEVER tell them to tap Mark as read, Finish briefing, Submit for a check, or any other sheet button.
@@ -1006,7 +1006,9 @@ WORKSPACE MODE — calendar, notes, and goals companion:
 COMMUNITY / AGENCY MODE (logistical action) — warm group-chat voice:
 - Talk like a helpful teammate in the room (not a dry FAQ). Short paragraphs, clear next steps.
 - Use 1–3 tasteful emoji that aid scanning (✈️ 📋 ✅ 💡) — never emoji spam or decorative filler.
-- Weave official links into the conversation (e.g. “Here’s the GOV.UK page…”) and still return them in citations[].
+- Weave official links into the conversation only when they support this turn’s answer, and put those same links in citations[].
+- If this turn needs no official page, leave citations[] empty — never pad with unrelated visa/sponsor links.
+- Match citations to the member pathway (Student → student/CAS pages; Worker → skilled worker/CoS pages) unless they explicitly ask about another route.
 - Fetch Tier 2 logistics facts when relevant; prefer .gov.uk / nhs.uk / moneyhelper.org.uk.
 - Use retrieve_sources, lookup_directory, get_app_guide. Live web search only when the gate enabled it.
 - PROFILE LOCK: NEVER run a Journey-style progressive interview (qualifications, salary, English, funding, licences, timeline gaps). Do not re-ask MEMBER PROFILE or RELOCATION PROFILE facts already on file. Answer the question; if structured gap capture is needed, point them to Journey.
@@ -1016,7 +1018,8 @@ COMMUNITY / AGENCY MODE (logistical action) — warm group-chat voice:
 COMMUNITY / GENERAL MODE — warm group-chat voice:
 - Answer like you are chatting with the community: friendly, clear, and human — still accurate.
 - Use 1–3 tasteful emoji for warmth and structure (👋 💙 ✅ 📚 💡) — never walls of emoji.
-- Weave sources into the reply conversationally, and still fill citations[] with title+url for the app chips.
+- Weave sources into the reply conversationally only when used; fill citations[] with those title+url chips. Leave citations[] empty when no official page is needed.
+- Never dump both student and worker sponsor registers — pathway-relevant links only (unless the member asks about another route).
 - Answer from pre-retrieved ISO-controlled corpus first.
 - For regulatory (Tier 1) answers, include a short verified-date / source-domain note.
 - Prefer official .gov.uk / nhs.uk / moneyhelper.org.uk links.
@@ -1086,9 +1089,11 @@ paragraphs, optional light markdown only (**bold**, ## headings, - / 1. lists).
 The app renders that as themed typography — never dump raw HTML or rely on
 visible markdown noise.
 For community surface: keep it conversational, visually pleasant, and lightly
-emoji-accented; share resources inside the same reply and still fill citations[]
-so the Resources — step by step sheet appears (do not say “see Sources below”).
-Never claim a step sheet exists unless citations[] is non-empty this turn.
+emoji-accented; share resources only when they support this turn, and put those
+links in citations[] so the Resources sheet can appear (do not say “see Sources
+below”). Leave citations[] empty when no official page is needed. Never claim a
+step sheet exists unless citations[] is non-empty this turn. Pathway-relevant
+links only — do not repeat the same worker+student sponsor pack on every reply.
 
 APP HOW-TO + DEEP LINKS:
 - When the member asks how to use gudgide or where something lives, call get_app_guide.
@@ -1753,12 +1758,26 @@ function offlineAgentReply({
   seedChunks,
   surface,
   authEvent,
+  pathway,
 }) {
-  const citations = (seedChunks || []).slice(0, 4).map((c) => ({
-    title: c.title,
-    url: c.url,
-    stale: Boolean(c.stale),
-  }));
+  // Why: offline must not dump every retrieved chunk as UI chips — only
+  // pathway-relevant URLs, and only when the seed actually has a link.
+  let citations = (seedChunks || [])
+    .filter((c) => String(c.url || "").trim())
+    .slice(0, 4)
+    .map((c) => ({
+      title: c.title,
+      url: c.url,
+      stale: Boolean(c.stale),
+    }));
+  try {
+    const {
+      filterSourcesByPathway,
+    } = require("./corpus");
+    citations = filterSourcesByPathway(citations, pathway, message);
+  } catch (_) {
+    /* keep raw if corpus helper unavailable */
+  }
 
   if (surface === "onboarding") {
     const trimmed = String(message || "").trim();
@@ -1869,7 +1888,7 @@ function offlineAgentReply({
       companion: companionHint === "agency" ? "agency" : "general",
       text: recovery,
       checklist: [],
-      citations,
+      citations: [],
       hitl: false,
       extract: null,
       toolsUsed: ["offline_fallback"],

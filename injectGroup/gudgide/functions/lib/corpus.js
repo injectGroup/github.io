@@ -26,8 +26,29 @@ const FALLBACK_SOURCES = [
     title: "UK visas and immigration",
     url: "https://www.gov.uk/browse/visas-immigration",
     tags: ["visa"],
+    pathways: ["*"],
     summary:
       "Official GOV.UK browse for UK visas and immigration routes and guidance.",
+    sourceAuthority: "gov.uk",
+    fetchedAt: null,
+  },
+  {
+    id: "fallback-student-visa",
+    title: "Student visa",
+    url: "https://www.gov.uk/student-visa",
+    tags: ["visa", "student"],
+    pathways: ["students"],
+    summary: "GOV.UK guidance for the Student visa route.",
+    sourceAuthority: "gov.uk",
+    fetchedAt: null,
+  },
+  {
+    id: "fallback-skilled-worker",
+    title: "Skilled Worker visa",
+    url: "https://www.gov.uk/skilled-worker-visa",
+    tags: ["visa", "worker"],
+    pathways: ["workers", "temporaryReligious"],
+    summary: "GOV.UK guidance for the Skilled Worker visa route.",
     sourceAuthority: "gov.uk",
     fetchedAt: null,
   },
@@ -35,7 +56,8 @@ const FALLBACK_SOURCES = [
     id: "fallback-sponsors-workers",
     title: "Register of licensed sponsors (workers)",
     url: "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers",
-    tags: ["sponsor", "visa"],
+    tags: ["sponsor", "visa", "worker"],
+    pathways: ["workers", "temporaryReligious"],
     summary: "Official register of licensed worker sponsors.",
     sourceAuthority: "gov.uk",
     fetchedAt: null,
@@ -44,8 +66,29 @@ const FALLBACK_SOURCES = [
     id: "fallback-sponsors-students",
     title: "Register of student sponsors",
     url: "https://www.gov.uk/government/publications/register-of-licensed-sponsors-students",
-    tags: ["sponsor", "visa"],
+    tags: ["sponsor", "visa", "student"],
+    pathways: ["students"],
     summary: "Official register of licensed student sponsors.",
+    sourceAuthority: "gov.uk",
+    fetchedAt: null,
+  },
+  {
+    id: "fallback-family-visa",
+    title: "Family visas",
+    url: "https://www.gov.uk/uk-family-visa",
+    tags: ["visa", "family"],
+    pathways: ["family"],
+    summary: "GOV.UK guidance for UK family visas.",
+    sourceAuthority: "gov.uk",
+    fetchedAt: null,
+  },
+  {
+    id: "fallback-visit-visa",
+    title: "Visit the UK",
+    url: "https://www.gov.uk/standard-visitor",
+    tags: ["visa", "visitor"],
+    pathways: ["visitors"],
+    summary: "GOV.UK guidance for Standard Visitor visas.",
     sourceAuthority: "gov.uk",
     fetchedAt: null,
   },
@@ -54,6 +97,7 @@ const FALLBACK_SOURCES = [
     title: "NHS: how to register with a GP",
     url: "https://www.nhs.uk/nhs-services/gps/how-to-register-with-a-gp-surgery/",
     tags: ["nhs"],
+    pathways: ["*"],
     summary: "How to register with a GP surgery in England.",
     sourceAuthority: "nhs.uk",
     fetchedAt: null,
@@ -63,11 +107,164 @@ const FALLBACK_SOURCES = [
     title: "Check your credit report (MoneyHelper)",
     url: "https://www.moneyhelper.org.uk/en/everyday-money/credit/how-to-check-your-credit-report",
     tags: ["credit"],
+    pathways: ["*"],
     summary: "UK guidance on checking credit reports via MoneyHelper.",
     sourceAuthority: "gov.uk",
     fetchedAt: null,
   },
 ];
+
+/** Normalise MigrationPathway / request pathway strings. */
+function normalizePathway(pathway) {
+  const p = String(pathway || "")
+    .trim()
+    .toLowerCase();
+  if (!p || p === "unknown" || p === "null" || p === "undefined") return "";
+  return p;
+}
+
+/**
+ * Query text that explicitly names another route — then cross-path links are OK.
+ * Why: a Student asking about Skilled Worker should still see worker pages.
+ */
+function queryOverridesPathway(query) {
+  const q = String(query || "").toLowerCase();
+  const hits = new Set();
+  if (/\b(student\s+visa|cas\b|confirmation of acceptance|student sponsor)/i.test(q)) {
+    hits.add("students");
+  }
+  if (
+    /\b(skilled\s+worker|certificate of sponsorship|\bcos\b|worker sponsor|licensed sponsors?\s*\(workers\))/i.test(
+      q
+    )
+  ) {
+    hits.add("workers");
+  }
+  if (/\b(family\s+visa|spouse\s+visa|partner\s+visa|dependant\s+visa)/i.test(q)) {
+    hits.add("family");
+  }
+  if (/\b(visitor\s+visa|standard\s+visitor|visit\s+visa)/i.test(q)) {
+    hits.add("visitors");
+  }
+  return hits;
+}
+
+/**
+ * Infer student- vs worker-framed sources from URL/title/tags.
+ * Returns 'students' | 'workers' | 'family' | 'visitors' | 'shared'.
+ */
+function sourcePathwayLane(source) {
+  const hay = [
+    source?.id,
+    source?.title,
+    source?.url,
+    source?.summary,
+    ...(Array.isArray(source?.tags) ? source.tags : []),
+    ...(Array.isArray(source?.pathways) ? source.pathways : []),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (
+    /sponsors-students|student.?sponsor|student.?visa|\/student-visa|\bcas\b|confirmation of acceptance|atas/.test(
+      hay
+    )
+  ) {
+    return "students";
+  }
+  if (
+    /sponsors-workers|licensed sponsors \(workers\)|skilled.?worker|\/skilled-worker|\bcos\b|certificate of sponsorship/.test(
+      hay
+    )
+  ) {
+    return "workers";
+  }
+  if (/uk-family-visa|family.?visa|spouse|partner visa|dependant/.test(hay)) {
+    return "family";
+  }
+  if (/standard-visitor|visitor.?visa|visit the uk/.test(hay)) {
+    return "visitors";
+  }
+  return "shared";
+}
+
+/**
+ * Keep sources that match the member pathway (or an explicit query override).
+ * Why: Student chats must not dump worker-sponsor / skilled-worker chips by default.
+ */
+function isSourceRelevantToPathway(source, pathway, query) {
+  const lane = sourcePathwayLane(source);
+  if (lane === "shared") return true;
+
+  const explicit = queryOverridesPathway(query);
+  if (explicit.has(lane)) return true;
+
+  const p = normalizePathway(pathway);
+  if (!p) {
+    // Why: unknown pathway — only keep shared + query-named lanes, never both packs.
+    return explicit.size ? explicit.has(lane) : false;
+  }
+
+  if (p === "students") return lane === "students";
+  if (p === "workers" || p === "temporaryreligious") return lane === "workers";
+  if (p === "family") return lane === "family";
+  if (p === "visitors") return lane === "visitors";
+
+  // Citizen / asylum / innovator / other: shared only unless query names a lane.
+  return false;
+}
+
+function filterSourcesByPathway(sources, pathway, query) {
+  if (!Array.isArray(sources) || !sources.length) return [];
+  return sources.filter((s) => isSourceRelevantToPathway(s, pathway, query));
+}
+
+/**
+ * Pathway-scoped official links for knowledge-gap / Path A hand-offs.
+ * Empty when nothing pathway-related applies — never the mixed three-pack.
+ */
+function pathwayFallbackCitations(pathway, query, { limit = 2 } = {}) {
+  const p = normalizePathway(pathway);
+  const wanted = inferTags(query, p);
+  const q = String(query || "").toLowerCase();
+  const needsOfficial =
+    wanted.includes("visa") ||
+    wanted.includes("sponsor") ||
+    wanted.includes("nhs") ||
+    wanted.includes("credit") ||
+    /\b(visa|ukvi|immigration|sponsor|nhs|gp|credit)\b/.test(q);
+  // Why: soft chat ("thanks") must not grow Resources chips from pathway alone.
+  if (!needsOfficial) return [];
+
+  const candidates = FALLBACK_SOURCES.filter((s) => {
+    const tags = Array.isArray(s.tags)
+      ? s.tags.map((t) => String(t).toLowerCase())
+      : [];
+    const pathways = Array.isArray(s.pathways)
+      ? s.pathways.map((x) => String(x).toLowerCase())
+      : ["*"];
+    const tagHit = wanted.some((t) => tags.includes(t));
+    const pathHit =
+      pathways.includes("*") ||
+      (p && pathways.includes(p)) ||
+      [...queryOverridesPathway(query)].some((lane) =>
+        pathways.includes(lane)
+      );
+    if (!pathHit) return false;
+    // Shared browse / NHS / credit only when that topic was asked.
+    if (pathways.includes("*") && !tagHit && sourcePathwayLane(s) === "shared") {
+      return false;
+    }
+    return isSourceRelevantToPathway(s, pathway, query);
+  });
+
+  return candidates.slice(0, limit).map((s) => ({
+    title: s.title,
+    url: s.url,
+    stale: false,
+  }));
+}
 
 function ageMs(fetchedAt) {
   if (!fetchedAt) return Number.POSITIVE_INFINITY;
@@ -113,7 +310,7 @@ function controlFields(doc) {
   };
 }
 
-function inferTags(query) {
+function inferTags(query, pathway) {
   const q = String(query || "").toLowerCase();
   const tags = [];
   if (/\b(sponsor|cos|cas|licence|license)\b/.test(q)) tags.push("sponsor");
@@ -122,17 +319,36 @@ function inferTags(query) {
   }
   if (/\b(nhs|gp|doctor|health)\b/.test(q)) tags.push("nhs");
   if (/\b(credit|bank|money|finance)\b/.test(q)) tags.push("credit");
-  return tags.length ? tags : ["visa", "sponsor"];
+  // Why: pathway only narrows an already-official query — never invent visa
+  // tags for soft chat like "thanks" just because pathway is students/workers.
+  const officialShaped = tags.includes("visa") || tags.includes("sponsor");
+  if (
+    officialShaped &&
+    (/\bstudent\b/.test(q) || normalizePathway(pathway) === "students")
+  ) {
+    if (!tags.includes("student")) tags.push("student");
+  }
+  if (
+    officialShaped &&
+    (/\b(skilled|worker|cos)\b/.test(q) ||
+      ["workers", "temporaryreligious"].includes(normalizePathway(pathway)))
+  ) {
+    if (!tags.includes("worker")) tags.push("worker");
+  }
+  // Why: no blanket visa+sponsor default — that pulled both sponsor registers
+  // into every chat. Empty tags → retrieval uses vector / full scan then pathway filter.
+  return tags;
 }
 
 /**
  * @param {FirebaseFirestore.Firestore} db
- * @param {{ query?: string, tags?: string[] }} opts
+ * @param {{ query?: string, tags?: string[], pathway?: string }} opts
  */
 async function retrieveSources(db, opts = {}) {
+  const pathway = normalizePathway(opts.pathway);
   const wanted = Array.isArray(opts.tags) && opts.tags.length
     ? opts.tags.map((t) => String(t).toLowerCase())
-    : inferTags(opts.query);
+    : inferTags(opts.query, pathway);
 
   let docs = [];
   let usedVector = false;
@@ -194,14 +410,29 @@ async function retrieveSources(db, opts = {}) {
   }
 
   if (!docs.length) {
-    docs = FALLBACK_SOURCES.map((s) => ({
+    docs = FALLBACK_SOURCES.filter((s) =>
+      isSourceRelevantToPathway(s, pathway, opts.query)
+    ).map((s) => ({
       ...s,
       fetchedAt: new Date().toISOString(),
       lastVerifiedAt: new Date().toISOString(),
     }));
+    // Why: if pathway filter emptied the pack, keep shared browse only — never
+    // reintroduce the opposite pathway's sponsor register.
+    if (!docs.length) {
+      docs = FALLBACK_SOURCES.filter((s) => sourcePathwayLane(s) === "shared").map(
+        (s) => ({
+          ...s,
+          fetchedAt: new Date().toISOString(),
+          lastVerifiedAt: new Date().toISOString(),
+        })
+      );
+    }
   }
 
   // Vector hits are already ranked; skip tag filter so paraphrases survive.
+  // Pathway filter still applies so Student never grounds on worker-only docs
+  // unless the question names that route.
   const matched = usedVector
     ? docs
     : docs.filter((d) => {
@@ -211,7 +442,18 @@ async function retrieveSources(db, opts = {}) {
         return wanted.some((t) => tags.includes(t)) || !wanted.length;
       });
 
-  const pool = matched.length ? matched : docs;
+  const pathFiltered = filterSourcesByPathway(
+    matched.length ? matched : docs,
+    pathway,
+    opts.query
+  );
+  // Why: pathway filter may drop everything on a soft-topic chat — that is OK
+  // (no forced visa dump). Fall back to shared-only, never opposite pathway.
+  const pool = pathFiltered.length
+    ? pathFiltered
+    : (matched.length ? matched : docs).filter(
+        (d) => sourcePathwayLane(d) === "shared"
+      );
   const fresh = [];
   const stale = [];
   for (const d of pool) {
@@ -406,6 +648,12 @@ module.exports = {
   loadAllowlist,
   DEFAULT_ALLOWLIST_DOMAINS,
   filterCitations,
+  filterSourcesByPathway,
+  isSourceRelevantToPathway,
+  sourcePathwayLane,
+  pathwayFallbackCitations,
+  normalizePathway,
+  queryOverridesPathway,
   defaultVolatilityDays,
   controlFields,
 };

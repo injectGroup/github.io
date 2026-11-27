@@ -50,9 +50,10 @@ const {
   retrieveSources,
   retrieveCommunityWisdom,
   lookupDirectory,
-  FALLBACK_SOURCES,
   loadAllowlist,
   filterCitations,
+  filterSourcesByPathway,
+  pathwayFallbackCitations,
 } = require("./lib/corpus");
 const {
   runVertexAgent,
@@ -343,12 +344,6 @@ async function notifyMemberReport(mailPassValue, opts) {
   );
   return result.sent ? result : null;
 }
-
-const GOVUK_SOURCES = FALLBACK_SOURCES.map((s) => ({
-  title: s.title,
-  url: s.url,
-  stale: false,
-}));
 
 const CONTACT_LEAK =
   /\b(\+?\d{10,}|\w+@\w+\.\w+|whatsapp|telegram|dm me)\b/i;
@@ -1167,7 +1162,8 @@ exports.ragChat = onCall(
           text:
             strikePlan?.notice ||
             "Sharing contact details or moving conversations off-platform is not allowed. This has been flagged for review.",
-          citations: GOVUK_SOURCES.slice(0, 2),
+          // Why: moderation replies are not immigration Q&A — no forced refs.
+          citations: [],
           checklist: [],
           extract: null,
           toolsUsed: ["flag_moderation"],
@@ -1199,7 +1195,9 @@ exports.ragChat = onCall(
         buildPathAGateResponse(HUMAN_HANDOFF, {
           reason,
           escalationId,
-          citations: GOVUK_SOURCES.slice(0, 2),
+          // Why: Path A refusal already adds IAA; add pathway-scoped official
+          // pages only when relevant — never the mixed worker+student pack.
+          citations: pathwayFallbackCitations(pathway, message, { limit: 2 }),
         }),
         roomPublishOpts
       );
@@ -1239,7 +1237,7 @@ exports.ragChat = onCall(
           freshnessDays: null,
           isoControlBlock: "",
         }
-      : await retrieveSources(db, { query: message });
+      : await retrieveSources(db, { query: message, pathway });
     let seedChunks = retrieved.chunks;
     // Why: two-speed — live Search only on miss / expired volatility TTL.
     // Journey used to always enable Search; with JSON mime that often hit
@@ -1271,7 +1269,10 @@ exports.ragChat = onCall(
 
     const handlers = {
       retrieve_sources: async (args) => {
-        const base = await retrieveSources(db, args || {});
+        const base = await retrieveSources(db, {
+          ...(args || {}),
+          pathway: (args && args.pathway) || pathway,
+        });
         if (surface === "community" || surface === "journey") {
           const wisdom = await retrieveCommunityWisdom(db, {
             query: args?.query || message,
@@ -1427,6 +1428,7 @@ exports.ragChat = onCall(
         seedChunks,
         surface,
         authEvent,
+        pathway,
       });
       // Why: onboarding must not fake the guide — the client shows Retry on
       // `unavailable` and keeps the user's input unsaved.
@@ -1436,16 +1438,9 @@ exports.ragChat = onCall(
       agent.vertexError = vertexError;
     }
 
-    if (
-      (!agent.citations || !agent.citations.length) &&
-      seedChunks.length
-    ) {
-      agent.citations = seedChunks.map((c) => ({
-        title: c.title,
-        url: c.url,
-        stale: Boolean(c.stale),
-      }));
-    }
+    // Why: do NOT auto-fill citations from every seedChunk. Retrieved chunks
+    // ground the model; UI chips must only show links the reply actually needs
+    // (model citations or a deliberate pathway-scoped hand-off). Empty is OK.
 
     if (retrieved.anyStale && agent.text && !/outdated|stale|refresh/i.test(agent.text)) {
       agent.text +=
@@ -1453,17 +1448,11 @@ exports.ragChat = onCall(
     }
 
     const allowlist = await loadAllowlist(db);
-    let citations = filterCitations(agent.citations || [], allowlist);
-    if (!citations.length && seedChunks.length) {
-      citations = filterCitations(
-        seedChunks.map((c) => ({
-          title: c.title,
-          url: c.url,
-          stale: Boolean(c.stale),
-        })),
-        allowlist
-      );
-    }
+    let citations = filterSourcesByPathway(
+      filterCitations(agent.citations || [], allowlist),
+      pathway,
+      message
+    );
 
     // Why: ISO hallucination guardrail — KB miss + no allowlisted citations → HITL.
     const highStakes =
@@ -1488,7 +1477,7 @@ exports.ragChat = onCall(
       agent.hitl = true;
       agent.escalationId = escalationId;
       agent.text = HUMAN_HANDOFF.gapText;
-      citations = GOVUK_SOURCES.slice(0, 2);
+      citations = pathwayFallbackCitations(pathway, message, { limit: 2 });
     }
 
     const controlDoc = seedChunks.find((c) => Number(c.isoTier) === 1) ||
