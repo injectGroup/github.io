@@ -2,11 +2,11 @@
 
 **Status:** design lock (implementation)  
 **Stack:** Flutter + Cloud Firestore + Cloud Functions  
-**Shell:** Profile hero bell (no new bottom-nav tab)
+**Shell:** Global gold unread strip + Profile hero bell (no new bottom-nav tab)
 
 ## Goal
 
-Give every signed-in member a durable **in-app inbox** of cross-feature events (Journey, dossier, Workspace accountability, reputation, HITL) with an unread badge on Profile.
+Give every signed-in member a durable **in-app inbox** of cross-feature events (Journey, dossier, Workspace accountability, reputation, HITL) with a shell-wide unread affordance (and a Profile secondary entry).
 
 ## Non-goals (v1)
 
@@ -17,8 +17,9 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 
 ## Information architecture
 
-- **Entry:** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge  
-- **Screen:** pushed `NotificationsScreen` — newest first, mark one / mark all read, empty state  
+- **Entry (primary):** When `notificationMeta/state.unreadCount > 0`, a thin gold line + counter (`InboxUnreadStrip`) sits at the top of every signed-in shell tab. Tap opens the inbox; a short downward drag also opens. When unread is zero the strip is gone (no leftover chrome).  
+- **Entry (secondary):** Profile hero **top-left** bell (`GudgideIcon.notifications`) + unread badge; Profile tab also keeps a nav badge.  
+- **Screen:** pushed `NotificationsScreen` — newest first, swipe right mark-read / swipe left delete, mark all read, empty state  
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
 - **Exact item:** optional `target: { roomId, messageId }` focuses one chat bubble (reply / reputation). OS local reminders may also carry a Calendar day (`c=YYYY-MM-DD`) or Documents vault id so the tap lands on that day/row. Chat unread banners carry the unread `roomId` (room-only focus). Inbox taps and OS shade taps share `openNotificationDestination` / `NotificationLaunch` so a banner opens the same place — not only the parent tab.  
 

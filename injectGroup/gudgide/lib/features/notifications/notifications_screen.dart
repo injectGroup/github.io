@@ -7,7 +7,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Durable in-app inbox opened from the Profile bell.
+/// Durable in-app inbox opened from the shell gold strip or Profile bell.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
     super.key,

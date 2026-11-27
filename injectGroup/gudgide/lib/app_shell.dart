@@ -20,8 +20,10 @@ import 'package:gudgide/features/launch/ai_launch_screen.dart';
 import 'package:gudgide/features/launch/brand_cold_start_screen.dart';
 import 'package:gudgide/features/onboarding/onboarding_screen.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
+import 'package:gudgide/features/notifications/inbox_unread_strip.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
+import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -628,65 +630,87 @@ class _AppShellState extends State<AppShell> {
           controller: _appNav,
           child: CoachTourScope(
             controller: _coachTour,
-            child: Stack(
-              fit: StackFit.expand,
+            // Why: status-bar inset once at the top so the unread strip can
+            // appear/disappear without double-padding tab bodies.
+            child: Column(
               children: [
-                Scaffold(
-                  extendBody: true,
-                  // Why: inject clearance then SafeArea(bottom) so Chat
-                  // composers and every tab body clear the floating pill —
-                  // MediaQuery alone is ignored by Column layouts.
-                  body: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      padding: MediaQuery.of(context).padding.copyWith(
-                            bottom: keyboardOpen ? 0 : bottomClearance,
+                SafeArea(
+                  bottom: false,
+                  child: StreamBuilder<NotificationMeta>(
+                    stream: NotificationService().watchMeta(),
+                    builder: (context, snap) {
+                      final unread = snap.data?.unreadCount ?? 0;
+                      return InboxUnreadStrip(
+                        unreadCount: unread,
+                        onOpen: () => NotificationsScreen.open(context),
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Scaffold(
+                        extendBody: true,
+                        // Why: inject clearance then SafeArea(bottom) so Chat
+                        // composers and every tab body clear the floating pill —
+                        // MediaQuery alone is ignored by Column layouts.
+                        body: MediaQuery(
+                          data: MediaQuery.of(context).copyWith(
+                            padding: MediaQuery.of(context).padding.copyWith(
+                                  bottom: keyboardOpen ? 0 : bottomClearance,
+                                ),
                           ),
-                    ),
-                    child: SafeArea(
-                      child: IndexedStack(
-                        index: safeIndex,
-                        children: pages,
+                          child: SafeArea(
+                            top: false,
+                            child: IndexedStack(
+                              index: safeIndex,
+                              children: pages,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      // Why: withImpeller is a full-screen overlay; zero bottom
+                      // padding so the package does not restack the home-indicator.
+                      MediaQuery(
+                        data: MediaQuery.of(context).removePadding(
+                          removeBottom: true,
+                        ),
+                        child: GudgideLiquidBottomNav(
+                          items: navItems,
+                          currentIndex: safeIndex,
+                          onIndexChanged: (i) => setState(() => index = i),
+                          theme: glassTheme,
+                          visibility: !keyboardOpen,
+                          hideLabels: false,
+                          pillGrowHeight: pillGrowHeight,
+                          // Liquid morph under sharp Overlay (mag 1.0 = no peek).
+                          magnification: 1.0,
+                          distortion: 0.12,
+                          distortionWidth: 18,
+                          chromaticAberration: 0,
+                        ),
+                      ),
+                      // Why: Impeller nav is a full-screen Stack — do not hang the
+                      // coach GlobalKey on it or nav holes become tall screen strips
+                      // and the tooltip can sit off-screen. Measure only the bar band.
+                      Positioned(
+                        left: glassTheme.barHorizontalMargin,
+                        right: glassTheme.barHorizontalMargin,
+                        bottom: barBottomGap,
+                        height: glassTheme.barHeight,
+                        child: IgnorePointer(
+                          child: SizedBox.expand(key: CoachTourTargets.navBar),
+                        ),
+                      ),
+                      ListenableBuilder(
+                        listenable: _coachTour,
+                        builder: (context, _) =>
+                            CoachTourOverlay(controller: _coachTour),
+                      ),
+                    ],
                   ),
-                ),
-                // Why: withImpeller is a full-screen overlay; zero bottom
-                // padding so the package does not restack the home-indicator.
-                MediaQuery(
-                  data: MediaQuery.of(context).removePadding(
-                    removeBottom: true,
-                  ),
-                  child: GudgideLiquidBottomNav(
-                    items: navItems,
-                    currentIndex: safeIndex,
-                    onIndexChanged: (i) => setState(() => index = i),
-                    theme: glassTheme,
-                    visibility: !keyboardOpen,
-                    hideLabels: false,
-                    pillGrowHeight: pillGrowHeight,
-                    // Liquid morph under sharp Overlay (mag 1.0 = no peek).
-                    magnification: 1.0,
-                    distortion: 0.12,
-                    distortionWidth: 18,
-                    chromaticAberration: 0,
-                  ),
-                ),
-                // Why: Impeller nav is a full-screen Stack — do not hang the
-                // coach GlobalKey on it or nav holes become tall screen strips
-                // and the tooltip can sit off-screen. Measure only the bar band.
-                Positioned(
-                  left: glassTheme.barHorizontalMargin,
-                  right: glassTheme.barHorizontalMargin,
-                  bottom: barBottomGap,
-                  height: glassTheme.barHeight,
-                  child: IgnorePointer(
-                    child: SizedBox.expand(key: CoachTourTargets.navBar),
-                  ),
-                ),
-                ListenableBuilder(
-                  listenable: _coachTour,
-                  builder: (context, _) =>
-                      CoachTourOverlay(controller: _coachTour),
                 ),
               ],
             ),
