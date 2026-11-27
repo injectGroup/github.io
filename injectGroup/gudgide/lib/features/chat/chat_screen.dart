@@ -830,22 +830,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       final beforeIds = roomMessages.map((m) => m.id).toSet();
       var addedForeign = false;
+      var addedAi = false;
+      // Why: capture before setState — a tall AI bubble grows maxScrollExtent
+      // and would otherwise look like the member had scrolled up.
+      final wasAtNewest = _isAtNewest();
       final self = FirebaseAuth.instance.currentUser?.uid;
       setState(() {
         var next = List<RoomMessage>.from(roomMessages);
         for (final m in fresh) {
-          if (!beforeIds.contains(m.id) &&
+          final isNew = !beforeIds.contains(m.id);
+          if (isNew &&
               self != null &&
               m.authorId != self &&
               !m.fromAi &&
               !m.isSystem) {
             addedForeign = true;
           }
+          if (isNew && m.fromAi) {
+            addedAi = true;
+          }
           next = mergeMessagesById(next, m);
         }
         roomMessages = sortRoomMessages(next);
       });
       unawaited(_syncLiveAuthorPhotos());
+      if (addedAi && widget.tabActive && wasAtNewest) {
+        _scrollToBottom();
+        _maybeMarkCurrentRoomRead();
+      }
       if (!addedForeign) return;
       if (!widget.tabActive) {
         // Why: tone comes from AppShell when unread room count rises — playing
@@ -853,7 +865,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _arrivedUnreadWhileAway = true;
         return;
       }
-      if (_isAtNewest()) {
+      if (wasAtNewest) {
         _maybeMarkCurrentRoomRead();
       } else if (mounted) {
         setState(() => _newMessagesBelow = true);
@@ -1207,9 +1219,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void jump() {
       if (!mounted || !scrollController.hasClients) return;
       scrollController.jumpTo(scrollController.position.maxScrollExtent);
+    }
+
+    // Why: AiMessageText / citations often finish layout one frame after the
+    // list item mounts; a single jump leaves the reply below the fold.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      jump();
+      WidgetsBinding.instance.addPostFrameCallback((_) => jump());
     });
   }
 
@@ -1940,6 +1959,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Widget _aiTranscriptList(BuildContext context) {
     final session = widget.session;
     return ListView.builder(
+      // Why: setup / pre-room AI chat shares `_scrollToBottom` with rooms —
+      // without this controller the guide reply never enters the viewport.
+      controller: scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: session.communityMessages.length,
       itemBuilder: (context, i) {
