@@ -266,9 +266,9 @@ void main() {
       reason: 'Companion autofill must apply even when the form already has text',
     );
     expect(
-      source.contains('companionTextClaimsFormDraftReady'),
-      isFalse,
-      reason: 'Chat prose alone must not unlock Draft on the client',
+      source.contains('companionSalvageDraftFromClaimText'),
+      isTrue,
+      reason: 'Empty Draft must heal from prior claim prose on reopen',
     );
     expect(
       RegExp(
