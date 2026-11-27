@@ -366,6 +366,32 @@ String scrubJourneyDisclaimerFooterText(String text) {
       .trim();
 }
 
+/// Clears legacy Path A verify boilerplate from Journey sheet AI verification.
+///
+/// Why: deterministic audits appended “Re-check live GOV.UK… irreversible
+/// payments” above companion — Progress → companion must not show that chrome.
+String scrubJourneyAiAuditFeedback(String feedback) {
+  final raw = feedback.trim();
+  if (raw.isEmpty) return '';
+  if (RegExp(
+    r'Re-check live GOV\.UK|irreversible payments|for a fresh audit',
+    caseSensitive: false,
+  ).hasMatch(raw)) {
+    return '';
+  }
+  // Why: the remaining “Verified for Journey task …” line is still sheet chrome.
+  if (RegExp(
+    r'^Verified for Journey task\b',
+    caseSensitive: false,
+  ).hasMatch(raw)) {
+    return '';
+  }
+  return scrubJourneyDisclaimerFooterText(raw);
+}
+
+bool journeyAiAuditFeedbackIsDisclaimerBoilerplate(String feedback) =>
+    scrubJourneyAiAuditFeedback(feedback).isEmpty && feedback.trim().isNotEmpty;
+
 List<Map<String, String>> healJourneyDisclaimerFooters({
   required List<Map<String, String>> history,
 }) {

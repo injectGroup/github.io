@@ -3,6 +3,7 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
@@ -163,12 +164,14 @@ class _DossierViewerScreenState extends State<DossierViewerScreen> {
                       [
                         'Status: ${t.status.name}',
                         if (t.submissionText.isNotEmpty) t.submissionText,
-                        if (t.aiAuditFeedback.isNotEmpty)
-                          'AI: ${t.aiAuditFeedback}',
+                        if (scrubJourneyAiAuditFeedback(t.aiAuditFeedback)
+                            .isNotEmpty)
+                          'AI: ${scrubJourneyAiAuditFeedback(t.aiAuditFeedback)}',
                       ].join('\n'),
                     ),
                     isThreeLine: t.submissionText.isNotEmpty ||
-                        t.aiAuditFeedback.isNotEmpty,
+                        scrubJourneyAiAuditFeedback(t.aiAuditFeedback)
+                            .isNotEmpty,
                   );
                 }),
               ],

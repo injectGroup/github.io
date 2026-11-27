@@ -50,6 +50,11 @@ void main() {
       reason: 'Official-source fee disclaimer must not appear in Journey process UI',
     );
     expect(
+      source.contains('scrubJourneyAiAuditFeedback'),
+      isTrue,
+      reason: 'AI verification must scrub GOV.UK payment disclaimer boilerplate',
+    );
+    expect(
       source.contains('journey_hitl_honesty'),
       isFalse,
       reason: 'Per-step HITL honesty module must not be wired into the sheet',

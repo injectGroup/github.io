@@ -3491,13 +3491,11 @@ exports.auditJourneyTask = onCall(
       };
     }
 
-    // Why: scaffold returns deterministic feedback; Vertex can deepen later.
-    const feedback =
-      `Verified for Journey task "${title || "untitled"}" ` +
-      `(pathway=${pathway || "n/a"}, corridor=${corridor || "n/a"}). ` +
-      "Re-check live GOV.UK / partner rules before irreversible payments. " +
-      (attachedFileUrl ? "Attachment recorded in your Relocation vault. " : "") +
-      "If rules change, re-open this task for a fresh audit.";
+    // Why: keep verify feedback short — no Path A GOV.UK / payment disclaimer
+    // chrome on the Journey sheet (Progress → companion only).
+    const feedback = attachedFileUrl
+      ? "Verified. Attachment recorded in your Relocation vault."
+      : "Verified.";
 
     await createUserNotification(db, {
       uid: request.auth.uid,

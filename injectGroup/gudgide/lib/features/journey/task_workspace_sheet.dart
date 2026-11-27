@@ -1082,14 +1082,16 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                         );
                       },
                     ),
-                    if (widget.task.aiAuditFeedback.isNotEmpty) ...[
+                    // Why: hide Path A GOV.UK / payment verify boilerplate above companion.
+                    if (scrubJourneyAiAuditFeedback(widget.task.aiAuditFeedback)
+                        .isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(
                         'AI verification',
                         style: GudGideChromeText.sectionTitle(context),
                       ),
                       Text(
-                        widget.task.aiAuditFeedback,
+                        scrubJourneyAiAuditFeedback(widget.task.aiAuditFeedback),
                         style: GudGideChromeText.description(context),
                       ),
                     ],

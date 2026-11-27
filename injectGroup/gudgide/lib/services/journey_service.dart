@@ -11,6 +11,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
@@ -537,7 +538,7 @@ class JourneyService {
 
     task.status = JourneyTaskStatus.submitted;
     final audit = await _auditTask(session, task);
-    task.aiAuditFeedback = audit.feedback;
+    task.aiAuditFeedback = scrubJourneyAiAuditFeedback(audit.feedback);
     task.status = audit.verified
         ? JourneyTaskStatus.verified
         : JourneyTaskStatus.needsRevision;
@@ -601,7 +602,7 @@ class JourneyService {
     task.submissionText = submissionText;
     task.status = JourneyTaskStatus.submitted;
     final audit = await _auditTask(session, task);
-    task.aiAuditFeedback = audit.feedback;
+    task.aiAuditFeedback = scrubJourneyAiAuditFeedback(audit.feedback);
     task.status = audit.verified
         ? JourneyTaskStatus.verified
         : JourneyTaskStatus.needsRevision;
@@ -1129,13 +1130,24 @@ class JourneyService {
       task.status = _parseStatus(raw['status'] as String?);
       task.submissionText = '${raw['submissionText'] ?? ''}';
       task.attachedFileUrl = '${raw['attachedFileUrl'] ?? ''}';
-      task.aiAuditFeedback = '${raw['aiAuditFeedback'] ?? ''}';
+      final rawAudit = '${raw['aiAuditFeedback'] ?? ''}';
+      final scrubbedAudit = scrubJourneyAiAuditFeedback(rawAudit);
+      task.aiAuditFeedback = scrubbedAudit;
       task.completedAt = _parseTime(raw['completedAt']);
       task.companionHistory
         ..clear()
         ..addAll(
           JourneyTaskState.fromFirestore(raw, task.def).companionHistory,
         );
+      // Why: persist cleared Path A verify boilerplate so sheets stay clean.
+      if (scrubbedAudit != rawAudit.trim()) {
+        unawaited(
+          _tasksRef(uid).doc(task.id).set(
+            {'aiAuditFeedback': scrubbedAudit},
+            SetOptions(merge: true),
+          ),
+        );
+      }
       // Why: older seeds locked skipped stages; reopen for veteran backfill.
       final shouldBeOpen = journeyTaskOpenForPlan(
         stageStatus: progress.statusFor(task.def.stageId),

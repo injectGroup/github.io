@@ -34,6 +34,17 @@ void main() {
     );
   });
 
+  test('clears GOV.UK irreversible-payments AI verification boilerplate', () {
+    const raw =
+        'Verified for Journey task \'Find halls or first student housing\' '
+        '(pathway=students, corridor=nigeria). Re-check live GOV.UK / partner '
+        'rules before irreversible payments. If rules change, re-open this '
+        'task for a fresh audit.';
+    expect(scrubJourneyAiAuditFeedback(raw), isEmpty);
+    expect(scrubJourneyAiAuditFeedback('Briefing acknowledged.'),
+        'Briefing acknowledged.');
+  });
+
   test('heals model turns in companion history', () {
     final healed = healJourneyDisclaimerFooters(
       history: [
