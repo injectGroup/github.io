@@ -84,10 +84,10 @@ class StageCongratsSheet extends StatelessWidget {
           duration: const Duration(seconds: 7),
           content: Text(
             posted
-                ? 'Shared to Community Lounge. Turn this off anytime under Journey → Actions.'
+                ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
                 : session.canJoinCommunityChat
                     ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
-                    : 'Sharing is on for future wins. Finish your identity on Profile to post in Lounge.',
+                    : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.',
           ),
         ),
       );
@@ -114,10 +114,10 @@ class StageCongratsSheet extends StatelessWidget {
         duration: const Duration(seconds: 7),
         content: Text(
           posted
-              ? 'Shared to Community Lounge.'
+              ? 'Shared to that stage’s Journey chat room.'
               : session.canJoinCommunityChat
                   ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
-                  : 'Finish your identity on Profile to post in Lounge.',
+                  : 'Finish your identity on Profile to post in chat.',
         ),
       ),
     );
@@ -235,7 +235,7 @@ class StageCongratsSheet extends StatelessWidget {
                   if (alreadyPosted)
                     const OutlinedButton(
                       onPressed: null,
-                      child: Text('Posted to Community Lounge'),
+                      child: Text('Posted to Journey chat'),
                     )
                   else if (!sharingOn)
                     FilledButton.tonal(
@@ -248,7 +248,7 @@ class StageCongratsSheet extends StatelessWidget {
                           canPostNow ? () => _retryShare(context) : null,
                       child: Text(
                         canPostNow
-                            ? 'Post Badge of honour to Lounge'
+                            ? 'Post Badge of honour to Journey chat'
                             : 'Sharing on — complete identity to post',
                       ),
                     ),

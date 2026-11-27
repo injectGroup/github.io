@@ -459,7 +459,7 @@ class JourneyProgress {
   List<JourneyTaskState> tasks;
   bool shareStageWinInChat;
 
-  /// Stage ids already posted to Community Lounge (dedupe re-toggle / retries).
+  /// Stage ids already posted to Journey chat (dedupe re-toggle / retries).
   List<String> sharedStageWinIds;
 
   /// Onboarding pin: `stage-1` … `stage-5` (where the user starts).

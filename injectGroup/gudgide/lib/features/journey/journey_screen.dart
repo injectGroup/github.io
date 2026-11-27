@@ -236,7 +236,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                       title: const Text('Share stage wins in community chat'),
                       subtitle: Text(
                         progress.journeyCredibilityReady
-                            ? 'Posts a short note in Community Lounge when you finish a stage.'
+                            ? 'Posts a short note in that stage’s Journey chat room when you finish.'
                             : 'Finish catching up on skipped stages before you can share wins.',
                       ),
                       value: progress.shareStageWinInChat,
@@ -255,13 +255,13 @@ class _JourneyScreenState extends State<JourneyScreen>
                                 'Sharing is off. Stage progress stays on your Journey only.';
                           } else if (posted) {
                             body =
-                                'Shared your latest stage win to Community Lounge. Future stage finishes will post too.';
+                                'Shared your latest stage win to its Journey chat room. Future stage finishes will post too.';
                           } else if (!session.canJoinCommunityChat) {
                             body =
-                                'Sharing is on. Finish your identity on Profile so wins can post in Lounge.';
+                                'Sharing is on. Finish your identity on Profile so wins can post in chat.';
                           } else {
                             body =
-                                'Sharing is on. Your next new stage finish will post to Community Lounge.';
+                                'Sharing is on. Your next new stage finish will post to its Journey chat room.';
                           }
                           messenger.showSnackBar(
                             SnackBar(

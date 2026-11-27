@@ -465,11 +465,11 @@ class JourneyService {
     session.applyJourneyProgress(progress);
   }
 
-  /// Toggles Lounge stage-win sharing. When turning **on**, also posts the
-  /// latest completed stage that has not been shared yet (so finishing Stage 3
-  /// then flipping the switch still celebrates in chat).
+  /// Toggles stage-win sharing in community chat. When turning **on**, also
+  /// posts the latest completed stage that has not been shared yet (so finishing
+  /// Stage 3 then flipping the switch still celebrates in chat).
   ///
-  /// Returns whether a Lounge message was written during this call.
+  /// Returns whether a chat message was written during this call.
   Future<bool> setShareStageWinInChat(SessionState session, bool value) async {
     final progress = session.journey ?? await ensureSeeded(session);
     if (value && !progress.journeyCredibilityReady) {
@@ -1421,11 +1421,12 @@ class JourneyService {
     }
   }
 
-  /// Posts a stage-complete note to Community Lounge (best-effort).
+  /// Posts a stage-complete note to the matching Journey room (best-effort).
   ///
-  /// Why: Tier 1 rooms replaced the local AI transcript; share must write
-  /// Firestore Lounge messages or members never see the win in Chat.
-  /// Successful posts are recorded in [JourneyProgress.sharedStageWinIds].
+  /// Why: stage wins belong with peers in that phase (Launchpad / Arrival /
+  /// Wealth). Free members fall back to Community Lounge because Journey
+  /// rooms are Plus-write. Successful posts are recorded in
+  /// [JourneyProgress.sharedStageWinIds].
   Future<bool> shareStageWinToLounge(
     SessionState session,
     JourneyStageDef stage,
@@ -1435,7 +1436,11 @@ class JourneyService {
     if (progress == null || !progress.journeyCredibilityReady) return false;
     if (progress.wasStageWinShared(stage.id)) return true;
 
-    final roomId = loungeRoomIdFor(session.corridor);
+    final roomId = stageWinRoomIdFor(
+      corridor: session.corridor,
+      stageNumber: stage.number,
+      isPlus: isPlusMember(session.profile),
+    );
     final text =
         'Milestone: completed Journey stage ${stage.number} — ${stage.title}. '
         'Badge of honour unlocked.';
@@ -1453,7 +1458,7 @@ class JourneyService {
       return true;
     } catch (e, st) {
       // Why: stage complete already succeeded; share is best-effort so a
-      // lounge write failure must not roll back the medal.
+      // chat write failure must not roll back the medal.
       debugPrint('stage win share failed room=$roomId: $e\n$st');
       return false;
     }

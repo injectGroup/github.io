@@ -70,6 +70,41 @@ void main() {
     expect(macroPhaseForStage(5), MacroPhase.arrival);
   });
 
+  test('stageWinRoomIdFor routes Plus wins to Journey rooms, Free to Lounge', () {
+    expect(
+      stageWinRoomIdFor(
+        corridor: Corridor.uk,
+        stageNumber: 2,
+        isPlus: true,
+      ),
+      'uk_launchpad',
+    );
+    expect(
+      stageWinRoomIdFor(
+        corridor: Corridor.uk,
+        stageNumber: 4,
+        isPlus: true,
+      ),
+      'uk_arrival',
+    );
+    expect(
+      stageWinRoomIdFor(
+        corridor: Corridor.nigeria,
+        stageNumber: 7,
+        isPlus: true,
+      ),
+      'ng_wealth',
+    );
+    expect(
+      stageWinRoomIdFor(
+        corridor: Corridor.uk,
+        stageNumber: 1,
+        isPlus: false,
+      ),
+      'uk_general',
+    );
+  });
+
   test('effectiveJourneyStageNumber prefers active then onboarding pin', () {
     final session = SessionState()..journeyEntryStageId = 'stage-5';
     expect(effectiveJourneyStageNumber(session), 5);

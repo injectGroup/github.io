@@ -187,6 +187,19 @@ String roomIdForCorridorPhase(Corridor corridor, MacroPhase phase) {
 String loungeRoomIdFor(Corridor corridor) =>
     corridor == Corridor.nigeria ? 'ng_general' : 'uk_general';
 
+/// Chat room for a stage-win celebration.
+///
+/// Plus → Journey macro room for that stage. Free → Community Lounge only
+/// (Journey rooms are Plus-write).
+String stageWinRoomIdFor({
+  required Corridor corridor,
+  required int stageNumber,
+  required bool isPlus,
+}) {
+  if (!isPlus) return loungeRoomIdFor(corridor);
+  return roomIdForCorridorPhase(corridor, macroPhaseForStage(stageNumber));
+}
+
 ChatRoomInfo? chatRoomById(String roomId) {
   for (final r in kDefaultChatRooms) {
     if (r.id == roomId) return r;
