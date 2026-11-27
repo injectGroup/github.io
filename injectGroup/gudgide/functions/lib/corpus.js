@@ -548,6 +548,151 @@ function filterCitations(citations, allowlist) {
   return citations.filter((c) => citationAllowed(c.url || c.uri, allowlist));
 }
 
+function normalizeUrlKey(url) {
+  try {
+    const u = new URL(String(url || "").trim());
+    u.hash = "";
+    const path = u.pathname.replace(/\/$/, "") || "";
+    return `${u.hostname.toLowerCase()}${path.toLowerCase()}${u.search}`;
+  } catch (_) {
+    return String(url || "")
+      .trim()
+      .toLowerCase();
+  }
+}
+
+/**
+ * Pull bare + markdown links from guide reply prose.
+ */
+function extractUrlsFromText(text) {
+  const out = [];
+  const seen = new Set();
+  const src = String(text || "");
+
+  const md = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gi;
+  let m;
+  while ((m = md.exec(src)) !== null) {
+    const title = String(m[1] || "").trim();
+    const url = String(m[2] || "")
+      .trim()
+      .replace(/[.,;:!?)]+$/g, "");
+    const key = normalizeUrlKey(url);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title: title || "Source", url });
+  }
+
+  const bare = src.match(/https?:\/\/[^\s)\]>"']+/gi) || [];
+  for (let raw of bare) {
+    raw = String(raw)
+      .trim()
+      .replace(/[.,;:!?)]+$/g, "");
+    const key = normalizeUrlKey(raw);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    let title = "Source";
+    try {
+      title = new URL(raw).hostname.replace(/^www\./, "") || "Source";
+    } catch (_) {
+      /* keep Source */
+    }
+    out.push({ title, url: raw });
+  }
+  return out;
+}
+
+/**
+ * True when the reply clearly points at this corpus page (URL, path, or title).
+ */
+function seedChunkReferencedInText(chunk, text) {
+  const body = String(text || "").toLowerCase();
+  if (!body.trim()) return false;
+  const url = String(chunk?.url || chunk?.sourceUrl || "").trim();
+  if (!url) return false;
+  if (body.includes(url.toLowerCase())) return true;
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/$/, "");
+    if (path.length > 3 && body.includes(path.toLowerCase())) return true;
+    const slug = path.split("/").filter(Boolean).pop() || "";
+    if (slug.length > 4) {
+      const words = slug.replace(/-/g, " ");
+      if (words.length > 4 && body.includes(words)) return true;
+    }
+  } catch (_) {
+    /* ignore bad URL */
+  }
+  const title = String(chunk?.title || "")
+    .trim()
+    .toLowerCase();
+  // Why: short titles false-hit; require a substantial phrase.
+  if (title.length >= 12 && body.includes(title)) return true;
+  return false;
+}
+
+/**
+ * Merge model citations with links the reply actually uses.
+ *
+ * Why: stopping blanket seed dumps left gaps when the model wove a GOV.UK URL
+ * into prose but left citations[] empty. Harvest those links (and matching
+ * seedChunks) without restoring the mixed worker+student pack.
+ *
+ * @param {{
+ *   text?: string,
+ *   existing?: object[],
+ *   seedChunks?: object[],
+ *   pathway?: string,
+ *   query?: string,
+ *   allowlist?: string[],
+ *   limit?: number,
+ * }} opts
+ */
+function harvestReplyCitations(opts = {}) {
+  const text = String(opts.text || "");
+  const query = opts.query || text;
+  const pathway = opts.pathway;
+  const allowlist = Array.isArray(opts.allowlist) ? opts.allowlist : null;
+  const limit = Math.min(Number(opts.limit) || 8, 10);
+  const merged = [];
+  const seen = new Set();
+
+  function add(c, { fromReplyText = false } = {}) {
+    const url = String(c?.url || c?.uri || "").trim();
+    if (!url) return;
+    if (allowlist && !citationAllowed(url, allowlist)) return;
+    // Why: a link already written into the reply is always fair game (allowlist
+    // still applies). Seed title matches stay pathway-scoped.
+    if (
+      !fromReplyText &&
+      !isSourceRelevantToPathway({ ...c, url }, pathway, query)
+    ) {
+      return;
+    }
+    const key = normalizeUrlKey(url);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    merged.push({
+      title: String(c.title || "Source").trim() || "Source",
+      url,
+      stale: Boolean(c.stale),
+    });
+  }
+
+  for (const c of opts.existing || []) add(c);
+  for (const c of extractUrlsFromText(text)) add(c, { fromReplyText: true });
+
+  for (const chunk of opts.seedChunks || []) {
+    if (!seedChunkReferencedInText(chunk, text)) continue;
+    add({
+      title: chunk.title || "Source",
+      url: chunk.url || chunk.sourceUrl,
+      stale: Boolean(chunk.stale),
+    });
+  }
+
+  return merged.slice(0, limit);
+}
+
 /**
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ hub?: string, category?: string }} opts
@@ -652,6 +797,10 @@ module.exports = {
   isSourceRelevantToPathway,
   sourcePathwayLane,
   pathwayFallbackCitations,
+  harvestReplyCitations,
+  extractUrlsFromText,
+  seedChunkReferencedInText,
+  normalizeUrlKey,
   normalizePathway,
   queryOverridesPathway,
   defaultVolatilityDays,

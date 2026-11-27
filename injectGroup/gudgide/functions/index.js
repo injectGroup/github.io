@@ -54,6 +54,7 @@ const {
   filterCitations,
   filterSourcesByPathway,
   pathwayFallbackCitations,
+  harvestReplyCitations,
 } = require("./lib/corpus");
 const {
   runVertexAgent,
@@ -1438,9 +1439,8 @@ exports.ragChat = onCall(
       agent.vertexError = vertexError;
     }
 
-    // Why: do NOT auto-fill citations from every seedChunk. Retrieved chunks
-    // ground the model; UI chips must only show links the reply actually needs
-    // (model citations or a deliberate pathway-scoped hand-off). Empty is OK.
+    // Why: do NOT dump every seedChunk. DO harvest links the reply actually
+    // uses (model citations, URLs in prose, matching pathway-relevant seeds).
 
     if (retrieved.anyStale && agent.text && !/outdated|stale|refresh/i.test(agent.text)) {
       agent.text +=
@@ -1448,11 +1448,19 @@ exports.ragChat = onCall(
     }
 
     const allowlist = await loadAllowlist(db);
-    let citations = filterSourcesByPathway(
-      filterCitations(agent.citations || [], allowlist),
+    let citations = harvestReplyCitations({
+      text: agent.text,
+      existing: filterSourcesByPathway(
+        filterCitations(agent.citations || [], allowlist),
+        pathway,
+        message
+      ),
+      seedChunks,
       pathway,
-      message
-    );
+      query: message,
+      allowlist,
+      limit: 8,
+    });
 
     // Why: ISO hallucination guardrail — KB miss + no allowlisted citations → HITL.
     const highStakes =
