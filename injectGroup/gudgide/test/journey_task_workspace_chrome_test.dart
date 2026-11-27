@@ -40,6 +40,21 @@ void main() {
       reason: 'learnBody must not gate sheet chrome widgets',
     );
     expect(
+      source.contains('journeyHitlHonestyBanner'),
+      isFalse,
+      reason: 'HITL honesty is companion fuel — not sheet body Text',
+    );
+    expect(
+      source.contains('Check the official source before you pay fees'),
+      isFalse,
+      reason: 'Official-source disclaimer must not return as sheet chrome',
+    );
+    expect(
+      source.contains('_openingHonestyKind'),
+      isFalse,
+      reason: 'Opening honesty process_bridge/chat_route is companion-only',
+    );
+    expect(
       source.contains("'Progress'"),
       isTrue,
       reason: 'Progress strip must remain in the why slot',
@@ -220,7 +235,7 @@ void main() {
     );
     expect(
       RegExp(
-        r'reply\.stageComplete\s*&&\s*!reply\.reopenBriefing\s*&&\s*!_learnFinalised',
+        r'reply\.stageComplete[\s\S]{0,120}!reply\.reopenBriefing[\s\S]{0,80}!_learnFinalised',
       ).hasMatch(source),
       isTrue,
       reason: 'Chat must not auto re-verify a finished briefing',

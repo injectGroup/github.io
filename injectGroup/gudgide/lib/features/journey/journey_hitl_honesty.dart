@@ -1,9 +1,10 @@
 import 'package:gudgide/core/feature_flags.dart';
 
-/// Irreversible / high-stakes Journey steps that need Path A honesty chrome.
+/// Irreversible / high-stakes Journey steps that need Path A honesty in chat.
 ///
-/// Why: paid advisors may be flag-off; members still need an explicit
-/// “check official source / consider an advisor” gate before filing or booking.
+/// Why: paid advisors may be flag-off; the companion still reminds members to
+/// check the official source / consider an advisor before filing or booking.
+/// Sheet chrome must stay Progress → companion only (no body disclaimer).
 const kJourneyHitlHonestyTaskIds = <String>{
   's2-students-pof',
   's2-workers-salary-threshold',
@@ -30,7 +31,9 @@ const kJourneyHitlHonestyTaskIds = <String>{
 bool journeyTaskNeedsHitlHonesty(String taskId) =>
     kJourneyHitlHonestyTaskIds.contains(taskId);
 
-/// Sheet banner copy for irreversible ACT gates.
+/// Shared honesty copy for irreversible ACT gates (tests / companion fuel).
+///
+/// Not sheet chrome — keep this out of `task_workspace_sheet` body Text.
 String journeyHitlHonestyBanner({required String taskId}) {
   final advisorLine = FeatureFlags.advisors
       ? 'If you want a human review, use the advisor checkpoint when it appears.'
