@@ -382,12 +382,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       institution: _knownProfile['institution'],
     );
     // Why: FX and later steps kept IOM/TB booking nags after s3-tb-test verified.
-    final healed = healClosedLogisticsReminders(
+    final logisticsHealed = healClosedLogisticsReminders(
       history: vaultHealed,
       taskId: widget.task.id,
       tbStepVerified: _journeyTaskVerified('s3-tb-test'),
       vacStepVerified: _journeyTaskVerified('s3-ng-visa-appointment'),
     );
+    // Why: Path A fee / published-rules footers must not linger in process chat.
+    final healed = healJourneyDisclaimerFooters(history: logisticsHealed);
     _history.addAll(healed);
     // Why: persist healed scope so the next reopen does not re-detect legacy.
     if (!identical(healed, restored)) {
@@ -450,6 +452,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           widget.task.id != 's3-family-ihs' &&
           widget.task.id != 's3-visitors-border',
     );
+    scrubbed = scrubJourneyDisclaimerFooterText(scrubbed);
     if (scrubbed.isEmpty) return;
     _history.add(
       JourneyCompanionTurn(

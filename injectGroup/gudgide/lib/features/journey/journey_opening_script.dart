@@ -298,6 +298,98 @@ String scrubClosedLogisticsReminderText(
       .trim();
 }
 
+/// Short offline recovery when a Journey step stored a long disclaimer dump.
+const kJourneyOfflineRecoveryCopy =
+    'Guide is temporarily unavailable. Send another message to try again.';
+
+final _journeyPublishedRulesFooterRe = RegExp(
+  r'(?:\n+|\s*)This is information about published (?:rules|process)'
+  r'[^.!\n]*[.!]?\s*',
+  caseSensitive: false,
+);
+
+final _journeyCaseSpecificAdviceRe = RegExp(
+  r'(?:\n+|\s*)Case-specific immigration advice needs[^.!\n]*[.!]?\s*',
+  caseSensitive: false,
+);
+
+final _journeyHitlFeeDisclaimerRe = RegExp(
+  r'(?:\n+|\s*)Check the official source before you pay fees[^.!\n]*[.!]?\s*',
+  caseSensitive: false,
+);
+
+final _journeyOfflineDisclaimerDumpRe = RegExp(
+  r'^(?:AI offline\.[^\n]*|Guide is temporarily unavailable\.[^\n]*)'
+  r'(?:\s+(?:Until then,\s*)?cached (?:travel logistics|factual guidance)'
+  r'[^\n]*)?$',
+  caseSensitive: false,
+);
+
+/// Strips Path A disclaimer footers / offline advice dumps from Journey chat.
+///
+/// Why: members asked for Progress → companion only — stored bubbles still end
+/// with “published rules / regulated adviser” boilerplate on many steps.
+String scrubJourneyDisclaimerFooterText(String text) {
+  var next = text.trim();
+  if (next.isEmpty) return next;
+  if (_journeyOfflineDisclaimerDumpRe.hasMatch(next) ||
+      (RegExp(
+            r'cached travel logistics only|Case-specific immigration advice needs',
+            caseSensitive: false,
+          ).hasMatch(next) &&
+          RegExp(
+            r'AI offline|Guide is temporarily unavailable|Showing cached',
+            caseSensitive: false,
+          ).hasMatch(next))) {
+    return kJourneyOfflineRecoveryCopy;
+  }
+  next = next.replaceAll(_journeyPublishedRulesFooterRe, '\n\n');
+  next = next.replaceAll(_journeyCaseSpecificAdviceRe, '\n\n');
+  next = next.replaceAll(_journeyHitlFeeDisclaimerRe, '\n\n');
+  next = next.replaceAll(
+    RegExp(
+      r'(?:\n+|\s*)gudgide does not give personalised immigration advice\.[^.!\n]*[.!]?\s*',
+      caseSensitive: false,
+    ),
+    '\n\n',
+  );
+  next = next.replaceAll(
+    RegExp(
+      r'(?:\n+|\s*)I am an AI and cannot give personalised immigration advice\.[^.!\n]*[.!]?\s*',
+      caseSensitive: false,
+    ),
+    '\n\n',
+  );
+  return next
+      .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+}
+
+List<Map<String, String>> healJourneyDisclaimerFooters({
+  required List<Map<String, String>> history,
+}) {
+  if (history.isEmpty) return history;
+  var changed = false;
+  final out = <Map<String, String>>[];
+  for (final turn in history) {
+    final role = turn['role'] ?? '';
+    final text = turn['text'] ?? '';
+    if (role != 'model' || text.isEmpty) {
+      out.add(Map<String, String>.from(turn));
+      continue;
+    }
+    final next = scrubJourneyDisclaimerFooterText(text);
+    if (next != text.trim()) changed = true;
+    if (next.isEmpty) {
+      changed = true;
+      continue;
+    }
+    out.add({...turn, 'text': next});
+  }
+  return changed ? out : history;
+}
+
 List<Map<String, String>> healClosedLogisticsReminders({
   required List<Map<String, String>> history,
   required String taskId,

@@ -184,6 +184,49 @@ function rewriteDraftClaimToDraftLink(text) {
     .trim();
 }
 
+const JOURNEY_OFFLINE_RECOVERY =
+  "Guide is temporarily unavailable. Send another message to try again.";
+
+/** Strip Path A disclaimer footers from Journey companion replies. */
+function scrubJourneyDisclaimerFooterText(text) {
+  let next = String(text || "").trim();
+  if (!next) return next;
+  const offlineDump =
+    /^(?:AI offline\.[^\n]*|Guide is temporarily unavailable\.[^\n]*)(?:\s+(?:Until then,\s*)?cached (?:travel logistics|factual guidance)[^\n]*)?$/i.test(
+      next
+    ) ||
+    (/cached travel logistics only|Case-specific immigration advice needs/i.test(
+      next
+    ) &&
+      /AI offline|Guide is temporarily unavailable|Showing cached/i.test(next));
+  if (offlineDump) return JOURNEY_OFFLINE_RECOVERY;
+  next = next
+    .replace(
+      /(?:\n+|\s*)This is information about published (?:rules|process)[^.!\n]*[.!]?\s*/gi,
+      "\n\n"
+    )
+    .replace(
+      /(?:\n+|\s*)Case-specific immigration advice needs[^.!\n]*[.!]?\s*/gi,
+      "\n\n"
+    )
+    .replace(
+      /(?:\n+|\s*)Check the official source before you pay fees[^.!\n]*[.!]?\s*/gi,
+      "\n\n"
+    )
+    .replace(
+      /(?:\n+|\s*)gudgide does not give personalised immigration advice\.[^.!\n]*[.!]?\s*/gi,
+      "\n\n"
+    )
+    .replace(
+      /(?:\n+|\s*)I am an AI and cannot give personalised immigration advice\.[^.!\n]*[.!]?\s*/gi,
+      "\n\n"
+    )
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return next;
+}
+
 /** Soften a false “draft is ready” claim when we could not recover autofillText. */
 function stripFalseDraftClaim(text) {
   const raw = String(text || "").trim();
@@ -1007,7 +1050,7 @@ Compliance (Path A — information only, not immigration advice):
 - On distress: call create_escalation and set hitl=true; for modern slavery / abuse / suicide risk, signpost UK helplines (Modern Slavery Helpline 08000 121 700, Samaritans 116 123) without investigating.
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
 - Payments: never suggest paying outside the app, never mention a website, web checkout or cheaper price elsewhere, and never name a payment provider. For plan or billing questions, point to Profile → Plan and in-app support.
-- End regulatory answers with a short line: "This is information about published rules, not personalised immigration advice."
+- Do NOT append a boilerplate disclaimer footer (e.g. "This is information about published rules…", "Case-specific immigration advice needs a regulated adviser", or "Check the official source before you pay fees…") — especially on Journey process turns. Refuse personalised advice only when they ask for it.
 
 Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${roomContext ? `Community room context: ${roomContext}` : ""}
@@ -1608,12 +1651,15 @@ async function runVertexAgent(ctx, handlers) {
     relocationProfile && typeof relocationProfile === "object"
       ? String(relocationProfile.institution || "").trim()
       : "";
-  const replyText =
+  let replyText =
     surface === "journey" && String(journeyTaskId || "") === "s3-documents-vault"
       ? scrubDocumentsVaultBrandText(repaired.text, {
           institution: institutionKnown,
         })
       : repaired.text;
+  if (surface === "journey") {
+    replyText = scrubJourneyDisclaimerFooterText(replyText);
+  }
 
   return {
     companion,
@@ -1758,14 +1804,27 @@ function offlineAgentReply({
     return null;
   }
 
-  const recovery =
-    "Guide is temporarily unavailable. Send another message to try again.";
+  const recovery = JOURNEY_OFFLINE_RECOVERY;
+
+  // Why: Journey process chat must not dump Path A disclaimer paragraphs when offline.
+  if (surface === "journey") {
+    return {
+      companion: companionHint === "agency" ? "agency" : "general",
+      text: recovery,
+      checklist: [],
+      citations,
+      hitl: false,
+      extract: null,
+      toolsUsed: ["offline_fallback"],
+      escalationId: null,
+      offline: true,
+    };
+  }
 
   if (companionHint === "agency") {
     return {
       companion: "agency",
-      text:
-        `${recovery} Until then, cached travel logistics only — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs an adviser regulated by the Immigration Advice Authority. Official sources below.`,
+      text: `${recovery} Until then, keep appointment notes ready and use official booking channels only.`,
       checklist: [
         "Note the appointment you need and its deadline",
         "Keep passport / CoS or CAS details ready",
@@ -1782,8 +1841,7 @@ function offlineAgentReply({
 
   return {
     companion: "general",
-    text:
-      `${recovery} Until then, cached factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.`,
+    text: `${recovery} Until then, check GOV.UK for your route and prepare documents from published checklists.`,
     checklist: [
       "Confirm visa route on GOV.UK",
       "Verify sponsor on the official register",
@@ -1815,6 +1873,7 @@ module.exports = {
   stripFalseDraftClaim,
   repairJourneyDraftReveal,
   scrubDocumentsVaultBrandText,
+  scrubJourneyDisclaimerFooterText,
   HOLLOW_GROUNDED_FALLBACK,
   MODEL,
   LOCATION,
