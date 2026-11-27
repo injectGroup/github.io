@@ -45,6 +45,14 @@ void main() {
     expect(shouldShowInboxUnreadStrip(12), isTrue);
   });
 
+  test('handle is taller than the counter chrome', () {
+    expect(
+      InboxUnreadStrip.handleHeight,
+      greaterThan(InboxUnreadStrip.counterMinWidth - 4),
+    );
+    expect(InboxUnreadStrip.handleHeight, greaterThanOrEqualTo(48));
+  });
+
   testWidgets('renders nothing when unread is zero', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -58,12 +66,12 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('shows wide counter pill and expands on tap', (tester) async {
+  testWidgets('solid gold handle opens overlay dropdown on tap', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: InboxUnreadStrip(
-            unreadCount: 3,
+            unreadCount: 2,
             service: _FakeInbox(
               items: const [
                 AppNotification(
@@ -79,28 +87,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(find.byType(NotificationsInboxBody), findsNothing);
 
-    await tester.tap(find.text('3'));
+    await tester.tap(find.text('2'));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationsInboxBody), findsOneWidget);
     expect(find.text('Missed check-in'), findsOneWidget);
-  });
-
-  testWidgets('counter pill is at least the designed min width', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: InboxUnreadStrip(unreadCount: 1),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final text = tester.getSize(find.text('1'));
-    // Why: the pill pads the digit — overall handle stays readable for 99+.
-    expect(text.width, greaterThan(0));
-    expect(InboxUnreadStrip.counterMinWidth, greaterThanOrEqualTo(48));
+    expect(find.text('Notifications'), findsOneWidget);
   });
 
   testWidgets('caps label at 99+', (tester) async {

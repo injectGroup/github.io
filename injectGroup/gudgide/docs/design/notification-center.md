@@ -17,8 +17,8 @@ Give every signed-in member a durable **in-app inbox** of cross-feature events (
 
 ## Information architecture
 
-- **Entry:** When `notificationMeta/state.unreadCount > 0`, a gold handle with a **wide counter pill** (`InboxUnreadStrip`) sits at the top of every signed-in shell tab. Tap or swipe-down **expands the panel downward** to reveal unread rows; swipe right/left on a row marks read / deletes. When unread is zero the strip is gone (no leftover chrome). Profile has **no** notification bell — the strip replaces it.  
-- **Deep-link screen:** pushed `NotificationsScreen` remains for `profile.notifications` / Help catalog only — same inbox body as the expand panel. 
+- **Entry:** When `notificationMeta/state.unreadCount > 0`, a **solid gold** top handle (`InboxUnreadStrip`, taller than the counter) sits at the top of every signed-in shell tab. Tap or pull-down opens a **full-width gold dropdown modal** over the shell (same overlay idea as Documents/Goals Add — pages do not move). Swipe right/left on a row marks read / deletes. When unread is zero the handle is gone. Profile has **no** notification bell.  
+- **Deep-link screen:** pushed `NotificationsScreen` remains for `profile.notifications` / Help catalog only — same inbox body as the dropdown. 
 - **Deep links:** `deepLink` field uses [`AppNavCatalog`](../../lib/core/app_nav_catalog.dart) ids (e.g. `workspace.rescue`, `journey.home`)  
 - **Exact item:** optional `target: { roomId, messageId }` focuses one chat bubble (reply / reputation). OS local reminders may also carry a Calendar day (`c=YYYY-MM-DD`) or Documents vault id so the tap lands on that day/row. Chat unread banners carry the unread `roomId` (room-only focus). Inbox taps and OS shade taps share `openNotificationDestination` / `NotificationLaunch` so a banner opens the same place — not only the parent tab.  
 

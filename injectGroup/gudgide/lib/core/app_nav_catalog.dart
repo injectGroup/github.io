@@ -453,10 +453,10 @@ abstract final class AppNavCatalog {
           'The notification centre keeps Journey, Workspace, dossier, and trust '
           'updates in one durable inbox — without a new bottom-nav tab.',
       howToUse:
-          'When you have unread alerts, a gold handle with a counter appears at '
-          'the top of every screen. Tap or swipe it down to expand the list. '
-          'Swipe a row right to mark read, left to delete. Turn delivery on or '
-          'off in Settings → Notifications.',
+          'When you have unread alerts, a solid gold bar with a counter appears '
+          'at the top of every screen. Tap or pull it down to open a full-width '
+          'gold notification dropdown over the app. Swipe a row right to mark '
+          'read, left to delete. Turn delivery on or off in Settings → Notifications.',
       tip: 'OS push (FCM) is not used yet — this inbox is in-app only.',
       tabIndex: 4,
       open: AppNavOpen.notifications,

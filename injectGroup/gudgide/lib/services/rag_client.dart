@@ -545,6 +545,16 @@ class RagClient {
         );
       }
       if (isSetup) return _setupReply('');
+      // Why: Journey process chat must not dump Path A disclaimer paragraphs offline.
+      if (context.surface == 'journey') {
+        return RagReply(
+          companion: companionHint,
+          text: kGuideOfflineRecoveryCopy,
+          citations: const [],
+          offline: true,
+          mode: 'offline',
+        );
+      }
       return _offlineCommunity(
         message,
         companionHint,
@@ -559,6 +569,15 @@ class RagClient {
         );
       }
       if (isSetup) return _setupReply('');
+      if (context.surface == 'journey') {
+        return RagReply(
+          companion: companionHint,
+          text: kGuideOfflineRecoveryCopy,
+          citations: const [],
+          offline: true,
+          mode: 'offline',
+        );
+      }
       return _offlineCommunity(
         message,
         companionHint,
@@ -870,7 +889,7 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            '$note Until then, cached travel logistics only — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs a regulated adviser.',
+            '$note Until then, keep appointment notes ready and use official booking channels only.',
         checklist: const [
           'Note the appointment you need and its deadline',
           'Keep passport / CoS or CAS details ready',
@@ -885,7 +904,7 @@ class RagClient {
     return RagReply(
       companion: GuideCompanion.general,
       text:
-          '$note Until then, cached factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.',
+          '$note Until then, check GOV.UK for your route and prepare documents from published checklists.',
       checklist: const [
         'Confirm visa route on GOV.UK',
         'Verify sponsor on the official register',
