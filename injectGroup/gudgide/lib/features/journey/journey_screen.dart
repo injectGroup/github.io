@@ -5,9 +5,11 @@ import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
+import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/stage_congrats_sheet.dart';
@@ -40,6 +42,7 @@ class _JourneyScreenState extends State<JourneyScreen>
   String? _expandedStageId;
   bool _showConfetti = false;
   late final AnimationController _confettiCtrl;
+  String? _bootstrappedDestination;
 
   SessionState get session => widget.session;
 
@@ -62,14 +65,27 @@ class _JourneyScreenState extends State<JourneyScreen>
   }
 
   void _onSession() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Why: Settings may flip destination while Journey is already open — reseed.
+    if (_bootstrappedDestination != null &&
+        destinationCountryChanged(
+          _bootstrappedDestination,
+          session.destinationCountry,
+        )) {
+      _bootstrap();
+      return;
+    }
+    setState(() {});
   }
 
   Future<void> _bootstrap() async {
+    setState(() => _loading = true);
     try {
       final progress = await _journeyService.ensureSeeded(session);
       if (!mounted) return;
       setState(() {
+        _bootstrappedDestination =
+            effectiveDestinationCountry(session.destinationCountry);
         _expandedStageId = progress.activeStageId;
         _loading = false;
       });

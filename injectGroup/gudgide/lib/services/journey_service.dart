@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
@@ -86,6 +87,26 @@ class JourneyService {
     }
 
     final data = snap.data()!;
+    // Why: Settings destination flip used to skip reseed when pathway stayed
+    // compatible — heal GB↔NG mismatch so local runs do not keep UKVI spines.
+    final storedDest = data['destinationCountry'] as String?;
+    if (destinationCountryChanged(storedDest, session.destinationCountry)) {
+      return reseedForDestinationChange(
+        session,
+        fromDestination: storedDest,
+      );
+    }
+    // Why: legacy journey docs lack destinationCountry; if the member is on NG
+    // but stored tasks are still the GB spine, force the destination pack.
+    if (storedDest == null &&
+        isNgDestination(session.destinationCountry) &&
+        await _legacyJourneyLooksGbBound(uid)) {
+      return reseedForDestinationChange(
+        session,
+        fromDestination: kUkDestinationCountryCode,
+      );
+    }
+
     final loaded = await _loadProgress(uid, session, data);
     // Why: if Journey was seeded before the onboarding pin landed, rebuild from
     // the session pin so Chat / Workspace default to the stage the user chose.
@@ -112,11 +133,64 @@ class JourneyService {
     return loaded;
   }
 
+  Future<bool> _legacyJourneyLooksGbBound(String uid) async {
+    final existing = await _tasksRef(uid).get();
+    if (existing.docs.isEmpty) return false;
+    final ids = existing.docs.map((d) => d.id).toSet();
+    const gbMarkers = {
+      's1-learn-overview',
+      's3-fx-transfer',
+      's3-workers-cos',
+      's3-students-cas',
+      's3-confirm-arrived',
+    };
+    final ngMarkers = ids.where(
+      (id) => id.contains('-ng-dest-') || id.contains('-ng-citizen-'),
+    );
+    if (ngMarkers.isNotEmpty) return false;
+    return ids.intersection(gbMarkers).isNotEmpty;
+  }
+
   /// Re-seed when pathway changes using the carry / retire contract.
   ///
   /// Keeps vault URLs + companion threads on tasks that still match the new
   /// catalog; deletes retired pathway-scoped tasks; records [lastRerouteSummary].
   Future<JourneyProgress> reseedForPathwayChange(SessionState session) async {
+    return _reseedCatalog(
+      session,
+      summaryBuilder: (plan, _, __) => plan.memberSummary,
+      extraDropMilestones: const {},
+    );
+  }
+
+  /// Re-seed when destination changes (GB↔NG) even if pathway stays the same.
+  Future<JourneyProgress> reseedForDestinationChange(
+    SessionState session, {
+    String? fromDestination,
+  }) async {
+    final priorDest = fromDestination ?? kUkDestinationCountryCode;
+    return _reseedCatalog(
+      session,
+      summaryBuilder: (plan, _, __) => destinationRerouteMemberSummary(
+        fromDestination: priorDest,
+        toDestination: session.destinationCountry,
+        plan: plan,
+      ),
+      extraDropMilestones: kDestinationFlipDropMilestones,
+      fromDestinationOverride: priorDest,
+    );
+  }
+
+  Future<JourneyProgress> _reseedCatalog(
+    SessionState session, {
+    required String Function(
+      PathwayReroutePlan plan,
+      MigrationPathway? priorPathway,
+      MigrationPathway toPathway,
+    ) summaryBuilder,
+    required Set<String> extraDropMilestones,
+    String? fromDestinationOverride,
+  }) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     final toPathway = session.pathway ?? MigrationPathway.other;
     final fresh = _buildFromCatalog(session);
@@ -129,7 +203,11 @@ class JourneyService {
         destinationCountry: session.destinationCountry,
         selectedTracks: session.journey?.selectedTracks ?? const {},
       );
-      fresh.lastRerouteSummary = offlinePlan.memberSummary;
+      fresh.lastRerouteSummary = summaryBuilder(
+        offlinePlan,
+        session.journey?.pathway,
+        toPathway,
+      );
       session.applyJourneyProgress(fresh);
       return fresh;
     }
@@ -148,7 +226,8 @@ class JourneyService {
       destinationCountry: session.destinationCountry,
       selectedTracks: session.journey?.selectedTracks ?? const {},
     );
-    fresh.lastRerouteSummary = plan.memberSummary;
+    final summary = summaryBuilder(plan, priorPathway, toPathway);
+    fresh.lastRerouteSummary = summary;
 
     final keepById = <String, Map<String, dynamic>>{};
     for (final doc in existing.docs) {
@@ -158,15 +237,15 @@ class JourneyService {
       final keepPayload = d['status'] == 'verified' ||
           d['attachedFileUrl'] != null ||
           hasCompanion;
-      // Why: only carry state for tasks that still exist on the new pathway.
+      // Why: only carry state for tasks that still exist on the new catalog.
       if (keepPayload && plan.carryTaskIds.contains(doc.id)) {
         keepById[doc.id] = d;
       }
     }
 
     final batch = _db.batch();
-    // Why: delete retired pathway tasks (even if verified) and unfinished shared
-    // tasks; only merge keepById (carry + verified/vault/companion).
+    // Why: delete retired destination/pathway tasks (even if verified) and
+    // unfinished shared tasks; only merge keepById (carry + verified/vault).
     for (final doc in existing.docs) {
       if (!keepById.containsKey(doc.id)) {
         batch.delete(doc.reference);
@@ -194,17 +273,24 @@ class JourneyService {
     }
 
     final meta = _journeyDocMap(session, fresh);
-    meta['lastRerouteSummary'] = plan.memberSummary;
+    meta['lastRerouteSummary'] = summary;
     meta['lastRerouteAt'] = FieldValue.serverTimestamp();
     meta['lastRerouteFrom'] = priorPathway?.name;
     meta['lastRerouteTo'] = toPathway.name;
+    if (fromDestinationOverride != null) {
+      meta['lastRerouteFromDestination'] = fromDestinationOverride;
+      meta['lastRerouteToDestination'] =
+          effectiveDestinationCountry(session.destinationCountry);
+    }
     batch.set(_journeyRef(uid), meta, SetOptions(merge: true));
     await batch.commit();
 
-    // Why: purpose/housing milestones are pathway-flavoured — drop so the new
-    // path re-proves them; shared travel milestones stay on the user profile.
-    if (plan.dropMilestoneKeys.isNotEmpty) {
-      await _dropPathwayMilestones(uid, plan.dropMilestoneKeys);
+    final drop = <String>{
+      ...plan.dropMilestoneKeys,
+      ...extraDropMilestones,
+    };
+    if (drop.isNotEmpty) {
+      await _dropPathwayMilestones(uid, drop);
     }
 
     repairJourneyStageStatuses(
@@ -855,6 +941,8 @@ class JourneyService {
     return {
       'pathway': session.pathway?.name ?? progress.pathway?.name,
       'corridor': session.corridor.name,
+      'destinationCountry':
+          effectiveDestinationCountry(session.destinationCountry),
       'readinessStage': session.readinessStage ?? progress.readinessStage,
       'activeStageId': progress.activeStageId,
       'stageStatus': {

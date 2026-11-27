@@ -17,6 +17,7 @@ import 'package:gudgide/features/settings/change_email_screen.dart';
 import 'package:gudgide/features/settings/change_password_screen.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/admin_access_service.dart';
+import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/features/settings/forget_device_dialog.dart';
 import 'package:gudgide/services/auth_service.dart';
@@ -915,10 +916,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (chosen == null) return;
     final code = chosen.trim().toUpperCase();
     final previous = session.destinationCountry;
+    final destinationFlipped = destinationCountryChanged(previous, code);
     session.updateStructuredProfile(destinationCountry: code);
     final pathwayCleared = _clearIncompatiblePathwayForDestination(code);
     await _persistGuide();
-    if (pathwayCleared) {
+    // Why: GB↔NG must rebuild Journey even when pathway stays compatible —
+    // otherwise the in-memory UKVI spine (e.g. FX / Middlesex) stays on screen.
+    if (destinationFlipped) {
+      await JourneyService().reseedForDestinationChange(
+        session,
+        fromDestination: previous,
+      );
+    } else if (pathwayCleared) {
       await JourneyService().reseedForPathwayChange(session);
     }
     if (!context.mounted) return;
@@ -943,16 +952,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       return;
     }
-    final flipped = previous != null &&
-        previous.toUpperCase() != code &&
-        pathwayCleared;
     TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          flipped
+          pathwayCleared
               ? 'Destination set to ${IsoCountries.labelFor(code)}. '
                   'Your previous pathway did not fit — pick a new pathway.'
-              : 'Destination set to ${IsoCountries.labelFor(code)}',
+              : destinationFlipped
+                  ? 'Destination set to ${IsoCountries.labelFor(code)}. '
+                      'Your Journey steps were updated for this destination.'
+                  : 'Destination set to ${IsoCountries.labelFor(code)}',
         ),
       ),
     );

@@ -45,4 +45,33 @@ void main() {
     expect(plan.retireTaskIds, isEmpty);
     expect(plan.carryTaskIds, containsAll(['s1-learn-overview', 's3-workers-cos']));
   });
+
+  test('GB→NG destination flip retires UKVI FX spine and adds NG pack', () {
+    final plan = planPathwayReroute(
+      from: MigrationPathway.students,
+      to: MigrationPathway.students,
+      priorTaskIds: const [
+        's1-learn-overview',
+        's3-fx-transfer',
+        's3-students-cas',
+        's3-confirm-arrived',
+      ],
+      destinationCountry: 'NG',
+    );
+    expect(plan.retireTaskIds, contains('s1-learn-overview'));
+    expect(plan.retireTaskIds, contains('s3-fx-transfer'));
+    expect(plan.retireTaskIds, contains('s3-students-cas'));
+    expect(plan.retireTaskIds, contains('s3-confirm-arrived'));
+    expect(plan.freshTaskIds, contains('s1-ng-dest-overview'));
+    expect(plan.freshTaskIds, contains('s3-ng-dest-confirm-arrived'));
+    expect(plan.freshTaskIds, isNot(contains('s3-fx-transfer')));
+    expect(destinationCountryChanged('GB', 'NG'), isTrue);
+    expect(destinationCountryChanged(null, 'GB'), isFalse);
+    final summary = destinationRerouteMemberSummary(
+      fromDestination: 'GB',
+      toDestination: 'NG',
+      plan: plan,
+    );
+    expect(summary.toLowerCase(), contains('nigeria'));
+  });
 }

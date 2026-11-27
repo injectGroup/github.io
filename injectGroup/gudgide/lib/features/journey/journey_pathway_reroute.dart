@@ -1,4 +1,5 @@
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
@@ -10,6 +11,35 @@ const kPathwayRerouteSurvivingMilestones = <String>{
   'travel_day',
   'arrived',
   'housing_move_in',
+};
+
+/// Logistics milestones that are destination-flavoured — drop on GB↔NG flips
+/// so Journey companion does not bridge UKVI TB/visa into a Nigeria curriculum.
+const kDestinationFlipDropMilestones = <String>{
+  'tb_test',
+  'vac_biometrics',
+  'visa_interview',
+  'fx_transfer',
+  'flight',
+  'flights',
+  'travel_day',
+  'airport_transit',
+  'arrived',
+  'housing_move_in',
+  'purpose_start',
+  'housing_search',
+  'ng_landing_cash',
+  'ng_temp_housing',
+  'ng_first_90',
+  'ng_banking_housing',
+  'ng_sim_power',
+  'ng_nin',
+  'ng_healthcare',
+  'ng_scam_housing_job',
+  'ng_campus_settle',
+  'ng_citizen_admin',
+  'ng_cv_localised',
+  'ng_career_brief',
 };
 
 /// Milestone keys that are purpose/housing flavoured — remapped or dropped.
@@ -96,6 +126,30 @@ PathwayReroutePlan planPathwayReroute({
     survivingMilestoneKeys: surviving,
     dropMilestoneKeys: drop,
   );
+}
+
+/// True when the effective destination ISO changed (null/empty treated as GB).
+bool destinationCountryChanged(String? from, String? to) =>
+    effectiveDestinationCountry(from) != effectiveDestinationCountry(to);
+
+/// Human summary after a destination curriculum switch.
+String destinationRerouteMemberSummary({
+  required String? fromDestination,
+  required String? toDestination,
+  required PathwayReroutePlan plan,
+}) {
+  final fromLabel = IsoCountries.labelFor(
+    effectiveDestinationCountry(fromDestination),
+  );
+  final toLabel = IsoCountries.labelFor(
+    effectiveDestinationCountry(toDestination),
+  );
+  final carried = plan.carryTaskIds.length;
+  final retired = plan.retireTaskIds.length;
+  final added = plan.freshTaskIds.difference(plan.carryTaskIds).length;
+  return 'Destination updated from $fromLabel to $toLabel. Kept $carried '
+      'matching steps, retired $retired old destination steps, added $added '
+      'new steps. Travel milestones were reset for the new destination.';
 }
 
 /// Whether a catalog def is pathway-scoped (not shared `all`).
