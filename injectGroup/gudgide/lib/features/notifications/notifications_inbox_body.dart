@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/notification_service.dart';
@@ -7,33 +8,59 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Shared unread inbox list for the shell pull-down panel and full screen.
+/// Shared unread inbox list for the gold dropdown and full-screen deep link.
 class NotificationsInboxBody extends StatefulWidget {
   const NotificationsInboxBody({
     super.key,
     this.service,
     this.compact = false,
+    this.goldSheet = false,
     this.onItemOpened,
+    this.onUnreadCount,
+    this.exposeMarkAll,
   });
 
   final NotificationInboxClient? service;
 
-  /// Tighter padding for the shell expand panel.
+  /// Tighter padding for the shell dropdown.
   final bool compact;
 
-  /// Called after a row opens a destination (so the strip can collapse).
+  /// Solid gold list — full-width rows, no white cards / Inbox label.
+  final bool goldSheet;
+
+  /// Called after a row opens a destination (so the sheet can close).
   final VoidCallback? onItemOpened;
 
+  /// Reports current unread length so the sheet can size itself.
+  final ValueChanged<int>? onUnreadCount;
+
+  /// Lets the parent (gold sheet header) bind Mark as read.
+  final ValueChanged<Future<void> Function()>? exposeMarkAll;
+
   @override
-  State<NotificationsInboxBody> createState() => _NotificationsInboxBodyState();
+  State<NotificationsInboxBody> createState() => NotificationsInboxBodyState();
 }
 
-class _NotificationsInboxBodyState extends State<NotificationsInboxBody> {
+class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
   late final NotificationInboxClient _service =
       widget.service ?? NotificationService();
   bool _markingAll = false;
 
-  Future<void> _markAll() async {
+  @override
+  void initState() {
+    super.initState();
+    widget.exposeMarkAll?.call(markAllRead);
+  }
+
+  @override
+  void didUpdateWidget(covariant NotificationsInboxBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exposeMarkAll != widget.exposeMarkAll) {
+      widget.exposeMarkAll?.call(markAllRead);
+    }
+  }
+
+  Future<void> markAllRead() async {
     if (_markingAll) return;
     setState(() => _markingAll = true);
     try {
@@ -48,6 +75,8 @@ class _NotificationsInboxBodyState extends State<NotificationsInboxBody> {
       if (mounted) setState(() => _markingAll = false);
     }
   }
+
+  bool get isMarkingAll => _markingAll;
 
   Future<void> _onTap(AppNotification item) async {
     if (item.isUnread) {
@@ -109,55 +138,74 @@ class _NotificationsInboxBodyState extends State<NotificationsInboxBody> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final pad = widget.compact
-        ? const EdgeInsets.fromLTRB(12, 4, 12, 12)
-        : const EdgeInsets.fromLTRB(16, 8, 16, 28);
+    final goldMode = widget.goldSheet;
+    final onGold = GudGideColors.primaryBackground;
+    final pad = goldMode
+        ? EdgeInsets.zero
+        : widget.compact
+            ? const EdgeInsets.fromLTRB(12, 4, 12, 12)
+            : const EdgeInsets.fromLTRB(16, 8, 16, 28);
 
     final markAll = TextButton(
-      onPressed: _markingAll ? null : _markAll,
+      onPressed: _markingAll ? null : markAllRead,
       child: _markingAll
-          ? const SizedBox(
+          ? SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: goldMode ? onGold : null,
+              ),
             )
-          : const Text('Mark all read'),
+          : Text(
+              'Mark all read',
+              style: goldMode ? TextStyle(color: onGold) : null,
+            ),
     );
 
     return StreamBuilder<List<AppNotification>>(
       stream: _service.watchInbox(),
       builder: (context, snap) {
         if (snap.hasError) {
-          return RefreshIndicator(
-            onRefresh: _onRefresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).height * 0.25,
-                  child: Center(
-                    child: Text(
-                      'Could not load notifications.',
-                      style: TextStyle(color: scheme.error),
-                    ),
-                  ),
-                ),
-              ],
+          return Center(
+            child: Text(
+              'Could not load notifications.',
+              style: TextStyle(
+                color: goldMode ? onGold : scheme.error,
+              ),
             ),
           );
         }
         final all = snap.data;
         if (all == null) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(
+            child: CircularProgressIndicator(
+              color: goldMode ? onGold : null,
+            ),
+          );
         }
         final items = all.where((e) => e.isUnread).toList();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          widget.onUnreadCount?.call(items.length);
+        });
+
         if (items.isEmpty) {
-          return RefreshIndicator(
-            onRefresh: _onRefresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: pad,
-              children: [
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: goldMode
+                ? const EdgeInsets.fromLTRB(20, 16, 20, 16)
+                : pad,
+            children: [
+              if (goldMode)
+                Text(
+                  'You are all caught up.',
+                  style: TextStyle(
+                    color: onGold.withValues(alpha: 0.92),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              else
                 AppSectionIntro(
                   title: 'Inbox',
                   hideAfterFirstOpen: false,
@@ -167,10 +215,42 @@ class _NotificationsInboxBodyState extends State<NotificationsInboxBody> {
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
-              ],
+            ],
+          );
+        }
+
+        if (goldMode) {
+          return RefreshIndicator(
+            color: onGold,
+            backgroundColor: GudGideColors.primary,
+            onRefresh: _onRefresh,
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: items.length,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 1,
+                color: onGold.withValues(alpha: 0.22),
+              ),
+              itemBuilder: (context, i) {
+                return NotificationInboxTile(
+                  item: items[i],
+                  goldSheet: true,
+                  onTap: () => _onTap(items[i]),
+                  onConfirmSwipe: (direction) async {
+                    final item = items[i];
+                    if (direction == DismissDirection.startToEnd) {
+                      return _onSwipeMarkRead(item);
+                    }
+                    return _onSwipeDelete(item);
+                  },
+                );
+              },
             ),
           );
         }
+
         return RefreshIndicator(
           onRefresh: _onRefresh,
           child: ListView(
@@ -222,11 +302,13 @@ class NotificationInboxTile extends StatelessWidget {
     required this.item,
     required this.onTap,
     required this.onConfirmSwipe,
+    this.goldSheet = false,
   });
 
   final AppNotification item;
   final VoidCallback onTap;
   final Future<bool> Function(DismissDirection direction) onConfirmSwipe;
+  final bool goldSheet;
 
   @override
   Widget build(BuildContext context) {
@@ -235,56 +317,82 @@ class NotificationInboxTile extends StatelessWidget {
     final timeLabel = when == null
         ? ''
         : MaterialLocalizations.of(context).formatShortDate(when.toLocal());
+    final onGold = GudGideColors.primaryBackground;
 
     return Dismissible(
       key: ValueKey(item.id),
       background: _SwipeBanner(
         alignment: Alignment.centerLeft,
-        color: scheme.primaryContainer,
-        foreground: scheme.onPrimaryContainer,
+        color: goldSheet
+            ? onGold.withValues(alpha: 0.22)
+            : scheme.primaryContainer,
+        foreground: goldSheet ? onGold : scheme.onPrimaryContainer,
         icon: GudgideIcon.email,
         label: 'Read',
       ),
       secondaryBackground: _SwipeBanner(
         alignment: Alignment.centerRight,
-        color: scheme.errorContainer,
-        foreground: scheme.onErrorContainer,
+        color: goldSheet
+            ? GudGideColors.error.withValues(alpha: 0.85)
+            : scheme.errorContainer,
+        foreground: goldSheet ? onGold : scheme.onErrorContainer,
         icon: GudgideIcon.delete,
         label: 'Delete',
       ),
       confirmDismiss: onConfirmSwipe,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        leading: CircleAvatar(
-          backgroundColor: scheme.primaryContainer,
-          child: AppIcon(
-            GudgideIcon.notifications,
-            size: 20,
-            color: scheme.onPrimaryContainer,
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: goldSheet ? 20 : 8,
+            vertical: goldSheet ? 10 : 4,
           ),
-        ),
-        title: Text(
-          item.title,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 2),
-            Text(item.body),
-            if (timeLabel.isNotEmpty) ...[
-              const SizedBox(height: 4),
+          leading: goldSheet
+              ? null
+              : CircleAvatar(
+                  backgroundColor: scheme.primaryContainer,
+                  child: AppIcon(
+                    GudgideIcon.notifications,
+                    size: 20,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+          title: Text(
+            item.title,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: goldSheet ? onGold : null,
+              fontSize: goldSheet ? 16 : null,
+            ),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 2),
               Text(
-                timeLabel,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                item.body,
+                style: TextStyle(
+                  color: goldSheet ? onGold.withValues(alpha: 0.9) : null,
+                ),
               ),
+              if (timeLabel.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  timeLabel,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: goldSheet
+                            ? onGold.withValues(alpha: 0.7)
+                            : scheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
             ],
-          ],
+          ),
+          trailing: goldSheet
+              ? null
+              : AppIcon(GudgideIcon.circle, size: 10, color: scheme.error),
+          onTap: onTap,
         ),
-        trailing: AppIcon(GudgideIcon.circle, size: 10, color: scheme.error),
-        onTap: onTap,
       ),
     );
   }

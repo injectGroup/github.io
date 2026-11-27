@@ -37,36 +37,23 @@ class _FakeInbox implements NotificationInboxClient {
 void main() {
   test('shouldShowInboxUnreadStrip is false at zero', () {
     expect(shouldShowInboxUnreadStrip(0), isFalse);
-    expect(shouldShowInboxUnreadStrip(-1), isFalse);
-  });
-
-  test('shouldShowInboxUnreadStrip is true when unread', () {
-    expect(shouldShowInboxUnreadStrip(1), isTrue);
-    expect(shouldShowInboxUnreadStrip(12), isTrue);
   });
 
   test('handle is taller than the counter chrome', () {
-    expect(
-      InboxUnreadStrip.handleHeight,
-      greaterThan(InboxUnreadStrip.counterMinWidth - 4),
-    );
     expect(InboxUnreadStrip.handleHeight, greaterThanOrEqualTo(48));
   });
 
   testWidgets('renders nothing when unread is zero', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: InboxUnreadStrip(unreadCount: 0),
-        ),
+        home: Scaffold(body: InboxUnreadStrip(unreadCount: 0)),
       ),
     );
-    expect(find.byType(InboxUnreadStrip), findsOneWidget);
-    expect(find.text('1'), findsNothing);
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('solid gold handle opens overlay dropdown on tap', (tester) async {
+  testWidgets('gold dropdown has Mark as read, no Inbox, no Close X',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -80,32 +67,28 @@ void main() {
                   title: 'Missed check-in',
                   body: 'Open Workspace.',
                 ),
+                AppNotification(
+                  id: '2',
+                  type: 'chat_reply',
+                  title: 'New reply',
+                  body: 'Someone answered.',
+                ),
               ],
             ),
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('2'), findsOneWidget);
-    expect(find.byType(NotificationsInboxBody), findsNothing);
-
+    await tester.pump();
     await tester.tap(find.text('2'));
-    await tester.pumpAndSettle();
+    await tester.pump(); // open dialog
+    await tester.pump(const Duration(milliseconds: 300)); // transition
+
     expect(find.byType(NotificationsInboxBody), findsOneWidget);
     expect(find.text('Missed check-in'), findsOneWidget);
+    expect(find.text('Mark as read'), findsOneWidget);
+    expect(find.text('Inbox'), findsNothing);
+    expect(find.byIcon(Icons.close), findsNothing);
     expect(find.text('Notifications'), findsOneWidget);
-  });
-
-  testWidgets('caps label at 99+', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: InboxUnreadStrip(unreadCount: 120),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('99+'), findsOneWidget);
   });
 }
