@@ -1099,6 +1099,7 @@ APP HOW-TO + DEEP LINKS:
 
 Respond with a single JSON object (no markdown fences around the JSON).
 CRITICAL: emit "text" as the FIRST key (before companion / citations / extract) so short replies survive token limits. Keep text to a few short paragraphs — never leave text empty.
+CRITICAL: every "text" value must finish as a complete thought — end with a clear next ask, confirmation, or closing CTA. Never trail off mid-sentence or end with "…" / "...".
 {
   "text": string,
   "companion": "general" | "agency",
@@ -1127,6 +1128,9 @@ function isHollowCompanionText(text) {
 /**
  * Why: Journey + Google Search often hits MAX_TOKENS mid-JSON. Recover the
  * `text` field so companion still answers instead of the hollow fallback.
+ *
+ * When the `text` string was cut mid-value, mark `textIncomplete` so callers
+ * can retry — otherwise members see chat ending in "…" with no closing ask.
  */
 function salvagePartialAgentJson(raw) {
   const src = String(raw || "");
@@ -1170,7 +1174,9 @@ function salvagePartialAgentJson(raw) {
   }
   text = String(text || "").trim();
   if (!text) return null;
-  if (!closed) text = `${text}…`;
+  const textIncomplete = !closed;
+  // Why: visible ellipsis marks a cut mid-sentence for members + retry detect.
+  if (textIncomplete) text = `${text}…`;
   const companion = /"companion"\s*:\s*"agency"/.test(src)
     ? "agency"
     : "general";
@@ -1182,8 +1188,27 @@ function salvagePartialAgentJson(raw) {
     hitl: false,
     extract: null,
     appActions: [],
+    // Why: never close a Journey step from a half-JSON salvage — closing
+    // fields (stageComplete / autofillText) were almost certainly dropped.
     stageComplete: false,
+    textIncomplete,
   };
+}
+
+/**
+ * True when companion prose was cut by MAX_TOKENS (salvage ellipsis or
+ * unfinished JSON). Hollow-empty is handled separately.
+ */
+function isIncompleteCompanionReply(parsed, finishReason, rawTextPart) {
+  if (parsed && parsed.textIncomplete === true) return true;
+  const reason = String(finishReason || "").toUpperCase();
+  if (!reason.includes("MAX")) return false;
+  const text = String(parsed?.text || "").trim();
+  if (/…\s*$/.test(text) || /\.{3}\s*$/.test(text)) return true;
+  const raw = String(rawTextPart || "").trim();
+  // Why: MAX_TOKENS mid-object often leaves no final closing brace.
+  if (raw.startsWith("{") && !/\}\s*$/.test(raw)) return true;
+  return false;
 }
 
 function parseJsonLoose(text) {
@@ -1401,8 +1426,9 @@ async function runVertexAgent(ctx, handlers) {
     }),
     tools,
     temperature: isSetup ? 0.3 : isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
-    // Why: 1024 + Google Search JSON often truncated (MAX_TOKENS) → empty companion.
-    maxOutputTokens: isJourney ? (enableGoogleSearch ? 3072 : 2048) : 2048,
+    // Why: Search + long Journey JSON still hits MAX_TOKENS mid-"text"; give
+    // more headroom, and incomplete-reply retry below recovers the rest.
+    maxOutputTokens: isJourney ? (enableGoogleSearch ? 4096 : 2048) : 2048,
     responseMimeType: "application/json",
   };
 
@@ -1562,22 +1588,44 @@ async function runVertexAgent(ctx, handlers) {
       : null) ||
     HOLLOW_GROUNDED_FALLBACK;
 
-  // Why: MAX_TOKENS often truncates before "text" when Search + long JSON run.
+  const incompleteReply = isIncompleteCompanionReply(
+    parsed,
+    finishReason,
+    textPart
+  );
+
+  // Why: MAX_TOKENS often truncates before "text" OR mid-sentence inside
+  // "text" when Search + long JSON run. Hollow retry covered empty replies;
+  // incomplete (trailing …) used to ship as-is with stageComplete forced
+  // false — members saw Resources under a cut-off message and no closing.
   // One corpus-only retry usually recovers (matches user follow-up succeeding).
-  if (isHollowCompanionText(text) && !ctx._hollowRetried) {
-    console.warn("agent_hollow_reply_retry", {
-      surface,
-      finishReason,
-      hadGoogleSearch: enableGoogleSearch,
-      textPartLen: textPart.length,
-      journeyTaskId: journeyTaskId || null,
-    });
+  if (
+    (isHollowCompanionText(text) || incompleteReply) &&
+    !ctx._hollowRetried
+  ) {
+    console.warn(
+      incompleteReply && !isHollowCompanionText(text)
+        ? "agent_incomplete_reply_retry"
+        : "agent_hollow_reply_retry",
+      {
+        surface,
+        finishReason,
+        hadGoogleSearch: enableGoogleSearch,
+        textPartLen: textPart.length,
+        textIncomplete: Boolean(parsed?.textIncomplete),
+        journeyTaskId: journeyTaskId || null,
+      }
+    );
     // Why: generic "skip large extract" caused submit-like Journey turns to drop
     // autofillText while chat still claimed Your answer had the draft.
     const submitLikeRetry = isJourneySubmitLikeKind(journeyTaskKind);
-    const retryTail = submitLikeRetry
-      ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Draft is ready without autofillText.'
-      : 'Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.';
+    const retryTail = incompleteReply && !isHollowCompanionText(text)
+      ? submitLikeRetry
+        ? 'Your previous "text" was cut mid-sentence. Reply again with SHORT complete JSON. Put "text" FIRST — finish the thought in 2–5 short sentences ending with a clear next ask or closing CTA (no trailing "…"). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true.'
+        : 'Your previous "text" was cut mid-sentence. Reply again with SHORT complete JSON. Put "text" FIRST — 2–5 short sentences that finish the thought and end with one clear next ask or closing (never trail off with "…"). Skip long checklists and large extract blobs. Only set stageComplete=true when the step is truly ready.'
+      : submitLikeRetry
+        ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Draft is ready without autofillText.'
+        : 'Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.';
     return runVertexAgent(
       {
         ...ctx,
@@ -1591,6 +1639,15 @@ async function runVertexAgent(ctx, handlers) {
 
   if (isHollowCompanionText(text)) {
     console.warn("agent_hollow_reply_fallback", {
+      surface,
+      finishReason,
+      textPartLen: textPart.length,
+      journeyTaskId: journeyTaskId || null,
+    });
+  } else if (incompleteReply) {
+    // Why: retry already spent — still surface truncated prose rather than
+    // hollow stub, but log so ops can see residual MAX_TOKENS cuts.
+    console.warn("agent_incomplete_reply_kept", {
       surface,
       finishReason,
       textPartLen: textPart.length,
@@ -1864,6 +1921,7 @@ module.exports = {
   extractEmailCandidate,
   parseJsonLoose,
   salvagePartialAgentJson,
+  isIncompleteCompanionReply,
   isHollowCompanionText,
   isJourneySubmitLikeKind,
   isJourneyActionCoachTask,
