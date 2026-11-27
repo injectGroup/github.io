@@ -4,19 +4,30 @@
  * live in companionHistory and must not be re-asked when relocationProfile is empty.
  */
 
+const { journeyActContractFor } = require("./journeyActContracts");
+
 /**
  * @param {FirebaseFirestore.Firestore} db
  * @param {string} uid
  * @param {string|undefined} currentTaskId
- * @returns {Promise<string>}
+ * @returns {Promise<{ digest: string, verifiedActTaskIds: string[] }>}
  */
 async function loadPriorJourneyAnswersDigest(db, uid, currentTaskId) {
-  if (!uid) return "";
+  if (!uid) {
+    return { digest: "", verifiedActTaskIds: [] };
+  }
   const snap = await db.collection("journeys").doc(uid).collection("tasks").get();
   const lines = [];
+  const verifiedActTaskIds = [];
   for (const doc of snap.docs) {
-    if (currentTaskId && doc.id === currentTaskId) continue;
     const data = doc.data() || {};
+    const status = String(data.status || "")
+      .trim()
+      .toLowerCase();
+    if (status === "verified" && journeyActContractFor(doc.id)) {
+      verifiedActTaskIds.push(doc.id);
+    }
+    if (currentTaskId && doc.id === currentTaskId) continue;
     const submission = String(data.submissionText || "").trim();
     if (submission) {
       lines.push(`[${doc.id}] user: ${submission.slice(0, 320)}`);
@@ -36,7 +47,10 @@ async function loadPriorJourneyAnswersDigest(db, uid, currentTaskId) {
       lines.push(`[${doc.id}] ${role}: ${text.slice(0, 320)}`);
     }
   }
-  return lines.slice(-48).join("\n");
+  return {
+    digest: lines.slice(-48).join("\n"),
+    verifiedActTaskIds,
+  };
 }
 
 /**

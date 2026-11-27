@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
@@ -235,6 +236,42 @@ class JourneyService {
     }, SetOptions(merge: true));
   }
 
+  /// Why: verifying an act-contract step means that logistics item is sorted —
+  /// later Journey cold-opens must not re-remind (TB / VAC / etc.).
+  Future<void> _closeActMilestoneForVerifiedTask(
+    String uid,
+    String taskId,
+  ) async {
+    final contract = journeyActContractFor(taskId);
+    if (contract == null) return;
+    final userRef = _db.collection('users').doc(uid);
+    final snap = await userRef.get();
+    final raw = snap.data()?['relocationMilestones'];
+    final next = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : <String, dynamic>{};
+    final existing = next[contract.milestoneKey];
+    final status = existing is Map
+        ? '${existing['status'] ?? ''}'.trim().toLowerCase()
+        : '';
+    if (status == 'booked' || status == 'done') return;
+    final priorWindow =
+        existing is Map ? '${existing['targetWindow'] ?? ''}'.trim() : '';
+    final priorNote =
+        existing is Map ? '${existing['note'] ?? ''}'.trim() : '';
+    next[contract.milestoneKey] = {
+      'status': 'done',
+      'targetWindow': priorWindow,
+      'note': priorNote.isNotEmpty
+          ? priorNote
+          : 'Closed when Journey step verified',
+    };
+    await userRef.set({
+      'relocationMilestones': next,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   /// Sets relocation arrival/intake anchor used by Workspace backward scheduling.
   Future<void> setTargetArrival(
     SessionState session, {
@@ -312,6 +349,8 @@ class JourneyService {
       }
     }
 
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+
     if (task.def.kind == JourneyTaskKind.learn) {
       task.status = JourneyTaskStatus.verified;
       task.completedAt = DateTime.now();
@@ -319,6 +358,9 @@ class JourneyService {
       _awardBadge(progress, task.def.badgeOnVerify);
       _stampArrivedIfConfirmTask(progress, task);
       await _saveTask(session, progress, task);
+      if (uid != null) {
+        await _closeActMilestoneForVerifiedTask(uid, task.id);
+      }
       await _maybeCompleteStage(session, progress, task.def.stageId);
       // Why: Workspace calendar must reflect verified deliverables without a manual Refresh.
       unawaited(_syncWorkspaceQuietly(session));
@@ -337,6 +379,9 @@ class JourneyService {
       _stampArrivedIfConfirmTask(progress, task);
     }
     await _saveTask(session, progress, task);
+    if (audit.verified && uid != null) {
+      await _closeActMilestoneForVerifiedTask(uid, task.id);
+    }
 
     // Why: funding track may inject track-scoped tasks after calculator.
     if (task.def.kind == JourneyTaskKind.calculator) {
@@ -396,6 +441,10 @@ class JourneyService {
       task.completedAt = DateTime.now();
       _awardBadge(progress, task.def.badgeOnVerify);
       await _saveTask(session, progress, task);
+      final uid = session.profile.uid ?? _auth.currentUser?.uid;
+      if (uid != null) {
+        await _closeActMilestoneForVerifiedTask(uid, task.id);
+      }
       await _maybeResolveSkippedStage(session, progress, task.def.stageId);
       unawaited(_harvestInsight(session, task, backfill: true));
     } else {

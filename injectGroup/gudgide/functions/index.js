@@ -71,6 +71,7 @@ const {
   sanitizeRelocationMilestones,
   mergeRelocationMilestones,
   heuristicMilestonesFromText,
+  closeMilestonesForVerifiedActTasks,
 } = require("./lib/relocationMilestones");
 const {
   memberStatedActBooking,
@@ -1038,11 +1039,12 @@ exports.ragChat = onCall(
           userData?.relocationMilestones
         );
         if (surface === "journey") {
-          priorJourneyAnswers = await loadPriorJourneyAnswersDigest(
+          const priorCtx = await loadPriorJourneyAnswersDigest(
             db,
             uid,
             journeyTaskId
           );
+          priorJourneyAnswers = priorCtx.digest || "";
           // Why: fill empty profile keys from earlier task chats (e.g. overview career talk).
           relocationProfile = heuristicRelocationHints(
             priorJourneyAnswers,
@@ -1067,6 +1069,15 @@ exports.ragChat = onCall(
             if (relocationMilestones[id]) continue;
             milestoneBackfill[id] = item;
           }
+          // Why: verified TB/visa (and other act) steps must close milestones so
+          // later cold-opens stop re-reminding sorted appointments.
+          const closedFromVerified = closeMilestonesForVerifiedActTasks(
+            {
+              ...relocationMilestones,
+              ...milestoneBackfill,
+            },
+            priorCtx.verifiedActTaskIds || []
+          );
           const userPatch = {};
           if (Object.keys(backfillMap).length) {
             userPatch.relocationProfile = {
@@ -1074,15 +1085,15 @@ exports.ragChat = onCall(
               updatedAt: FieldValue.serverTimestamp(),
             };
           }
-          if (Object.keys(milestoneBackfill).length) {
+          if (
+            Object.keys(milestoneBackfill).length ||
+            closedFromVerified.changed
+          ) {
             userPatch.relocationMilestones = {
-              ...milestoneBackfill,
+              ...closedFromVerified.milestones,
               updatedAt: FieldValue.serverTimestamp(),
             };
-            relocationMilestones = {
-              ...relocationMilestones,
-              ...milestoneBackfill,
-            };
+            relocationMilestones = closedFromVerified.milestones;
           }
           if (Object.keys(userPatch).length) {
             await db.collection("users").doc(uid).set(userPatch, { merge: true });

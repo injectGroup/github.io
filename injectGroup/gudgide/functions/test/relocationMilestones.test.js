@@ -5,6 +5,7 @@ const {
   mergeRelocationMilestones,
   formatLogisticsPlanBlock,
   heuristicMilestonesFromText,
+  closeMilestonesForVerifiedActTasks,
 } = require("../lib/relocationMilestones");
 const { buildSystemInstruction } = require("../lib/vertexAgent");
 
@@ -112,6 +113,50 @@ test("heuristicMilestonesFromText extracts TB and visa interview windows", () =>
   assert.equal(m.tb_test.status, "provisional");
   assert.equal(m.visa_interview.status, "provisional");
   assert.match(m.tb_test.targetWindow || "", /December|one month/i);
+});
+
+test("closeMilestonesForVerifiedActTasks closes TB and VAC when steps verified", () => {
+  const { milestones, changed } = closeMilestonesForVerifiedActTasks(
+    {
+      tb_test: {
+        status: "provisional",
+        targetWindow: "December",
+        note: "Mentioned",
+      },
+    },
+    ["s3-tb-test", "s3-ng-visa-appointment"]
+  );
+  assert.equal(changed, true);
+  assert.equal(milestones.tb_test.status, "done");
+  assert.equal(milestones.vac_biometrics.status, "done");
+  assert.match(milestones.tb_test.targetWindow || "", /December/i);
+});
+
+test("closeMilestonesForVerifiedActTasks leaves booked alone", () => {
+  const { milestones, changed } = closeMilestonesForVerifiedActTasks(
+    {
+      tb_test: { status: "booked", targetWindow: "12 Dec", note: "" },
+      vac_biometrics: { status: "done", targetWindow: "20 Dec", note: "" },
+    },
+    ["s3-tb-test", "s3-ng-visa-appointment"]
+  );
+  assert.equal(changed, false);
+  assert.equal(milestones.tb_test.status, "booked");
+  assert.equal(milestones.vac_biometrics.status, "done");
+});
+
+test("formatLogisticsPlanBlock forbids TB/VAC reminders when CLOSED", () => {
+  const block = formatLogisticsPlanBlock(
+    {
+      tb_test: { status: "done", targetWindow: "", note: "" },
+      vac_biometrics: { status: "done", targetWindow: "", note: "" },
+    },
+    ""
+  );
+  assert.match(block, /After tb_test is CLOSED/i);
+  assert.match(block, /After vac_biometrics is CLOSED/i);
+  assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*tb_test/);
+  assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*vac_biometrics/);
 });
 
 test("Journey prompt includes logistics plan and lead-time on empty collectFields", () => {

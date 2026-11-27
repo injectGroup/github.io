@@ -5,7 +5,10 @@
  * not immigration advice / Path B.
  */
 
-const { ACT_MILESTONE_KEYS } = require("./journeyActContracts");
+const {
+  ACT_MILESTONE_KEYS,
+  journeyActContractFor,
+} = require("./journeyActContracts");
 
 const BASE_LOGISTICS_IDS = Object.freeze([
   "tb_test",
@@ -152,6 +155,9 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
     ...(noteLine ? [noteLine] : []),
     "- Status meanings: provisional = working window; booked = member confirmed an appointment/booking; done = member completed the ACT proof for this step.",
     "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished the required action.",
+    "- After tb_test is CLOSED: never remind, re-ask, or bridge about IOM/TB appointments.",
+    "- After vac_biometrics is CLOSED: never remind, re-ask, or bridge about visa biometrics / VAC.",
+    "- After visa_interview is CLOSED: never remind or bridge about the visa/credibility interview.",
     "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
   ].join("\n");
 }
@@ -204,6 +210,41 @@ function heuristicMilestonesFromText(digest, existing = {}) {
   return base;
 }
 
+/**
+ * Close act milestones when their Journey task is already verified.
+ * Why: Finish briefing / older verifies could leave tb_test / vac_biometrics
+ * provisional, so later cold-opens kept re-reminding. Verified step = sorted.
+ *
+ * @param {Record<string, object>|null|undefined} existing
+ * @param {string[]|Iterable<string>} verifiedTaskIds
+ * @returns {{ milestones: Record<string, object>, changed: boolean }}
+ */
+function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
+  const out = sanitizeRelocationMilestones(existing);
+  let changed = false;
+  const ids = verifiedTaskIds
+    ? Array.isArray(verifiedTaskIds)
+      ? verifiedTaskIds
+      : [...verifiedTaskIds]
+    : [];
+  for (const taskId of ids) {
+    const contract = journeyActContractFor(taskId);
+    if (!contract) continue;
+    const key = contract.milestoneKey;
+    const prev = out[key];
+    if (prev && (prev.status === "booked" || prev.status === "done")) {
+      continue;
+    }
+    out[key] = {
+      status: "done",
+      targetWindow: prev?.targetWindow || "",
+      note: prev?.note || "Closed when Journey step verified",
+    };
+    changed = true;
+  }
+  return { milestones: out, changed };
+}
+
 module.exports = {
   MILESTONE_IDS,
   STATUSES,
@@ -211,4 +252,5 @@ module.exports = {
   mergeRelocationMilestones,
   formatLogisticsPlanBlock,
   heuristicMilestonesFromText,
+  closeMilestonesForVerifiedActTasks,
 };
