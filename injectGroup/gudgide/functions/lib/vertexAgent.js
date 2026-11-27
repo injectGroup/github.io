@@ -712,36 +712,8 @@ LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
 - APPLY-WITH-YOU: BRIEF → watch-fors → co-write the Draft → ask them to confirm numbers / dates → stageComplete when Draft is solid (no act milestone gate on this id).
 `
     : "";
-  const hitlHonestyIds = new Set([
-    "s2-students-pof",
-    "s2-workers-salary-threshold",
-    "s2-family-maintenance",
-    "s2-visitors-bank",
-    "s2-ancestry-funds",
-    "s2-religious-funds",
-    "s2-other-funds",
-    "s3-learn-visa",
-    "s3-workers-cos",
-    "s3-students-cas",
-    "s3-family-ihs",
-    "s3-innovator-file",
-    "s3-asylum-interview",
-    "s3-ancestry-entry",
-    "s3-religious-entry",
-    "s3-visitors-border",
-    "s3-other-dossier",
-    "s3-housing-move-in",
-    "s3-flights-book",
-    "s3-ng-dest-entry-prep",
-  ]);
-  const hitlHonestyBlock = hitlHonestyIds.has(String(journeyTaskId || ""))
-    ? `
-HITL HONESTY (Path A — irreversible / high-stakes step):
-- Before they pay non-refundable fees, lock proof-of-funds, or book flights/move-in, remind them once to verify the current rule on the official page.
-- Say clearly gudgide is information + logistics coaching — not personalised immigration advice.
-- Offer help.contact Feedback if stuck. Do not invent fees or eligibility judgements.
-`
-    : "";
+  // Why: do not inject a Journey-step HITL honesty disclaimer paragraph —
+  // Path A stays in global rules / legal surfaces, not per-step process chrome.
   const actProofMode = String(actContract?.proofMode || "appointment");
   const actModeBlock = actContract
     ? actProofMode === "completion"
@@ -859,7 +831,7 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${landingCashCoachBlock}${actModeBlock}${hitlHonestyBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.

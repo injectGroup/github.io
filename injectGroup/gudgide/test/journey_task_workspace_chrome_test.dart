@@ -42,17 +42,22 @@ void main() {
     expect(
       source.contains('journeyHitlHonestyBanner'),
       isFalse,
-      reason: 'HITL honesty is companion fuel — not sheet body Text',
+      reason: 'HITL honesty banner helper must stay out of the task sheet',
     );
     expect(
       source.contains('Check the official source before you pay fees'),
       isFalse,
-      reason: 'Official-source disclaimer must not return as sheet chrome',
+      reason: 'Official-source fee disclaimer must not appear in Journey process UI',
+    );
+    expect(
+      source.contains('journey_hitl_honesty'),
+      isFalse,
+      reason: 'Per-step HITL honesty module must not be wired into the sheet',
     );
     expect(
       source.contains('_openingHonestyKind'),
       isFalse,
-      reason: 'Opening honesty process_bridge/chat_route is companion-only',
+      reason: 'Opening honesty lines must not return as sheet chrome',
     );
     expect(
       source.contains("'Progress'"),

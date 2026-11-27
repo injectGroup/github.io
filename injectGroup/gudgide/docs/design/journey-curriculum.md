@@ -132,9 +132,9 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **Pathway re-route:** Settings pathway change runs `planPathwayReroute` → carry matching verified tasks, retire pathway-scoped mismatches, drop purpose/housing milestones, keep shared travel milestones (`journey_pathway_reroute.dart`). Member sees a summary SnackBar + Overview line.
 
-**Opening honesty:** Companion sets `extract.openingKind` = `process_bridge` | `chat_route` and says the honesty in chat. Never invent a new pathway curriculum — and never render opening honesty as sheet body Text above the companion.
+**Opening honesty:** Companion may set `extract.openingKind` = `process_bridge` | `chat_route` for routing judgement only. Never invent a new pathway curriculum — and never render opening honesty (or fee / official-source disclaimers) as sheet body Text above the companion.
 
-**HITL honesty:** Irreversible gates (visa filing, PoF, flight, move-in, …) inject Path A official-source / not-advice fuel into the companion prompt even when `FeatureFlags.advisors` is off (`journey_hitl_honesty.dart` + `vertexAgent.js`). Do **not** render that disclaimer as sheet chrome between Progress and Journey companion.
+**No per-step HITL disclaimer chrome:** Do **not** show “Check the official source before you pay fees…” (or equivalent Path A fee/disclaimer paragraphs) on Journey task sheets or as injected companion process copy. Global Path A / legal surfaces remain elsewhere; irreversible ACT steps stay Progress → companion.
 
 **Destination NG:** End-to-end Stages 1–7 pack for UK→Nigeria (and other → NG): pathway-scoped prep, UK-exit helpers when `corridor=uk`, entry/travel/confirm-arrived (`s3-ng-dest-confirm-arrived` stamps `arrivedAt`), first-90 settlement ACTs, career/family/wealth education. Still information-only (Path A); no invented fees.
 
