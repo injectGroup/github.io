@@ -10,6 +10,12 @@ import 'package:gudgide/services/ai_consent_store.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/moderation.dart';
 
+/// Shown when Community / Journey / Workspace fall back without a live model.
+///
+/// Why: members need an obvious next step (send again) — not only “AI offline”.
+const String kGuideOfflineRecoveryCopy =
+    'Guide is temporarily unavailable. Send another message to try again.';
+
 /// Onboarding guide could not be reached (timeout, Functions error, Vertex down).
 ///
 /// Why: onboarding must not impersonate the guide with canned chat — callers
@@ -542,7 +548,7 @@ class RagClient {
       return _offlineCommunity(
         message,
         companionHint,
-        note: 'AI offline (${e.code}). Showing cached factual guidance.',
+        note: kGuideOfflineRecoveryCopy,
       );
     } catch (e) {
       if (isOnboarding) {
@@ -556,7 +562,7 @@ class RagClient {
       return _offlineCommunity(
         message,
         companionHint,
-        note: 'AI offline. Showing cached factual guidance.',
+        note: kGuideOfflineRecoveryCopy,
       );
     }
   }
@@ -864,7 +870,7 @@ class RagClient {
       return RagReply(
         companion: GuideCompanion.agency,
         text:
-            '$note Travel logistics — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs a regulated adviser.',
+            '$note Until then, cached travel logistics only — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs a regulated adviser.',
         checklist: const [
           'Note the appointment you need and its deadline',
           'Keep passport / CoS or CAS details ready',
@@ -879,7 +885,7 @@ class RagClient {
     return RagReply(
       companion: GuideCompanion.general,
       text:
-          '$note General factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.',
+          '$note Until then, cached factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.',
       checklist: const [
         'Confirm visa route on GOV.UK',
         'Verify sponsor on the official register',

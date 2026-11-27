@@ -719,8 +719,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         modelText: modelText,
         autofillFromReply: autofill,
       );
-      if (reply.offline && !modelText.contains('offline')) {
-        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      if (reply.offline &&
+          !modelText.contains(kGuideOfflineRecoveryCopy)) {
+        modelText =
+            '$modelText\n\n($kGuideOfflineRecoveryCopy)';
       }
       _ingestActMilestoneFromReply(reply);
       final processReady = _processReadyFromReply(
@@ -823,8 +825,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         modelText =
             'Shall we dig into this step — what is on your mind for it?';
       }
-      if (reply.offline && !modelText.contains('offline')) {
-        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      if (reply.offline &&
+          !modelText.contains(kGuideOfflineRecoveryCopy)) {
+        modelText =
+            '$modelText\n\n($kGuideOfflineRecoveryCopy)';
       }
       var autofill = reply.autofillText?.trim();
       if (autofill != null && autofill.isNotEmpty) {
@@ -1550,8 +1554,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofillFromReply: autofill,
       );
       _formDraftSentToCompanion = _text.text.trim();
-      if (reply.offline && !modelText.contains('offline')) {
-        modelText = '$modelText\n\n(Limited connection — cached guidance.)';
+      if (reply.offline &&
+          !modelText.contains(kGuideOfflineRecoveryCopy)) {
+        modelText =
+            '$modelText\n\n($kGuideOfflineRecoveryCopy)';
       }
       // Why: stageComplete / autofillText unlock Submit; Draft needs body text.
       _ingestActMilestoneFromReply(reply);

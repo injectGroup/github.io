@@ -201,4 +201,13 @@ void main() {
       isFalse,
     );
   });
+
+  test('community outage leads with send-again recovery copy', () async {
+    final reply = await RagClient().ask(
+      'What is the NHS surcharge?',
+      context: const RagAskContext(surface: 'community'),
+    );
+    expect(reply.offline, isTrue);
+    expect(reply.text, startsWith(kGuideOfflineRecoveryCopy));
+  });
 }

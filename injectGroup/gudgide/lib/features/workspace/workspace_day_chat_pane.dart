@@ -263,7 +263,7 @@ class _WorkspaceDayChatPaneState extends State<WorkspaceDayChatPane>
         _lines.add(
           const _DayChatLine(
             fromAi: true,
-            text: 'I could not reach the guide just now. Try again in a moment.',
+            text: kGuideOfflineRecoveryCopy,
           ),
         );
       });

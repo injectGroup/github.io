@@ -1786,11 +1786,14 @@ function offlineAgentReply({
     return null;
   }
 
+  const recovery =
+    "Guide is temporarily unavailable. Send another message to try again.";
+
   if (companionHint === "agency") {
     return {
       companion: "agency",
       text:
-        "Travel logistics (offline mode) — I can help with biometrics/TB appointments and pre-departure planning once connectivity returns. Case-specific immigration advice needs an adviser regulated by the Immigration Advice Authority. Official sources below.",
+        `${recovery} Until then, cached travel logistics only — biometrics/TB appointments and pre-departure planning. Case-specific immigration advice needs an adviser regulated by the Immigration Advice Authority. Official sources below.`,
       checklist: [
         "Note the appointment you need and its deadline",
         "Keep passport / CoS or CAS details ready",
@@ -1808,7 +1811,7 @@ function offlineAgentReply({
   return {
     companion: "general",
     text:
-      "General factual guidance (offline mode). Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules. Sources may need a live refresh.",
+      `${recovery} Until then, cached factual guidance only. Check your route on GOV.UK, verify sponsor registers, and prepare documents per published rules.`,
     checklist: [
       "Confirm visa route on GOV.UK",
       "Verify sponsor on the official register",

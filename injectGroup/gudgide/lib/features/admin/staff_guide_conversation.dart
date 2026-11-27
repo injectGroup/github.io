@@ -126,7 +126,7 @@ class _StaffGuideConversationState extends State<StaffGuideConversation> {
         _lines.add(
           const _GuideLine(
             fromAi: true,
-            text: 'I could not reach the Guide just now. Try again shortly.',
+            text: kGuideOfflineRecoveryCopy,
           ),
         );
         _busy = false;
