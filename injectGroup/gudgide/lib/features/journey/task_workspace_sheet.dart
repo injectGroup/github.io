@@ -409,6 +409,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _companionInput.text = draft;
   }
 
+  bool _journeyTaskVerified(String taskId) {
+    final progress = widget.session.journey;
+    if (progress == null) return false;
+    for (final t in progress.tasks) {
+      if (t.id == taskId && t.status == JourneyTaskStatus.verified) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void _restoreCompanionHistory() {
     _history.clear();
     final restored = <Map<String, String>>[
@@ -423,15 +434,31 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       knownProfile: _knownProfile,
     );
     // Why: Documents vault must not keep "Aptech credentials" from old opens.
-    final healed = healDocumentsVaultBrandNames(
+    final vaultHealed = healDocumentsVaultBrandNames(
       history: opened,
       taskId: widget.task.id,
       institution: _knownProfile['institution'],
+    );
+    // Why: FX and later steps kept IOM/TB booking nags after s3-tb-test verified.
+    final healed = healClosedLogisticsReminders(
+      history: vaultHealed,
+      taskId: widget.task.id,
+      tbStepVerified: _journeyTaskVerified('s3-tb-test'),
+      vacStepVerified: _journeyTaskVerified('s3-ng-visa-appointment'),
     );
     _history.addAll(healed);
     // Why: persist healed scope so the next reopen does not re-detect legacy.
     if (!identical(healed, restored)) {
       unawaited(_persistCompanionHistory());
+    }
+    // Why: if healing wiped a TB-only cold-open, re-bootstrap this step cleanly.
+    if (healed.isEmpty &&
+        restored.isNotEmpty &&
+        !widget.task.companionHostStarted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_history.isEmpty) unawaited(_bootstrapCompanionHost());
+      });
     }
   }
 
@@ -477,12 +504,22 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     String text, {
     List<Map<String, String>> citations = const [],
   }) {
-    final scrubbed = widget.task.id == kDocumentsVaultTaskId
+    var scrubbed = widget.task.id == kDocumentsVaultTaskId
         ? scrubDocumentsVaultBrandText(
             text,
             institution: _knownProfile['institution'],
           )
         : text;
+    scrubbed = scrubClosedLogisticsReminderText(
+      scrubbed,
+      scrubTb: _journeyTaskVerified('s3-tb-test') &&
+          widget.task.id != 's3-tb-test',
+      scrubVac: _journeyTaskVerified('s3-ng-visa-appointment') &&
+          widget.task.id != 's3-ng-visa-appointment' &&
+          widget.task.id != 's3-family-ihs' &&
+          widget.task.id != 's3-visitors-border',
+    );
+    if (scrubbed.isEmpty) return;
     _history.add(
       JourneyCompanionTurn(
         role: 'model',

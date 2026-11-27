@@ -72,6 +72,7 @@ const {
   mergeRelocationMilestones,
   heuristicMilestonesFromText,
   closeMilestonesForVerifiedActTasks,
+  scrubClosedLogisticsReminders,
 } = require("./lib/relocationMilestones");
 const {
   memberStatedActBooking,
@@ -1639,13 +1640,23 @@ exports.ragChat = onCall(
       }
     }
 
+    // Why: model still invents IOM/TB bridges on FX after tb_test is CLOSED —
+    // strip those sentences before the client persists companionHistory.
+    let companionText = agent.text;
+    if (surface === "journey" && companionText) {
+      companionText = scrubClosedLogisticsReminders(companionText, {
+        milestones: relocationMilestones,
+        journeyTaskId,
+      });
+    }
+
     return withOptionalRoomPublish(
       roomId,
       {
         mode: agent.hitl ? "hitl" : agent.offline ? "offline" : "rag",
         companion: agent.companion || companionHint,
         companionOverrideReason: agent.companionOverrideReason || null,
-        text: agent.text,
+        text: companionText,
         checklist: agent.checklist || [],
         citations,
         appActions: isStaffOps

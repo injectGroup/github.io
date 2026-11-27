@@ -677,12 +677,22 @@ ${JSON.stringify(onboardingState)}
   const actionCoachTask = isJourneyActionCoachTask(journeyTaskId);
   const actContract = journeyActContractFor(journeyTaskId);
   const isLandingCashTask = /landing-cash/i.test(String(journeyTaskId || ""));
+  const isFxTransferTask = String(journeyTaskId || "") === "s3-fx-transfer";
   const documentsVaultCoachBlock = isDocumentsVaultTask
     ? `
 DOCUMENTS VAULT (this step — hard):
 - Steer to Workspace → Documents (appActions target workspace.documents). Confirm important papers are saved digitally.
 - Paper labels: passport, visa/BRP, TB, CAS/CoS, credentials, housing, CV — whatever applies.
 - Say "credentials" for diplomas, certificates, and exam slips. NEVER name the school, college, or training brand — including Aptech or any institution from profile / prior answers. Do not open with a school-name callback.
+`
+    : "";
+  const fxTransferCoachBlock = isFxTransferTask
+    ? `
+FX / EXCHANGE-RATE PLAN (this step — hard focus):
+- This step is money / FX / transfer planning only. It is NOT a TB / IOM / VAC / visa-appointment clinic.
+- Cold-open: jump straight into exchange-rate risk and buffer / earlier transfer options. NEVER open with booking IOM TB, VAC, biometrics, or visa interview — even if WORKING LOGISTICS PLAN still has other OPEN items.
+- If tb_test or vac_biometrics are CLOSED: forbidden this turn — do not say IOM, TB test, book TB, clinic appointment for TB, or visa biometrics booking.
+- Stay on FX: rates, buffers, regulated transfers, fees vs rate. Point visa-appointment questions to the matching PROCESS MAP step only if the member asks.
 `
     : "";
   const landingCashCoachBlock = isLandingCashTask
@@ -849,7 +859,7 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${landingCashCoachBlock}${actModeBlock}${hitlHonestyBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${landingCashCoachBlock}${actModeBlock}${hitlHonestyBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.

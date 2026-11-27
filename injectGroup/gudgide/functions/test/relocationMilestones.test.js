@@ -6,6 +6,7 @@ const {
   formatLogisticsPlanBlock,
   heuristicMilestonesFromText,
   closeMilestonesForVerifiedActTasks,
+  scrubClosedLogisticsReminders,
 } = require("../lib/relocationMilestones");
 const { buildSystemInstruction } = require("../lib/vertexAgent");
 
@@ -164,6 +165,32 @@ test("formatLogisticsPlanBlock forbids inventing TB booking when not OPEN", () =
   assert.match(block, /If tb_test is absent from OPEN/i);
   assert.match(block, /even if timelineNote/i);
   assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*tb_test/);
+});
+
+test("scrubClosedLogisticsReminders strips IOM TB booking nags on FX", () => {
+  const text =
+    "With your 28 November flight locked in and your BSc IT top-up at Middlesex University London on the horizon, do keep a watchful eye on booking your IOM TB test and visa appointment slots in Lagos or Abuja, as year-end appointments fill up rapidly.\n\n" +
+    "Now, between now and your arrival in London, currency fluctuations can quietly eat into your landing runway.";
+  const out = scrubClosedLogisticsReminders(text, {
+    journeyTaskId: "s3-fx-transfer",
+    milestones: {
+      tb_test: { status: "done", targetWindow: "", note: "" },
+      vac_biometrics: { status: "done", targetWindow: "", note: "" },
+    },
+  });
+  assert.doesNotMatch(out, /IOM|TB\s*test/i);
+  assert.match(out, /currency fluctuations/i);
+});
+
+test("scrubClosedLogisticsReminders leaves TB language on the TB step", () => {
+  const text = "Shall we book your TB test at an approved clinic?";
+  const out = scrubClosedLogisticsReminders(text, {
+    journeyTaskId: "s3-tb-test",
+    milestones: {
+      tb_test: { status: "done", targetWindow: "", note: "" },
+    },
+  });
+  assert.match(out, /TB\s*test/i);
 });
 
 test("closeMilestonesForVerifiedActTasks leaves booked alone", () => {

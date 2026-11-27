@@ -211,4 +211,24 @@ void main() {
     );
     expect(identical(healed, history), isTrue);
   });
+
+  test('heals IOM TB booking nags on FX after TB step verified', () {
+    final healed = healClosedLogisticsReminders(
+      history: [
+        {
+          'role': 'model',
+          'text':
+              'With your flight locked in, do keep a watchful eye on booking '
+              'your IOM TB test and visa appointment slots in Lagos.\n\n'
+              'Now, currency fluctuations can quietly eat into your landing runway.',
+        },
+      ],
+      taskId: 's3-fx-transfer',
+      tbStepVerified: true,
+      vacStepVerified: true,
+    );
+    expect(healed.single['text']!.toLowerCase(), contains('currency'));
+    expect(healed.single['text']!.toLowerCase(), isNot(contains('iom')));
+    expect(healed.single['text']!.toLowerCase(), isNot(contains('tb test')));
+  });
 }

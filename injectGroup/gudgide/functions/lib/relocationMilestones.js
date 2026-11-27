@@ -291,6 +291,74 @@ function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
   return { milestones: out, changed };
 }
 
+/**
+ * Deterministic scrub: remove book-TB / VAC appointment nag sentences from
+ * Journey companion replies when those milestones are already CLOSED and the
+ * current task is not that appointment step.
+ *
+ * Why: the model still invents IOM/TB bridges on FX/money steps even when
+ * WORKING LOGISTICS PLAN lists tb_test as CLOSED.
+ *
+ * @param {string} text
+ * @param {{ milestones?: object, journeyTaskId?: string }} opts
+ * @returns {string}
+ */
+function scrubClosedLogisticsReminders(text, opts = {}) {
+  const raw = String(text || "");
+  if (!raw.trim()) return raw;
+  const taskId = String(opts.journeyTaskId || "").trim();
+  const clean = sanitizeRelocationMilestones(opts.milestones);
+  const isClosed = (key) => {
+    const m = clean[key];
+    return Boolean(m && (m.status === "booked" || m.status === "done"));
+  };
+  const tbClosed = isClosed("tb_test") && taskId !== "s3-tb-test";
+  const vacClosed =
+    isClosed("vac_biometrics") &&
+    taskId !== "s3-ng-visa-appointment" &&
+    taskId !== "s3-family-ihs" &&
+    taskId !== "s3-visitors-border";
+  if (!tbClosed && !vacClosed) return raw;
+
+  const dropSentence = (sentence) => {
+    const s = String(sentence || "");
+    if (!s.trim()) return false;
+    if (
+      tbClosed &&
+      /\b(?:IOM|TB\s*tests?|tuberculosis)\b/i.test(s) &&
+      /\b(?:book|booking|appoint(?:ment)?|slot|clinic|watchful|keep\s+an?\s+eye|remind|schedule|arrange)\b/i.test(
+        s
+      )
+    ) {
+      return true;
+    }
+    if (
+      vacClosed &&
+      /\b(?:VAC|visa\s+(?:application\s+)?cent(?:re|er)|biometric(?:s)?)\b/i.test(
+        s
+      ) &&
+      /\b(?:book|booking|appoint(?:ment)?|slot|watchful|keep\s+an?\s+eye|remind|schedule|arrange)\b/i.test(
+        s
+      )
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const scrubChunk = (chunk) => {
+    const parts = String(chunk || "").split(/(?<=[.!?])\s+/);
+    return parts.filter((p) => !dropSentence(p)).join(" ").trim();
+  };
+
+  const paragraphs = raw.split(/\n{2,}/);
+  const next = paragraphs
+    .map((p) => scrubChunk(p))
+    .filter((p) => p.length > 0);
+  const out = next.join("\n\n").trim();
+  return out || raw.trim();
+}
+
 module.exports = {
   MILESTONE_IDS,
   STATUSES,
@@ -300,4 +368,5 @@ module.exports = {
   heuristicMilestonesFromText,
   closeMilestonesForVerifiedActTasks,
   closedMilestoneKeysForVerifiedActTasks,
+  scrubClosedLogisticsReminders,
 };

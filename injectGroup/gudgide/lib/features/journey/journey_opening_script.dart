@@ -267,6 +267,76 @@ List<Map<String, String>> healDocumentsVaultBrandNames({
   return changed ? out : history;
 }
 
+final _tbBookingNagRe = RegExp(
+  r'[^.!?\n]*\b(?:IOM|TB\s*tests?|tuberculosis)\b[^.!?\n]*\b(?:book|booking|appoint(?:ment)?|slot|clinic|watchful|keep\s+an?\s+eye|remind|schedule|arrange)\b[^.!?\n]*[.!?]?',
+  caseSensitive: false,
+);
+
+final _vacBookingNagRe = RegExp(
+  r'[^.!?\n]*\b(?:VAC|visa\s+(?:application\s+)?cent(?:re|er)|biometric(?:s)?)\b[^.!?\n]*\b(?:book|booking|appoint(?:ment)?|slot|watchful|keep\s+an?\s+eye|remind|schedule|arrange)\b[^.!?\n]*[.!?]?',
+  caseSensitive: false,
+);
+
+/// Strips book-TB / VAC nag sentences from stored companion bubbles.
+///
+/// Why: FX and other later steps persisted cold-opens that still urge IOM TB
+/// after `s3-tb-test` is verified — heal before the member re-reads them.
+String scrubClosedLogisticsReminderText(
+  String text, {
+  required bool scrubTb,
+  required bool scrubVac,
+}) {
+  var next = text;
+  if (scrubTb) {
+    next = next.replaceAll(_tbBookingNagRe, ' ').replaceAll(RegExp(r' {2,}'), ' ');
+  }
+  if (scrubVac) {
+    next = next.replaceAll(_vacBookingNagRe, ' ').replaceAll(RegExp(r' {2,}'), ' ');
+  }
+  return next
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+}
+
+List<Map<String, String>> healClosedLogisticsReminders({
+  required List<Map<String, String>> history,
+  required String taskId,
+  required bool tbStepVerified,
+  required bool vacStepVerified,
+}) {
+  if (history.isEmpty) return history;
+  final scrubTb = tbStepVerified && taskId != 's3-tb-test';
+  final scrubVac = vacStepVerified &&
+      taskId != 's3-ng-visa-appointment' &&
+      taskId != 's3-family-ihs' &&
+      taskId != 's3-visitors-border';
+  if (!scrubTb && !scrubVac) return history;
+
+  var changed = false;
+  final out = <Map<String, String>>[];
+  for (final turn in history) {
+    final role = turn['role'] ?? '';
+    final text = turn['text'] ?? '';
+    if (role != 'model' || text.isEmpty) {
+      out.add(Map<String, String>.from(turn));
+      continue;
+    }
+    final next = scrubClosedLogisticsReminderText(
+      text,
+      scrubTb: scrubTb,
+      scrubVac: scrubVac,
+    );
+    if (next != text.trim()) changed = true;
+    if (next.isEmpty) {
+      // Why: drop empty model bubbles so FX re-bootstraps cleanly.
+      changed = true;
+      continue;
+    }
+    out.add({...turn, 'text': next});
+  }
+  return changed ? out : history;
+}
+
 /// Whether the companion still needs to deliver the first hosted question.
 bool journeyNeedsHostBootstrap({
   required List<Map<String, String>> history,
