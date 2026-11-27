@@ -56,7 +56,7 @@ enum AppNavOpen {
   /// Journey → Share dossier sheet.
   shareDossier,
 
-  /// Profile → Notifications inbox.
+  /// Shell notification center (gold strip / deep-link screen).
   notifications,
 }
 
@@ -453,9 +453,10 @@ abstract final class AppNavCatalog {
           'The notification centre keeps Journey, Workspace, dossier, and trust '
           'updates in one durable inbox — without a new bottom-nav tab.',
       howToUse:
-          'Open the Profile tab and tap the bell at the top left. Read items, mark '
-          'all as read, or tap a row to jump to the related screen. Turn delivery '
-          'on or off in Settings → Notifications.',
+          'When you have unread alerts, a gold handle with a counter appears at '
+          'the top of every screen. Tap or swipe it down to expand the list. '
+          'Swipe a row right to mark read, left to delete. Turn delivery on or '
+          'off in Settings → Notifications.',
       tip: 'OS push (FCM) is not used yet — this inbox is in-app only.',
       tabIndex: 4,
       open: AppNavOpen.notifications,

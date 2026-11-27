@@ -23,7 +23,6 @@ import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/notifications/inbox_unread_strip.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
-import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -493,7 +492,7 @@ class _AppShellState extends State<AppShell> {
           clayTab('Discover', GudgideIcon.navDiscover),
           clayTab('Journey', GudgideIcon.navJourney),
           clayTab('Workspace', GudgideIcon.navWorkspace),
-          // Why: unread badge on Profile so members see alerts on any tab.
+          // Why: inbox unread lives on the gold strip — Profile tab stays clean.
           clayTab(
             'Profile',
             GudgideIcon.navProfile,
@@ -524,16 +523,9 @@ class _AppShellState extends State<AppShell> {
                       });
                     }
                   }
-                  return Badge(
-                    isLabelVisible: unread > 0,
-                    label: Text(
-                      unread > 99 ? '99+' : '$unread',
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                    child: AppIcon(
-                      GudgideIcon.navProfile,
-                      size: glyph.size,
-                    ),
+                  return AppIcon(
+                    GudgideIcon.navProfile,
+                    size: glyph.size,
                   );
                 },
               );
@@ -640,10 +632,7 @@ class _AppShellState extends State<AppShell> {
                     stream: NotificationService().watchMeta(),
                     builder: (context, snap) {
                       final unread = snap.data?.unreadCount ?? 0;
-                      return InboxUnreadStrip(
-                        unreadCount: unread,
-                        onOpen: () => NotificationsScreen.open(context),
-                      );
+                      return InboxUnreadStrip(unreadCount: unread);
                     },
                   ),
                 ),

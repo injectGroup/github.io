@@ -17,7 +17,6 @@ import 'package:gudgide/features/help/help_support_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
-import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/profile/profile_photo_editor.dart';
@@ -28,10 +27,8 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
-import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/services/public_profile_service.dart';
-import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/digit_code_edit_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
@@ -117,7 +114,6 @@ class ProfileScreen extends StatelessWidget {
                 );
                 return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
               }(),
-              onNotifications: () => NotificationsScreen.open(context),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
               onOpenPlayerCard: () => PlayerCardSheet.open(
@@ -819,7 +815,6 @@ class _ProfileHero extends StatelessWidget {
     required this.identityPercent,
     required this.level,
     required this.trustLabel,
-    required this.onNotifications,
     required this.onFeedback,
     required this.onOpenPlayerCard,
     required this.onEditName,
@@ -838,7 +833,6 @@ class _ProfileHero extends StatelessWidget {
   final int level;
   /// "Building" or "N%" — never a fake 50% floor.
   final String trustLabel;
-  final VoidCallback onNotifications;
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
@@ -875,30 +869,8 @@ class _ProfileHero extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Row(
                           children: [
-                            StreamBuilder<NotificationMeta>(
-                              stream: NotificationService().watchMeta(),
-                              builder: (context, snap) {
-                                final unread = snap.data?.unreadCount ?? 0;
-                                return IconButton(
-                                  tooltip: unread > 0
-                                      ? 'Notifications ($unread unread)'
-                                      : 'Notifications',
-                                  onPressed: onNotifications,
-                                  icon: Badge(
-                                    isLabelVisible: unread > 0,
-                                    label: Text(
-                                      unread > 99 ? '99+' : '$unread',
-                                      style: const TextStyle(fontSize: 10),
-                                    ),
-                                    // Why: actionable chrome — default IconTheme color, not muted GudGideChromeText.
-                                    child: const AppIcon(
-                                      GudgideIcon.notifications,
-                                      size: 28,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                            // Why: inbox entry is the shell gold strip — Profile
+                            // no longer carries a duplicate bell.
                             const Spacer(),
                             IconButton(
                               tooltip: 'Feedback',
