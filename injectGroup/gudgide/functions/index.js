@@ -5805,8 +5805,27 @@ exports.upsertDiasporaBrief = onCall(async (request) => {
 });
 
 /**
- * Staff: approve a draft. If no schedule is set, the AI cadence slot
- * (next Mon/Wed/Fri 08:00 UTC) or the AI-proposed time is applied.
+ * Occupied Mon/Wed/Fri morning/evening windows already claimed by approved briefs.
+ * @returns {Promise<Date[]>}
+ */
+async function loadOccupiedDiasporaCadenceSlots(excludeContentId) {
+  const snap = await db
+    .collection(DIASPORA_BRIEFINGS)
+    .where("status", "==", "approved")
+    .limit(40)
+    .get();
+  const out = [];
+  for (const doc of snap.docs) {
+    if (excludeContentId && doc.id === excludeContentId) continue;
+    const when = diasporaBriefs.coerceScheduleDate(doc.data()?.scheduledFor);
+    if (when) out.push(when);
+  }
+  return out;
+}
+
+/**
+ * Staff: approve a draft. If no schedule is set, the next free Mon/Wed/Fri
+ * morning (08:00) or evening (18:00) UTC window is applied.
  */
 exports.approveDiasporaBrief = onCall(async (request) => {
   const uid = await requireStaffUid(request);
@@ -5820,7 +5839,8 @@ exports.approveDiasporaBrief = onCall(async (request) => {
     throw new HttpsError("not-found", "Brief not found");
   }
   const brief = snap.data() || {};
-  const result = diasporaBriefs.applyApprove(brief, uid);
+  const occupiedSlots = await loadOccupiedDiasporaCadenceSlots(contentId);
+  const result = diasporaBriefs.applyApprove(brief, uid, { occupiedSlots });
   if (!result.ok) {
     throw new HttpsError("failed-precondition", result.error);
   }
@@ -5881,7 +5901,7 @@ exports.rejectDiasporaBriefDraft = onCall(async (request) => {
 
 /**
  * Daily AI channel watch — drafts Lounge briefs for staff review.
- * Schedule: every day 07:00 UTC (before Mon/Wed/Fri 08:00 publish window).
+ * Schedule: every day 07:00 UTC (before Mon/Wed/Fri morning window).
  */
 exports.watchDiasporaBriefChannels = onSchedule(
   {
@@ -6004,9 +6024,28 @@ exports.withdrawDiasporaBrief = onCall(async (request) => {
   return { ok: true, contentId, status: "withdrawn" };
 });
 
+const DIASPORA_PUBLISH_META = "diasporaBriefChannels";
+const DIASPORA_PUBLISH_META_DOC = "_publishMeta";
+
 /**
- * Every 15 minutes: publish approved briefs whose scheduledFor is due.
- * Schedule: every 15 minutes UTC (cron step-15).
+ * Last Lounge diaspora brief publish time (stagger gate).
+ * @returns {Promise<Date|null>}
+ */
+async function readDiasporaPublishMeta() {
+  const snap = await db
+    .collection(DIASPORA_PUBLISH_META)
+    .doc(DIASPORA_PUBLISH_META_DOC)
+    .get();
+  const raw = snap.data()?.lastPublishedAt;
+  if (!raw) return null;
+  if (typeof raw.toDate === "function") return raw.toDate();
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Every 15 minutes: publish at most one due approved brief (6h stagger).
+ * Extra due briefs defer to the next free morning/evening cadence window.
  */
 exports.publishDueDiasporaBriefs = onSchedule(
   {
@@ -6016,20 +6055,72 @@ exports.publishDueDiasporaBriefs = onSchedule(
     memory: "256MiB",
   },
   async () => {
-    const now = Timestamp.now();
+    const nowTs = Timestamp.now();
+    const now = nowTs.toDate();
     const snap = await db
       .collection(DIASPORA_BRIEFINGS)
       .where("status", "==", "approved")
-      .where("scheduledFor", "<=", now)
+      .where("scheduledFor", "<=", nowTs)
       .limit(20)
       .get();
+    // Why: earliest-due first so deferred extras keep relative order.
+    const due = snap.docs.slice().sort((a, b) => {
+      const aAt =
+        diasporaBriefs.coerceScheduleDate(a.data()?.scheduledFor)?.getTime() ||
+        0;
+      const bAt =
+        diasporaBriefs.coerceScheduleDate(b.data()?.scheduledFor)?.getTime() ||
+        0;
+      return aAt - bAt;
+    });
     let published = 0;
     let skipped = 0;
-    for (const doc of snap.docs) {
+    let deferred = 0;
+    let lastPublishedAt = await readDiasporaPublishMeta();
+    const occupied = await loadOccupiedDiasporaCadenceSlots(null);
+
+    for (const doc of due) {
       try {
+        const stagger = diasporaBriefs.decidePublishStagger({
+          lastBriefAt: lastPublishedAt,
+          now,
+        });
+        if (!stagger.allow) {
+          const next = diasporaBriefs.proposeSlotAfterStagger(
+            stagger.retryAfter,
+            { now, occupied }
+          );
+          await doc.ref.set(
+            {
+              scheduledFor: Timestamp.fromDate(next),
+              scheduleSource: "stagger_defer",
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+          occupied.push(next);
+          deferred += 1;
+          continue;
+        }
+
         const result = await publishOneDiasporaBrief(doc.id, doc.data() || {});
-        if (result.ok) published += 1;
-        else skipped += 1;
+        if (result.ok) {
+          published += 1;
+          lastPublishedAt = now;
+          await db
+            .collection(DIASPORA_PUBLISH_META)
+            .doc(DIASPORA_PUBLISH_META_DOC)
+            .set(
+              {
+                lastPublishedAt: FieldValue.serverTimestamp(),
+                lastContentId: doc.id,
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+              { merge: true }
+            );
+        } else {
+          skipped += 1;
+        }
       } catch (e) {
         console.error("diaspora_brief_publish_failed", {
           contentId: doc.id,
@@ -6038,8 +6129,12 @@ exports.publishDueDiasporaBriefs = onSchedule(
         skipped += 1;
       }
     }
-    console.info("diaspora_briefs_publish_tick", { published, skipped });
-    return { published, skipped };
+    console.info("diaspora_briefs_publish_tick", {
+      published,
+      skipped,
+      deferred,
+    });
+    return { published, skipped, deferred };
   }
 );
 

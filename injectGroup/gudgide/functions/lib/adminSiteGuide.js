@@ -165,7 +165,7 @@ const SECTIONS = [
     title: "Diaspora Lounge briefs",
     privilege: "knowledge",
     why: "AI watches news/social channels and drafts Lounge briefs; staff approve before publish (App Store gate).",
-    how: "Knowledge → Briefs. Review AI drafts, approve (AI schedules Mon/Wed/Fri), or compose manually.",
+    how: "Knowledge → Briefs. Review AI drafts, approve (AI schedules next free Mon/Wed/Fri morning or evening window), or compose manually.",
   },
   {
     id: "admin.partners.crm",

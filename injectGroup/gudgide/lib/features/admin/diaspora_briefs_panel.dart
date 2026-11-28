@@ -613,7 +613,7 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                 'approve shared diaspora openers for both Lounges.'
             : approved > 0
                 ? '$approved approved brief${approved == 1 ? '' : 's'} '
-                    'will publish at the scheduled Mon/Wed/Fri slot.'
+                    'will publish one-at-a-time in Mon/Wed/Fri morning or evening windows.'
                 : 'Run channel watch or compose a draft. Same body posts to UK and NG.';
 
         final filterLabels = [
@@ -636,7 +636,7 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
                       .clamp(0.08, 0.95),
               progressLabel: urgent
                   ? '$drafts to review · $aiDrafts from AI watch'
-                  : '$published published · target Mon/Wed/Fri 08:00 UTC',
+                  : '$published published · Mon/Wed/Fri 08:00 & 18:00 UTC',
               urgent: urgent,
               onTap: drafts > 0
                   ? () => setState(() => _filter = _BriefsFilter.draft)

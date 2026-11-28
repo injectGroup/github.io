@@ -19,7 +19,16 @@ const STATUSES = new Set([
 
 /** Target publish weekdays (UTC): Mon=1, Wed=3, Fri=5. */
 const CADENCE_WEEKDAYS = Object.freeze([1, 3, 5]);
-const CADENCE_HOUR_UTC = 8;
+/**
+ * Cadence window midpoints (UTC hours): morning + after-work.
+ * Why: one fixed 08:00 slot stacked every approved brief; morning/evening
+ * windows give the Lounge a real rhythm. Windows conceptually span ±1h.
+ */
+const CADENCE_HOURS_UTC = Object.freeze([8, 18]);
+/** @deprecated Prefer CADENCE_HOURS_UTC[0] — kept for callers expecting morning. */
+const CADENCE_HOUR_UTC = CADENCE_HOURS_UTC[0];
+/** At most one Lounge diaspora_brief publish every N ms (both rooms). */
+const PUBLISH_STAGGER_MS = 6 * 60 * 60 * 1000;
 
 /** Tags that require at least one citation before approve/publish. */
 const CITATION_REQUIRED_TAGS = new Set([
@@ -251,41 +260,115 @@ function normalizeDraftInput(data, actorUid) {
 }
 
 /**
- * Next Mon/Wed/Fri 08:00 UTC at or after `now` (exclusive of "now" when on the
- * hour already past — always the next future slot so approve never schedules
- * an immediate past tick).
+ * Stable key for a cadence window (UTC calendar day + hour).
+ * @param {Date} d
+ * @returns {string}
+ */
+function cadenceSlotKey(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const h = String(d.getUTCHours()).padStart(2, "0");
+  return `${y}-${m}-${day}T${h}`;
+}
+
+/**
+ * Whether `slot` collides with any occupied cadence window.
+ * @param {Date} slot
+ * @param {Date[]} occupied
+ */
+function isCadenceSlotOccupied(slot, occupied) {
+  const key = cadenceSlotKey(slot);
+  if (!key) return false;
+  for (const o of occupied || []) {
+    if (cadenceSlotKey(o) === key) return true;
+  }
+  return false;
+}
+
+/**
+ * Next Mon/Wed/Fri morning (08:00) or evening (18:00) UTC after `now`.
+ * Skips windows listed in `opts.occupied` so approve can one-brief-per-window.
  * @param {Date} [now]
+ * @param {{ occupied?: Date[] }} [opts]
  * @returns {Date}
  */
-function proposeNextCadenceSlot(now = new Date()) {
+function proposeNextCadenceSlot(now = new Date(), opts = {}) {
   const base = now instanceof Date ? new Date(now.getTime()) : new Date();
   if (Number.isNaN(base.getTime())) {
-    return proposeNextCadenceSlot(new Date());
+    return proposeNextCadenceSlot(new Date(), opts);
   }
-  // Start searching from the next whole minute so a tick at exactly 08:00
-  // still lands on a future slot when called mid-publish.
+  const occupied = Array.isArray(opts.occupied) ? opts.occupied : [];
+  // Start searching from the next whole minute so a tick at exactly a slot
+  // still lands on a future window when called mid-publish.
   const cursor = new Date(base.getTime() + 60 * 1000);
   cursor.setUTCSeconds(0, 0);
-  for (let i = 0; i < 14; i += 1) {
-    const day = new Date(
-      Date.UTC(
-        cursor.getUTCFullYear(),
-        cursor.getUTCMonth(),
-        cursor.getUTCDate() + i,
-        CADENCE_HOUR_UTC,
-        0,
-        0,
-        0
-      )
-    );
-    const weekday = day.getUTCDay(); // 0 Sun … 6 Sat
-    if (!CADENCE_WEEKDAYS.includes(weekday)) continue;
-    if (day.getTime() > base.getTime()) return day;
+  for (let i = 0; i < 21; i += 1) {
+    for (const hour of CADENCE_HOURS_UTC) {
+      const day = new Date(
+        Date.UTC(
+          cursor.getUTCFullYear(),
+          cursor.getUTCMonth(),
+          cursor.getUTCDate() + i,
+          hour,
+          0,
+          0,
+          0
+        )
+      );
+      const weekday = day.getUTCDay(); // 0 Sun … 6 Sat
+      if (!CADENCE_WEEKDAYS.includes(weekday)) continue;
+      if (day.getTime() <= base.getTime()) continue;
+      if (isCadenceSlotOccupied(day, occupied)) continue;
+      return day;
+    }
   }
-  // Fallback: one week out Monday 08:00 UTC
+  // Fallback: one week out Monday morning
   const fallback = new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000);
-  fallback.setUTCHours(CADENCE_HOUR_UTC, 0, 0, 0);
+  fallback.setUTCHours(CADENCE_HOURS_UTC[0], 0, 0, 0);
   return fallback;
+}
+
+/**
+ * At most one diaspora brief publish every PUBLISH_STAGGER_MS.
+ * @param {{ lastBriefAt?: Date|null, now?: Date, staggerMs?: number }} args
+ * @returns {{ allow: true } | { allow: false, reason: string, retryAfter: Date }}
+ */
+function decidePublishStagger(args = {}) {
+  const now = args.now instanceof Date ? args.now : new Date();
+  const staggerMs =
+    typeof args.staggerMs === "number" && args.staggerMs > 0
+      ? args.staggerMs
+      : PUBLISH_STAGGER_MS;
+  const last = args.lastBriefAt;
+  if (!last) return { allow: true };
+  const lastDate = last instanceof Date ? last : new Date(last);
+  if (Number.isNaN(lastDate.getTime())) return { allow: true };
+  const elapsed = now.getTime() - lastDate.getTime();
+  if (elapsed < staggerMs) {
+    return {
+      allow: false,
+      reason: "stagger",
+      retryAfter: new Date(lastDate.getTime() + staggerMs),
+    };
+  }
+  return { allow: true };
+}
+
+/**
+ * Next free cadence window at or after the stagger retry floor.
+ * @param {Date} retryAfter
+ * @param {{ occupied?: Date[], now?: Date }} [opts]
+ */
+function proposeSlotAfterStagger(retryAfter, opts = {}) {
+  const now = opts.now instanceof Date ? opts.now : new Date();
+  const floor =
+    retryAfter instanceof Date && !Number.isNaN(retryAfter.getTime())
+      ? retryAfter
+      : now;
+  const base = floor.getTime() > now.getTime() ? floor : now;
+  return proposeNextCadenceSlot(base, { occupied: opts.occupied });
 }
 
 /**
@@ -339,11 +422,20 @@ function applyApprove(brief, actorUid, opts = {}) {
   const citeCheck = validateCitationsForTags(brief);
   if (!citeCheck.ok) return citeCheck;
   const now = opts.now instanceof Date ? opts.now : new Date();
+  const occupied = Array.isArray(opts.occupiedSlots) ? opts.occupiedSlots : [];
   let scheduledFor = coerceScheduleDate(brief.scheduledFor);
+  let scheduleSource = "staff";
   if (!scheduledFor) {
-    scheduledFor =
-      coerceScheduleDate(brief.proposedScheduledFor) ||
-      proposeNextCadenceSlot(now);
+    const proposed = coerceScheduleDate(brief.proposedScheduledFor);
+    // Why: AI drafts often share one proposed window; approve must pick the
+    // next free morning/evening slot so they do not all stack.
+    if (proposed && !isCadenceSlotOccupied(proposed, occupied)) {
+      scheduledFor = proposed;
+      scheduleSource = "ai_proposed";
+    } else {
+      scheduledFor = proposeNextCadenceSlot(now, { occupied });
+      scheduleSource = "ai_cadence";
+    }
   }
   const text = assembleBriefBody(brief);
   if (!text || text === "Diaspora brief") {
@@ -355,11 +447,7 @@ function applyApprove(brief, actorUid, opts = {}) {
       status: "approved",
       approvedBy: String(actorUid || "").trim(),
       scheduledFor,
-      scheduleSource: brief.scheduledFor
-        ? "staff"
-        : brief.proposedScheduledFor
-          ? "ai_proposed"
-          : "ai_cadence",
+      scheduleSource,
     },
   };
 }
@@ -391,6 +479,8 @@ module.exports = {
   NOT_LEGAL_ADVICE_LINE,
   CADENCE_WEEKDAYS,
   CADENCE_HOUR_UTC,
+  CADENCE_HOURS_UTC,
+  PUBLISH_STAGGER_MS,
   normalizeCitations,
   normalizeTags,
   tagsRequireCitation,
@@ -403,6 +493,10 @@ module.exports = {
   applyApprove,
   applyDismiss,
   proposeNextCadenceSlot,
+  cadenceSlotKey,
+  isCadenceSlotOccupied,
+  decidePublishStagger,
+  proposeSlotAfterStagger,
   sourceFingerprint,
   coerceScheduleDate,
 };

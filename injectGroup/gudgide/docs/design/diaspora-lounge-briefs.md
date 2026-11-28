@@ -7,7 +7,7 @@
 
 ## Decision
 
-The AI **watches** diaspora news and social channels (same trust pattern as Knowledge `watchCorpus`), drafts shared **discussion briefs**, and staff **approve**. After approve, the AI fills the next Mon/Wed/Fri **08:00 UTC** cadence slot when staff did not set a time. Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
+The AI **watches** diaspora news and social channels (same trust pattern as Knowledge `watchCorpus`), drafts shared **discussion briefs**, and staff **approve**. After approve, the AI fills the next free Mon/Wed/Fri **morning (08:00 UTC)** or **evening (18:00 UTC)** cadence window when staff did not set a time — one brief per window. Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). The publisher posts **at most one** brief every **6 hours**; extras due in the same batch defer to the next free window. Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
 
 ### Editorial test
 
@@ -17,7 +17,14 @@ If only one corridor cares, **reject / dismiss for Lounge**. Corridor-only stori
 
 ### Cadence
 
-Mon / Wed / Fri target window **08:00 UTC** (morning for UK and NG). AI proposes this slot on draft; staff may override. Do not exceed ~3/week without a later telemetry decision.
+Mon / Wed / Fri, two windows (UTC midpoints; conceptually ±1h):
+
+| Window | UTC | Intent |
+| --- | --- | --- |
+| Morning | **08:00** | UK / NG morning |
+| Evening | **18:00** | London after-work / NG evening |
+
+AI proposes the next free window on draft/approve; staff may override. Publish stagger: **one brief per ~6 hours** across both Lounges (extras reschedule to the next free window). Do not exceed ~3–6/week without a later telemetry decision.
 
 ## Flow
 
@@ -58,7 +65,7 @@ draft → approved → published | withdrawn | dismissed.
 | `channelId`, `channelKind` | Which watch channel produced the draft |
 | `sourceFingerprint` | Hash of primary URL (dedupe) |
 | `proposedScheduledFor` | AI cadence suggestion before approve |
-| `scheduledFor`, `scheduleSource` | Final publish time (`staff` / `ai_proposed` / `ai_cadence`) |
+| `scheduledFor`, `scheduleSource` | Final publish time (`staff` / `ai_proposed` / `ai_cadence` / `stagger_defer`) |
 | `citations`, `tags`, … | Same as v1 |
 
 Lounge messages carry `messageKind`, `contentId`, `citations`, idempotent `clientId: brief-{contentId}-{roomId}`.

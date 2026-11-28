@@ -382,8 +382,9 @@ abstract final class StaffKnowledgeCatalog {
       summary: 'AI watches channels; you approve before Lounge publish.',
       body:
           'The AI watches official, news, and social channels and opens draft '
-          'Lounge briefs here. Approve (the AI schedules Mon/Wed/Fri 08:00 UTC if '
-          'you did not set a time) or Dismiss. You can still compose manually. '
+          'Lounge briefs here. Approve (the AI schedules the next free Mon/Wed/Fri '
+          'morning 08:00 or evening 18:00 UTC window if you did not set a time) or '
+          'Dismiss. Publish is staggered so Lounges get one brief at a time. '
           'Never approve immigration/policy without an official citation.',
       adminDeepLink: 'admin.knowledge.briefs',
       requiredPrivilege: AdminPrivilege.knowledge,
