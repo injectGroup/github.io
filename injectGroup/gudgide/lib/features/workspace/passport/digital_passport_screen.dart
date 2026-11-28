@@ -288,51 +288,56 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                       ),
                   ],
                 ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          body: Stack(
             children: [
-              if (!immersiveFlip)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SegmentedButton<_PassportViewMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: _PassportViewMode.pages,
-                        label: Text('Pages'),
-                        icon: Icon(Icons.view_agenda_outlined, size: 18),
-                      ),
-                      ButtonSegment(
-                        value: _PassportViewMode.flipBook,
-                        label: Text('Flip book'),
-                        icon: Icon(Icons.menu_book_outlined, size: 18),
-                      ),
-                    ],
-                    selected: {_mode},
-                    onSelectionChanged: (s) async {
-                      await AppHaptics.selection();
-                      if (!mounted) return;
-                      setState(() => _mode = s.first);
-                      _syncImmersiveChrome();
-                    },
-                  ),
-                ),
-              Expanded(
-                child: _mode == _PassportViewMode.pages
-                    ? _PagesMode(
-                        book: book,
-                        onOpen: (p) => _openPage(book, p),
-                        onUpload: (p) async {
-                          await AppHaptics.hold();
-                          await _uploadPage(book, p.index);
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!immersiveFlip)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: SegmentedButton<_PassportViewMode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: _PassportViewMode.pages,
+                            label: Text('Pages'),
+                            icon: Icon(Icons.view_agenda_outlined, size: 18),
+                          ),
+                          ButtonSegment(
+                            value: _PassportViewMode.flipBook,
+                            label: Text('Flip book'),
+                            icon: Icon(Icons.menu_book_outlined, size: 18),
+                          ),
+                        ],
+                        selected: {_mode},
+                        onSelectionChanged: (s) async {
+                          await AppHaptics.selection();
+                          if (!mounted) return;
+                          setState(() => _mode = s.first);
+                          _syncImmersiveChrome();
                         },
-                      )
-                    : DigitalPassportFlipBook(
-                        book: book,
-                        initialIndex: _focusIndex,
-                        immersive: immersiveFlip,
-                        onPageChanged: (i) => _focusIndex = i,
                       ),
+                    ),
+                  Expanded(
+                    child: _mode == _PassportViewMode.pages
+                        ? _PagesMode(
+                            book: book,
+                            onOpen: (p) => _openPage(book, p),
+                            onUpload: (p) async {
+                              await AppHaptics.hold();
+                              await _uploadPage(book, p.index);
+                            },
+                          )
+                        : DigitalPassportFlipBook(
+                            book: book,
+                            initialIndex: _focusIndex,
+                            immersive: immersiveFlip,
+                            onPageChanged: (i) => _focusIndex = i,
+                          ),
+                  ),
+                ],
               ),
+              if (immersiveFlip) const DocumentImmersiveCloseControl(),
             ],
           ),
         );

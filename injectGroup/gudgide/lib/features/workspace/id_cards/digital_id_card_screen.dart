@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/document_immersive.dart';
@@ -531,35 +531,40 @@ class _IdCardScaffold extends StatelessWidget {
                   ),
               ],
             ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: Stack(
         children: [
-          if (!immersive)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SegmentedButton<_IdCardViewMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: _IdCardViewMode.pages,
-                    label: Text('Pages'),
-                    icon: Icon(Icons.view_agenda_outlined, size: 18),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!immersive)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SegmentedButton<_IdCardViewMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: _IdCardViewMode.pages,
+                        label: Text('Pages'),
+                        icon: Icon(Icons.view_agenda_outlined, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: _IdCardViewMode.flip,
+                        label: Text('Flip'),
+                        icon: Icon(Icons.flip_outlined, size: 18),
+                      ),
+                    ],
+                    selected: {mode},
+                    onSelectionChanged: (s) async {
+                      await AppHaptics.selection();
+                      onModeChanged(s.first);
+                    },
                   ),
-                  ButtonSegment(
-                    value: _IdCardViewMode.flip,
-                    label: Text('Flip'),
-                    icon: Icon(Icons.flip_outlined, size: 18),
-                  ),
-                ],
-                selected: {mode},
-                onSelectionChanged: (s) async {
-                  await AppHaptics.selection();
-                  onModeChanged(s.first);
-                },
+                ),
+              Expanded(
+                child: mode == _IdCardViewMode.pages ? pagesBody : flipBody,
               ),
-            ),
-          Expanded(
-            child: mode == _IdCardViewMode.pages ? pagesBody : flipBody,
+            ],
           ),
+          if (immersive) const DocumentImmersiveCloseControl(),
         ],
       ),
     );

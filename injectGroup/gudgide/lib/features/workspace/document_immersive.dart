@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_flip_book.dart';
@@ -39,4 +39,52 @@ class DocumentImmersive {
   }
 
   static Future<void> restore() => apply(false);
+}
+
+/// Compact Close control for immersive document flip (AppBar is hidden).
+///
+/// Why: edge-to-edge flip must stay exit-able without long-press or hunting
+/// chrome; keep page-turn drags free by using a small top-leading hit target.
+class DocumentImmersiveCloseControl extends StatelessWidget {
+  const DocumentImmersiveCloseControl({
+    super.key,
+    this.onPressed,
+  });
+
+  /// Defaults to [Navigator.maybePop] when omitted.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          child: Material(
+            color: scheme.surface.withValues(alpha: 0.82),
+            elevation: 1,
+            shadowColor: Colors.black45,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              tooltip: 'Close',
+              icon: const Icon(Icons.close),
+              onPressed: () async {
+                await AppHaptics.selection();
+                if (onPressed != null) {
+                  onPressed!();
+                  return;
+                }
+                if (context.mounted) {
+                  await Navigator.of(context).maybePop();
+                }
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
