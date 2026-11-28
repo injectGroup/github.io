@@ -129,7 +129,9 @@ Closed-app banners (mentions, replies, inbox) need an **APNs Authentication Key*
 | Apple Team ID | `69Q8G9XLBL` (INJECT GROUP LTD) |
 | APNs Auth Key | Name **Gudgide** · Key ID **`4P9JPVB74U`** · service APNs |
 | Firebase status | Uploaded to **both** development and production APNs auth-key rows (2026-11-28) |
+| Force-quit smoke | **2026-11-28** — Inject iPhone (`00008030-…`); current FCM build via `flutter run --release`; `node functions/scripts/smokeFcmPush.js <uid>` → `{ ok: true, sent: 1 }` after process kill. TestFlight **63** predates FCM — use a build that includes `FcmPushService`. |
 | Console | [Cloud Messaging settings](https://console.firebase.google.com/project/gudgide/settings/cloudmessaging) |
+| Smoke script | `cd functions && node scripts/smokeFcmPush.js --list` then `node scripts/smokeFcmPush.js <uid>` |
 
 ### Upload checklist
 
