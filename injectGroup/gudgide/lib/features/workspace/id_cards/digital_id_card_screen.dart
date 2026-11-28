@@ -564,7 +564,11 @@ class _IdCardScaffold extends StatelessWidget {
               ),
             ],
           ),
-          if (immersive) const DocumentImmersiveCloseControl(),
+          if (immersive)
+            DocumentImmersiveCloseControl(
+              // Why: leave immersive flip chrome, keep this ID screen.
+              onPressed: () => onModeChanged(_IdCardViewMode.pages),
+            ),
         ],
       ),
     );

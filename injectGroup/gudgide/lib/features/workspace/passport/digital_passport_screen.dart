@@ -337,7 +337,14 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
                   ),
                 ],
               ),
-              if (immersiveFlip) const DocumentImmersiveCloseControl(),
+              if (immersiveFlip)
+                DocumentImmersiveCloseControl(
+                  // Why: leave immersive flip chrome, keep this passport screen.
+                  onPressed: () {
+                    setState(() => _mode = _PassportViewMode.pages);
+                    _syncImmersiveChrome();
+                  },
+                ),
             ],
           ),
         );

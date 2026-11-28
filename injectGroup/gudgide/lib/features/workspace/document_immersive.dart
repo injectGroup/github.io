@@ -45,14 +45,15 @@ class DocumentImmersive {
 ///
 /// Why: edge-to-edge flip must stay exit-able without long-press or hunting
 /// chrome; keep page-turn drags free by using a small top-leading hit target.
+/// Callers should switch back to Pages mode (restore chrome) — not pop the route.
 class DocumentImmersiveCloseControl extends StatelessWidget {
   const DocumentImmersiveCloseControl({
     super.key,
-    this.onPressed,
+    required this.onPressed,
   });
 
-  /// Defaults to [Navigator.maybePop] when omitted.
-  final VoidCallback? onPressed;
+  /// Typically switches view mode to Pages so AppBar + segment return.
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +74,7 @@ class DocumentImmersiveCloseControl extends StatelessWidget {
               icon: const Icon(Icons.close),
               onPressed: () async {
                 await AppHaptics.selection();
-                if (onPressed != null) {
-                  onPressed!();
-                  return;
-                }
-                if (context.mounted) {
-                  await Navigator.of(context).maybePop();
-                }
+                onPressed();
               },
             ),
           ),
