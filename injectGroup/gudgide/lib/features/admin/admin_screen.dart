@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/admin_nav_catalog.dart';
 import 'package:gudgide/core/admin_privileges.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/widgets/adaptive_two_pane.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/features/admin/admin_console_tab.dart';
 import 'package:gudgide/core/customer_privacy.dart';
@@ -384,114 +386,148 @@ class _AdminScreenState extends State<AdminScreen> {
             _module == 'overview' ||
             _module == null);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Why: staff employment profile — photo shared with member Profile.
-              Tooltip(
-                message: 'Open staff profile',
-                child: Material(
-                  color: scheme.surfaceContainerLowest,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: _openStaffProfile,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                      child: ListenableBuilder(
-                        listenable: widget.session,
-                        builder: (context, _) {
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ProfilePhotoAvatar(
-                                photoUrl:
-                                    widget.session.profile.profilePhotoUrl,
-                                photoBytes: widget.session.profilePhotoBytes,
-                                radius: 36,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _roleLabel,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Why: staff employment profile — photo shared with member Profile.
+          Tooltip(
+            message: 'Open staff profile',
+            child: Material(
+              color: scheme.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
                 ),
               ),
-              const Spacer(),
-              if (_isStaff)
-                IconButton(
-                  tooltip: 'Staff Guide',
-                  onPressed: () => _guide.toggle(),
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                ),
-              if (!_isPartnerOnly)
-                IconButton(
-                  tooltip: 'Admin notifications',
-                  onPressed: _openNotifications,
-                  icon: StreamBuilder<int>(
-                    stream: AdminNotificationService().watchUnreadCount(),
-                    builder: (context, snap) {
-                      final unread =
-                          snap.hasError ? 0 : (snap.data ?? 0);
-                      return Badge(
-                        isLabelVisible: unread > 0,
-                        label: Text(unread > 99 ? '99+' : '$unread'),
-                        child: AppIcon(
-                          GudgideIcon.notifications,
-                          size: 22,
-                        ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _openStaffProfile,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  child: ListenableBuilder(
+                    listenable: widget.session,
+                    builder: (context, _) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ProfilePhotoAvatar(
+                            photoUrl: widget.session.profile.profilePhotoUrl,
+                            photoBytes: widget.session.profilePhotoBytes,
+                            radius: 36,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _roleLabel,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
                 ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: blocked && !allowKnowledgeWhileBlocked
-                    ? _accessGateCard()
-                    : _buildTab(tab),
               ),
-              if (_isStaff)
-                AdminGuideFloater(
-                  session: widget.session,
-                  controller: _guide,
-                ),
-            ],
+            ),
           ),
+          const Spacer(),
+          if (_isStaff)
+            IconButton(
+              tooltip: 'Staff Guide',
+              onPressed: () => _guide.toggle(),
+              icon: const Icon(Icons.auto_awesome_outlined),
+            ),
+          if (!_isPartnerOnly)
+            IconButton(
+              tooltip: 'Admin notifications',
+              onPressed: _openNotifications,
+              icon: StreamBuilder<int>(
+                stream: AdminNotificationService().watchUnreadCount(),
+                builder: (context, snap) {
+                  final unread = snap.hasError ? 0 : (snap.data ?? 0);
+                  return Badge(
+                    isLabelVisible: unread > 0,
+                    label: Text(unread > 99 ? '99+' : '$unread'),
+                    child: AppIcon(
+                      GudgideIcon.notifications,
+                      size: 22,
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+
+    final body = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: blocked && !allowKnowledgeWhileBlocked
+              ? _accessGateCard()
+              : _buildTab(tab),
         ),
+        if (_isStaff)
+          AdminGuideFloater(
+            session: widget.session,
+            controller: _guide,
+          ),
+      ],
+    );
+
+    void selectSection(int i) {
+      setState(() {
+        _index = i;
+        _module = null;
+        _customerUid = null;
+      });
+    }
+
+    // Why: wide / hinge — section list | console instead of bottom section bar.
+    if (AdaptiveWindow.of(context).useTwoPane) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Expanded(
+            child: AdaptiveTwoPane(
+              paneProportion: 0.26,
+              startPane: Material(
+                color: scheme.surfaceContainerLowest,
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: _visible.length,
+                  itemBuilder: (context, i) {
+                    final t = _visible[i];
+                    return ListTile(
+                      selected: i == _index.clamp(0, _visible.length - 1),
+                      leading: AppIcon(adminTabIcon(t), size: 22),
+                      title: Text(adminTabLabel(t)),
+                      onTap: () => selectSection(i),
+                    );
+                  },
+                ),
+              ),
+              endPane: body,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Expanded(child: body),
         _AdminSectionBottomBar(
           tabs: _visible,
           selectedIndex: _index.clamp(0, _visible.length - 1),
-          onSelect: (i) {
-            setState(() {
-              _index = i;
-              _module = null;
-              _customerUid = null;
-            });
-          },
+          onSelect: selectSection,
         ),
       ],
     );

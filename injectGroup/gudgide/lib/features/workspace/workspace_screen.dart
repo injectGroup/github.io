@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:gudgide/widgets/adaptive_two_pane.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -432,27 +434,51 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Widget build(BuildContext context) {
     final index =
         _tabs.indexWhere((t) => t.section == _section).clamp(0, _tabs.length - 1);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final content = IndexedStack(
+      // Why: must match `_tabs` order — Calendar · Goals · Notes · Documents.
+      index: index,
       children: [
-        Expanded(
-          child: IndexedStack(
-            // Why: must match `_tabs` order — Calendar · Goals · Notes · Documents.
-            index: index,
+        _buildCalendar(),
+        WorkspaceGoalsSection(
+          session: session,
+          service: _service,
+        ),
+        _buildNotes(),
+        WorkspaceDocumentsSection(
+          session: session,
+          service: _service,
+        ),
+      ],
+    );
+
+    // Why: unfolded / hinge — section list | body instead of a crowded bottom bar.
+    if (AdaptiveWindow.of(context).useTwoPane) {
+      final scheme = Theme.of(context).colorScheme;
+      return AdaptiveTwoPane(
+        paneProportion: 0.28,
+        startPane: Material(
+          color: scheme.surfaceContainerLowest,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              _buildCalendar(),
-              WorkspaceGoalsSection(
-                session: session,
-                service: _service,
-              ),
-              _buildNotes(),
-              WorkspaceDocumentsSection(
-                session: session,
-                service: _service,
-              ),
+              for (var i = 0; i < _tabs.length; i++)
+                ListTile(
+                  selected: i == index,
+                  leading: AppIcon(_tabs[i].icon, size: 22),
+                  title: Text(_tabs[i].label),
+                  onTap: () => setState(() => _section = _tabs[i].section),
+                ),
             ],
           ),
         ),
+        endPane: content,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: content),
         _WorkspaceSectionBottomBar(
           tabs: _tabs,
           selectedIndex: index,

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeatureType;
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
@@ -36,20 +36,16 @@ class DigitalPassportFlipBook extends StatefulWidget {
   final bool immersive;
   final ValueChanged<int>? onPageChanged;
 
-  /// Landscape / book-style foldable → two pages. Portrait → one full-height page.
+  /// Book-style foldable / wide aspect → two pages. Compact portrait → one page.
+  ///
+  /// Why: Duo / foldables can report portrait orientation while the window is
+  /// wide; prefer [AdaptiveWindow] size + hinge over orientation alone.
   static bool useTwoPageSpread(BuildContext context) {
-    for (final feature in MediaQuery.displayFeaturesOf(context)) {
-      final isFoldOrHinge = feature.type == DisplayFeatureType.hinge ||
-          feature.type == DisplayFeatureType.fold;
-      if (!isFoldOrHinge) continue;
-      final b = feature.bounds;
-      // Tall hinge = passport opened on a foldable.
-      if (b.height >= b.width * 2 && b.width > 0) return true;
+    final window = AdaptiveWindow.of(context);
+    if (window.folding.hasSeparatingVerticalHinge || window.folding.isBook) {
+      return true;
     }
-    final size = MediaQuery.sizeOf(context);
-    final orientation = MediaQuery.orientationOf(context);
-    // Horizontal phone → two pages; vertical phone → one full-height page.
-    return orientation == Orientation.landscape || size.width > size.height;
+    return window.isLandscapeAspect;
   }
 
   /// Hide Pages|Flip menu in landscape so the open two-page book can use space.

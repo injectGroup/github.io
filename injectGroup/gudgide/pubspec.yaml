@@ -1,7 +1,7 @@
 name: gudgide
 description: gudgide Community — migration, settlement, and cultural integration for the African/Nigerian diaspora in the UK.
 publish_to: "none"
-version: 1.0.0+64
+version: 1.0.0+65
 
 environment:
   sdk: ^3.13.1
@@ -42,6 +42,7 @@ dependencies:
   audioplayers: ^6.8.1
   firebase_messaging: ^15.2.10
   crypto: ^3.0.8
+  dual_screen: ^1.0.4
 
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.

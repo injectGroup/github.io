@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/customer_privacy.dart';
@@ -244,7 +245,8 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                   const SizedBox(height: 8),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 720;
+                      final wide = constraints.maxWidth >=
+                          AdaptiveBreakpoints.expandedMinWidth;
                       final gap = 12.0;
                       final tileW = wide
                           ? (constraints.maxWidth - gap * 3) / 4

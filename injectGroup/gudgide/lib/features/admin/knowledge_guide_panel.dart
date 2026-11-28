@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -43,7 +44,8 @@ class KnowledgeGuidePanel extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: KnowledgeHubChrome.sectionGap),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 520;
+                final wide = constraints.maxWidth >=
+                    AdaptiveBreakpoints.mediumMinWidth;
                 final tileW = wide
                     ? (constraints.maxWidth - KnowledgeHubChrome.tileGap) / 2
                     : constraints.maxWidth;

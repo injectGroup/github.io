@@ -111,8 +111,9 @@ class _DigitalIdCardFlipState extends State<DigitalIdCardFlip>
 
   @override
   Widget build(BuildContext context) {
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
+    // Why: foldables / Duo can be wider than tall without landscape orientation.
+    final landscape = MediaQuery.sizeOf(context).width >
+        MediaQuery.sizeOf(context).height;
     final pages = widget.pages;
     if (pages.isEmpty) {
       return const Center(child: Text('No pages'));

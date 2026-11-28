@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
@@ -706,6 +707,10 @@ class _AppShellState extends State<AppShell> {
         // keeping its clearance would leave a dead band between the keyboard
         // and every text field. Drop the clearance and fade the nav instead.
         final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+        // Why: Duo inner / foldables / dual-screen need side chrome; system
+        // will not verticalize our custom liquid bottom nav.
+        final adaptive = AdaptiveWindow.of(context);
+        final useRail = adaptive.useNavigationRail;
 
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
@@ -716,6 +721,141 @@ class _AppShellState extends State<AppShell> {
           });
         }
 
+        final inboxStrip = SafeArea(
+          bottom: false,
+          child: StreamBuilder<int>(
+            stream: _watchInboxUnreadCount(),
+            initialData: _cachedInboxUnread,
+            builder: (context, snap) {
+              final unread = snap.data ?? _cachedInboxUnread;
+              return InboxUnreadStrip(unreadCount: unread);
+            },
+          ),
+        );
+
+        final coachOverlay = ListenableBuilder(
+          listenable: _coachTour,
+          builder: (context, _) => CoachTourOverlay(controller: _coachTour),
+        );
+
+        final tabBody = IndexedStack(
+          index: safeIndex,
+          children: pages,
+        );
+
+        Widget shellBody;
+        if (useRail) {
+          final scheme = Theme.of(context).colorScheme;
+          final railDestinations = <NavigationRailDestination>[
+            for (var i = 0; i < navItems.length; i++)
+              NavigationRailDestination(
+                icon: _railGlyph(
+                  context,
+                  navItems[i],
+                  selected: false,
+                  color: scheme.onSurfaceVariant,
+                ),
+                selectedIcon: _railGlyph(
+                  context,
+                  navItems[i],
+                  selected: true,
+                  color: GudGideColors.primary,
+                ),
+                label: Text(navItems[i].label),
+              ),
+          ];
+          shellBody = Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: safeIndex,
+                  onDestinationSelected: (i) => setState(() => index = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: railDestinations,
+                ),
+              ),
+              const VerticalDivider(width: 1, thickness: 1),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Scaffold(body: SafeArea(top: false, child: tabBody)),
+                    // Why: coach tour still needs a measurable nav target.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 80,
+                      child: IgnorePointer(
+                        child: SizedBox.expand(key: CoachTourTargets.navBar),
+                      ),
+                    ),
+                    coachOverlay,
+                  ],
+                ),
+              ),
+            ],
+          );
+        } else {
+          shellBody = Stack(
+            fit: StackFit.expand,
+            children: [
+              Scaffold(
+                extendBody: true,
+                // Why: inject clearance then SafeArea(bottom) so Chat
+                // composers and every tab body clear the floating pill —
+                // MediaQuery alone is ignored by Column layouts.
+                body: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    padding: MediaQuery.of(context).padding.copyWith(
+                          bottom: keyboardOpen ? 0 : bottomClearance,
+                        ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: tabBody,
+                  ),
+                ),
+              ),
+              // Why: withImpeller is a full-screen overlay; zero bottom
+              // padding so the package does not restack the home-indicator.
+              MediaQuery(
+                data: MediaQuery.of(context).removePadding(
+                  removeBottom: true,
+                ),
+                child: GudgideLiquidBottomNav(
+                  items: navItems,
+                  currentIndex: safeIndex,
+                  onIndexChanged: (i) => setState(() => index = i),
+                  theme: glassTheme,
+                  visibility: !keyboardOpen,
+                  hideLabels: false,
+                  pillGrowHeight: pillGrowHeight,
+                  // Liquid morph under sharp Overlay (mag 1.0 = no peek).
+                  magnification: 1.0,
+                  distortion: 0.12,
+                  distortionWidth: 18,
+                  chromaticAberration: 0,
+                ),
+              ),
+              // Why: Impeller nav is a full-screen Stack — do not hang the
+              // coach GlobalKey on it or nav holes become tall screen strips
+              // and the tooltip can sit off-screen. Measure only the bar band.
+              Positioned(
+                left: glassTheme.barHorizontalMargin,
+                right: glassTheme.barHorizontalMargin,
+                bottom: barBottomGap,
+                height: glassTheme.barHeight,
+                child: IgnorePointer(
+                  child: SizedBox.expand(key: CoachTourTargets.navBar),
+                ),
+              ),
+              coachOverlay,
+            ],
+          );
+        }
+
         return AppNavScope(
           controller: _appNav,
           child: CoachTourScope(
@@ -724,87 +864,34 @@ class _AppShellState extends State<AppShell> {
             // appear/disappear without double-padding tab bodies.
             child: Column(
               children: [
-                SafeArea(
-                  bottom: false,
-                  child: StreamBuilder<int>(
-                    stream: _watchInboxUnreadCount(),
-                    initialData: _cachedInboxUnread,
-                    builder: (context, snap) {
-                      final unread = snap.data ?? _cachedInboxUnread;
-                      return InboxUnreadStrip(unreadCount: unread);
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Scaffold(
-                        extendBody: true,
-                        // Why: inject clearance then SafeArea(bottom) so Chat
-                        // composers and every tab body clear the floating pill —
-                        // MediaQuery alone is ignored by Column layouts.
-                        body: MediaQuery(
-                          data: MediaQuery.of(context).copyWith(
-                            padding: MediaQuery.of(context).padding.copyWith(
-                                  bottom: keyboardOpen ? 0 : bottomClearance,
-                                ),
-                          ),
-                          child: SafeArea(
-                            top: false,
-                            child: IndexedStack(
-                              index: safeIndex,
-                              children: pages,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Why: withImpeller is a full-screen overlay; zero bottom
-                      // padding so the package does not restack the home-indicator.
-                      MediaQuery(
-                        data: MediaQuery.of(context).removePadding(
-                          removeBottom: true,
-                        ),
-                        child: GudgideLiquidBottomNav(
-                          items: navItems,
-                          currentIndex: safeIndex,
-                          onIndexChanged: (i) => setState(() => index = i),
-                          theme: glassTheme,
-                          visibility: !keyboardOpen,
-                          hideLabels: false,
-                          pillGrowHeight: pillGrowHeight,
-                          // Liquid morph under sharp Overlay (mag 1.0 = no peek).
-                          magnification: 1.0,
-                          distortion: 0.12,
-                          distortionWidth: 18,
-                          chromaticAberration: 0,
-                        ),
-                      ),
-                      // Why: Impeller nav is a full-screen Stack — do not hang the
-                      // coach GlobalKey on it or nav holes become tall screen strips
-                      // and the tooltip can sit off-screen. Measure only the bar band.
-                      Positioned(
-                        left: glassTheme.barHorizontalMargin,
-                        right: glassTheme.barHorizontalMargin,
-                        bottom: barBottomGap,
-                        height: glassTheme.barHeight,
-                        child: IgnorePointer(
-                          child: SizedBox.expand(key: CoachTourTargets.navBar),
-                        ),
-                      ),
-                      ListenableBuilder(
-                        listenable: _coachTour,
-                        builder: (context, _) =>
-                            CoachTourOverlay(controller: _coachTour),
-                      ),
-                    ],
-                  ),
-                ),
+                inboxStrip,
+                Expanded(child: shellBody),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  /// Builds rail icons from the same [LiquidGlassNavItem] glyph builders.
+  static Widget _railGlyph(
+    BuildContext context,
+    LiquidGlassNavItem item, {
+    required bool selected,
+    required Color color,
+  }) {
+    const size = 24.0;
+    final builder = item.iconBuilder;
+    if (builder != null) {
+      return builder(
+        context,
+        LiquidGlassNavGlyph(color: color, size: size, selected: selected),
+      );
+    }
+    return IconTheme(
+      data: IconThemeData(color: color, size: size),
+      child: selected ? (item.activeIcon ?? item.icon) : item.icon,
     );
   }
 }

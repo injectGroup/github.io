@@ -17,11 +17,15 @@ class ListingDetailScreen extends StatefulWidget {
     required this.listing,
     required this.gated,
     required this.session,
+    this.embedded = false,
   });
 
   final DirectoryListing listing;
   final bool gated;
   final SessionState session;
+
+  /// When true (TwoPane end pane), hide the route back button.
+  final bool embedded;
 
   static Future<void> open(
     BuildContext context, {
@@ -229,6 +233,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         title: Text(listing.name),
         actions: [
           IconButton(

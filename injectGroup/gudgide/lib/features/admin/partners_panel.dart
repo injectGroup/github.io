@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/partner_pipeline.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
@@ -74,7 +75,8 @@ class _PartnersPanelState extends State<PartnersPanel> {
             const SizedBox(height: KnowledgeHubChrome.sectionGap),
             LayoutBuilder(
               builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 560;
+                final wide = constraints.maxWidth >=
+                    AdaptiveBreakpoints.mediumMinWidth;
                 final tileW = wide
                     ? (constraints.maxWidth - KnowledgeHubChrome.tileGap * 2) /
                         3

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/directory_geo.dart';
@@ -13,6 +14,7 @@ import 'package:gudgide/features/discover/oisc_search_sheet.dart';
 import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/widgets/adaptive_two_pane.dart';
 import 'package:gudgide/widgets/address_finder_screen.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -67,6 +69,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   double? _overrideLat;
   double? _overrideLng;
   String? _overrideLabel;
+  DirectoryListing? _selectedListing;
 
   SessionState get session => widget.session;
 
@@ -320,7 +323,26 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             _segment == _DiscoverSegment.nearMe &&
             _radius != DiscoverRadius.ukWide;
 
-        return Column(
+        final useTwoPane = AdaptiveWindow.of(context).useTwoPane;
+
+        void openListing(DirectoryListing l, {required bool essentials}) {
+          if (useTwoPane) {
+            setState(() => _selectedListing = l);
+            return;
+          }
+          if (essentials) {
+            _runListingAction(context, l);
+            return;
+          }
+          ListingDetailScreen.open(
+            context,
+            listing: l,
+            gated: gated,
+            session: session,
+          );
+        }
+
+        final listPane = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
@@ -500,17 +522,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       for (final l in nearItems)
                         _ListingRow(
                           listing: l,
+                          selected: useTwoPane &&
+                              _selectedListing?.id == l.id,
                           distanceMiles: DirectoryService.distanceMiles(
                             listing: l,
                             anchorLat: _anchorLat,
                             anchorLng: _anchorLng,
                           ),
-                          onTap: () => ListingDetailScreen.open(
-                            context,
-                            listing: l,
-                            gated: gated,
-                            session: session,
-                          ),
+                          onTap: () => openListing(l, essentials: false),
                         ),
                     if (FeatureFlags.companyListings)
                       Padding(
@@ -570,8 +589,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       for (final l in essentials)
                         _ListingRow(
                           listing: l,
+                          selected: useTwoPane &&
+                              _selectedListing?.id == l.id,
                           showEssentialsBadge: true,
-                          onTap: () => _runListingAction(context, l),
+                          onTap: () => openListing(l, essentials: true),
                         ),
                   ],
                 ],
@@ -589,6 +610,31 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
           ],
         );
+
+        if (!useTwoPane) return listPane;
+
+        final selected = _selectedListing;
+        final detailPane = selected == null
+            ? Center(
+                child: Text(
+                  'Select a listing',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              )
+            : ListingDetailScreen(
+                listing: selected,
+                gated: gated,
+                session: session,
+                embedded: true,
+              );
+
+        return AdaptiveTwoPane(
+          startPane: listPane,
+          endPane: detailPane,
+          paneProportion: 0.42,
+        );
       },
     );
   }
@@ -600,12 +646,14 @@ class _ListingRow extends StatelessWidget {
     required this.onTap,
     this.distanceMiles,
     this.showEssentialsBadge = false,
+    this.selected = false,
   });
 
   final DirectoryListing listing;
   final VoidCallback onTap;
   final double? distanceMiles;
   final bool showEssentialsBadge;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -622,11 +670,15 @@ class _ListingRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        color: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.55)
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.35),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
           side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.35),
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.45)
+                : scheme.outlineVariant.withValues(alpha: 0.35),
           ),
         ),
         clipBehavior: Clip.antiAlias,
