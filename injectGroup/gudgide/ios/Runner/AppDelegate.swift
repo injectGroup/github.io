@@ -14,6 +14,8 @@ import flutter_local_notifications
     // so willPresent never runs and foreground alerts stay silent.
     let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     Self.claimNotificationCenterDelegate(self)
+    // Why: APNs device token → FCM so killed-app pushes can reach this phone.
+    application.registerForRemoteNotifications()
     return ok
   }
 

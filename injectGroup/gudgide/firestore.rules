@@ -374,6 +374,17 @@ service cloud.firestore {
           );
         allow delete: if signedIn() && uid() == userId;
       }
+
+      // FCM device tokens — owner upsert/delete for closed-app APNs/Android push.
+      match /fcmTokens/{tokenId} {
+        allow read: if signedIn() && uid() == userId;
+        allow create, update: if signedIn() && uid() == userId
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 20
+          && request.resource.data.token.size() < 500
+          && request.resource.data.keys().hasAll(['token', 'platform', 'updatedAt']);
+        allow delete: if signedIn() && uid() == userId;
+      }
     }
 
     // Append-only reputation ledger — Cloud Functions (Admin SDK) only.

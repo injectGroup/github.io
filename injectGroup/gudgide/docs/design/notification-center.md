@@ -66,6 +66,14 @@ While the app process is alive, `DeviceOsNotifications` mirrors unread bumps to 
 - **Android:** message/system channels use `showBadge: true`; badge sync posts a silent shade notification with `number` (OEM launchers often ignore badge APIs without a bound notification).
 - **Badge total:** `inbox unread + chat unread`; shell syncs on **first** meta/chat snapshot as well as later deltas.
 
-## FCM (later)
+## FCM / APNs (closed-app)
 
-Push can mirror the same inbox documents so unread state stays single-source. Not in v1.
+When `createUserNotification` writes an inbox row it also calls `sendInboxPush`:
+
+1. Client (`FcmPushService`) registers an FCM token under `users/{uid}/fcmTokens/{hash}` after onboarding (iOS/Android).
+2. Functions send a **notification + data** multicast with APNs `badge` = current `notificationMeta.unreadCount`.
+3. iOS must have Push entitlement (`aps-environment`) + `UIBackgroundModes` → `remote-notification`, and Firebase Console must have an APNs auth key for the gudgide iOS app.
+
+This is what fills the **native banner, sound, Notification Center, and icon badge while the app is force-quit**. Local `DeviceOsNotifications` only covers the process-alive case.
+
+**Verify:** real iPhone (Simulator often cannot receive APNs), force-quit gudgide, send `@mention` / reply from another account, confirm shade + badge.

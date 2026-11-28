@@ -10,6 +10,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
+import 'package:gudgide/services/fcm_push_service.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
@@ -319,6 +320,11 @@ class _AppShellState extends State<AppShell> {
     if (_chatUnreadReady && _inboxUnreadReady) {
       await _reconcileOsUnreadTotals();
     }
+    // Why: FCM token must be registered while signed in so Functions can push
+    // APNs banners when this process is force-quit.
+    final fcm = FcmPushService();
+    await fcm.start();
+    await fcm.consumeInitialMessage();
   }
 
   void _maybeOpenDossierDeepLink(BuildContext context) {

@@ -5,6 +5,7 @@
 
 const { FieldValue } = require("firebase-admin/firestore");
 const { createHash } = require("crypto");
+const { sendInboxPush } = require("./fcmPush");
 
 const SCHEMA_VERSION = 1;
 
@@ -102,6 +103,31 @@ async function createUserNotification(db, opts) {
     { merge: true }
   );
   await batch.commit();
+
+  // Why: read the post-increment unread so APNs badge matches inbox while the
+  // app is force-quit (local DeviceOsNotifications cannot run then).
+  let badge = 1;
+  try {
+    const metaSnap = await metaRef.get();
+    const raw = metaSnap.data()?.unreadCount;
+    badge = Math.max(0, Number(raw) || 0);
+  } catch (_) {
+    badge = 1;
+  }
+
+  await sendInboxPush(db, {
+    uid,
+    title,
+    body,
+    deepLink,
+    notificationId: notifRef.id,
+    type,
+    badge,
+    target,
+  }).catch((err) =>
+    console.warn("fcm_inbox_push_failed", err?.message || String(err)),
+  );
+
   return { ok: true, id: notifRef.id };
 }
 

@@ -457,7 +457,7 @@ abstract final class AppNavCatalog {
           'at the top of every screen. Tap or pull it down to open a full-width '
           'gold notification dropdown over the app. Swipe a row right to mark '
           'read, left to delete. Turn delivery on or off in Settings → Notifications.',
-      tip: 'OS push (FCM) is not used yet — this inbox is in-app only.',
+      tip: 'Inbox alerts also send an OS push (FCM/APNs) when the app is closed.',
       tabIndex: 4,
       open: AppNavOpen.notifications,
     ),

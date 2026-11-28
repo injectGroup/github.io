@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gudgide/app_shell.dart';
 import 'package:gudgide/core/constants.dart';
@@ -8,6 +10,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/services/fcm_push_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
@@ -27,6 +30,9 @@ Future<void> main() async {
       persistenceEnabled: true,
       cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
     );
+    if (!kIsWeb) {
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    }
     firebaseReady = true;
   } catch (e, st) {
     // Why: allow local UI work if Firebase SDK init fails (rules/network); log for ops.

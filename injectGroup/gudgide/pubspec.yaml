@@ -40,6 +40,8 @@ dependencies:
   cunning_document_scanner: ^3.1.0
   http: ^1.6.0
   audioplayers: ^6.8.1
+  firebase_messaging: ^15.2.10
+  crypto: ^3.0.8
 
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.
