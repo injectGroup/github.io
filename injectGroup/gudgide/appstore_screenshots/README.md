@@ -30,6 +30,6 @@ python3 scripts/compose_appstore_screenshots.py
 | `iphone_duo_outer/` | iPhone Duo (outer) | 1398 × 2034 |
 | `iphone_duo_inner/` | iPhone Duo (inner) | 2007 × 2853 |
 
-Style: cream promo background, coral script accents, phone mockups, floating 3D chips. Copy is **global diaspora** (AI + community, travel, living & thriving abroad) — not country-specific frames.
+Style: cream background, gudgide Outfit/Inter type, orange keyword accents. Framed captures are placed as-is (no second device chrome). Copy is **global diaspora** (AI + community, travel, living & thriving abroad).
 
 Listing caption mirror: `asc_media/listing_copy.json` → `screenshotCaptions`.
