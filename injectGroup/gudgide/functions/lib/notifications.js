@@ -149,25 +149,21 @@ async function markNotificationsRead(db, uid, opts = {}) {
     marked += 1;
   }
   if (marked > 0) {
-    batch.set(
-      metaRef,
-      {
-        unreadCount: FieldValue.increment(-marked),
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
     await batch.commit();
-
-    // Clamp unreadCount at zero if over-decremented.
-    const metaSnap = await metaRef.get();
-    const count = Number(metaSnap.data()?.unreadCount || 0);
-    if (count < 0) {
-      await metaRef.set({ unreadCount: 0 }, { merge: true });
-    }
   }
 
-  return { ok: true, marked };
+  // Why: recount unread rows instead of increment — stays correct after each
+  // per-id read even if meta previously drifted.
+  const unreadCount = await countUnreadNotifications(col);
+  await metaRef.set(
+    {
+      unreadCount,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  return { ok: true, marked, unreadCount };
 }
 
 /**
@@ -203,34 +199,32 @@ async function deleteNotifications(db, uid, opts = {}) {
     return { ok: true, deleted: 0 };
   }
 
-  let unreadRemoved = 0;
   const batch = db.batch();
   for (const snap of docs) {
-    const data = snap.data() || {};
-    if (data.readAt == null) unreadRemoved += 1;
     batch.delete(snap.ref);
-  }
-  if (unreadRemoved > 0) {
-    batch.set(
-      metaRef,
-      {
-        unreadCount: FieldValue.increment(-unreadRemoved),
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
   }
   await batch.commit();
 
-  if (unreadRemoved > 0) {
-    const metaSnap = await metaRef.get();
-    const count = Number(metaSnap.data()?.unreadCount || 0);
-    if (count < 0) {
-      await metaRef.set({ unreadCount: 0 }, { merge: true });
-    }
-  }
+  // Why: same recount as mark-read — delete of unread rows must drop the badge.
+  const unreadCount = await countUnreadNotifications(col);
+  await metaRef.set(
+    {
+      unreadCount,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
 
-  return { ok: true, deleted: docs.length };
+  return { ok: true, deleted: docs.length, unreadCount };
+}
+
+/**
+ * Count unread inbox rows (readAt == null), capped for badge safety.
+ * @param {FirebaseFirestore.CollectionReference} col
+ */
+async function countUnreadNotifications(col) {
+  const snap = await col.where("readAt", "==", null).limit(200).get();
+  return snap.size;
 }
 
 module.exports = {
@@ -238,5 +232,6 @@ module.exports = {
   sanitizeNotificationTarget,
   markNotificationsRead,
   deleteNotifications,
+  countUnreadNotifications,
   SCHEMA_VERSION,
 };

@@ -84,7 +84,10 @@ function roomUnreadCount({
   const readThrough = Number(lastReadMessageCount);
   if (Number.isFinite(total) && Number.isFinite(readThrough)) {
     const delta = Math.floor(total) - Math.floor(readThrough);
-    if (delta > 0) return Math.min(99, delta);
+    // Why: seq caught up ⇒ read even if timestamps disagree slightly.
+    // Returning 1 here left sticky unread pills after mark-read.
+    if (delta <= 0) return 0;
+    return Math.min(99, delta);
   }
   return 1;
 }

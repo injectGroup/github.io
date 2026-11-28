@@ -22,6 +22,13 @@ class _FakeInbox implements NotificationInboxClient {
   }
 
   @override
+  Stream<int> watchUnreadCount({int limit = 50}) {
+    return watchInbox(limit: limit).map(
+      (list) => list.where((e) => e.isUnread).length,
+    );
+  }
+
+  @override
   Future<void> markAllRead() async {}
 
   @override

@@ -87,6 +87,31 @@ void main() {
       );
     });
 
+    test('returns 0 when seq caught up even if timestamps still unread', () {
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'peer',
+          lastReadAt: t0,
+          viewerUid: 'me',
+          messageCount: 15,
+          lastReadMessageCount: 15,
+        ),
+        0,
+      );
+      expect(
+        chatRoomUnreadCount(
+          lastMessageAt: t1,
+          lastMessageAuthorId: 'peer',
+          lastReadAt: t0,
+          viewerUid: 'me',
+          messageCount: 10,
+          lastReadMessageCount: 12,
+        ),
+        0,
+      );
+    });
+
     test('caps at 99', () {
       expect(
         chatRoomUnreadCount(

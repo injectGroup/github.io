@@ -7,6 +7,9 @@ import 'package:gudgide/features/notifications/notification_models.dart';
 /// Client surface for the in-app notification inbox (testable without Firebase).
 abstract class NotificationInboxClient {
   Stream<NotificationMeta> watchMeta();
+
+  /// Live unread length from inbox rows — counts down as each item is read.
+  Stream<int> watchUnreadCount({int limit = 50});
   Stream<List<AppNotification>> watchInbox({int limit = 50});
   Future<void> markRead(String id);
   Future<void> markReadIds(List<String> ids);
@@ -51,6 +54,15 @@ class NotificationService implements NotificationInboxClient {
   }
 
   @override
+  Stream<int> watchUnreadCount({int limit = 50}) {
+    // Why: derive from rows so the strip/badge countdown matches each mark-read
+    // even when notificationMeta drifted from historical increment races.
+    return watchInbox(limit: limit).map(
+      (items) => items.where((e) => e.isUnread).length,
+    );
+  }
+
+  @override
   Stream<List<AppNotification>> watchInbox({int limit = 50}) {
     final uid = _uid;
     if (uid == null) return Stream.value(const []);
@@ -88,6 +100,10 @@ class NotificationService implements NotificationInboxClient {
     final cleaned =
         ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (cleaned.isEmpty) return;
+    // Why: stamp readAt locally first so the gold strip / list countdown
+    // drops by one per read without waiting on the callable round-trip.
+    // Callable still runs to recount notificationMeta safely.
+    await _optimisticStampReadAt(cleaned);
     try {
       await _functions
           .httpsCallable('markNotificationsRead')
@@ -102,6 +118,8 @@ class NotificationService implements NotificationInboxClient {
 
   @override
   Future<void> markAllRead() async {
+    // Why: clear visible unread rows immediately; callable reconciles meta.
+    await _optimisticStampAllUnread();
     try {
       await _functions
           .httpsCallable('markNotificationsRead')
@@ -111,6 +129,39 @@ class NotificationService implements NotificationInboxClient {
     } catch (e) {
       debugPrint('markNotificationsRead(all) failed: $e');
       rethrow;
+    }
+  }
+
+  Future<void> _optimisticStampReadAt(List<String> ids) async {
+    final uid = _uid;
+    if (uid == null || ids.isEmpty) return;
+    try {
+      final batch = _db.batch();
+      final now = FieldValue.serverTimestamp();
+      for (final id in ids) {
+        batch.update(_col(uid).doc(id), {'readAt': now});
+      }
+      await batch.commit();
+    } catch (e) {
+      debugPrint('optimistic markRead stamp failed: $e');
+    }
+  }
+
+  Future<void> _optimisticStampAllUnread() async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      final snap =
+          await _col(uid).where('readAt', isNull: true).limit(200).get();
+      if (snap.docs.isEmpty) return;
+      final batch = _db.batch();
+      final now = FieldValue.serverTimestamp();
+      for (final doc in snap.docs) {
+        batch.update(doc.reference, {'readAt': now});
+      }
+      await batch.commit();
+    } catch (e) {
+      debugPrint('optimistic markAllRead stamp failed: $e');
     }
   }
 

@@ -100,6 +100,18 @@ test("roomUnreadCount uses messageCount delta and falls back to 1", () => {
   assert.equal(
     roomUnreadCount({
       lastMessageAt: t1,
+      lastMessageAuthorId: "peer",
+      lastReadAt: t0,
+      viewerUid: "me",
+      messageCount: 12,
+      lastReadMessageCount: 12,
+    }),
+    0,
+    "seq caught up clears sticky 1",
+  );
+  assert.equal(
+    roomUnreadCount({
+      lastMessageAt: t1,
       lastMessageAuthorId: "me",
       lastReadAt: t0,
       viewerUid: "me",

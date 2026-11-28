@@ -55,7 +55,10 @@ int chatRoomUnreadCount({
   final readThrough = lastReadMessageCount;
   if (total != null && readThrough != null) {
     final delta = total - readThrough;
-    if (delta > 0) return delta > 99 ? 99 : delta;
+    // Why: seq caught up means read even if lastMessageAt slightly outruns
+    // lastReadAt (clock / write ordering). Returning 1 here stuck badges.
+    if (delta <= 0) return 0;
+    return delta > 99 ? 99 : delta;
   }
   return 1;
 }

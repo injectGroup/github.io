@@ -425,12 +425,18 @@ class _AppShellState extends State<AppShell> {
                   // Why: while Chat is open, unread lives on the room dropdown
                   // — the nav badge is only for "you're elsewhere".
                   final byRoom = snap.data ?? const <String, int>{};
-                  final roomsUnread = byRoom.length;
+                  // Why: sum per-room message deltas so the nav badge counts
+                  // down by each message read (not just by room count).
+                  var messagesUnread = 0;
+                  for (final count in byRoom.values) {
+                    messagesUnread += count;
+                  }
+                  if (messagesUnread > 99) messagesUnread = 99;
                   final unreadRoomId = _primaryUnreadRoomId(byRoom);
                   final previous = _lastChatUnread;
-                  _cachedChatUnread = roomsUnread;
-                  if (previous != roomsUnread) {
-                    _lastChatUnread = roomsUnread;
+                  _cachedChatUnread = messagesUnread;
+                  if (previous != messagesUnread) {
+                    _lastChatUnread = messagesUnread;
                     // Why: ChatScreen only hears the live tail of the open
                     // room — shell plays the message tone when any accessible
                     // room goes unread while the member is on another tab.
@@ -438,7 +444,7 @@ class _AppShellState extends State<AppShell> {
                     // launcher badge — otherwise cold start keeps a stale
                     // icon count until the next delta.
                     if (previous != null &&
-                        roomsUnread > previous &&
+                        messagesUnread > previous &&
                         session.profile.notificationsEnabled) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         _syncHapticsFromProfile();
@@ -449,7 +455,7 @@ class _AppShellState extends State<AppShell> {
                         );
                         unawaited(
                           DeviceOsNotifications.instance.onChatUnreadBump(
-                            unreadCount: roomsUnread,
+                            unreadCount: messagesUnread,
                             badgeTotal: _badgeTotal,
                             notificationsEnabled:
                                 session.profile.notificationsEnabled,
@@ -476,7 +482,7 @@ class _AppShellState extends State<AppShell> {
                       });
                     }
                   }
-                  final unread = index == 0 ? 0 : roomsUnread;
+                  final unread = index == 0 ? 0 : messagesUnread;
                   return Badge(
                     isLabelVisible: unread > 0,
                     label: Text(
@@ -500,16 +506,16 @@ class _AppShellState extends State<AppShell> {
             'Profile',
             GudgideIcon.navProfile,
             iconBuilder: (context, glyph) {
-              return StreamBuilder<NotificationMeta>(
-                stream: NotificationService().watchMeta(),
+              return StreamBuilder<int>(
+                stream: NotificationService().watchUnreadCount(),
                 builder: (context, snap) {
-                  final unread = snap.data?.unreadCount ?? 0;
+                  final unread = snap.data ?? 0;
                   final previous = _lastInboxUnread;
                   _cachedInboxUnread = unread;
                   if (previous != unread) {
                     _lastInboxUnread = unread;
                     // Why: schedule outside build — StreamBuilder rebuilds are
-                    // not a safe place to start audio / OS alerts. First meta
+                    // not a safe place to start audio / OS alerts. First unread
                     // snapshot must sync the icon badge too (same as chat).
                     if (previous != null &&
                         unread > previous &&
@@ -632,10 +638,10 @@ class _AppShellState extends State<AppShell> {
               children: [
                 SafeArea(
                   bottom: false,
-                  child: StreamBuilder<NotificationMeta>(
-                    stream: NotificationService().watchMeta(),
+                  child: StreamBuilder<int>(
+                    stream: NotificationService().watchUnreadCount(),
                     builder: (context, snap) {
-                      final unread = snap.data?.unreadCount ?? 0;
+                      final unread = snap.data ?? 0;
                       return InboxUnreadStrip(unreadCount: unread);
                     },
                   ),
