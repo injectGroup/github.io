@@ -434,6 +434,9 @@ class _AppShellState extends State<AppShell> {
                     // Why: ChatScreen only hears the live tail of the open
                     // room — shell plays the message tone when any accessible
                     // room goes unread while the member is on another tab.
+                    // First snapshot (previous == null) must still sync the
+                    // launcher badge — otherwise cold start keeps a stale
+                    // icon count until the next delta.
                     if (previous != null &&
                         roomsUnread > previous &&
                         session.profile.notificationsEnabled) {
@@ -466,7 +469,7 @@ class _AppShellState extends State<AppShell> {
                           ),
                         );
                       });
-                    } else if (previous != null) {
+                    } else {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         DeviceOsNotifications.instance
                             .syncBadge(_badgeTotal);
@@ -506,7 +509,8 @@ class _AppShellState extends State<AppShell> {
                   if (previous != unread) {
                     _lastInboxUnread = unread;
                     // Why: schedule outside build — StreamBuilder rebuilds are
-                    // not a safe place to start audio / OS alerts.
+                    // not a safe place to start audio / OS alerts. First meta
+                    // snapshot must sync the icon badge too (same as chat).
                     if (previous != null &&
                         unread > previous &&
                         session.profile.notificationsEnabled) {
@@ -516,7 +520,7 @@ class _AppShellState extends State<AppShell> {
                           onProfileTab: index == 4,
                         ));
                       });
-                    } else if (previous != null) {
+                    } else {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         DeviceOsNotifications.instance
                             .syncBadge(_badgeTotal);

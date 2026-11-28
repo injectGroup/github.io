@@ -319,6 +319,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     if (defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
+    // Why: many OEM launchers (incl. Chinese ROMs) only show a numeric badge
+    // when a real shade notification exists on a channel with showBadge.
+    // Importance.low is often ignored for badges — use default + silent so the
+    // entry stays quiet but still binds the count.
     try {
       await _plugin.show(
         id: _badgeSyncId,
@@ -329,8 +333,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             NotificationSoundService.systemChannelId,
             'System alerts',
             channelDescription: 'Journey, Workspace, and account alerts',
-            importance: Importance.low,
-            priority: Priority.low,
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
             playSound: false,
             enableVibration: false,
             channelShowBadge: true,
@@ -338,6 +342,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             onlyAlertOnce: true,
             showWhen: false,
             silent: true,
+            ongoing: false,
+            autoCancel: false,
           ),
         ),
       );

@@ -58,6 +58,14 @@ Room activity (Lounge / Journey posts) is **not** an inbox type — see [chat-un
 | `markNotificationsRead` | Callable — mark ids or all; decrement `unreadCount` |
 | Emitters | Journey audit, dossier invite create, Workspace rebuild (missed / falling behind), peer reputation, HITL open |
 
+## OS bridge (process-alive)
+
+While the app process is alive, `DeviceOsNotifications` mirrors unread bumps to local OS banners + launcher badge (FCM still deferred). Critical platform wiring:
+
+- **iOS:** `AppDelegate` is `UNUserNotificationCenter` delegate **and** implements `willPresent` returning banner/list/sound/badge — delegate assignment alone still swallows foreground alerts.
+- **Android:** message/system channels use `showBadge: true`; badge sync posts a silent shade notification with `number` (OEM launchers often ignore badge APIs without a bound notification).
+- **Badge total:** `inbox unread + chat unread`; shell syncs on **first** meta/chat snapshot as well as later deltas.
+
 ## FCM (later)
 
 Push can mirror the same inbox documents so unread state stays single-source. Not in v1.
