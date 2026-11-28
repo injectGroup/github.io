@@ -2,8 +2,8 @@
   "locale": "en-US",
   "name": "gudgide",
   "subtitle": "UK diaspora AI companion",
-  "promotionalText": "From first visa step to your first UK home \u2014 clear guidance, a real community, and tools that stay with you.",
-  "description": "gudgide is your AI companion for the Nigerian and African diaspora journey to the UK \u2014 from first application to settling and thriving.\n\nStop guessing. Get clear next steps grounded in community wisdom and official guidance.\n\nWHAT YOU GET\n\u2022 AI guidance for every stage \u2014 prepare, travel, settle, thrive\n\u2022 Community chat with identity-aware safety, moderation, and report and block tools\n\u2022 Journey milestones, badges, and progress you can feel\n\u2022 Discover trusted services, stores, faith, travel, and support near you\n\u2022 Workspace for documents, tasks, and shared dossiers\n\u2022 Optional gudgide Plus (App Store subscription) for full Journey stages and a higher AI allowance\n\u2022 Links to the official OISC / Immigration Advice Authority register when you need a regulated adviser\n\nBUILT FOR THE CORRIDOR\nWhether you are a student, worker, family member, visitor, or British citizen relocating, gudgide meets you where you are \u2014 in Nigeria or the UK \u2014 with the right pathway and readiness checks.\n\nTRUST & CARE\nYour community stays with you. The AI guide asks your permission before it replies, and it sends your messages to its AI provider only after you agree. You can turn it off in Settings. Location-aware guidance keeps advice relevant. gudgide shares general information about published rules \u2014 it does not give personalised immigration advice.\n\nRecapture Me Ltd (UK) operates gudgide. RECAPTURE LTD (Nigeria), a separate company, supports Nigeria customers locally.\n\nDownload gudgide and take the next clear step today.",
+  "promotionalText": "From first visa step to your first UK home — clear guidance, a real community, and tools that stay with you.",
+  "description": "gudgide is your AI companion for the Nigerian and African diaspora journey to the UK — from first application to settling and thriving.\n\nStop guessing. Get clear next steps grounded in community wisdom and official guidance.\n\nWHAT YOU GET\n• AI guidance for every stage — prepare, travel, settle, thrive\n• Community chat with identity-aware safety, moderation, and report and block tools\n• Journey milestones, badges, and progress you can feel\n• Discover trusted services, stores, faith, travel, and support near you\n• Workspace for documents, tasks, and shared dossiers\n• Optional gudgide Plus (App Store subscription) for full Journey stages and a higher AI allowance\n• Links to the official OISC / Immigration Advice Authority register when you need a regulated adviser\n\nBUILT FOR THE CORRIDOR\nWhether you are a student, worker, family member, visitor, or British citizen relocating, gudgide meets you where you are — in Nigeria or the UK — with the right pathway and readiness checks.\n\nTRUST & CARE\nYour community stays with you. The AI guide asks your permission before it replies, and it sends your messages to its AI provider only after you agree. You can turn it off in Settings. Location-aware guidance keeps advice relevant. gudgide shares general information about published rules — it does not give personalised immigration advice.\n\nRecapture Me Ltd (UK) operates gudgide. RECAPTURE LTD (Nigeria), a separate company, supports Nigeria customers locally.\n\nDownload gudgide and take the next clear step today.",
   "keywords": "diaspora,UK visa,Nigeria,migration,settlement,immigration,AI guide,community,student visa,UK settle,African,journey",
   "supportUrl": "https://gudgide.web.app",
   "marketingUrl": "https://gudgide.web.app",
@@ -11,33 +11,48 @@
   "copyright": "2026 Recapture Me Ltd",
   "primaryCategory": "Lifestyle",
   "secondaryCategory": "Education",
-  "whatsNew": "Welcome to gudgide 1.0 \u2014 AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
-  "reviewNotes": "No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile \u2192 UK/NG details \u2192 test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default; Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly \u2014 use Sandbox Apple ID, tick the cooling-off box, Upgrade; Restore purchases and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.",
+  "whatsNew": "Welcome to gudgide 1.0 — AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
+  "reviewNotes": "No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default; Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly — use Sandbox Apple ID, tick the cooling-off box, Upgrade; Restore purchases and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.",
   "screenshotCaptions": [
     {
-      "id": "01_hero",
-      "headline": "Your AI companion\nfor the diaspora",
-      "sub": "Clear next steps from first visa to first UK home"
+      "id": "01_launch",
+      "headline": "AI + community for diaspora\nliving & thriving abroad",
+      "sub": "Travel, settle, and thrive anywhere — with guidance and people who get it."
     },
     {
       "id": "02_chat",
-      "headline": "Community + AI\nthat stays with you",
-      "sub": "Ask the guide. Report and block keep the room safe"
+      "headline": "Ask your community —\nget AI answers",
+      "sub": "Diaspora rooms plus a guide that stays with you, wherever you move."
     },
     {
       "id": "03_journey",
-      "headline": "A journey you\ncan measure",
-      "sub": "Prepare \u00b7 Travel \u00b7 Settle \u00b7 Thrive"
+      "headline": "Travel, settle &\nthrive abroad",
+      "sub": "Clear stages for living abroad — prepare, arrive, build, grow."
     },
     {
       "id": "04_discover",
       "headline": "Find what you\nneed nearby",
-      "sub": "Services, faith, stores, travel & support"
+      "sub": "Services, community, travel support — wherever you land."
     },
     {
-      "id": "05_workspace",
-      "headline": "Your documents.\nYour momentum.",
-      "sub": "Tasks, dossiers, and shared progress"
+      "id": "05_documents",
+      "headline": "Documents for\nliving abroad",
+      "sub": "Keep visas, IDs, and proofs ready for every next step."
+    },
+    {
+      "id": "06_calendar",
+      "headline": "Stay on track\nwhile you travel",
+      "sub": "Deadlines, reminders, and momentum for life abroad."
+    },
+    {
+      "id": "07_progress",
+      "headline": "See yourself\nthriving",
+      "sub": "Milestones, trust, and community impact — one progress card."
+    },
+    {
+      "id": "08_passport",
+      "headline": "Diaspora ready —\npapers that travel",
+      "sub": "Capture what matters once; reuse it across every destination."
     }
   ]
 }

@@ -1,6 +1,28 @@
 # App Store screenshots
 
-Drop App Store Connect listing screenshots here (PNG or JPEG).
+## Source captures (drop here)
+
+PNG captures of the live app UI (device chrome OK — the composer crops it):
+
+| File | Screen |
+| --- | --- |
+| `chat.png` | Community + AI chat |
+| `journey.png` | Journey stages |
+| `discover.png` | Discover |
+| `documents.png` | Workspace documents |
+| `documents-passport.png` | Passport / ID docs |
+| `calendar.png` | Workspace calendar |
+| `progress-card.png` | Progress card |
+
+Launch hero art comes from `assets/launch/diaspora_bot_pile.jpg` (exact AiLaunchScreen image).
+
+## Generated marketing frames
+
+Regenerate with:
+
+```bash
+python3 scripts/compose_appstore_screenshots.py
+```
 
 | Folder | ASC slot | Size (px) |
 | --- | --- | --- |
@@ -8,4 +30,6 @@ Drop App Store Connect listing screenshots here (PNG or JPEG).
 | `iphone_duo_outer/` | iPhone Duo (outer) | 1398 × 2034 |
 | `iphone_duo_inner/` | iPhone Duo (inner) | 2007 × 2853 |
 
-Generated marketing frames and listing copy also live under `asc_media/`.
+Style: cream promo background, coral script accents, phone mockups, floating 3D chips. Copy is **global diaspora** (AI + community, travel, living & thriving abroad) — not country-specific frames.
+
+Listing caption mirror: `asc_media/listing_copy.json` → `screenshotCaptions`.
