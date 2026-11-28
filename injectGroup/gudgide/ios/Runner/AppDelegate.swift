@@ -26,15 +26,20 @@ import flutter_local_notifications
   }
 
   /// Why: assigning the delegate alone is not enough. Without returning
-  /// presentation options here, iOS swallows foreground local alerts — no
-  /// banner, sound, or Notification Center row — while MethodChannel badge
-  /// writes still appear to "work" (often with a stale count).
+  /// presentation options here, iOS swallows background→foreground local
+  /// alerts. While the app is *active*, skip banner/list/sound so NC does
+  /// not keep a row the member already sees in-app (badge still updates).
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler:
       @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    let isActive = UIApplication.shared.applicationState == .active
+    if isActive {
+      completionHandler([.badge])
+      return
+    }
     if #available(iOS 14.0, *) {
       completionHandler([.banner, .list, .sound, .badge])
     } else {

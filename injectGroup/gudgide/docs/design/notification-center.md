@@ -60,9 +60,12 @@ Room activity (Lounge / Journey posts) is **not** an inbox type — see [chat-un
 
 ## OS bridge (process-alive)
 
-While the app process is alive, `DeviceOsNotifications` mirrors unread bumps to local OS banners + launcher badge (FCM still deferred). Critical platform wiring:
+While the app process is alive, `DeviceOsNotifications` mirrors unread bumps to local OS banners + launcher badge when the window is **not** focused. Critical platform wiring:
 
-- **iOS:** `AppDelegate` is `UNUserNotificationCenter` delegate **and** implements `willPresent` returning banner/list/sound/badge — delegate assignment alone still swallows foreground alerts.
+- **Focused window:** no lasting OS Notification Center row for chat/inbox — in-app tone, haptic, gold strip, and icon badge cover it. Accidental mid-post races cancel the shade id immediately.
+- **Backgrounded / hidden:** chat + inbox post (or refresh) native shade rows as before.
+- **iOS:** `AppDelegate` is `UNUserNotificationCenter` delegate **and** implements `willPresent` — while `applicationState == .active` only `.badge`; otherwise banner/list/sound/badge. Delegate assignment alone still swallows presentation if `willPresent` is missing.
+- **FCM foreground:** `setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false)` so remote pushes do not park NC list entries while the app is open.
 - **Android:** message/system channels use `showBadge: true`; badge sync posts a silent shade notification with `number` (OEM launchers often ignore badge APIs without a bound notification).
 - **Badge total:** `inbox unread + chat unread`; shell syncs on **first** meta/chat snapshot as well as later deltas.
 

@@ -72,8 +72,8 @@ class _SmokeAppState extends State<_SmokeApp> {
       _log('badge_channel_skipped_android');
     }
 
-    // Why: force a popup even if the smoke UI is the "focused" surface —
-    // backgrounded path is covered by isBackgrounded || !onChatTab.
+    // Why: production skips shade while focused; smoke forces the away path.
+    os.debugBackgroundedOverride = true;
     await os.onChatUnreadBump(
       unreadCount: 2,
       badgeTotal: 7,
@@ -83,6 +83,7 @@ class _SmokeAppState extends State<_SmokeApp> {
       systemSoundId: 'haze',
       onChatTab: false,
     );
+    os.debugBackgroundedOverride = null;
     _log('chat_bump_posted');
 
     // Let the OS deliver the local notification into the shade.

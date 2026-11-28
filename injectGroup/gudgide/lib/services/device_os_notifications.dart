@@ -70,11 +70,17 @@ class DeviceOsNotifications with WidgetsBindingObserver {
   int _lastBadge = -1;
   final Set<int> _postedInboxOsIds = <int>{};
 
-  bool get isBackgrounded =>
-      _lifecycle == AppLifecycleState.paused ||
-      _lifecycle == AppLifecycleState.inactive ||
-      _lifecycle == AppLifecycleState.hidden ||
-      _lifecycle == AppLifecycleState.detached;
+  /// When non-null, overrides [isBackgrounded] (OS smoke harness / tests only).
+  bool? debugBackgroundedOverride;
+
+  bool get isBackgrounded {
+    final override = debugBackgroundedOverride;
+    if (override != null) return override;
+    return _lifecycle == AppLifecycleState.paused ||
+        _lifecycle == AppLifecycleState.inactive ||
+        _lifecycle == AppLifecycleState.hidden ||
+        _lifecycle == AppLifecycleState.detached;
+  }
 
   FlutterLocalNotificationsPlugin get plugin => _plugin;
 
@@ -201,6 +207,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
   }
 
   /// Posts or refreshes the single chat unread OS row; cancels when count is 0.
+  ///
+  /// Why: while the window is focused, in-app tone + gold strip already cue the
+  /// member — do not leave a lasting Notification Center row. Shade posts only
+  /// when the process is backgrounded/hidden.
   Future<void> onChatUnreadBump({
     required int unreadCount,
     required int badgeTotal,
@@ -237,32 +247,32 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       return;
     }
 
-    final shouldPopup = !onChatTab || isBackgrounded;
-    if (shouldPopup) {
-      await _showChatSummary(
-        unreadCount: unreadCount,
-        badgeTotal: badgeTotal,
-        messageTone: messageTone,
-        vibrationEnabled: vibrationEnabled,
-        openTarget: openTarget,
-        presentAlert: true,
-      );
-    } else {
-      // Why: still refresh the delivered row + badge while on Chat so NC
-      // counts down when the member reads without leaving the tab.
-      await _showChatSummary(
-        unreadCount: unreadCount,
-        badgeTotal: badgeTotal,
-        messageTone: messageTone,
-        vibrationEnabled: vibrationEnabled,
-        openTarget: openTarget,
-        presentAlert: false,
-      );
+    // Why: focused window → badge only. Quiet on-Chat refreshes used to keep
+    // a presentList row that lingered in NC after the member already heard it.
+    if (!isBackgrounded) {
+      await syncBadge(badgeTotal);
+      return;
+    }
+
+    // Why: onChatTab is ignored while away — shade must wake the member.
+    await _showChatSummary(
+      unreadCount: unreadCount,
+      badgeTotal: badgeTotal,
+      messageTone: messageTone,
+      vibrationEnabled: vibrationEnabled,
+      openTarget: openTarget,
+      presentAlert: true,
+    );
+    if (!isBackgrounded) {
+      await clearChatOsAlert();
     }
     await syncBadge(badgeTotal);
   }
 
-  /// Posts a system/inbox alert when Profile is not focused or app is away.
+  /// Posts a system/inbox alert when the app is away from the foreground.
+  ///
+  /// Why: focused members already get in-app sound/haptic + the gold strip;
+  /// OS NC is for catch-up when the window is not active.
   Future<void> onInboxUnreadBump({
     required int unreadCount,
     required int badgeTotal,
@@ -301,36 +311,45 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       return;
     }
 
-    final shouldPopup = !onProfileTab || isBackgrounded;
-    if (shouldPopup) {
-      final notifId = openTarget?.notificationId?.trim();
-      final osId = (notifId != null && notifId.isNotEmpty)
-          ? osInboxItemNotificationId(notifId)
-          : osInboxSummaryNotificationId();
-      _postedInboxOsIds.add(osId);
-      final target = openTarget ??
-          const NotificationOpenTarget(deepLink: 'profile.notifications');
-      try {
-        await _plugin.show(
-          id: osId,
-          title: (title != null && title.trim().isNotEmpty)
-              ? title.trim()
-              : 'gudgide',
-          body: (body != null && body.trim().isNotEmpty)
-              ? body.trim()
-              : (unreadCount == 1
-                  ? 'You have 1 new alert'
-                  : 'You have $unreadCount new alerts'),
-          notificationDetails: _sounds.detailsForSystem(
-            systemTone,
-            vibrationEnabled: vibrationEnabled,
-            badgeNumber: badgeTotal,
-          ),
-          payload: encodeOsNotificationPayload(target),
-        );
-      } catch (e) {
-        debugPrint('device_os_inbox_show_failed: ${e.runtimeType}');
+    if (!isBackgrounded) {
+      await syncBadge(badgeTotal);
+      return;
+    }
+
+    // Why: onProfileTab is ignored while away — shade must wake the member.
+    final notifId = openTarget?.notificationId?.trim();
+    final osId = (notifId != null && notifId.isNotEmpty)
+        ? osInboxItemNotificationId(notifId)
+        : osInboxSummaryNotificationId();
+    _postedInboxOsIds.add(osId);
+    final target = openTarget ??
+        const NotificationOpenTarget(deepLink: 'profile.notifications');
+    try {
+      await _plugin.show(
+        id: osId,
+        title: (title != null && title.trim().isNotEmpty)
+            ? title.trim()
+            : 'gudgide',
+        body: (body != null && body.trim().isNotEmpty)
+            ? body.trim()
+            : (unreadCount == 1
+                ? 'You have 1 new alert'
+                : 'You have $unreadCount new alerts'),
+        notificationDetails: _sounds.detailsForSystem(
+          systemTone,
+          vibrationEnabled: vibrationEnabled,
+          badgeNumber: badgeTotal,
+        ),
+        payload: encodeOsNotificationPayload(target),
+      );
+      // Why: race if lifecycle flipped to resumed mid-await — drop the row
+      // so NC never keeps a focused-window alert.
+      if (!isBackgrounded) {
+        await _plugin.cancel(id: osId);
+        _postedInboxOsIds.remove(osId);
       }
+    } catch (e) {
+      debugPrint('device_os_inbox_show_failed: ${e.runtimeType}');
     }
     await syncBadge(badgeTotal);
   }
@@ -473,7 +492,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             sound: presentAlert ? '${messageTone.platformFileName}.wav' : null,
             presentAlert: presentAlert,
             presentBanner: presentAlert,
-            presentList: true,
+            // Why: list=false when quiet so ephemeral posts do not stick in NC.
+            presentList: presentAlert,
             presentSound: presentAlert,
             presentBadge: true,
             badgeNumber: badgeTotal,
@@ -482,7 +502,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
             sound: presentAlert ? '${messageTone.platformFileName}.wav' : null,
             presentAlert: presentAlert,
             presentBanner: presentAlert,
-            presentList: true,
+            presentList: presentAlert,
             presentSound: presentAlert,
             presentBadge: true,
             badgeNumber: badgeTotal,

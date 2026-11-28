@@ -36,10 +36,12 @@ class FcmPushService {
     }
 
     await DeviceOsNotifications.instance.ensureInitialized();
+    // Why: focused window already uses in-app tone + gold strip — do not also
+    // park an FCM banner/list row in Notification Center while active.
     await _messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
+      alert: false,
       badge: true,
-      sound: true,
+      sound: false,
     );
 
     final settings = await _messaging.requestPermission(
