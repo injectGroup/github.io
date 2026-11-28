@@ -69,13 +69,17 @@ class _AppShellState extends State<AppShell> {
   int index = 0;
 
   final ChatUnreadService _chatUnread = ChatUnreadService();
+  final NotificationService _notificationService = NotificationService();
   Stream<Map<String, int>>? _chatUnreadStream;
   Corridor? _chatUnreadCorridor;
   bool? _chatUnreadPlus;
+  Stream<int>? _inboxUnreadStream;
   int? _lastInboxUnread;
   int? _lastChatUnread;
   int _cachedInboxUnread = 0;
   int _cachedChatUnread = 0;
+  bool _chatUnreadReady = false;
+  bool _inboxUnreadReady = false;
   bool _osNotificationsPrimed = false;
   bool _consumingNotificationLaunch = false;
 
@@ -85,6 +89,7 @@ class _AppShellState extends State<AppShell> {
     _chatUnreadCorridor = null;
     _chatUnreadPlus = null;
     _lastChatUnread = null;
+    _chatUnreadReady = false;
   }
 
   /// Stable stream so StreamBuilder does not re-baseline on every rebuild.
@@ -104,6 +109,12 @@ class _AppShellState extends State<AppShell> {
       isPlus: isPlus,
     );
     return _chatUnreadStream!;
+  }
+
+  /// Stable inbox unread stream — a new `NotificationService()` per rebuild
+  /// resubscribes and briefly emits null→0, which wiped OS banners + badge.
+  Stream<int> _watchInboxUnreadCount() {
+    return _inboxUnreadStream ??= _notificationService.watchUnreadCount();
   }
 
   /// Room with the most unread activity (stable tie-break by id).
@@ -276,6 +287,16 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  /// After both unread watches have real data, force badge = inbox + chat.
+  void _maybeSyncBadgeAfterBothReady() {
+    if (!_chatUnreadReady || !_inboxUnreadReady) return;
+    if (!widget.session.profile.notificationsEnabled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_reconcileOsUnreadTotals());
+    });
+  }
+
   Future<void> _primeOsNotifications() async {
     if (_osNotificationsPrimed || !widget.firebaseReady) return;
     if (!widget.session.onboardingComplete) return;
@@ -293,6 +314,11 @@ class _AppShellState extends State<AppShell> {
       ),
       vibrationEnabled: widget.session.profile.notificationVibrationEnabled,
     );
+    // Why: MethodChannel is live after init — push inbox+chat total even if
+    // the unread streams already emitted before the channel was ready.
+    if (_chatUnreadReady && _inboxUnreadReady) {
+      await _reconcileOsUnreadTotals();
+    }
   }
 
   void _maybeOpenDossierDeepLink(BuildContext context) {
@@ -425,6 +451,14 @@ class _AppShellState extends State<AppShell> {
               // yields permission-denied noise + Uncaught Error on web.
               if (!session.canJoinCommunityChat) {
                 if (_chatUnreadStream != null) _clearChatUnreadWatch();
+                // Why: still mark chat side ready at 0 so first-load badge
+                // can become inbox+0 once the inbox watch emits.
+                if (!_chatUnreadReady) {
+                  _chatUnreadReady = true;
+                  _cachedChatUnread = 0;
+                  _lastChatUnread ??= 0;
+                  _maybeSyncBadgeAfterBothReady();
+                }
                 return AppIcon(
                   GudgideIcon.navChat,
                   size: glyph.size,
@@ -436,6 +470,24 @@ class _AppShellState extends State<AppShell> {
                   isPlus: chatPlus,
                 ),
                 builder: (context, snap) {
+                  // Why: ignore waiting frames — a null/missing event must not
+                  // be treated as 0 unread (that cleared OS banners + badge).
+                  // No initialData here: a fake {} would look like 0→N and
+                  // fire a spurious chat OS banner on first real snapshot.
+                  if (!snap.hasData && !snap.hasError) {
+                    final unread = index == 0 ? 0 : _cachedChatUnread;
+                    return Badge(
+                      isLabelVisible: unread > 0,
+                      label: Text(
+                        unread > 99 ? '99+' : '$unread',
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                      child: AppIcon(
+                        GudgideIcon.navChat,
+                        size: glyph.size,
+                      ),
+                    );
+                  }
                   // Why: while Chat is open, unread lives on the room dropdown
                   // — the nav badge is only for "you're elsewhere".
                   final byRoom = snap.data ?? const <String, int>{};
@@ -448,6 +500,8 @@ class _AppShellState extends State<AppShell> {
                   if (messagesUnread > 99) messagesUnread = 99;
                   final unreadRoomId = _primaryUnreadRoomId(byRoom);
                   final previous = _lastChatUnread;
+                  final firstChatReady = !_chatUnreadReady;
+                  _chatUnreadReady = true;
                   _cachedChatUnread = messagesUnread;
                   if (previous != messagesUnread) {
                     _lastChatUnread = messagesUnread;
@@ -494,6 +548,8 @@ class _AppShellState extends State<AppShell> {
                         unawaited(_reconcileOsUnreadTotals());
                       });
                     }
+                  } else if (firstChatReady) {
+                    _maybeSyncBadgeAfterBothReady();
                   }
                   final unread = index == 0 ? 0 : messagesUnread;
                   return Badge(
@@ -520,10 +576,22 @@ class _AppShellState extends State<AppShell> {
             GudgideIcon.navProfile,
             iconBuilder: (context, glyph) {
               return StreamBuilder<int>(
-                stream: NotificationService().watchUnreadCount(),
+                stream: _watchInboxUnreadCount(),
                 builder: (context, snap) {
+                  // Why: waiting/null must not look like 0 unread — that path
+                  // called clearInboxOsAlerts and killed mention banners.
+                  // No initialData: a fake 0 would look like 0→N and fire a
+                  // spurious inbox OS banner on first real snapshot.
+                  if (!snap.hasData && !snap.hasError) {
+                    return AppIcon(
+                      GudgideIcon.navProfile,
+                      size: glyph.size,
+                    );
+                  }
                   final unread = snap.data ?? 0;
                   final previous = _lastInboxUnread;
+                  final firstInboxReady = !_inboxUnreadReady;
+                  _inboxUnreadReady = true;
                   _cachedInboxUnread = unread;
                   if (previous != unread) {
                     _lastInboxUnread = unread;
@@ -544,6 +612,8 @@ class _AppShellState extends State<AppShell> {
                         unawaited(_reconcileOsUnreadTotals());
                       });
                     }
+                  } else if (firstInboxReady) {
+                    _maybeSyncBadgeAfterBothReady();
                   }
                   return AppIcon(
                     GudgideIcon.navProfile,
@@ -651,9 +721,10 @@ class _AppShellState extends State<AppShell> {
                 SafeArea(
                   bottom: false,
                   child: StreamBuilder<int>(
-                    stream: NotificationService().watchUnreadCount(),
+                    stream: _watchInboxUnreadCount(),
+                    initialData: _cachedInboxUnread,
                     builder: (context, snap) {
-                      final unread = snap.data ?? 0;
+                      final unread = snap.data ?? _cachedInboxUnread;
                       return InboxUnreadStrip(unreadCount: unread);
                     },
                   ),

@@ -366,21 +366,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     );
     if (!_ready) return;
 
+    // Why: never re-show a quiet chat row here — that replaced a just-posted
+    // loud banner (same stable id) and killed sound/NC for @mentions.
     if (chat <= 0) {
       await clearChatOsAlert();
-    } else {
-      // Quiet refresh so NC body/badge count down without another sound.
-      await _showChatSummary(
-        unreadCount: chat,
-        badgeTotal: total,
-        messageTone: GudgideNotificationSound.fromId(
-          messageSoundId,
-          fallback: GudgideNotificationSound.messageDefault,
-        ),
-        vibrationEnabled: vibrationEnabled,
-        openTarget: const NotificationOpenTarget(deepLink: 'chat.home'),
-        presentAlert: false,
-      );
     }
     if (inbox <= 0) {
       await clearInboxOsAlerts();

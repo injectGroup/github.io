@@ -9,13 +9,18 @@ import flutter_local_notifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Why: flutter_local_notifications no longer self-registers as the
-    // UNUserNotificationCenter delegate. Without AppDelegate as delegate,
-    // foreground banners, sound, Notification Center list rows, and badge
-    // presentation options never apply — live alerts appear to "do nothing".
-    UNUserNotificationCenter.current().delegate =
-      self as UNUserNotificationCenterDelegate
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // Why: call super first, then claim the notification center. Setting the
+    // delegate before super lets FlutterAppDelegate / plugins overwrite it,
+    // so willPresent never runs and foreground alerts stay silent.
+    let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    Self.claimNotificationCenterDelegate(self)
+    return ok
+  }
+
+  private static func claimNotificationCenterDelegate(
+    _ delegate: UNUserNotificationCenterDelegate
+  ) {
+    UNUserNotificationCenter.current().delegate = delegate
   }
 
   /// Why: assigning the delegate alone is not enough. Without returning
@@ -61,6 +66,9 @@ import flutter_local_notifications
     let messenger = engineBridge.applicationRegistrar.messenger()
     LocationGateChannel.register(messenger: messenger)
     Self.registerAppBadgeChannel(messenger: messenger)
+    // Why: plugin registration can steal the notification center again —
+    // reclaim so willPresent (banner/list/sound/badge) stays ours.
+    Self.claimNotificationCenterDelegate(self)
   }
 
   /// Direct icon-badge writes — avoids iOS 26+ failures on badge-only empty
