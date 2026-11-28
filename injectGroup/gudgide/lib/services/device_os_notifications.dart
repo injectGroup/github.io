@@ -6,6 +6,24 @@ import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 
+/// Stable OS id for the single replaceable chat-unread shade row.
+@visibleForTesting
+int osChatUnreadNotificationId() => 920001;
+
+/// Stable OS id for a generic inbox summary when no inbox doc id is known.
+@visibleForTesting
+int osInboxSummaryNotificationId() => 930001;
+
+/// Stable OS id for one inbox doc so mark-read can cancel that NC row.
+@visibleForTesting
+int osInboxItemNotificationId(String notificationId) {
+  final raw = notificationId.trim();
+  if (raw.isEmpty) return osInboxSummaryNotificationId();
+  // Why: keep ids in 930010..938201 so Workspace locals (1–179) stay untouched.
+  final slot = raw.hashCode & 0x1fff;
+  return 930010 + slot;
+}
+
 /// Bridges in-app alert bumps to OS notification shade + app icon badge.
 ///
 /// Why: FCM is deferred, but while the process is alive we can still surface
@@ -13,6 +31,12 @@ import 'package:gudgide/services/notification_sound_service.dart';
 /// launcher badge in sync. Workspace deadlines stay on
 /// [WorkspaceLocalNotifications]. Tapping a banner opens the exact deep link
 /// via [NotificationLaunch] (not only resuming the app).
+///
+/// Read/countdown contract (native iOS/Android):
+/// - Chat uses one replaceable shade row; badge + body update as unread drops.
+/// - Inbox rows use a stable id per Firestore notification doc; mark-read
+///   cancels that delivered row and the icon badge counts down via
+///   [reconcileUnreadTotals] / [syncBadge].
 class DeviceOsNotifications with WidgetsBindingObserver {
   DeviceOsNotifications._(this._plugin, this._sounds);
 
@@ -38,16 +62,13 @@ class DeviceOsNotifications with WidgetsBindingObserver {
 
   static const _badgeChannel = MethodChannel('gudgide/app_badge');
   static const _badgeSyncId = 910001;
-  static const _messageNotifBase = 920000;
-  static const _systemNotifBase = 930000;
 
   bool _ready = false;
   bool _observingLifecycle = false;
   bool _launchDetailsConsumed = false;
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
   int _lastBadge = -1;
-  int _messageSeq = 0;
-  int _systemSeq = 0;
+  final Set<int> _postedInboxOsIds = <int>{};
 
   bool get isBackgrounded =>
       _lifecycle == AppLifecycleState.paused ||
@@ -179,8 +200,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     _lifecycle = state;
   }
 
-  /// Posts a chat alert to the OS shade when the member is away from Chat /
-  /// the app is backgrounded; always refreshes the icon badge.
+  /// Posts or refreshes the single chat unread OS row; cancels when count is 0.
   Future<void> onChatUnreadBump({
     required int unreadCount,
     required int badgeTotal,
@@ -192,6 +212,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     NotificationOpenTarget? openTarget,
   }) async {
     if (kIsWeb || !notificationsEnabled) {
+      await clearChatOsAlert();
       await syncBadge(0);
       return;
     }
@@ -210,28 +231,33 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     );
     if (!_ready) return;
 
+    if (unreadCount <= 0) {
+      await clearChatOsAlert();
+      await syncBadge(badgeTotal);
+      return;
+    }
+
     final shouldPopup = !onChatTab || isBackgrounded;
-    if (shouldPopup && unreadCount > 0) {
-      _messageSeq = (_messageSeq + 1) % 8000;
-      final target = openTarget ??
-          const NotificationOpenTarget(deepLink: 'chat.home');
-      try {
-        await _plugin.show(
-          id: _messageNotifBase + _messageSeq,
-          title: 'New chat activity',
-          body: unreadCount == 1
-              ? 'You have 1 unread message'
-              : 'You have $unreadCount unread messages',
-          notificationDetails: _sounds.detailsForMessage(
-            messageTone,
-            vibrationEnabled: vibrationEnabled,
-            badgeNumber: badgeTotal,
-          ),
-          payload: encodeOsNotificationPayload(target),
-        );
-      } catch (e) {
-        debugPrint('device_os_chat_show_failed: ${e.runtimeType}');
-      }
+    if (shouldPopup) {
+      await _showChatSummary(
+        unreadCount: unreadCount,
+        badgeTotal: badgeTotal,
+        messageTone: messageTone,
+        vibrationEnabled: vibrationEnabled,
+        openTarget: openTarget,
+        presentAlert: true,
+      );
+    } else {
+      // Why: still refresh the delivered row + badge while on Chat so NC
+      // counts down when the member reads without leaving the tab.
+      await _showChatSummary(
+        unreadCount: unreadCount,
+        badgeTotal: badgeTotal,
+        messageTone: messageTone,
+        vibrationEnabled: vibrationEnabled,
+        openTarget: openTarget,
+        presentAlert: false,
+      );
     }
     await syncBadge(badgeTotal);
   }
@@ -250,6 +276,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     NotificationOpenTarget? openTarget,
   }) async {
     if (kIsWeb || !notificationsEnabled) {
+      await clearInboxOsAlerts();
       await syncBadge(0);
       return;
     }
@@ -268,14 +295,24 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     );
     if (!_ready) return;
 
+    if (unreadCount <= 0) {
+      await clearInboxOsAlerts();
+      await syncBadge(badgeTotal);
+      return;
+    }
+
     final shouldPopup = !onProfileTab || isBackgrounded;
-    if (shouldPopup && unreadCount > 0) {
-      _systemSeq = (_systemSeq + 1) % 8000;
+    if (shouldPopup) {
+      final notifId = openTarget?.notificationId?.trim();
+      final osId = (notifId != null && notifId.isNotEmpty)
+          ? osInboxItemNotificationId(notifId)
+          : osInboxSummaryNotificationId();
+      _postedInboxOsIds.add(osId);
       final target = openTarget ??
           const NotificationOpenTarget(deepLink: 'profile.notifications');
       try {
         await _plugin.show(
-          id: _systemNotifBase + _systemSeq,
+          id: osId,
           title: (title != null && title.trim().isNotEmpty)
               ? title.trim()
               : 'gudgide',
@@ -298,6 +335,177 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     await syncBadge(badgeTotal);
   }
 
+  /// Keeps icon badge + shade rows aligned when unread drops (per-read countdown).
+  Future<void> reconcileUnreadTotals({
+    required int chatUnread,
+    required int inboxUnread,
+    required bool notificationsEnabled,
+    required bool vibrationEnabled,
+    required String? messageSoundId,
+    required String? systemSoundId,
+  }) async {
+    if (kIsWeb) return;
+    final chat = chatUnread < 0 ? 0 : chatUnread;
+    final inbox = inboxUnread < 0 ? 0 : inboxUnread;
+    final total = chat + inbox;
+    if (!notificationsEnabled) {
+      await clearChatAndInboxOsAlerts();
+      await syncBadge(0);
+      return;
+    }
+    await ensureInitialized(
+      messageTone: GudgideNotificationSound.fromId(
+        messageSoundId,
+        fallback: GudgideNotificationSound.messageDefault,
+      ),
+      systemTone: GudgideNotificationSound.fromId(
+        systemSoundId,
+        fallback: GudgideNotificationSound.systemDefault,
+      ),
+      vibrationEnabled: vibrationEnabled,
+    );
+    if (!_ready) return;
+
+    if (chat <= 0) {
+      await clearChatOsAlert();
+    } else {
+      // Quiet refresh so NC body/badge count down without another sound.
+      await _showChatSummary(
+        unreadCount: chat,
+        badgeTotal: total,
+        messageTone: GudgideNotificationSound.fromId(
+          messageSoundId,
+          fallback: GudgideNotificationSound.messageDefault,
+        ),
+        vibrationEnabled: vibrationEnabled,
+        openTarget: const NotificationOpenTarget(deepLink: 'chat.home'),
+        presentAlert: false,
+      );
+    }
+    if (inbox <= 0) {
+      await clearInboxOsAlerts();
+    }
+    await syncBadge(total);
+  }
+
+  /// Removes the delivered OS row for one (or more) inbox docs after mark-read.
+  Future<void> dismissInboxOsAlerts(Iterable<String> notificationIds) async {
+    if (kIsWeb) return;
+    if (!_ready) {
+      await ensureInitialized();
+      if (!_ready) return;
+    }
+    for (final raw in notificationIds) {
+      final id = raw.trim();
+      if (id.isEmpty) continue;
+      final osId = osInboxItemNotificationId(id);
+      try {
+        await _plugin.cancel(id: osId);
+      } catch (e) {
+        debugPrint('device_os_inbox_cancel_failed: ${e.runtimeType}');
+      }
+      _postedInboxOsIds.remove(osId);
+    }
+  }
+
+  Future<void> clearChatOsAlert() async {
+    if (kIsWeb) return;
+    if (!_ready) {
+      await ensureInitialized();
+      if (!_ready) return;
+    }
+    try {
+      await _plugin.cancel(id: osChatUnreadNotificationId());
+    } catch (e) {
+      debugPrint('device_os_chat_cancel_failed: ${e.runtimeType}');
+    }
+  }
+
+  Future<void> clearInboxOsAlerts() async {
+    if (kIsWeb) return;
+    if (!_ready) {
+      await ensureInitialized();
+      if (!_ready) return;
+    }
+    final ids = <int>{
+      osInboxSummaryNotificationId(),
+      ..._postedInboxOsIds,
+    };
+    for (final id in ids) {
+      try {
+        await _plugin.cancel(id: id);
+      } catch (e) {
+        debugPrint('device_os_inbox_clear_failed: ${e.runtimeType}');
+      }
+    }
+    _postedInboxOsIds.clear();
+  }
+
+  Future<void> clearChatAndInboxOsAlerts() async {
+    await clearChatOsAlert();
+    await clearInboxOsAlerts();
+    // Why: also wipe legacy stacked ids from older builds (920xxx / 930xxx).
+    await _clearDeliveredChatAndInboxNative();
+  }
+
+  Future<void> _showChatSummary({
+    required int unreadCount,
+    required int badgeTotal,
+    required GudgideNotificationSound messageTone,
+    required bool vibrationEnabled,
+    required NotificationOpenTarget? openTarget,
+    required bool presentAlert,
+  }) async {
+    final target = openTarget ??
+        const NotificationOpenTarget(deepLink: 'chat.home');
+    try {
+      await _plugin.show(
+        id: osChatUnreadNotificationId(),
+        title: 'New chat activity',
+        body: unreadCount == 1
+            ? 'You have 1 unread message'
+            : 'You have $unreadCount unread messages',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            NotificationSoundService.messageChannelId,
+            'Chat messages',
+            channelDescription: 'New community chat activity',
+            importance: presentAlert ? Importance.high : Importance.low,
+            priority: presentAlert ? Priority.high : Priority.low,
+            playSound: presentAlert,
+            enableVibration: presentAlert && vibrationEnabled,
+            channelShowBadge: true,
+            number: badgeTotal,
+            onlyAlertOnce: !presentAlert,
+            silent: !presentAlert,
+            category: AndroidNotificationCategory.message,
+          ),
+          iOS: DarwinNotificationDetails(
+            sound: presentAlert ? '${messageTone.platformFileName}.wav' : null,
+            presentAlert: presentAlert,
+            presentBanner: presentAlert,
+            presentList: true,
+            presentSound: presentAlert,
+            presentBadge: true,
+            badgeNumber: badgeTotal,
+          ),
+          macOS: DarwinNotificationDetails(
+            sound: presentAlert ? '${messageTone.platformFileName}.wav' : null,
+            presentAlert: presentAlert,
+            presentBanner: presentAlert,
+            presentList: true,
+            presentSound: presentAlert,
+            presentBadge: true,
+            badgeNumber: badgeTotal,
+          ),
+        ),
+        payload: encodeOsNotificationPayload(target),
+      );
+    } catch (e) {
+      debugPrint('device_os_chat_show_failed: ${e.runtimeType}');
+    }
+  }
+
   /// Keeps the home-screen / launcher badge aligned with unread totals.
   Future<void> syncBadge(int count) async {
     if (kIsWeb) return;
@@ -315,6 +523,11 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       await _badgeChannel.invokeMethod<void>('setBadgeCount', safe);
     } catch (e) {
       debugPrint('device_os_badge_channel_failed: ${e.runtimeType}');
+    }
+    if (safe == 0) {
+      // Why: zero means caught up — drop stacked chat/inbox NC rows so the
+      // OS list count matches the icon badge (Workspace deadlines stay).
+      await clearChatAndInboxOsAlerts();
     }
     if (defaultTargetPlatform != TargetPlatform.android) {
       return;
@@ -352,6 +565,20 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint('device_os_badge_sync_failed: ${e.runtimeType}');
+    }
+  }
+
+  /// Removes leftover chat/inbox delivered rows (legacy stacked ids included).
+  Future<void> _clearDeliveredChatAndInboxNative() async {
+    if (kIsWeb) return;
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.macOS) {
+      return;
+    }
+    try {
+      await _badgeChannel.invokeMethod<void>('clearDeliveredChatAndInbox');
+    } catch (e) {
+      debugPrint('device_os_clear_delivered_failed: ${e.runtimeType}');
     }
   }
 

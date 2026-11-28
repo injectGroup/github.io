@@ -262,6 +262,20 @@ class _AppShellState extends State<AppShell> {
     AppHaptics.enabled = widget.session.profile.notificationVibrationEnabled;
   }
 
+  /// Icon badge + native NC rows count down when unread drops (not only bumps).
+  Future<void> _reconcileOsUnreadTotals() async {
+    if (!mounted) return;
+    final session = widget.session;
+    await DeviceOsNotifications.instance.reconcileUnreadTotals(
+      chatUnread: _cachedChatUnread,
+      inboxUnread: _cachedInboxUnread,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
+      messageSoundId: session.profile.messageNotificationSoundId,
+      systemSoundId: session.profile.systemNotificationSoundId,
+    );
+  }
+
   Future<void> _primeOsNotifications() async {
     if (_osNotificationsPrimed || !widget.firebaseReady) return;
     if (!widget.session.onboardingComplete) return;
@@ -477,8 +491,7 @@ class _AppShellState extends State<AppShell> {
                       });
                     } else {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        DeviceOsNotifications.instance
-                            .syncBadge(_badgeTotal);
+                        unawaited(_reconcileOsUnreadTotals());
                       });
                     }
                   }
@@ -528,8 +541,7 @@ class _AppShellState extends State<AppShell> {
                       });
                     } else {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        DeviceOsNotifications.instance
-                            .syncBadge(_badgeTotal);
+                        unawaited(_reconcileOsUnreadTotals());
                       });
                     }
                   }

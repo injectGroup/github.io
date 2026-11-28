@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
+import 'package:gudgide/services/device_os_notifications.dart';
 
 /// Client surface for the in-app notification inbox (testable without Firebase).
 abstract class NotificationInboxClient {
@@ -104,6 +107,9 @@ class NotificationService implements NotificationInboxClient {
     // drops by one per read without waiting on the callable round-trip.
     // Callable still runs to recount notificationMeta safely.
     await _optimisticStampReadAt(cleaned);
+    // Why: cancel the matching native iOS/Android NC row so the OS counter
+    // drops with each read (stable id = inbox doc id).
+    unawaited(DeviceOsNotifications.instance.dismissInboxOsAlerts(cleaned));
     try {
       await _functions
           .httpsCallable('markNotificationsRead')
@@ -120,6 +126,7 @@ class NotificationService implements NotificationInboxClient {
   Future<void> markAllRead() async {
     // Why: clear visible unread rows immediately; callable reconciles meta.
     await _optimisticStampAllUnread();
+    unawaited(DeviceOsNotifications.instance.clearInboxOsAlerts());
     try {
       await _functions
           .httpsCallable('markNotificationsRead')
@@ -170,6 +177,7 @@ class NotificationService implements NotificationInboxClient {
     final cleaned =
         ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (cleaned.isEmpty) return;
+    unawaited(DeviceOsNotifications.instance.dismissInboxOsAlerts(cleaned));
     try {
       await _functions
           .httpsCallable('deleteNotifications')

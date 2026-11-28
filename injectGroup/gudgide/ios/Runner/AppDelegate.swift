@@ -64,29 +64,69 @@ import flutter_local_notifications
   }
 
   /// Direct icon-badge writes — avoids iOS 26+ failures on badge-only empty
-  /// local notification posts (UNErrorDomain).
+  /// local notification posts (UNErrorDomain). Also clears delivered
+  /// chat/inbox locals so Notification Center counts down with the badge.
   private static func registerAppBadgeChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: "gudgide/app_badge",
       binaryMessenger: messenger
     )
     channel.setMethodCallHandler { call, result in
-      guard call.method == "setBadgeCount" else {
+      switch call.method {
+      case "setBadgeCount":
+        let raw = call.arguments
+        let count: Int
+        if let n = raw as? Int {
+          count = n
+        } else if let n = raw as? NSNumber {
+          count = n.intValue
+        } else {
+          count = 0
+        }
+        DispatchQueue.main.async {
+          UIApplication.shared.applicationIconBadgeNumber = max(0, count)
+          result(nil)
+        }
+      case "clearDeliveredChatAndInbox":
+        // Why: older builds stacked unique local ids; plugin.cancel of the new
+        // stable ids alone leaves orphan NC rows that keep the OS count high.
+        Self.clearDeliveredChatAndInboxAlerts {
+          result(nil)
+        }
+      default:
         result(FlutterMethodNotImplemented)
-        return
       }
-      let raw = call.arguments
-      let count: Int
-      if let n = raw as? Int {
-        count = n
-      } else if let n = raw as? NSNumber {
-        count = n.intValue
-      } else {
-        count = 0
+    }
+  }
+
+  /// Removes delivered + pending locals in the chat/inbox id bands only
+  /// (920000–939999 and badge sync 910001). Workspace deadlines (1–179) stay.
+  private static func clearDeliveredChatAndInboxAlerts(
+    completion: @escaping () -> Void
+  ) {
+    let center = UNUserNotificationCenter.current()
+    func isChatOrInboxId(_ raw: String) -> Bool {
+      guard let id = Int(raw) else { return false }
+      if id == 910001 { return true }
+      return id >= 920000 && id < 940000
+    }
+    center.getDeliveredNotifications { delivered in
+      let deliveredIds = delivered
+        .map { $0.request.identifier }
+        .filter(isChatOrInboxId)
+      if !deliveredIds.isEmpty {
+        center.removeDeliveredNotifications(withIdentifiers: deliveredIds)
       }
-      DispatchQueue.main.async {
-        UIApplication.shared.applicationIconBadgeNumber = max(0, count)
-        result(nil)
+      center.getPendingNotificationRequests { pending in
+        let pendingIds = pending
+          .map { $0.identifier }
+          .filter(isChatOrInboxId)
+        if !pendingIds.isEmpty {
+          center.removePendingNotificationRequests(withIdentifiers: pendingIds)
+        }
+        DispatchQueue.main.async {
+          completion()
+        }
       }
     }
   }
