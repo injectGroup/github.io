@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// gudgide type roles: several sans families + platform-similar fallbacks.
@@ -99,8 +99,34 @@ abstract final class GudGideTypography {
         fontFamilyFallback: fallbacksFor(GudGideTypeRole.label),
       );
 
+  /// Apply Inter to every role on [base] without `GoogleFonts.interTextTheme`.
+  ///
+  /// Why: `google_fonts` still types TextTheme from `package:flutter/material.dart`,
+  /// while this app uses `material_ui` TextTheme — those are incompatible types.
+  /// `GoogleFonts.inter(textStyle:)` only needs shared [TextStyle], so we rebuild
+  /// a material_ui [TextTheme] role-by-role (same mapping as interTextTheme).
   static TextTheme applyBodyTheme(TextTheme base, {required Color bodyColor}) {
-    return GoogleFonts.interTextTheme(base).apply(
+    final bodyFallbacks = fallbacksFor(GudGideTypeRole.body);
+    TextStyle interRole(TextStyle? style) => GoogleFonts.inter(textStyle: style)
+        .copyWith(fontFamilyFallback: bodyFallbacks);
+
+    return TextTheme(
+      displayLarge: interRole(base.displayLarge),
+      displayMedium: interRole(base.displayMedium),
+      displaySmall: interRole(base.displaySmall),
+      headlineLarge: interRole(base.headlineLarge),
+      headlineMedium: interRole(base.headlineMedium),
+      headlineSmall: interRole(base.headlineSmall),
+      titleLarge: interRole(base.titleLarge),
+      titleMedium: interRole(base.titleMedium),
+      titleSmall: interRole(base.titleSmall),
+      bodyLarge: interRole(base.bodyLarge),
+      bodyMedium: interRole(base.bodyMedium),
+      bodySmall: interRole(base.bodySmall),
+      labelLarge: interRole(base.labelLarge),
+      labelMedium: interRole(base.labelMedium),
+      labelSmall: interRole(base.labelSmall),
+    ).apply(
       bodyColor: bodyColor,
       displayColor: bodyColor,
     );
