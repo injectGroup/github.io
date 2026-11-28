@@ -97,6 +97,35 @@ void main() {
     expect(handles, ['AdaObi', 'Tunde']);
   });
 
+  group('mention resolve for inbox', () {
+    test('extractMentionHandles skips emails and dedupes', () {
+      expect(
+        extractMentionHandles('@Ada hi @gudgide and mail a@b.com @Ada'),
+        ['Ada', 'gudgide'],
+      );
+    });
+
+    test('resolveMentionUids maps room posters and skips guide/self', () {
+      final msgs = [
+        _msg('1', 'uid_ada', name: 'Ada Okafor'),
+        _msg('2', 'uid_self', name: 'Me'),
+      ];
+      final map = memberHandleAuthorIds(msgs);
+      expect(map['adaokafor'], 'uid_ada');
+      expect(
+        resolveMentionUids(
+          text: '@AdaOkafor @gudgide @Me please help',
+          handleToAuthorId: {
+            ...map,
+            'me': 'uid_self',
+          },
+          selfAuthorId: 'uid_self',
+        ),
+        ['uid_ada'],
+      );
+    });
+  });
+
   test('composerSuggestions offers the guide first and filters', () {
     final mention = activeComposerToken('@', 1)!;
     expect(

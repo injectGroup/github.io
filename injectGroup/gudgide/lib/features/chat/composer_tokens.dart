@@ -45,7 +45,78 @@ class ComposerToken {
 /// Always offered first after `@` — the AI guide answers when mentioned.
 const kGuideHandle = 'gudgide';
 
+/// Handles that address the AI guide, not a member inbox alert.
+const kGuideMentionHandles = <String>{
+  kGuideHandle,
+  'ai',
+  'guide',
+};
+
+/// Cap client-stamped mention uids so one message cannot spam the inbox.
+const kMaxMessageMentions = 5;
+
 bool _isSpace(String ch) => ch.trim().isEmpty;
+
+bool isGuideMentionHandle(String handle) =>
+    kGuideMentionHandles.contains(handle.trim().toLowerCase());
+
+/// `@handles` in [text] (word-start `@` only — emails stay ignored).
+List<String> extractMentionHandles(String text) {
+  // Why: avoid lookbehind — walk the char before `@` so `a@b.com` is skipped.
+  final re = RegExp(r'@([A-Za-z0-9][A-Za-z0-9_-]{0,63})\b');
+  final seen = <String>{};
+  final out = <String>[];
+  for (final match in re.allMatches(text)) {
+    if (match.start > 0) {
+      final prev = text[match.start - 1];
+      if (RegExp(r'[\w.]').hasMatch(prev)) continue;
+    }
+    final handle = match.group(1)?.trim() ?? '';
+    if (handle.isEmpty) continue;
+    final key = handle.toLowerCase();
+    if (seen.add(key)) out.add(handle);
+  }
+  return out;
+}
+
+/// Newest-first handle → authorId for room posters (excludes AI / self optional).
+Map<String, String> memberHandleAuthorIds(
+  Iterable<RoomMessage> messages, {
+  String? selfAuthorId,
+}) {
+  final out = <String, String>{};
+  for (final m in messages.toList().reversed) {
+    if (m.fromAi || m.isSystem) continue;
+    if (selfAuthorId != null && m.authorId == selfAuthorId) continue;
+    final name = m.nametag?.displayName.trim() ?? '';
+    if (name.isEmpty || m.authorId.trim().isEmpty) continue;
+    final key = mentionHandle(name).toLowerCase();
+    out.putIfAbsent(key, () => m.authorId.trim());
+  }
+  return out;
+}
+
+/// Resolves `@handles` in [text] to member uids for the message `mentions` field.
+List<String> resolveMentionUids({
+  required String text,
+  required Map<String, String> handleToAuthorId,
+  required String selfAuthorId,
+  int max = kMaxMessageMentions,
+}) {
+  final self = selfAuthorId.trim();
+  final seen = <String>{};
+  final out = <String>[];
+  for (final handle in extractMentionHandles(text)) {
+    if (isGuideMentionHandle(handle)) continue;
+    final uid = handleToAuthorId[handle.toLowerCase()]?.trim() ?? '';
+    if (uid.isEmpty || uid == self) continue;
+    if (uid.contains('/') || uid.length > 128) continue;
+    if (!seen.add(uid)) continue;
+    out.add(uid);
+    if (out.length >= max) break;
+  }
+  return out;
+}
 
 /// Returns the `@`/`#` word ending at [cursor], or null when the cursor is not
 /// in one.

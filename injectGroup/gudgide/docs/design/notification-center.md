@@ -38,7 +38,7 @@ Owner-scoped under `users/{uid}`:
 
 ### Notification types (v1)
 
-`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch` · `chat_reply`
+`journey_task` · `stage_complete` · `dossier_invite` · `workspace_due` · `workspace_missed` · `falling_behind` · `reputation` · `badge` · `hitl_status` · `moderation` · `country_launch` · `chat_reply` · `chat_mention`
 
 Document expiry reminders are **not** an inbox type in v1 — mobile uses local OS schedules (deep link `workspace.documents`); web uses Documents chips. See [workspace.md](./workspace.md) Reminders.
 

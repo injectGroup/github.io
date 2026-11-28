@@ -1168,6 +1168,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           }
         }
         final replyTarget = _replyingTo;
+        final selfUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+        final mentionUids = resolveMentionUids(
+          text: text,
+          handleToAuthorId: memberHandleAuthorIds(roomMessages),
+          selfAuthorId: selfUid,
+        );
         final sent = await chat.sendMessage(
           roomId: roomId!,
           text: text,
@@ -1177,6 +1183,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           replyTo: replyTarget == null
               ? null
               : ReplyRef.fromMessage(replyTarget),
+          mentions: mentionUids,
           cautionAcknowledged: cautionAcknowledged,
           cautionKind: cautionKind,
         );

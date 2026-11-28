@@ -703,6 +703,7 @@ class CommunityChatService {
     ChatRoomInfo? room,
     bool priority = false,
     ReplyRef? replyTo,
+    List<String> mentions = const [],
     bool cautionAcknowledged = false,
     String? cautionKind,
   }) async {
@@ -735,6 +736,20 @@ class CommunityChatService {
     final authorIsStaff = session.roles.contains('staff') ||
         session.roles.contains('superAdmin');
 
+    // Why: uid list (not handles) so Functions can alert without re-resolving
+    // display names. Capped + self/guide stripped by resolveMentionUids.
+    final mentionUids = <String>[];
+    final seenMention = <String>{};
+    for (final raw in mentions) {
+      final id = raw.trim();
+      if (id.isEmpty || id == uid || id.contains('/') || id.length > 128) {
+        continue;
+      }
+      if (!seenMention.add(id)) continue;
+      mentionUids.add(id);
+      if (mentionUids.length >= 5) break;
+    }
+
     final ref = await _db
         .collection('chatRooms')
         .doc(roomId)
@@ -756,6 +771,7 @@ class CommunityChatService {
           'verifiedCount': 0,
           'priority': silverPriority,
           if (replyTo != null) 'replyTo': replyTo.toMap(),
+          if (mentionUids.isNotEmpty) 'mentions': mentionUids,
           // Why: client-stamped after the red caution gate; staff can see the
           // member acknowledged risk. Not in the Functions-owned deny list.
           if (cautionAcknowledged) 'cautionAcknowledged': true,

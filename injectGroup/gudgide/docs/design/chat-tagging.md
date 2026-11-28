@@ -51,8 +51,13 @@ Real tag usage needs cross-room search or counts that Firestore queries cannot s
 
 The AI researches each topic and renews it on a review date; staff read the briefs in Admin: [topic-research.md](./topic-research.md).
 
+## Mentions → inbox
+
+Choosing `@Name` still inserts a handle into the composer text. On send, the client resolves handles to `authorId`s from posters already visible in the room and stamps `mentions: [uid, …]` (max 5; skips self and `@gudgide` / `@ai` / `@guide`). Cloud Function `onChatMentionCreated` writes a `chat_mention` inbox row per uid so the recipient gets the gold strip + OS banner (same bridge as `chat_reply`). Handles that never posted in the room cannot be resolved yet.
+
 ## Follow-ups
 
 - Persist chosen `#tags` on `rooms/{roomId}/messages` (field `topics`) once analytics wants them.
 - Deep link a topic chip to its mapped Journey task.
 - Tier 1 topics (visa, tax, benefits) need staff review of the linked task copy.
+- Resolve mentions for members who have not posted in the room yet (publicProfiles / directory).

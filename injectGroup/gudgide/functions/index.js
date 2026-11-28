@@ -196,6 +196,10 @@ const {
   decideReplyNotification,
   replyTargetId,
 } = require("./lib/chatReply");
+const {
+  buildMentionNotification,
+  decideMentionNotifications,
+} = require("./lib/chatMention");
 const { expireLapsedPasses, remindExpiringPasses } = require("./lib/planExpiry");
 const {
   scheduleAccountDeletion,
@@ -4193,6 +4197,39 @@ exports.onChatReplyCreated = onDocumentCreated(
       console.warn("notif_chat_reply_failed", err?.message || String(err))
     );
   }
+);
+
+/**
+ * @mentions → in-app alert for each mentioned member.
+ * Why: @handles were suggestion-only; client stamps `mentions: [uid]` so we
+ * can alert without guessing display-name collisions.
+ */
+exports.onChatMentionCreated = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const message = event.data?.data();
+    const decision = decideMentionNotifications(message);
+    if (!decision.uids.length) return;
+
+    const { roomId, messageId } = event.params;
+    const authorNametag = await serverNametagFor(message.authorId);
+    const stamped = { ...message, authorNametag };
+    await Promise.all(
+      decision.uids.map((uid) =>
+        createUserNotification(db, {
+          uid,
+          ...buildMentionNotification({
+            roomId,
+            messageId,
+            message: stamped,
+            uid,
+          }),
+        }).catch((err) =>
+          console.warn("notif_chat_mention_failed", err?.message || String(err)),
+        ),
+      ),
+    );
+  },
 );
 
 /**

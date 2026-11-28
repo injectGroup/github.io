@@ -8,7 +8,7 @@
 | Signal | Use for |
 | --- | --- |
 | **Chat tab badge** | Unread activity in rooms the member can read (Lounge + Journey homes) |
-| **Notification center (Profile bell)** | Personal / durable events only — including `chat_reply` (and later `@mention`) |
+| **Notification center (Profile bell)** | Personal / durable events only — including `chat_reply` and `chat_mention` (`@person`) |
 | **In-room “New messages ↓”** | Member is already on Chat, scrolled up, while the live tail advances |
 | **Pull-to-refresh** | Manual resync / recovery — not the primary “you have mail” cue |
 
