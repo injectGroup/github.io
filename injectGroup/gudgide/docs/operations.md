@@ -116,6 +116,36 @@ MAIL_PASS='...' SMOKE_TO=you@example.com npm run smoke:email
 
 When From and To are both `team@gudgide.com`, check the **Sent** folder (Gmail often skips Inbox for self-mail). Successful SMTP still writes `mailSmokeTests` when using the admin callable.
 
+## FCM / APNs (GudGuide iOS closed-app push)
+
+Closed-app banners (mentions, replies, inbox) need an **APNs Authentication Key** on Firebase project `gudgide`. App code already has Push entitlements + `remote-notification` background mode; this Console step is what completes delivery.
+
+| Field | Value |
+| --- | --- |
+| Firebase project | `gudgide` (771833180978) |
+| iOS app | GudGuide iOS |
+| App ID | `1:771833180978:ios:f3426b40314900d3c0dd2b` |
+| Bundle ID | `com.gudgide.gudgide` |
+| Apple Team ID | `69Q8G9XLBL` (INJECT GROUP LTD) |
+| APNs Auth Key | Name **Gudgide** · Key ID **`4P9JPVB74U`** · service APNs |
+| Firebase status | Uploaded to **both** development and production APNs auth-key rows (2026-11-28) |
+| Console | [Cloud Messaging settings](https://console.firebase.google.com/project/gudgide/settings/cloudmessaging) |
+
+### Upload checklist
+
+1. **Apple Developer → Keys** → [https://developer.apple.com/account/resources/authkeys/list](https://developer.apple.com/account/resources/authkeys/list) (team `69Q8G9XLBL`).
+2. Create a key with **Apple Push Notifications service (APNs)** enabled — or reuse an existing org APNs key.  
+   Do **not** use an App Store Connect API key from `~/.appstoreconnect/private_keys/` unless that same key also has APNs enabled (ASC API keys and APNs keys are different products).
+3. Download the `.p8` once (file is typically `AuthKey_4P9JPVB74U.p8`). Store it outside the repo (never commit).
+4. Firebase Console → **Project settings → Cloud Messaging → Apple app configuration** for GudGuide iOS → **Upload** under **APNs Authentication Key** (not Certificates).
+5. Upload the **same** `.p8` to **both** development and production auth-key rows. Enter:
+   - **Key ID:** `4P9JPVB74U`
+   - **Team ID:** `69Q8G9XLBL`
+   - **File:** `AuthKey_4P9JPVB74U.p8`
+6. **Verify** on a real iPhone (Simulator is unreliable): sign in → allow notifications → force-quit GudGuide → trigger an `@mention` / reply from another account → confirm shade banner + badge.
+
+Design reference: [design/notification-center.md](./design/notification-center.md) § FCM / APNs.
+
 ## iOS device debug (wireless)
 
 `flutter run` on a physical iPhone (e.g. Tangarine Ltd wireless) can fail with:
