@@ -17,9 +17,10 @@ const double _kPerspective = 0.0012;
 /// CSS-book-style 3D passport flipper.
 ///
 /// Leaves open **outward** around the spine (`rotateY` 0 → −π).
-/// - **Portrait (vertical):** one full-height page (room on the left to swing).
-/// - **Landscape (horizontal):** two-page open spread (chrome can hide).
-/// Foldables with a vertical hinge keep the two-page passport spread.
+/// - **Portrait (narrow):** one face at a time — front → left → right → left …
+///   through to the back (and reverse when closing). Leaf turns keep 3D; the
+///   viewport shifts between left and right faces without changing Duo/landscape.
+/// - **Landscape / foldable two-page:** full open spread (chrome can hide).
 class DigitalPassportFlipBook extends StatefulWidget {
   const DigitalPassportFlipBook({
     super.key,
@@ -82,16 +83,26 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   /// Why: one hold buzz per drag arming — not every pixel of movement.
   bool _holdArmedHaptic = false;
 
-  /// Which side of the spine the drag started on.
+  /// Which side of the spine the drag started on (two-page spread only).
   /// +1 = right leaf, −1 = left leaf, 0 = unset.
-  /// Why: each page owns its leaf — left opens/closes the left leaf; right the right.
   int _dragSide = 0;
+
+  /// Portrait only: after a leaf is open, false = show left face, true = right.
+  /// Why: narrow phones pace one face at a time without changing two-page Duo.
+  bool _portraitFocusRight = false;
+
+  /// Portrait drag: +1 = forward (open/shift right), −1 = back.
+  int _portraitDragDir = 0;
+
+  /// Last-built layout mode — used by page index / anim complete (no BuildContext).
+  bool _isTwoPageLayout = false;
 
   @override
   void initState() {
     super.initState();
     _leaves = _buildLeaves(widget.book.pages);
     _flipped = _flippedForPageIndex(widget.initialIndex);
+    _portraitFocusRight = _portraitFocusForPageIndex(widget.initialIndex);
     _anim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),
@@ -105,6 +116,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
         oldWidget.book.pages.length != widget.book.pages.length) {
       _leaves = _buildLeaves(widget.book.pages);
       _flipped = _flipped.clamp(0, _leaves.length);
+      _portraitFocusRight = _portraitFocusForPageIndex(widget.initialIndex);
       _notifyPage();
     }
   }
@@ -135,11 +147,21 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     return ((pageIndex + 1) ~/ 2).clamp(0, _leaves.length);
   }
 
+  /// Portrait: even open pages sit on the right face; odd on the left.
+  bool _portraitFocusForPageIndex(int pageIndex) {
+    if (pageIndex <= 0) return false;
+    return pageIndex.isEven;
+  }
+
   int get _pageIndex {
     if (_flipped <= 0) return 0;
     if (_flipped >= _leaves.length) {
       final last = _leaves.last;
       return last.back?.index ?? last.front.index;
+    }
+    // Portrait: focused face. Two-page: left of the open spread (unchanged).
+    if (!_isTwoPageLayout && _portraitFocusRight) {
+      return _leaves[_flipped].front.index;
     }
     final left = _leaves[_flipped - 1].back;
     return left?.index ?? _leaves[_flipped - 1].front.index;
@@ -152,8 +174,12 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     setState(() {
       if (_turnDir > 0) {
         _flipped = (_flipped + 1).clamp(0, _leaves.length);
+        // Opened leaf lands on the left — portrait shows that face next.
+        if (!_isTwoPageLayout) _portraitFocusRight = false;
       } else {
         _flipped = (_flipped - 1).clamp(0, _leaves.length);
+        // Closed leaf returns to the right — portrait shows that face next.
+        if (!_isTwoPageLayout) _portraitFocusRight = _flipped > 0;
       }
       _turningLeaf = -1;
       _drag = 0;
@@ -165,6 +191,53 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   bool get _canOpen => _flipped < _leaves.length;
   bool get _canClose => _flipped > 0;
 
+  /// Portrait forward: open cover / shift left→right / open next leaf from right.
+  bool get _portraitCanStepForward {
+    if (_flipped < _leaves.length) {
+      if (_flipped <= 0) return true;
+      if (!_portraitFocusRight) return true; // shift to right
+      return _canOpen; // open next leaf
+    }
+    return false;
+  }
+
+  /// Portrait back: close from back / shift right→left / close leaf from left.
+  bool get _portraitCanStepBack {
+    if (_flipped <= 0) return false;
+    if (_flipped >= _leaves.length) return true;
+    if (_portraitFocusRight) return true; // shift to left
+    return _canClose;
+  }
+
+  Future<void> _portraitStep({required bool forward}) async {
+    if (_anim.isAnimating || widget.book.pages.isEmpty) return;
+    if (forward) {
+      if (!_portraitCanStepForward) return;
+      if (_flipped > 0 &&
+          _flipped < _leaves.length &&
+          !_portraitFocusRight) {
+        await AppHaptics.light();
+        if (!mounted) return;
+        setState(() => _portraitFocusRight = true);
+        _notifyPage();
+        return;
+      }
+      await _startTurn(openOutward: true);
+      return;
+    }
+    if (!_portraitCanStepBack) return;
+    if (_flipped > 0 &&
+        _flipped < _leaves.length &&
+        _portraitFocusRight) {
+      await AppHaptics.light();
+      if (!mounted) return;
+      setState(() => _portraitFocusRight = false);
+      _notifyPage();
+      return;
+    }
+    await _startTurn(openOutward: false);
+  }
+
   Future<void> _startTurn({required bool openOutward, double from = 0}) async {
     if (_anim.isAnimating || widget.book.pages.isEmpty) return;
     if (openOutward && !_canOpen) return;
@@ -174,9 +247,13 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     if (!mounted) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       setState(() {
-        _flipped = openOutward
-            ? (_flipped + 1).clamp(0, _leaves.length)
-            : (_flipped - 1).clamp(0, _leaves.length);
+        if (openOutward) {
+          _flipped = (_flipped + 1).clamp(0, _leaves.length);
+          if (!_isTwoPageLayout) _portraitFocusRight = false;
+        } else {
+          _flipped = (_flipped - 1).clamp(0, _leaves.length);
+          if (!_isTwoPageLayout) _portraitFocusRight = _flipped > 0;
+        }
       });
       _notifyPage();
       return;
@@ -193,9 +270,18 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
   void _onDragStart(
     DragStartDetails d,
     double spineLocalX,
-    BuildContext hitContext,
-  ) {
+    BuildContext hitContext, {
+    required bool twoPage,
+  }) {
     if (_anim.isAnimating || _leaves.isEmpty) return;
+    if (!twoPage) {
+      // Portrait: direction decided on update; no leaf armed until end/step.
+      _portraitDragDir = 0;
+      _dragSide = 0;
+      _drag = 0;
+      _holdArmedHaptic = false;
+      return;
+    }
     final box = hitContext.findRenderObject() as RenderBox?;
     if (box == null) return;
     final local = box.globalToLocal(d.globalPosition);
@@ -218,13 +304,34 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     });
   }
 
-  void _onDragUpdate(DragUpdateDetails d, double pageWidth) {
+  void _onDragUpdate(
+    DragUpdateDetails d,
+    double pageWidth, {
+    required bool twoPage,
+  }) {
     if (_anim.isAnimating || _leaves.isEmpty) return;
     if (MediaQuery.disableAnimationsOf(context)) return;
-    if (_dragSide == 0 || _turningLeaf < 0) return;
     final delta = d.primaryDelta ?? 0;
+    if (!twoPage) {
+      // Leftward → forward; rightward → back.
+      final next = (_drag - delta / pageWidth).clamp(-1.0, 1.0);
+      if (next > 0 && !_portraitCanStepForward) return;
+      if (next < 0 && !_portraitCanStepBack) return;
+      final armed = next.abs() >= 0.12;
+      if (armed && !_holdArmedHaptic) {
+        _holdArmedHaptic = true;
+        AppHaptics.hold();
+      } else if (!armed) {
+        _holdArmedHaptic = false;
+      }
+      setState(() {
+        _drag = next;
+        _portraitDragDir = next == 0 ? 0 : (next > 0 ? 1 : -1);
+      });
+      return;
+    }
+    if (_dragSide == 0 || _turningLeaf < 0) return;
     // Progress 0..1 for the armed leaf. Right: leftward opens. Left: rightward closes.
-    // Opposite drag reduces progress so the same leaf can reopen / unclose.
     final next = _dragSide > 0
         ? (_drag - delta / pageWidth).clamp(0.0, 1.0)
         : (_drag + delta / pageWidth).clamp(0.0, 1.0);
@@ -239,8 +346,32 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     setState(() => _drag = next);
   }
 
-  void _onDragEnd(DragEndDetails d) {
+  void _onDragEnd(DragEndDetails d, {required bool twoPage}) {
     _holdArmedHaptic = false;
+    if (!twoPage) {
+      final vx = d.primaryVelocity ?? 0;
+      final forward = _portraitDragDir > 0 ||
+          (_portraitDragDir == 0 && vx < -500);
+      final back = _portraitDragDir < 0 ||
+          (_portraitDragDir == 0 && vx > 500);
+      final shouldComplete = _drag.abs() > 0.25 || vx.abs() > 500;
+      final dir = _portraitDragDir;
+      setState(() {
+        _drag = 0;
+        _portraitDragDir = 0;
+      });
+      if (!shouldComplete) return;
+      if (forward && !back) {
+        _portraitStep(forward: true);
+      } else if (back) {
+        _portraitStep(forward: false);
+      } else if (dir == 0 && vx < -500) {
+        _portraitStep(forward: true);
+      } else if (dir == 0 && vx > 500) {
+        _portraitStep(forward: false);
+      }
+      return;
+    }
     final leaf = _turningLeaf;
     final dir = _turnDir;
     _dragSide = 0;
@@ -291,6 +422,7 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     }
 
     final twoPage = DigitalPassportFlipBook.useTwoPageSpread(context);
+    _isTwoPageLayout = twoPage;
     final immersive = widget.immersive;
     final label = _spreadLabel(twoPage: twoPage);
 
@@ -322,32 +454,56 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                 bookW = pageW * 2;
                 spineX = pageW;
               } else {
-                // Portrait: full-height page on the right; left gutter lets the
-                // leaf swing outward instead of clipping into the cover stack.
+                // Portrait: same 2-page leaf geometry, viewport shows one face.
                 pageW = math.min(maxW * 0.92, maxH * _kPassportAspect);
                 pageH = pageW / _kPassportAspect;
-                bookW = math.min(maxW, pageW * 1.55);
-                spineX = (bookW - pageW).clamp(0.0, pageW);
+                bookW = pageW * 2;
+                spineX = pageW;
               }
 
-              // Spine X in GestureDetector local space (book is centered).
-              final bookLeft = (constraints.maxWidth - bookW) / 2;
-              final spineLocalX = bookLeft + spineX;
+              // Cover / mid-spread right face → right half; open left / back → left.
+              final showRightHalf = !twoPage &&
+                  (_flipped <= 0 ||
+                      (_flipped < _leaves.length && _portraitFocusRight));
+              final portraitOffsetX =
+                  twoPage ? 0.0 : (showRightHalf ? -pageW : 0.0);
+              final viewportW = twoPage ? bookW : pageW;
+
+              // Spine X in GestureDetector local space (book / viewport centered).
+              final viewLeft = (constraints.maxWidth - viewportW) / 2;
+              final spineLocalX = twoPage
+                  ? viewLeft + spineX
+                  : viewLeft + (showRightHalf ? 0.0 : pageW);
 
               // Why: leaves use IgnorePointer so the detector owns gestures, but
               // default deferToChild only hits the right-side shadow — left page
               // touches would fall through and never close.
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (d) =>
-                    _onDragStart(d, spineLocalX, context),
-                onHorizontalDragUpdate: (d) => _onDragUpdate(d, pageW),
-                onHorizontalDragEnd: _onDragEnd,
+                onHorizontalDragStart: (d) => _onDragStart(
+                  d,
+                  spineLocalX,
+                  context,
+                  twoPage: twoPage,
+                ),
+                onHorizontalDragUpdate: (d) =>
+                    _onDragUpdate(d, pageW, twoPage: twoPage),
+                onHorizontalDragEnd: (d) => _onDragEnd(d, twoPage: twoPage),
                 onTapUp: (details) {
                   final box = context.findRenderObject() as RenderBox?;
                   if (box == null) return;
                   final local = box.globalToLocal(details.globalPosition);
-                  // Right page opens its leaf; left page closes that leaf.
+                  if (!twoPage) {
+                    // Portrait: right half → forward, left half → back.
+                    final mid = box.size.width / 2;
+                    if (local.dx >= mid) {
+                      _portraitStep(forward: true);
+                    } else {
+                      _portraitStep(forward: false);
+                    }
+                    return;
+                  }
+                  // Two-page: right of spine opens; left closes.
                   if (local.dx >= spineLocalX) {
                     _startTurn(openOutward: true);
                   } else {
@@ -358,63 +514,74 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                   child: Padding(
                     padding: EdgeInsets.all(pad / 2),
                     child: SizedBox(
-                      width: bookW,
+                      width: viewportW,
                       height: pageH,
-                      child: AnimatedBuilder(
-                        animation: _anim,
-                        builder: (context, _) {
-                          // Why: never ClipRect the turn — clipping the left
-                          // swing makes an outward leaf look like it folds in.
-                          return Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned(
-                                left: spineX,
-                                width: pageW,
-                                top: pageH * 0.04,
-                                bottom: -6,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(4),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.35),
-                                        blurRadius: 18,
-                                        spreadRadius: 2,
+                      child: ClipRect(
+                        child: AnimatedBuilder(
+                          animation: _anim,
+                          builder: (context, _) {
+                            // Why: never ClipRect the turning leaf itself — only
+                            // the portrait viewport; two-page keeps Clip.none via
+                            // full-width viewport.
+                            return Transform.translate(
+                              offset: Offset(portraitOffsetX, 0),
+                              child: SizedBox(
+                                width: bookW,
+                                height: pageH,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Positioned(
+                                      left: spineX,
+                                      width: pageW,
+                                      top: pageH * 0.04,
+                                      bottom: -6,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.35),
+                                              blurRadius: 18,
+                                              spreadRadius: 2,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    if (spineX > 1)
+                                      Positioned(
+                                        left: spineX - 1,
+                                        top: 0,
+                                        bottom: 0,
+                                        width: 2,
+                                        child: ColoredBox(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.2),
+                                        ),
+                                      ),
+                                    for (final i in _paintOrder())
+                                      _CssFlipLeaf(
+                                        leaf: _leaves[i],
+                                        book: widget.book,
+                                        pageWidth: pageW,
+                                        pageHeight: pageH,
+                                        spineX: spineX,
+                                        angle: _angleForLeaf(i),
+                                        elevation: i == _turningLeaf
+                                            ? _leaves.length + 2
+                                            : (i < _flipped
+                                                ? i + 1
+                                                : _leaves.length - i),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              if (twoPage || spineX > 1)
-                                Positioned(
-                                  left: spineX - 1,
-                                  top: 0,
-                                  bottom: 0,
-                                  width: 2,
-                                  child: ColoredBox(
-                                    color: Colors.black
-                                        .withValues(alpha: 0.2),
-                                  ),
-                                ),
-                              for (final i in _paintOrder())
-                                _CssFlipLeaf(
-                                  leaf: _leaves[i],
-                                  book: widget.book,
-                                  pageWidth: pageW,
-                                  pageHeight: pageH,
-                                  spineX: spineX,
-                                  angle: _angleForLeaf(i),
-                                  elevation: i == _turningLeaf
-                                      ? _leaves.length + 2
-                                      : (i < _flipped
-                                          ? i + 1
-                                          : _leaves.length - i),
-                                ),
-                            ],
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -463,12 +630,15 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
       final back = _leaves.last.back ?? _leaves.last.front;
       return 'Back cover · ${back.title}';
     }
-    if (!twoPage) {
-      // Portrait single page: face currently on the stack.
-      return _leaves[_flipped].front.title;
-    }
     final left = _leaves[_flipped - 1].back;
     final right = _leaves[_flipped].front;
+    if (!twoPage) {
+      if (_portraitFocusRight) {
+        return '${right.title} · swipe or tap for next';
+      }
+      final leftTitle = left?.title ?? _leaves[_flipped - 1].front.title;
+      return '$leftTitle · swipe or tap for next';
+    }
     if (left == null) return right.title;
     return '${left.title} · ${right.title}';
   }
