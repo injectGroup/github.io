@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
@@ -81,6 +81,11 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
 
   /// Why: one hold buzz per drag arming — not every pixel of movement.
   bool _holdArmedHaptic = false;
+
+  /// Which side of the spine the drag started on.
+  /// +1 = right leaf, −1 = left leaf, 0 = unset.
+  /// Why: each page owns its leaf — left opens/closes the left leaf; right the right.
+  int _dragSide = 0;
 
   @override
   void initState() {
@@ -185,14 +190,45 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     _anim.forward(from: from.clamp(0.0, 1.0));
   }
 
+  void _onDragStart(
+    DragStartDetails d,
+    double spineLocalX,
+    BuildContext hitContext,
+  ) {
+    if (_anim.isAnimating || _leaves.isEmpty) return;
+    final box = hitContext.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final local = box.globalToLocal(d.globalPosition);
+    // Why: side selects the leaf; drag then opens or closes that same leaf.
+    final side = local.dx >= spineLocalX ? 1 : -1;
+    if (side > 0 && !_canOpen) {
+      _dragSide = 0;
+      return;
+    }
+    if (side < 0 && !_canClose) {
+      _dragSide = 0;
+      return;
+    }
+    _dragSide = side;
+    setState(() {
+      _drag = 0;
+      // Right page → right stack leaf (open/close scrub). Left → left leaf.
+      _turnDir = side > 0 ? 1 : -1;
+      _turningLeaf = side > 0 ? _flipped : _flipped - 1;
+    });
+  }
+
   void _onDragUpdate(DragUpdateDetails d, double pageWidth) {
     if (_anim.isAnimating || _leaves.isEmpty) return;
     if (MediaQuery.disableAnimationsOf(context)) return;
+    if (_dragSide == 0 || _turningLeaf < 0) return;
     final delta = d.primaryDelta ?? 0;
-    var next = _drag - delta / pageWidth;
-    if (next > 0 && !_canOpen) next = 0;
-    if (next < 0 && !_canClose) next = 0;
-    final armed = next.abs() >= 0.12;
+    // Progress 0..1 for the armed leaf. Right: leftward opens. Left: rightward closes.
+    // Opposite drag reduces progress so the same leaf can reopen / unclose.
+    final next = _dragSide > 0
+        ? (_drag - delta / pageWidth).clamp(0.0, 1.0)
+        : (_drag + delta / pageWidth).clamp(0.0, 1.0);
+    final armed = next >= 0.12;
     if (armed && !_holdArmedHaptic) {
       _holdArmedHaptic = true;
       // Why: hold/drag threshold feels like gripping the leaf before the flip.
@@ -200,23 +236,15 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
     } else if (!armed) {
       _holdArmedHaptic = false;
     }
-    setState(() {
-      _drag = next.clamp(-1.0, 1.0);
-      if (_drag > 0) {
-        _turnDir = 1;
-        _turningLeaf = _flipped;
-      } else if (_drag < 0) {
-        _turnDir = -1;
-        _turningLeaf = _flipped - 1;
-      } else {
-        _turningLeaf = -1;
-      }
-    });
+    setState(() => _drag = next);
   }
 
   void _onDragEnd(DragEndDetails d) {
     _holdArmedHaptic = false;
-    if (_anim.isAnimating || _turningLeaf < 0) {
+    final leaf = _turningLeaf;
+    final dir = _turnDir;
+    _dragSide = 0;
+    if (_anim.isAnimating || leaf < 0) {
       setState(() {
         _drag = 0;
         _turningLeaf = -1;
@@ -224,12 +252,13 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
       return;
     }
     final vx = d.primaryVelocity ?? 0;
-    final openOutward = _turnDir > 0;
-    final shouldComplete = _drag.abs() > 0.25 ||
-        (openOutward && vx < -500) ||
-        (!openOutward && vx > 500);
+    final openOutward = dir > 0;
+    final flungComplete = openOutward ? vx < -500 : vx > 500;
+    final flungCancel = openOutward ? vx > 500 : vx < -500;
+    final shouldComplete =
+        !flungCancel && (_drag > 0.25 || flungComplete);
     if (shouldComplete) {
-      _startTurn(openOutward: openOutward, from: _drag.abs());
+      _startTurn(openOutward: openOutward, from: _drag);
     } else {
       setState(() {
         _drag = 0;
@@ -301,15 +330,25 @@ class _DigitalPassportFlipBookState extends State<DigitalPassportFlipBook>
                 spineX = (bookW - pageW).clamp(0.0, pageW);
               }
 
+              // Spine X in GestureDetector local space (book is centered).
+              final bookLeft = (constraints.maxWidth - bookW) / 2;
+              final spineLocalX = bookLeft + spineX;
+
+              // Why: leaves use IgnorePointer so the detector owns gestures, but
+              // default deferToChild only hits the right-side shadow — left page
+              // touches would fall through and never close.
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (d) =>
+                    _onDragStart(d, spineLocalX, context),
                 onHorizontalDragUpdate: (d) => _onDragUpdate(d, pageW),
                 onHorizontalDragEnd: _onDragEnd,
                 onTapUp: (details) {
                   final box = context.findRenderObject() as RenderBox?;
                   if (box == null) return;
                   final local = box.globalToLocal(details.globalPosition);
-                  final mid = box.size.width / 2;
-                  if (local.dx >= mid) {
+                  // Right page opens its leaf; left page closes that leaf.
+                  if (local.dx >= spineLocalX) {
                     _startTurn(openOutward: true);
                   } else {
                     _startTurn(openOutward: false);
