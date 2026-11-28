@@ -874,6 +874,49 @@ class WorkspaceService {
     return Map<String, dynamic>.from(result.data as Map? ?? {});
   }
 
+  /// Path A OCR / lease review for one vault doc (`read_fields` | `lease_review`).
+  Future<Map<String, dynamic>> analyseWorkspaceDocument({
+    required String docId,
+    required String mode,
+  }) async {
+    final callable = _functions.httpsCallable(
+      'analyseWorkspaceDocument',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 90)),
+    );
+    final result = await callable.call(<String, dynamic>{
+      'docId': docId,
+      'mode': mode,
+    });
+    return Map<String, dynamic>.from(result.data as Map? ?? {});
+  }
+
+  /// Confirm-before-write: patch OCR-suggested holder fields on a vault row.
+  Future<void> updateDocumentExtractedFields({
+    required String docId,
+    String? holderName,
+    String? dateOfBirth,
+    String? documentNumber,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final patch = <String, dynamic>{
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    if (holderName != null) {
+      final v = holderName.trim();
+      patch['holderName'] = v.isEmpty ? FieldValue.delete() : v;
+    }
+    if (dateOfBirth != null) {
+      final v = dateOfBirth.trim();
+      patch['dateOfBirth'] = v.isEmpty ? FieldValue.delete() : v;
+    }
+    if (documentNumber != null) {
+      final v = documentNumber.trim();
+      patch['documentNumber'] = v.isEmpty ? FieldValue.delete() : v;
+    }
+    await _docsCol(uid).doc(docId).set(patch, SetOptions(merge: true));
+  }
+
   Future<void> deleteDocument(
     String docId, {
     SessionState? session,

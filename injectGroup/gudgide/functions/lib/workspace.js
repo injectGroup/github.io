@@ -1428,6 +1428,295 @@ async function checkWorkspaceDocumentConsistency(
   return { ok: true, summary, diffs };
 }
 
+const DOC_ANALYSIS_MAX_BYTES = 4_000_000;
+const DOC_ANALYSIS_DISCLAIMER =
+  "Assistive only — not legal advice, not authenticity verification, and not a government check.";
+
+const READ_FIELDS_PROMPT =
+  "Extract fields visible on this relocation document image or PDF. " +
+  "Return JSON only: " +
+  '{"holderName":string|null,"dateOfBirth":string|null,"documentNumber":string|null,' +
+  '"expiresAt":string|null,"confidence":"low"|"medium"|"high"}. ' +
+  "expiresAt must be ISO-8601 date (YYYY-MM-DD) or null. " +
+  "Use null when a field is missing or unclear — never invent. " +
+  "Do NOT say verified, approved, authentic, or that the document is valid.";
+
+const LEASE_REVIEW_PROMPT =
+  "Review this housing lease / tenancy agreement for common scam and unfair-risk patterns " +
+  "relevant to newcomers (deposit before viewing, cash-only, no deposit protection scheme, " +
+  "pressure to sign, odd fees, missing landlord identity). " +
+  "Return JSON only: " +
+  '{"summary":string,"flags":[{"title":string,"detail":string,"severity":"info"|"warn"|"high"}],' +
+  '"citations":[{"title":string,"url":string}]}. ' +
+  "Use only well-known published guidance URLs (e.g. GOV.UK tenancy / deposit protection) when citing. " +
+  "Path A information-only: do NOT say the member should or should not sign; " +
+  "do NOT say verified, approved, authentic, or that the lease is legal. " +
+  "If text is unreadable, return a short summary and one info flag saying so.";
+
+function parseJsonObjectLoose(text) {
+  const raw = String(text || "");
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    return JSON.parse(match[0]);
+  } catch (_) {
+    return null;
+  }
+}
+
+function normalizeIsoDateOrNull(value) {
+  if (value == null) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  // Why: models often return YYYY-MM-DD; accept full ISO too.
+  const dayOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (dayOnly) {
+    const d = new Date(`${dayOnly[1]}-${dayOnly[2]}-${dayOnly[3]}T00:00:00.000Z`);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+function parseReadFieldsResponse(text) {
+  const parsed = parseJsonObjectLoose(text) || {};
+  const confidenceRaw = String(parsed.confidence || "low").toLowerCase();
+  const confidence = ["low", "medium", "high"].includes(confidenceRaw)
+    ? confidenceRaw
+    : "low";
+  return {
+    ok: true,
+    mode: "read_fields",
+    holderName: parsed.holderName
+      ? String(parsed.holderName).trim().slice(0, 120) || null
+      : null,
+    dateOfBirth: parsed.dateOfBirth
+      ? String(parsed.dateOfBirth).trim().slice(0, 40) || null
+      : null,
+    documentNumber: parsed.documentNumber
+      ? String(parsed.documentNumber).trim().slice(0, 80) || null
+      : null,
+    expiresAt: normalizeIsoDateOrNull(parsed.expiresAt),
+    confidence,
+    disclaimer: DOC_ANALYSIS_DISCLAIMER,
+  };
+}
+
+function parseLeaseReviewResponse(text) {
+  const parsed = parseJsonObjectLoose(text) || {};
+  const flags = Array.isArray(parsed.flags)
+    ? parsed.flags.slice(0, 12).map((f) => {
+        const severityRaw = String(f?.severity || "info").toLowerCase();
+        const severity = ["info", "warn", "high"].includes(severityRaw)
+          ? severityRaw
+          : "info";
+        return {
+          title: String(f?.title || "Flag").slice(0, 80),
+          detail: String(f?.detail || "").slice(0, 400),
+          severity,
+        };
+      })
+    : [];
+  const citations = Array.isArray(parsed.citations)
+    ? parsed.citations
+        .slice(0, 6)
+        .map((c) => ({
+          title: String(c?.title || "Source").slice(0, 120),
+          url: String(c?.url || "").slice(0, 300),
+        }))
+        .filter((c) => /^https?:\/\//i.test(c.url))
+    : [];
+  const summary = String(
+    parsed.summary ||
+      (flags.length
+        ? `Found ${flags.length} item${flags.length === 1 ? "" : "s"} to review.`
+        : "No clear red flags from the text we could read."),
+  ).slice(0, 500);
+  return {
+    ok: true,
+    mode: "lease_review",
+    summary,
+    flags,
+    citations,
+    disclaimer: DOC_ANALYSIS_DISCLAIMER,
+  };
+}
+
+function docAnalysisPrompts() {
+  return {
+    readFields: READ_FIELDS_PROMPT,
+    leaseReview: LEASE_REVIEW_PROMPT,
+    disclaimer: DOC_ANALYSIS_DISCLAIMER,
+  };
+}
+
+async function loadWorkspaceDocumentBytes(storagePath, downloadUrl, { maxBytes, fetchImpl, storageBucket }) {
+  const cap = maxBytes || DOC_ANALYSIS_MAX_BYTES;
+  if (storagePath) {
+    const { getStorage } = require("firebase-admin/storage");
+    const bucket =
+      storageBucket || getStorage().bucket("gudgide.firebasestorage.app");
+    const file = bucket.file(String(storagePath));
+    const [buf] = await file.download();
+    if (!buf || !buf.length) throw new Error("empty_document");
+    if (buf.length > cap) throw new Error("document_too_large");
+    return Buffer.from(buf);
+  }
+  if (!downloadUrl) throw new Error("no_document_bytes");
+  const fetchFn = fetchImpl || fetch;
+  const res = await fetchFn(String(downloadUrl));
+  if (!res.ok) throw new Error(`download_failed_${res.status}`);
+  const ab = await res.arrayBuffer();
+  const buf = Buffer.from(ab);
+  if (!buf.length) throw new Error("empty_document");
+  if (buf.length > cap) throw new Error("document_too_large");
+  return buf;
+}
+
+/**
+ * Multimodal Path A document assist: OCR field suggestions or lease red-flag review.
+ * Why: confirm-before-write on the client; never claims authenticity or legal approval.
+ *
+ * @param {object} [deps] inject generateContent / loadBytes for tests
+ */
+async function analyseWorkspaceDocument(
+  db,
+  uid,
+  { docId, mode } = {},
+  deps = {},
+) {
+  const id = String(docId || "").trim();
+  if (!id) {
+    return { ok: false, error: "docId_required" };
+  }
+  const modeKey = String(mode || "read_fields").trim();
+  if (modeKey !== "read_fields" && modeKey !== "lease_review") {
+    return { ok: false, error: "invalid_mode" };
+  }
+
+  const ref = db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceDocuments")
+    .doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    return { ok: false, error: "not_found" };
+  }
+  const data = snap.data() || {};
+  const checklistItemId = String(data.checklistItemId || "");
+  if (modeKey === "lease_review" && checklistItemId !== "housing_lease") {
+    return {
+      ok: false,
+      error: "lease_review_only_housing_lease",
+      disclaimer: DOC_ANALYSIS_DISCLAIMER,
+    };
+  }
+
+  const contentType = String(data.contentType || "application/octet-stream")
+    .trim()
+    .toLowerCase();
+  const isImage = contentType.startsWith("image/");
+  const isPdf =
+    contentType === "application/pdf" || contentType.includes("pdf");
+  if (!isImage && !isPdf) {
+    return {
+      ok: false,
+      error: "unsupported_content_type",
+      disclaimer: DOC_ANALYSIS_DISCLAIMER,
+    };
+  }
+
+  const loadBytes =
+    deps.loadBytes ||
+    ((sp, url) =>
+      loadWorkspaceDocumentBytes(sp, url, {
+        maxBytes: DOC_ANALYSIS_MAX_BYTES,
+        fetchImpl: deps.fetchImpl,
+        storageBucket: deps.storageBucket,
+      }));
+
+  let bytes;
+  try {
+    bytes = await loadBytes(data.storagePath, data.downloadUrl);
+  } catch (err) {
+    console.error(
+      "workspace_doc_analyse_load",
+      err?.message || String(err),
+    );
+    return {
+      ok: false,
+      error: "load_failed",
+      disclaimer: DOC_ANALYSIS_DISCLAIMER,
+    };
+  }
+
+  const prompt =
+    modeKey === "lease_review" ? LEASE_REVIEW_PROMPT : READ_FIELDS_PROMPT;
+  const mime = isPdf ? "application/pdf" : contentType;
+  const b64 = bytes.toString("base64");
+
+  let modelText = "";
+  try {
+    if (typeof deps.generateContent === "function") {
+      modelText = await deps.generateContent({
+        prompt,
+        mimeType: mime,
+        bytesBase64: b64,
+      });
+    } else {
+      const { GoogleGenAI } = require("@google/genai");
+      const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+      const location = process.env.VERTEX_LOCATION || "global";
+      const model = process.env.VERTEX_MODEL || "gemini-3.8-flash";
+      const ai = new GoogleGenAI({ vertexai: true, project, location });
+      const resp = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: mime, data: b64 } },
+            ],
+          },
+        ],
+      });
+      modelText =
+        resp?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || "")
+          .join("") || "";
+    }
+  } catch (err) {
+    console.error(
+      "workspace_doc_analyse_model",
+      err?.message || String(err),
+    );
+    return {
+      ok: false,
+      error: "model_failed",
+      disclaimer: DOC_ANALYSIS_DISCLAIMER,
+    };
+  }
+
+  if (modeKey === "read_fields") {
+    return parseReadFieldsResponse(modelText);
+  }
+
+  const review = parseLeaseReviewResponse(modelText);
+  const now = new Date().toISOString();
+  await ref.set(
+    {
+      lastCheckAt: now,
+      lastCheckSummary: review.summary.slice(0, 400),
+      updatedAt: now,
+    },
+    { merge: true },
+  );
+  return review;
+}
+
 module.exports = {
   rebuildWorkspaceCalendar,
   organizeWorkspaceNote,
@@ -1438,6 +1727,11 @@ module.exports = {
   applyWorkspaceActionPayload,
   writeWorkspaceDocumentRow,
   checkWorkspaceDocumentConsistency,
+  analyseWorkspaceDocument,
+  parseReadFieldsResponse,
+  parseLeaseReviewResponse,
+  docAnalysisPrompts,
+  DOC_ANALYSIS_DISCLAIMER,
   maskPii,
   monthIdFor,
   normalizeGoalType,

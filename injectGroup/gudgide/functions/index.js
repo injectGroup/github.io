@@ -174,6 +174,7 @@ const {
   discardPendingWorkspaceAction,
   writeWorkspaceDocumentRow,
   checkWorkspaceDocumentConsistency,
+  analyseWorkspaceDocument,
 } = require("./lib/workspace");
 const {
   createUserNotification,
@@ -3713,6 +3714,62 @@ exports.checkWorkspaceDocumentConsistency = onCall(
         err?.message || String(err),
       );
       throw new HttpsError("internal", err?.message || "check_failed");
+    }
+  },
+);
+
+/**
+ * Path A OCR / lease red-flag review for one vault document (AI allowance).
+ * Why: Apple 5.1.2(i) — consent + quota before sending bytes to Vertex.
+ */
+exports.analyseWorkspaceDocument = onCall(
+  {
+    timeoutSeconds: 90,
+    memory: "1GiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    try {
+      const aiAllowed = await memberAllowsAi(
+        db,
+        request.auth.uid,
+        "workspace",
+      );
+      const allowance = aiAllowed
+        ? await consumeAiAllowance(db, request.auth.uid)
+        : { allowed: false, reason: "ai_consent_or_plan" };
+      if (!allowance.allowed) {
+        throw new HttpsError(
+          "resource-exhausted",
+          allowance.reason || "starter_exhausted",
+        );
+      }
+      const result = await analyseWorkspaceDocument(db, request.auth.uid, {
+        docId: request.data?.docId,
+        mode: request.data?.mode,
+      });
+      if (result?.ok === false && result.error === "docId_required") {
+        throw new HttpsError("invalid-argument", "docId required");
+      }
+      if (result?.ok === false && result.error === "invalid_mode") {
+        throw new HttpsError(
+          "invalid-argument",
+          "mode must be read_fields or lease_review",
+        );
+      }
+      if (result?.ok === false && result.error === "not_found") {
+        throw new HttpsError("not-found", "Document not found");
+      }
+      return result;
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error(
+        "analyse_workspace_document_failed",
+        err?.message || String(err),
+      );
+      throw new HttpsError("internal", err?.message || "analyse_failed");
     }
   },
 );

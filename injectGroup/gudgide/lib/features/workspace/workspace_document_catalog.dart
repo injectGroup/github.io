@@ -294,7 +294,8 @@ abstract final class WorkspaceDocumentCatalog {
       id: 'housing_lease',
       title: 'Housing lease / tenancy',
       sectionTags: [WorkspaceDocSection.shared, WorkspaceDocSection.travel],
-      hint: 'Draft or signed lease for scam-free review.',
+      hint:
+          'Upload the full written agreement for assistive scam/red-flag review.',
       journeyTaskIds: ['s4-housing', 's4-ng-dest-banking-housing'],
     ),
     WorkspaceDocCatalogItem(

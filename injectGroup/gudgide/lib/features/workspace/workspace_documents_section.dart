@@ -10,6 +10,7 @@ import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_licence_strip.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
+import 'package:gudgide/features/workspace/workspace_document_analysis.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
@@ -23,6 +24,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 /// Why: keep “How this vault works” dismissed until the member asks again.
@@ -49,7 +51,9 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   WorkspaceChecklistStatus? _statusFilter;
   bool _expiringFilter = false;
   Map<String, dynamic>? _checkResult;
+  WorkspaceDocLeaseReview? _leaseReview;
   bool _checking = false;
+  bool _analysing = false;
   bool _uploading = false;
   bool _readyGrid = true;
   bool _vaultHelpOpen = true;
@@ -290,7 +294,41 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     return DateTime(picked.year, picked.month, picked.day);
   }
 
-  Future<void> _offerExpiryAfterUpload(WorkspaceDocument doc) async {
+  /// After upload: OCR suggest fields/expiry → confirm → optional lease review.
+  Future<void> _offerAnalysisAfterUpload(WorkspaceDocument doc) async {
+    if (!mounted) return;
+    if (!isPlusMember(session.profile)) {
+      await _offerExpiryAfterUploadManual(doc);
+      return;
+    }
+    setState(() => _analysing = true);
+    try {
+      final raw = await service.analyseWorkspaceDocument(
+        docId: doc.id,
+        mode: 'read_fields',
+      );
+      if (!mounted) return;
+      setState(() => _analysing = false);
+      final fields = WorkspaceDocReadFields.fromMap(raw);
+      if (!fields.ok || !fields.hasAnySuggestion) {
+        await _offerExpiryAfterUploadManual(doc);
+      } else {
+        await _confirmExtractedDetails(doc, fields);
+      }
+    } catch (e) {
+      debugPrint('workspace_doc_read_fields: $e');
+      if (mounted) {
+        setState(() => _analysing = false);
+        await _offerExpiryAfterUploadManual(doc);
+      }
+    }
+    if (!mounted) return;
+    if (doc.checklistItemId == 'housing_lease') {
+      await _runLeaseReview(doc);
+    }
+  }
+
+  Future<void> _offerExpiryAfterUploadManual(WorkspaceDocument doc) async {
     if (!mounted) return;
     final choice = await showDialog<String>(
       context: context,
@@ -321,6 +359,104 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       title: doc.title,
       expiresAt: picked,
     );
+  }
+
+  Future<void> _confirmExtractedDetails(
+    WorkspaceDocument doc,
+    WorkspaceDocReadFields suggested,
+  ) async {
+    if (!mounted) return;
+    final result = await _showTallSheet<_ExtractConfirmResult>(
+      builder: (ctx) => _ExtractConfirmSheet(
+        title: doc.title,
+        suggested: suggested,
+      ),
+    );
+    if (result == null || result.skipped || !mounted) return;
+    await service.updateDocumentExtractedFields(
+      docId: doc.id,
+      holderName: result.holderName,
+      dateOfBirth: result.dateOfBirth,
+      documentNumber: result.documentNumber,
+    );
+    if (result.expiresAt != null) {
+      await service.setDocumentExpiresAt(
+        session: session,
+        docId: doc.id,
+        title: doc.title,
+        expiresAt: result.expiresAt,
+      );
+    }
+  }
+
+  Future<void> _runLeaseReview(WorkspaceDocument doc) async {
+    if (!mounted) return;
+    if (!isPlusMember(session.profile)) {
+      await PlanScreen.open(context, session);
+      return;
+    }
+    setState(() {
+      _analysing = true;
+      _leaseReview = null;
+    });
+    try {
+      final raw = await service.analyseWorkspaceDocument(
+        docId: doc.id,
+        mode: 'lease_review',
+      );
+      if (!mounted) return;
+      final review = WorkspaceDocLeaseReview.fromMap(raw);
+      setState(() {
+        _analysing = false;
+        _leaseReview = review.ok ? review : null;
+      });
+      if (!review.ok && mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              review.error == 'lease_review_only_housing_lease'
+                  ? 'Lease review is only for Housing lease / tenancy.'
+                  : 'Could not review this lease. Try again later.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('workspace_doc_lease_review: $e');
+      if (!mounted) return;
+      setState(() => _analysing = false);
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().contains('resource-exhausted')
+                ? 'AI allowance used up. See plans for more checks.'
+                : 'Could not review this lease. Try again later.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _reviewHousingLeaseFromStrip(List<WorkspaceDocument> docs) async {
+    WorkspaceDocument? lease;
+    for (final d in docs) {
+      if (d.checklistItemId == 'housing_lease' && d.hasFile) {
+        lease = d;
+        break;
+      }
+    }
+    if (lease == null) {
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Upload your full Housing lease / tenancy first, then tap Review lease.',
+          ),
+        ),
+      );
+      return;
+    }
+    await _runLeaseReview(lease);
   }
 
   /// Near-full-height sheet so lists and forms are usable without half-modal scroll.
@@ -475,7 +611,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       if (!mounted) return;
       setState(() => _uploading = false);
       if (lastUploaded != null) {
-        await _offerExpiryAfterUpload(lastUploaded);
+        await _offerAnalysisAfterUpload(lastUploaded);
       }
       if (!mounted) return;
       final check = await showDialog<bool>(
@@ -709,24 +845,50 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                 const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _uploading ? null : () => _addDocument(),
-                          icon: const AppIcon(GudgideIcon.upload, size: 18),
-                          label: const Text('Add other'),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed:
+                                  _uploading ? null : () => _addDocument(),
+                              icon: const AppIcon(GudgideIcon.upload, size: 18),
+                              label: const Text('Add other'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed:
+                                  _checking ? null : _runConsistencyCheck,
+                              icon: const AppIcon(
+                                GudgideIcon.description,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isPlusMember(session.profile)
+                                    ? 'Check names and dates'
+                                    : 'Check (Plus)',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: _checking ? null : _runConsistencyCheck,
-                          icon: const AppIcon(GudgideIcon.description, size: 18),
+                          onPressed: (_analysing || _uploading)
+                              ? null
+                              : () => _reviewHousingLeaseFromStrip(docs),
+                          icon: const AppIcon(GudgideIcon.home, size: 18),
                           label: Text(
-                            isPlusMember(session.profile)
-                                ? 'Check names and dates'
-                                : 'Check (Plus)',
+                            _analysing
+                                ? 'Reading document…'
+                                : isPlusMember(session.profile)
+                                    ? 'Review lease'
+                                    : 'Review lease (Plus)',
                           ),
                         ),
                       ),
@@ -861,6 +1023,66 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                             child: TextButton(
                               onPressed: () =>
                                   setState(() => _checkResult = null),
+                              child: const Text('Dismiss'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (_leaseReview != null) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AppSectionCard(
+                      title: 'Lease review',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _leaseReview!.summary,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _leaseReview!.disclaimer,
+                            style: GudGideChromeText.description(context),
+                          ),
+                          if (_leaseReview!.flags.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            for (final flag in _leaseReview!.flags)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  '• [${flag.severity}] ${flag.title}: ${flag.detail}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                          ],
+                          if (_leaseReview!.citations.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            for (final c in _leaseReview!.citations)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () async {
+                                    final uri = Uri.tryParse(c.url);
+                                    if (uri == null) return;
+                                    await launchUrl(
+                                      uri,
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                  },
+                                  child: Text(c.title),
+                                ),
+                              ),
+                          ],
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () =>
+                                  setState(() => _leaseReview = null),
                               child: const Text('Dismiss'),
                             ),
                           ),
@@ -1008,7 +1230,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
               ],
               ),
             ),
-            if (_uploading || _checking)
+            if (_uploading || _checking || _analysing)
               const Positioned(
                 left: 0,
                 right: 0,
@@ -1367,6 +1589,188 @@ class _CustomDocumentSheetState extends State<_CustomDocumentSheet> {
             child: FilledButton(
               onPressed: _submit,
               child: const Text('Continue to upload'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExtractConfirmResult {
+  const _ExtractConfirmResult({
+    required this.skipped,
+    this.holderName,
+    this.dateOfBirth,
+    this.documentNumber,
+    this.expiresAt,
+  });
+
+  final bool skipped;
+  final String? holderName;
+  final String? dateOfBirth;
+  final String? documentNumber;
+  final DateTime? expiresAt;
+}
+
+/// Confirm-before-write sheet for OCR suggestions after upload.
+class _ExtractConfirmSheet extends StatefulWidget {
+  const _ExtractConfirmSheet({
+    required this.title,
+    required this.suggested,
+  });
+
+  final String title;
+  final WorkspaceDocReadFields suggested;
+
+  @override
+  State<_ExtractConfirmSheet> createState() => _ExtractConfirmSheetState();
+}
+
+class _ExtractConfirmSheetState extends State<_ExtractConfirmSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _dob;
+  late final TextEditingController _number;
+  DateTime? _expiresAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.suggested.holderName ?? '');
+    _dob = TextEditingController(text: widget.suggested.dateOfBirth ?? '');
+    _number =
+        TextEditingController(text: widget.suggested.documentNumber ?? '');
+    _expiresAt = widget.suggested.expiresAt;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _dob.dispose();
+    _number.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickExpiry() async {
+    final now = DateTime.now();
+    final initial = _expiresAt ?? now.add(const Duration(days: 365));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 40),
+      helpText: 'Document expiry date',
+    );
+    if (picked == null) return;
+    setState(() {
+      _expiresAt = DateTime(picked.year, picked.month, picked.day);
+    });
+  }
+
+  void _accept() {
+    Navigator.pop(
+      context,
+      _ExtractConfirmResult(
+        skipped: false,
+        holderName: _name.text.trim(),
+        dateOfBirth: _dob.text.trim(),
+        documentNumber: _number.text.trim(),
+        expiresAt: _expiresAt,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final expiryLabel = _expiresAt == null
+        ? 'Not set — tap to add'
+        : '${_expiresAt!.year}-'
+            '${_expiresAt!.month.toString().padLeft(2, '0')}-'
+            '${_expiresAt!.day.toString().padLeft(2, '0')}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'Confirm extracted details',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text(
+                'We read “${widget.title}” and suggested these fields. '
+                'Check them before saving — nothing is written until you Accept.',
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.suggested.disclaimer,
+                style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Holder name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _dob,
+                decoration: const InputDecoration(
+                  labelText: 'Date of birth',
+                  hintText: 'As printed on the paper',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _number,
+                decoration: const InputDecoration(
+                  labelText: 'Document number',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Expiry date'),
+                subtitle: Text(expiryLabel),
+                trailing: const Icon(Icons.event),
+                onTap: _pickExpiry,
+              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(
+                      context,
+                      const _ExtractConfirmResult(skipped: true),
+                    ),
+                    child: const Text('Skip'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _accept,
+                    child: const Text('Accept'),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

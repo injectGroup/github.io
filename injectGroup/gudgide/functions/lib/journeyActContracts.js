@@ -232,8 +232,9 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     milestoneKey: "housing_lease",
     proofMode: "completion",
     command:
-      "Find a safe place, review the lease for red flags, then reply with viewing/lease date or upload the lease for review — never pay a deposit before a real viewing.",
-    proofHint: "viewing/lease date, or lease uploaded + concerns noted",
+      "Find a safe place, then upload the FULL written agreement under Workspace → Documents → Housing lease / tenancy so gudgide can run an assistive red-flag review (not legal advice). Never pay a deposit before a real viewing. Reply with viewing/lease date and any concerns.",
+    proofHint:
+      "full lease uploaded to Documents + viewing/lease date or concerns noted",
   }),
   "s4-family-school": Object.freeze({
     taskId: "s4-family-school",

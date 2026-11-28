@@ -153,6 +153,7 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
 | `uploadWorkspaceDocument` | Store bytes under `users/{uid}/workspaceDocs/{docId}/…`; upsert Firestore row |
 | `checkWorkspaceDocumentConsistency` | Plus-gated Flash: name/DOB/ID diffs only — never “approved” |
+| `analyseWorkspaceDocument` | Plus-gated + AI consent: `read_fields` (OCR suggest holder/expiry) or `lease_review` (`housing_lease` only). Confirm-before-write on the client. Path A — never authenticity / “approved” / “you should sign” |
 
 ### Chat / Journey companion tools
 
@@ -178,6 +179,15 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
   - Mirrors a manual Calendar event (`doc_expiry_{docId}`, survives rebuild)
   - **Mobile:** daily local OS reminder at 09:00 in the last 30 days (and after expiry until the date changes); one early nudge ~90 days out
   - Reminder tap → `workspace.documents` (no FCM)
+
+## Document analysis (assistive)
+
+- After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
+- Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
+- Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
+- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing`): after confirm (or via **Review lease**), mode `lease_review` returns a Path A red-flag checklist + optional GOV.UK-style citations; persists `lastCheckSummary`
+- Never claims authenticity, legal approval, or that the member should/should not sign
+- Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A)
 
 ## Consistency check (assistive)
 
