@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compose App Store marketing screenshots from user iPhone-framed captures.
 
-Places the framed PNGs from `appstore_screenshots/` as-is (no second device
-chrome). Uses gudgide brand faces (Outfit + Inter) with orange accent words.
-Caption-to-device spacing is kept tight.
+Places framed PNGs from `appstore_screenshots/` as-is with alpha preserved
+(soft device shadows stay transparent on cream). Uses gudgide Outfit + Inter,
+orange keyword accents, floating brand chips/badges, and ASC-safe type scale.
 """
 
 from __future__ import annotations
@@ -17,17 +17,20 @@ SHOTS = ROOT / "appstore_screenshots"
 ASSETS = ROOT / "assets"
 FONTS = ASSETS / "fonts" / "marketing"
 LAUNCH_ART = ASSETS / "launch" / "diaspora_bot_pile.jpg"
+ICONS = ASSETS / "icons"
 
 IPHONE_69 = (1320, 2868)
 DUO_OUTER = (1398, 2034)
 DUO_INNER = (2007, 2853)
 
-# GudGideColors.cream / primaryText + orange accent for keyword emphasis
-CREAM = (247, 240, 231)  # #F7F0E7
+CREAM = (247, 240, 231)  # GudGideColors.cream
 CREAM_DEEP = (236, 226, 212)
 CHARCOAL = (0, 0, 0)
 ORANGE = (224, 84, 52)
 MUTED = (90, 78, 64)
+TEAL = (32, 148, 140)
+GOLD = (180, 131, 7)  # GudGideColors.goldBright
+WHITE = (255, 255, 255)
 
 
 def font_outfit(size: int, *, bold: bool = True) -> ImageFont.FreeTypeFont:
@@ -40,8 +43,8 @@ def font_outfit(size: int, *, bold: bool = True) -> ImageFont.FreeTypeFont:
         )
 
 
-def font_inter(size: int) -> ImageFont.FreeTypeFont:
-    path = FONTS / "Inter-Regular.ttf"
+def font_inter(size: int, *, medium: bool = False) -> ImageFont.FreeTypeFont:
+    path = FONTS / ("Inter-Medium.ttf" if medium else "Inter-Regular.ttf")
     try:
         return ImageFont.truetype(str(path), size=size)
     except OSError:
@@ -61,8 +64,8 @@ def cover(img: Image.Image, size: tuple[int, int]) -> Image.Image:
     return resized.crop((left, top, left + tw, top + th))
 
 
-def fit_width(img: Image.Image, max_w: int, max_h: int) -> Image.Image:
-    """Scale framed capture to fit; never crop the user's device chrome."""
+def fit_contain(img: Image.Image, max_w: int, max_h: int) -> Image.Image:
+    """Scale framed capture; keep RGBA so soft shadows stay transparent."""
     copy = img.convert("RGBA")
     copy.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
     return copy
@@ -80,16 +83,45 @@ def cream_canvas(size: tuple[int, int]) -> Image.Image:
     return Image.alpha_composite(base, wash)
 
 
-def drop_shadow(
+def rounded_rect(
+    size: tuple[int, int],
+    radius: int,
+    fill: tuple[int, int, int, int],
+) -> Image.Image:
+    w, h = size
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius=radius, fill=255)
+    layer = Image.new("RGBA", (w, h), fill)
+    layer.putalpha(mask)
+    return layer
+
+
+def alpha_shaped_shadow(
     canvas: Image.Image,
     device: Image.Image,
     xy: tuple[int, int],
+    *,
+    blur: int = 28,
+    opacity: float = 0.28,
+    offset: tuple[int, int] = (0, 14),
 ) -> Image.Image:
-    sh = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    blob = Image.new("RGBA", device.size, (0, 0, 0, 70))
-    sh.alpha_composite(blob, (xy[0] + 8, xy[1] + 18))
-    sh = sh.filter(ImageFilter.GaussianBlur(22))
-    out = Image.alpha_composite(canvas, sh)
+    """Soft shadow shaped by the device alpha — never a solid rectangle box."""
+    _r, _g, _b, a = device.split()
+    shadow_a = a.point(lambda p: int(p * opacity))
+    shadow = Image.merge(
+        "RGBA",
+        (
+            Image.new("L", device.size, 0),
+            Image.new("L", device.size, 0),
+            Image.new("L", device.size, 0),
+            shadow_a,
+        ),
+    )
+    shadow = shadow.filter(ImageFilter.GaussianBlur(blur))
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    layer.alpha_composite(shadow, (xy[0] + offset[0], xy[1] + offset[1]))
+    out = Image.alpha_composite(canvas, layer)
+    # Place the framed capture with its own baked soft-shadow alpha intact.
     out.alpha_composite(device, xy)
     return out
 
@@ -98,7 +130,47 @@ def place_brand(canvas: Image.Image, draw: ImageDraw.ImageDraw) -> None:
     logo = Image.open(ASSETS / "brand" / "gudgide_logo_black.png").convert("RGBA")
     logo.thumbnail((56, 56), Image.Resampling.LANCZOS)
     canvas.alpha_composite(logo, (56, 48))
-    draw.text((124, 58), "gudgide", font=font_outfit(30, bold=True), fill=CHARCOAL)
+    draw.text((124, 58), "gudgide", font=font_outfit(32, bold=True), fill=CHARCOAL)
+
+
+def badge(text: str, *, fill: tuple[int, int, int] = TEAL) -> Image.Image:
+    fnt = font_outfit(26, bold=True)
+    tmp = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    tw = int(ImageDraw.Draw(tmp).textlength(text, font=fnt))
+    w, h = tw + 44, 52
+    pill = rounded_rect((w, h), 26, (*fill, 235))
+    ImageDraw.Draw(pill).text((22, 11), text, font=fnt, fill=WHITE)
+    return pill
+
+
+def floating_icon(path: Path, size: int = 128) -> Image.Image:
+    icon = Image.open(path).convert("RGBA")
+    icon.thumbnail((size, size), Image.Resampling.LANCZOS)
+    plate = rounded_rect((size + 36, size + 36), 40, (255, 255, 255, 245))
+    plate.alpha_composite(
+        icon,
+        ((plate.width - icon.width) // 2, (plate.height - icon.height) // 2),
+    )
+    return plate
+
+
+def place_chip(
+    canvas: Image.Image,
+    path: Path,
+    xy: tuple[int, int],
+    size: int = 118,
+) -> Image.Image:
+    if not path.exists():
+        return canvas
+    chip = floating_icon(path, size)
+    return alpha_shaped_shadow(
+        canvas,
+        chip,
+        xy,
+        blur=14,
+        opacity=0.35,
+        offset=(3, 8),
+    )
 
 
 def draw_wrapped(
@@ -139,11 +211,10 @@ def draw_headline(
     max_width: int,
     size: int,
 ) -> int:
-    """parts: ('plain'|'orange'|'break', text). Brand Outfit; orange for accents."""
     plain = font_outfit(size, bold=True)
     accent = font_outfit(size, bold=True)
     x0, y = origin
-    line_h = int(size * 1.15)
+    line_h = int(size * 1.14)
     lines: list[list[tuple[str, str]]] = [[]]
     for kind, text in parts:
         if kind == "break":
@@ -159,14 +230,12 @@ def draw_headline(
             draw.textlength(text, font=accent if kind == "orange" else plain)
             for kind, text in line
         ]
-        total = sum(widths) + 8 * max(0, len(line) - 1)
-        # Soft wrap: if a single line is too wide, still left-align from origin.
-        x = x0 if total <= max_width else x0
+        x = x0
         for (kind, text), tw in zip(line, widths):
             fill = ORANGE if kind == "orange" else CHARCOAL
             fnt = accent if kind == "orange" else plain
             draw.text((int(x), y), text, font=fnt, fill=fill)
-            x += tw + 8
+            x += tw + 10
         y += line_h
     return y
 
@@ -176,17 +245,26 @@ def place_framed_device(
     shot: Image.Image,
     *,
     top_y: int,
-    side_pad: int = 48,
-    bottom_pad: int = 36,
-) -> Image.Image:
-    """Place the user's iPhone-framed capture as-is under the caption."""
+    bottom_y: int | None = None,
+    side_pad: int = 64,
+    valign: str = "top",
+) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    """Place framed capture with alpha preserved (soft transparent shadow)."""
     w, h = canvas.size
+    if bottom_y is None:
+        bottom_y = h - 40
     max_w = w - side_pad * 2
-    max_h = h - top_y - bottom_pad
-    device = fit_width(shot, max_w, max_h)
+    max_h = max(200, bottom_y - top_y)
+    device = fit_contain(shot, max_w, max_h)
     fx = (w - device.width) // 2
-    fy = top_y
-    return drop_shadow(canvas, device, (fx, fy))
+    band = bottom_y - top_y
+    if valign == "center":
+        fy = top_y + max(0, (band - device.height) // 2)
+    else:
+        # Top-align under caption so ASC doesn't show a large empty mid-band.
+        fy = top_y
+    canvas = alpha_shaped_shadow(canvas, device, (fx, fy))
+    return canvas, (fx, fy, device.width, device.height)
 
 
 def compose_launch(size: tuple[int, int], out: Path) -> None:
@@ -195,7 +273,7 @@ def compose_launch(size: tuple[int, int], out: Path) -> None:
     draw = ImageDraw.Draw(canvas)
     place_brand(canvas, draw)
 
-    title_size = 68 if w >= 1300 else 50
+    title_size = 82 if w >= 1300 else 58
     y = draw_headline(
         draw,
         [
@@ -210,34 +288,48 @@ def compose_launch(size: tuple[int, int], out: Path) -> None:
             ("break", ""),
             ("plain", "abroad"),
         ],
-        origin=(64, 118),
+        origin=(64, 140),
         max_width=w - 128,
         size=title_size,
     )
     y = draw_wrapped(
         draw,
         "Travel, settle, and thrive anywhere — with guidance and people who get it.",
-        (64, y + 2),
+        (64, y + 10),
         max_width=w - 140,
-        fnt=font_inter(28 if w >= 1300 else 22),
+        fnt=font_inter(34 if w >= 1300 else 26),
         fill=MUTED,
-        line_gap=34,
+        line_gap=42,
     )
 
-    # Launch art as a rounded card (not second phone chrome over UI shots).
+    bx = 64
+    for label, fill in (("AI companion", TEAL), ("Global diaspora", GOLD)):
+        pill = badge(label, fill=fill)
+        canvas.alpha_composite(pill, (bx, y + 18))
+        bx += pill.width + 14
+    caption_bottom = y + 18 + 52
+
     art = cover(Image.open(LAUNCH_ART).convert("RGB"), (980, 1400)).convert("RGBA")
     mask = Image.new("L", art.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle(
         (0, 0, art.width - 1, art.height - 1), radius=48, fill=255
     )
     art.putalpha(mask)
-    gap = 14
-    max_w = w - 96
-    max_h = h - (y + gap) - 40
-    art.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
-    fx = (w - art.width) // 2
-    fy = y + gap
-    canvas = drop_shadow(canvas, art, (fx, fy))
+    canvas, (fx, fy, dw, dh) = place_framed_device(
+        canvas,
+        art,
+        top_y=caption_bottom + 48,
+        side_pad=80,
+    )
+
+    chips = [
+        (ICONS / "brand/png/master/gg_phase_travel@1024.png", (54, fy + int(dh * 0.12)), 132),
+        (ICONS / "brand/png/master/gg_ai_sparkle@1024.png", (w - 210, fy + int(dh * 0.18)), 140),
+        (ICONS / "ui3d/png/master/gg_nav_chat@1024.png", (48, fy + int(dh * 0.55)), 120),
+        (ICONS / "brand/png/master/gg_phase_thrive@1024.png", (w - 200, fy + int(dh * 0.58)), 124),
+    ]
+    for path, pos, sz in chips:
+        canvas = place_chip(canvas, path, pos, sz)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(out, "PNG", optimize=True)
@@ -250,6 +342,8 @@ def compose_feature(
     shot_path: Path,
     headline_parts: list[tuple[str, str]],
     sub: str,
+    badges: list[tuple[str, tuple[int, int, int]]],
+    chips: list[Path],
     out: Path,
     headline_top: bool = True,
 ) -> None:
@@ -258,35 +352,51 @@ def compose_feature(
     draw = ImageDraw.Draw(canvas)
     place_brand(canvas, draw)
     shot = Image.open(shot_path).convert("RGBA")
-    title_size = 60 if w >= 1300 else 46
-    sub_size = 26 if w >= 1300 else 22
-    caption_device_gap = 12
+
+    title_size = 76 if w >= 1300 else 54
+    sub_size = 32 if w >= 1300 else 24
 
     if headline_top:
         y = draw_headline(
             draw,
             headline_parts,
-            origin=(64, 108),
+            origin=(64, 128),
             max_width=w - 128,
             size=title_size,
         )
         y = draw_wrapped(
             draw,
             sub,
-            (64, y + 2),
+            (64, y + 8),
             max_width=w - 140,
             fnt=font_inter(sub_size),
             fill=MUTED,
-            line_gap=32,
+            line_gap=40,
         )
-        canvas = place_framed_device(canvas, shot, top_y=y + caption_device_gap)
+        bx = 64
+        for label, fill in badges:
+            pill = badge(label, fill=fill)
+            canvas.alpha_composite(pill, (bx, y + 16))
+            bx += pill.width + 12
+        caption_bottom = y + 16 + (52 if badges else 0)
+        # Larger type + modest ASC-safe gap. Top-align device under caption.
+        canvas, (fx, fy, dw, dh) = place_framed_device(
+            canvas,
+            shot,
+            top_y=caption_bottom + 28,
+            side_pad=56,
+            valign="top",
+        )
     else:
-        # Device first, caption tucked close underneath.
-        top_y = 100
-        device = fit_width(shot, w - 96, int(h * 0.66))
-        fx = (w - device.width) // 2
-        canvas = drop_shadow(canvas, device, (fx, top_y))
-        caption_y = top_y + device.height + caption_device_gap
+        canvas, (fx, fy, dw, dh) = place_framed_device(
+            canvas,
+            shot,
+            top_y=120,
+            bottom_y=int(h * 0.66),
+            side_pad=64,
+            valign="top",
+        )
+        caption_y = fy + dh + 36
         y = draw_headline(
             draw,
             headline_parts,
@@ -294,15 +404,30 @@ def compose_feature(
             max_width=w - 128,
             size=title_size,
         )
-        draw_wrapped(
+        y = draw_wrapped(
             draw,
             sub,
-            (64, y + 2),
+            (64, y + 8),
             max_width=w - 140,
             fnt=font_inter(sub_size),
             fill=MUTED,
-            line_gap=32,
+            line_gap=40,
         )
+        bx = 64
+        for label, fill in badges:
+            pill = badge(label, fill=fill)
+            canvas.alpha_composite(pill, (bx, y + 14))
+            bx += pill.width + 12
+
+    # Floating brand chips around the framed device (former design).
+    positions = [
+        (max(24, fx - 70), fy + int(dh * 0.16)),
+        (min(w - 180, fx + dw - 36), fy + int(dh * 0.26)),
+        (max(24, fx - 56), fy + int(dh * 0.52)),
+        (min(w - 170, fx + dw - 28), fy + int(dh * 0.58)),
+    ]
+    for path, pos in zip(chips, positions):
+        canvas = place_chip(canvas, path, pos, 118)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(out, "PNG", optimize=True)
@@ -324,6 +449,12 @@ def slides() -> list[dict]:
                 ("plain", "answers"),
             ],
             "sub": "Diaspora rooms plus a guide that stays with you, wherever you move.",
+            "badges": [("Community chat", TEAL), ("AI guidance", TEAL)],
+            "chips": [
+                ICONS / "ui3d/png/master/gg_nav_chat@1024.png",
+                ICONS / "brand/png/master/gg_ai_sparkle@1024.png",
+                ICONS / "ui3d/png/master/gg_send@1024.png",
+            ],
             "headline_top": True,
         },
         {
@@ -339,6 +470,13 @@ def slides() -> list[dict]:
                 ("plain", "abroad"),
             ],
             "sub": "Clear stages for living abroad — prepare, arrive, build, grow.",
+            "badges": [("Journey stages", TEAL), ("Anywhere", GOLD)],
+            "chips": [
+                ICONS / "ui3d/png/master/gg_nav_journey@1024.png",
+                ICONS / "brand/png/master/gg_phase_travel@1024.png",
+                ICONS / "brand/png/master/gg_phase_settle@1024.png",
+                ICONS / "brand/png/master/gg_phase_thrive@1024.png",
+            ],
             "headline_top": True,
         },
         {
@@ -351,6 +489,12 @@ def slides() -> list[dict]:
                 ("plain", "nearby"),
             ],
             "sub": "Services, community, travel support — wherever you land.",
+            "badges": [("Discover", TEAL), ("Local & global", GOLD)],
+            "chips": [
+                ICONS / "ui3d/png/master/gg_nav_discover@1024.png",
+                ICONS / "brand/png/master/gg_discover_services@1024.png",
+                ICONS / "brand/png/master/gg_discover_travel@1024.png",
+            ],
             "headline_top": True,
         },
         {
@@ -363,6 +507,11 @@ def slides() -> list[dict]:
                 ("plain", "abroad"),
             ],
             "sub": "Keep visas, IDs, and proofs ready for every next step.",
+            "badges": [("Workspace", TEAL), ("Secure docs", GOLD)],
+            "chips": [
+                ICONS / "ui3d/png/master/gg_nav_workspace@1024.png",
+                ICONS / "brand/png/master/gg_phase_prepare@1024.png",
+            ],
             "headline_top": False,
         },
         {
@@ -376,6 +525,11 @@ def slides() -> list[dict]:
                 ("orange", "travel"),
             ],
             "sub": "Deadlines, reminders, and momentum for life abroad.",
+            "badges": [("Calendar", TEAL), ("Momentum", GOLD)],
+            "chips": [
+                ICONS / "ui3d/png/master/gg_nav_workspace@1024.png",
+                ICONS / "brand/png/master/gg_streak_fire@1024.png",
+            ],
             "headline_top": True,
         },
         {
@@ -387,20 +541,32 @@ def slides() -> list[dict]:
                 ("orange", "thriving"),
             ],
             "sub": "Milestones, trust, and community impact — one progress card.",
+            "badges": [("Progress", TEAL), ("Reputation", GOLD)],
+            "chips": [
+                ICONS / "brand/png/master/gg_badge_medal@1024.png",
+                ICONS / "ui3d/png/master/gg_nav_profile@1024.png",
+                ICONS / "brand/png/master/gg_streak_fire@1024.png",
+            ],
             "headline_top": True,
         },
         {
             "id": "08_passport",
             "shot": SHOTS / "documents-passport.png",
             "headline": [
-                ("orange", "Diaspora"),
-                ("plain", "ready —"),
+                ("orange", "Upload"),
+                ("plain", "and view"),
                 ("break", ""),
-                ("plain", "papers that"),
-                ("orange", "travel"),
+                ("orange", "virtual"),
+                ("plain", "documents"),
             ],
-            "sub": "Capture what matters once; reuse it across every destination.",
-            "headline_top": False,
+            "sub": "Upload and view virtual rendered versions of your documents.",
+            "badges": [("Passports & IDs", TEAL), ("AI assist", GOLD)],
+            "chips": [
+                ICONS / "brand/png/master/gg_phase_prepare@1024.png",
+                ICONS / "brand/png/master/gg_ai_sparkle@1024.png",
+                ICONS / "ui3d/png/master/gg_nav_workspace@1024.png",
+            ],
+            "headline_top": True,
         },
     ]
 
@@ -423,6 +589,8 @@ def render_all() -> None:
                 shot_path=slide["shot"],
                 headline_parts=slide["headline"],
                 sub=slide["sub"],
+                badges=slide.get("badges", []),
+                chips=slide.get("chips", []),
                 out=out,
                 headline_top=slide.get("headline_top", True),
             )
