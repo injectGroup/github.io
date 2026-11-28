@@ -161,7 +161,7 @@ describe("diasporaBriefs draft approve", () => {
     assert.equal(good.fields.status, "approved");
     assert.equal(good.fields.scheduleSource, "staff");
 
-    const now = new Date("2026-11-24T12:00:00Z"); // Tuesday → next Wed morning
+    const now = new Date("2026-11-24T12:00:00Z"); // Tuesday noon → Tue evening
     const ai = applyApprove(
       {
         status: "draft",
@@ -175,9 +175,9 @@ describe("diasporaBriefs draft approve", () => {
     );
     assert.equal(ai.ok, true);
     assert.equal(ai.fields.scheduleSource, "ai_cadence");
-    assert.equal(ai.fields.scheduledFor.toISOString(), "2026-11-25T08:00:00.000Z");
+    assert.equal(ai.fields.scheduledFor.toISOString(), "2026-11-24T18:00:00.000Z");
 
-    // Second approve skips the occupied morning window → evening.
+    // Second approve skips the occupied day → Wednesday morning.
     const ai2 = applyApprove(
       {
         status: "draft",
@@ -185,14 +185,14 @@ describe("diasporaBriefs draft approve", () => {
         body: "Another story.",
         tags: ["remittance"],
         citations: [{ title: "News", url: "https://example.com/b" }],
-        proposedScheduledFor: new Date("2026-11-25T08:00:00Z"),
+        proposedScheduledFor: new Date("2026-11-24T18:00:00Z"),
       },
       "staff1",
       { now, occupiedSlots: [ai.fields.scheduledFor] }
     );
     assert.equal(ai2.ok, true);
     assert.equal(ai2.fields.scheduleSource, "ai_cadence");
-    assert.equal(ai2.fields.scheduledFor.toISOString(), "2026-11-25T18:00:00.000Z");
+    assert.equal(ai2.fields.scheduledFor.toISOString(), "2026-11-25T08:00:00.000Z");
   });
 
   it("applyDismiss only works on drafts", () => {
@@ -202,29 +202,40 @@ describe("diasporaBriefs draft approve", () => {
 });
 
 describe("diasporaBriefs cadence + fingerprint", () => {
-  it("proposeNextCadenceSlot picks next Mon/Wed/Fri morning or evening", () => {
+  it("proposeNextCadenceSlot stretches one brief per calendar day", () => {
     assert.deepEqual(CADENCE_HOURS_UTC, [8, 18]);
-    // Tuesday noon → Wednesday morning 08:00
-    const wedAm = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"));
-    assert.equal(wedAm.toISOString(), "2026-11-25T08:00:00.000Z");
-    // Wednesday 09:00 → Wednesday evening 18:00
+    // Tuesday noon → Tuesday evening (preferred hour still open)
+    const tuePm = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"));
+    assert.equal(tuePm.toISOString(), "2026-11-24T18:00:00.000Z");
+    // Wednesday 09:00 (morning past) → Wednesday evening same day
     const wedPm = proposeNextCadenceSlot(new Date("2026-11-25T09:00:00Z"));
     assert.equal(wedPm.toISOString(), "2026-11-25T18:00:00.000Z");
-    // Friday 19:00 → Monday morning 08:00
-    const mon = proposeNextCadenceSlot(new Date("2026-11-27T19:00:00Z"));
-    assert.equal(mon.toISOString(), "2026-11-30T08:00:00.000Z");
-    // Skip occupied morning → evening
+    // Friday 19:00 → Saturday evening (next free day)
+    const sat = proposeNextCadenceSlot(new Date("2026-11-27T19:00:00Z"));
+    assert.equal(sat.toISOString(), "2026-11-28T18:00:00.000Z");
+    // Occupied Tuesday → Wednesday morning (not same-day second post)
     const skip = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"), {
-      occupied: [new Date("2026-11-25T08:00:00Z")],
+      occupied: [new Date("2026-11-24T18:00:00Z")],
     });
-    assert.equal(skip.toISOString(), "2026-11-25T18:00:00.000Z");
+    assert.equal(skip.toISOString(), "2026-11-25T08:00:00.000Z");
     assert.equal(
-      isCadenceSlotOccupied(wedAm, [new Date("2026-11-25T08:00:00Z")]),
+      isCadenceSlotOccupied(tuePm, [new Date("2026-11-24T18:00:00Z")]),
       true
     );
+    // Three-deep stretch: Tue evening, Wed morning, Thu evening
+    const a = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"));
+    const b = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"), {
+      occupied: [a],
+    });
+    const c = proposeNextCadenceSlot(new Date("2026-11-24T12:00:00Z"), {
+      occupied: [a, b],
+    });
+    assert.equal(a.toISOString(), "2026-11-24T18:00:00.000Z");
+    assert.equal(b.toISOString(), "2026-11-25T08:00:00.000Z");
+    assert.equal(c.toISOString(), "2026-11-26T18:00:00.000Z");
   });
 
-  it("decidePublishStagger blocks within 6h and proposeSlotAfterStagger advances", () => {
+  it("decidePublishStagger blocks within 20h and proposeSlotAfterStagger advances a day", () => {
     const last = new Date("2026-11-25T08:00:00Z");
     const blocked = decidePublishStagger({
       lastBriefAt: last,
@@ -238,13 +249,14 @@ describe("diasporaBriefs cadence + fingerprint", () => {
     );
     const next = proposeSlotAfterStagger(blocked.retryAfter, {
       now: new Date("2026-11-25T10:00:00Z"),
+      occupied: [last],
     });
-    // retryAfter is 14:00 → next free window is Wed 18:00
-    assert.equal(next.toISOString(), "2026-11-25T18:00:00.000Z");
+    // retryAfter is ~Thu 04:00; Wed occupied → Thu evening
+    assert.equal(next.toISOString(), "2026-11-26T18:00:00.000Z");
 
     const ok = decidePublishStagger({
       lastBriefAt: last,
-      now: new Date("2026-11-25T14:05:00Z"),
+      now: new Date("2026-11-26T04:05:00Z"),
     });
     assert.equal(ok.allow, true);
   });

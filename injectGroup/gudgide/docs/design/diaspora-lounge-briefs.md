@@ -7,7 +7,7 @@
 
 ## Decision
 
-The AI **watches** diaspora news and social channels (same trust pattern as Knowledge `watchCorpus`), drafts shared **discussion briefs**, and staff **approve**. After approve, the AI fills the next free Mon/Wed/Fri **morning (08:00 UTC)** or **evening (18:00 UTC)** cadence window when staff did not set a time — one brief per window. Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). The publisher posts **at most one** brief every **6 hours**; extras due in the same batch defer to the next free window. Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
+The AI **watches** diaspora news and social channels (same trust pattern as Knowledge `watchCorpus`), drafts shared **discussion briefs**, and staff **approve**. After approve, the AI stretches the queue **one brief per calendar day** — next free day at **morning (08:00 UTC)** or **evening (18:00 UTC)** when staff did not set a time. Cloud Functions dual-write the **identical** body into `uk_general` and `ng_general` as `gudgide AI` messages (`messageKind: diaspora_brief`). The publisher posts **at most one** brief every **~20 hours**; extras due in the same batch defer to the next free day. Members discuss in-thread; `@gudgide` follow-ups use the existing credit path. The brief itself is a system broadcast (no AI credit charge).
 
 ### Editorial test
 
@@ -17,14 +17,14 @@ If only one corridor cares, **reject / dismiss for Lounge**. Corridor-only stori
 
 ### Cadence
 
-Mon / Wed / Fri, two windows (UTC midpoints; conceptually ±1h):
+**One brief per UTC calendar day**, stretched into the future from the approve queue.
 
-| Window | UTC | Intent |
+| Day type | UTC hour | Intent |
 | --- | --- | --- |
-| Morning | **08:00** | UK / NG morning |
-| Evening | **18:00** | London after-work / NG evening |
+| Mon / Wed / Fri | **08:00** morning | UK / NG morning |
+| Tue / Thu / Sat / Sun | **18:00** evening | London after-work / NG evening |
 
-AI proposes the next free window on draft/approve; staff may override. Publish stagger: **one brief per ~6 hours** across both Lounges (extras reschedule to the next free window). Do not exceed ~3–6/week without a later telemetry decision.
+If the preferred hour for today has already passed, the same day may still take the other window — never a second brief that day. AI proposes the next free day on draft/approve; staff may override. Publish stagger: **~20 hours** safety net (extras reschedule to the next free day).
 
 ## Flow
 

@@ -5842,27 +5842,41 @@ exports.upsertDiasporaBrief = onCall(async (request) => {
 });
 
 /**
- * Occupied Mon/Wed/Fri morning/evening windows already claimed by approved briefs.
+ * Occupied calendar days: approved queue + recent publishes (one brief/day).
  * @returns {Promise<Date[]>}
  */
 async function loadOccupiedDiasporaCadenceSlots(excludeContentId) {
-  const snap = await db
+  const out = [];
+  const approved = await db
     .collection(DIASPORA_BRIEFINGS)
     .where("status", "==", "approved")
     .limit(40)
     .get();
-  const out = [];
-  for (const doc of snap.docs) {
+  for (const doc of approved.docs) {
     if (excludeContentId && doc.id === excludeContentId) continue;
     const when = diasporaBriefs.coerceScheduleDate(doc.data()?.scheduledFor);
+    if (when) out.push(when);
+  }
+  // Why: a publish earlier today still occupies the day for approve/defer.
+  const published = await db
+    .collection(DIASPORA_BRIEFINGS)
+    .where("status", "==", "published")
+    .limit(40)
+    .get();
+  for (const doc of published.docs) {
+    if (excludeContentId && doc.id === excludeContentId) continue;
+    const data = doc.data() || {};
+    const when =
+      diasporaBriefs.coerceScheduleDate(data.publishedAt) ||
+      diasporaBriefs.coerceScheduleDate(data.scheduledFor);
     if (when) out.push(when);
   }
   return out;
 }
 
 /**
- * Staff: approve a draft. If no schedule is set, the next free Mon/Wed/Fri
- * morning (08:00) or evening (18:00) UTC window is applied.
+ * Staff: approve a draft. If no schedule is set, the next free calendar day
+ * (morning or evening UTC) is applied — one brief per day.
  */
 exports.approveDiasporaBrief = onCall(async (request) => {
   const uid = await requireStaffUid(request);

@@ -17,18 +17,24 @@ const STATUSES = new Set([
   "dismissed",
 ]);
 
-/** Target publish weekdays (UTC): Mon=1, Wed=3, Fri=5. */
-const CADENCE_WEEKDAYS = Object.freeze([1, 3, 5]);
+/**
+ * Every UTC calendar day may carry at most one brief (stretched queue).
+ * Kept as an export for callers; proposal no longer filters by weekday.
+ */
+const CADENCE_WEEKDAYS = Object.freeze([0, 1, 2, 3, 4, 5, 6]);
 /**
  * Cadence window midpoints (UTC hours): morning + after-work.
- * Why: one fixed 08:00 slot stacked every approved brief; morning/evening
- * windows give the Lounge a real rhythm. Windows conceptually span ±1h.
+ * One hour is chosen per day (see hourForCadenceDay) so the queue
+ * stretches one brief per day, not two on the same day.
  */
 const CADENCE_HOURS_UTC = Object.freeze([8, 18]);
 /** @deprecated Prefer CADENCE_HOURS_UTC[0] — kept for callers expecting morning. */
 const CADENCE_HOUR_UTC = CADENCE_HOURS_UTC[0];
-/** At most one Lounge diaspora_brief publish every N ms (both rooms). */
-const PUBLISH_STAGGER_MS = 6 * 60 * 60 * 1000;
+/**
+ * Publish safety net: ~20h so two briefs cannot land the same day even if
+ * schedule math races. Primary spacing is one occupied calendar day.
+ */
+const PUBLISH_STAGGER_MS = 20 * 60 * 60 * 1000;
 
 /** Tags that require at least one citation before approve/publish. */
 const CITATION_REQUIRED_TAGS = new Set([
@@ -260,36 +266,80 @@ function normalizeDraftInput(data, actorUid) {
 }
 
 /**
+ * UTC calendar day key — one brief max per day.
+ * @param {Date} d
+ * @returns {string}
+ */
+function cadenceDayKey(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
  * Stable key for a cadence window (UTC calendar day + hour).
  * @param {Date} d
  * @returns {string}
  */
 function cadenceSlotKey(d) {
   if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
   const h = String(d.getUTCHours()).padStart(2, "0");
-  return `${y}-${m}-${day}T${h}`;
+  return `${cadenceDayKey(d)}T${h}`;
 }
 
 /**
- * Whether `slot` collides with any occupied cadence window.
+ * Preferred hour for a calendar day: Mon/Wed/Fri morning, else evening.
+ * @param {Date} d
+ * @returns {number}
+ */
+function hourForCadenceDay(d) {
+  const wd = d.getUTCDay(); // 0 Sun … 6 Sat
+  if (wd === 1 || wd === 3 || wd === 5) return CADENCE_HOURS_UTC[0];
+  return CADENCE_HOURS_UTC[1];
+}
+
+/**
+ * Whether `slot`'s calendar day already has a brief.
  * @param {Date} slot
  * @param {Date[]} occupied
  */
 function isCadenceSlotOccupied(slot, occupied) {
-  const key = cadenceSlotKey(slot);
+  const key = cadenceDayKey(slot);
   if (!key) return false;
   for (const o of occupied || []) {
-    if (cadenceSlotKey(o) === key) return true;
+    if (cadenceDayKey(o) === key) return true;
   }
   return false;
 }
 
 /**
- * Next Mon/Wed/Fri morning (08:00) or evening (18:00) UTC after `now`.
- * Skips windows listed in `opts.occupied` so approve can one-brief-per-window.
+ * First usable publish time on a UTC calendar day after `base`.
+ * Prefers that day's rhythm hour; if past, tries the other window same day.
+ * @param {number} year
+ * @param {number} month
+ * @param {number} date
+ * @param {Date} base
+ * @returns {Date|null}
+ */
+function firstOpenTimeOnDay(year, month, date, base) {
+  const probe = new Date(Date.UTC(year, month, date, 12, 0, 0, 0));
+  const preferred = hourForCadenceDay(probe);
+  const other =
+    preferred === CADENCE_HOURS_UTC[0]
+      ? CADENCE_HOURS_UTC[1]
+      : CADENCE_HOURS_UTC[0];
+  for (const hour of [preferred, other]) {
+    const slot = new Date(Date.UTC(year, month, date, hour, 0, 0, 0));
+    if (slot.getTime() > base.getTime()) return slot;
+  }
+  return null;
+}
+
+/**
+ * Next free calendar day after `now` (one brief per day).
+ * Skips days listed in `opts.occupied`. Alternates morning/evening by weekday.
  * @param {Date} [now]
  * @param {{ occupied?: Date[] }} [opts]
  * @returns {Date}
@@ -300,32 +350,25 @@ function proposeNextCadenceSlot(now = new Date(), opts = {}) {
     return proposeNextCadenceSlot(new Date(), opts);
   }
   const occupied = Array.isArray(opts.occupied) ? opts.occupied : [];
-  // Start searching from the next whole minute so a tick at exactly a slot
-  // still lands on a future window when called mid-publish.
+  // Start from the next whole minute so a tick at exactly a slot still advances.
   const cursor = new Date(base.getTime() + 60 * 1000);
   cursor.setUTCSeconds(0, 0);
-  for (let i = 0; i < 21; i += 1) {
-    for (const hour of CADENCE_HOURS_UTC) {
-      const day = new Date(
-        Date.UTC(
-          cursor.getUTCFullYear(),
-          cursor.getUTCMonth(),
-          cursor.getUTCDate() + i,
-          hour,
-          0,
-          0,
-          0
-        )
-      );
-      const weekday = day.getUTCDay(); // 0 Sun … 6 Sat
-      if (!CADENCE_WEEKDAYS.includes(weekday)) continue;
-      if (day.getTime() <= base.getTime()) continue;
-      if (isCadenceSlotOccupied(day, occupied)) continue;
-      return day;
-    }
+  for (let i = 0; i < 60; i += 1) {
+    const y = cursor.getUTCFullYear();
+    const m = cursor.getUTCMonth();
+    const d = cursor.getUTCDate() + i;
+    const probe = new Date(Date.UTC(y, m, d, 12, 0, 0, 0));
+    if (isCadenceSlotOccupied(probe, occupied)) continue;
+    const slot = firstOpenTimeOnDay(
+      probe.getUTCFullYear(),
+      probe.getUTCMonth(),
+      probe.getUTCDate(),
+      base
+    );
+    if (slot) return slot;
   }
-  // Fallback: one week out Monday morning
-  const fallback = new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000);
+  // Fallback: two months out morning
+  const fallback = new Date(base.getTime() + 60 * 24 * 60 * 60 * 1000);
   fallback.setUTCHours(CADENCE_HOURS_UTC[0], 0, 0, 0);
   return fallback;
 }
@@ -427,8 +470,8 @@ function applyApprove(brief, actorUid, opts = {}) {
   let scheduleSource = "staff";
   if (!scheduledFor) {
     const proposed = coerceScheduleDate(brief.proposedScheduledFor);
-    // Why: AI drafts often share one proposed window; approve must pick the
-    // next free morning/evening slot so they do not all stack.
+    // Why: AI drafts often share one proposed day; approve stretches the
+    // queue one brief per calendar day so Lounges always have a daily opener.
     if (proposed && !isCadenceSlotOccupied(proposed, occupied)) {
       scheduledFor = proposed;
       scheduleSource = "ai_proposed";
@@ -493,7 +536,9 @@ module.exports = {
   applyApprove,
   applyDismiss,
   proposeNextCadenceSlot,
+  cadenceDayKey,
   cadenceSlotKey,
+  hourForCadenceDay,
   isCadenceSlotOccupied,
   decidePublishStagger,
   proposeSlotAfterStagger,
