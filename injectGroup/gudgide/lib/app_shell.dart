@@ -35,6 +35,7 @@ import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/services/shell_tab_store.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/gudgide_liquid_bottom_nav.dart';
@@ -166,9 +167,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    void selectTab(int i) {
-      if (mounted) setState(() => index = i);
-    }
+    void selectTab(int i) => _selectShellTab(i);
 
     _coachTour = CoachTourController(
       session: widget.session,
@@ -186,9 +185,28 @@ class _AppShellState extends State<AppShell> {
     // Why: offline / widget tests have no Auth persistence — paint immediately.
     if (!widget.firebaseReady) {
       _authRestoreDone = true;
+      unawaited(_restoreLastShellTab());
       return;
     }
     _restoreSignedInSession();
+  }
+
+  /// Persist tab changes so cold start reopens where the member left.
+  void _selectShellTab(int i) {
+    if (!mounted) return;
+    setState(() => index = i);
+    if (widget.session.onboardingComplete) {
+      unawaited(ShellTabStore.save(i));
+    }
+  }
+
+  Future<void> _restoreLastShellTab() async {
+    if (!widget.session.onboardingComplete) return;
+    final saved = await ShellTabStore.load();
+    if (!mounted || !widget.session.onboardingComplete) return;
+    final max = widget.session.isAdmin ? 5 : 4;
+    final next = saved.clamp(0, max);
+    if (next != index) setState(() => index = next);
   }
 
   @override
@@ -366,8 +384,24 @@ class _AppShellState extends State<AppShell> {
       // already marked onboarded before the profile read, so only a visitor
       // with no Auth session falls through to onboarding.
       debugPrint('Auth session restore failed: $e\n$st');
+      // Why: Future.timeout aborts before AuthService's catch — recover so a
+      // verified persisted Auth user is not stranded on AiLaunchScreen.
+      try {
+        await auth.recoverShellAfterRestoreTimeout(widget.session);
+      } catch (recoverError, recoverSt) {
+        debugPrint(
+          'Auth shell recover failed: $recoverError\n$recoverSt',
+        );
+      }
     }
-    if (mounted) setState(() => _authRestoreDone = true);
+    if (!mounted) return;
+    if (widget.session.onboardingComplete) {
+      final saved = await ShellTabStore.load();
+      if (!mounted) return;
+      final max = widget.session.isAdmin ? 5 : 4;
+      index = saved.clamp(0, max);
+    }
+    setState(() => _authRestoreDone = true);
   }
 
   void _onBrandSplashComplete() {
@@ -795,7 +829,7 @@ class _AppShellState extends State<AppShell> {
                 right: false,
                 child: NavigationRail(
                   selectedIndex: safeIndex,
-                  onDestinationSelected: (i) => setState(() => index = i),
+                  onDestinationSelected: _selectShellTab,
                   labelType: NavigationRailLabelType.all,
                   destinations: railDestinations,
                 ),
@@ -853,7 +887,7 @@ class _AppShellState extends State<AppShell> {
                 child: GudgideLiquidBottomNav(
                   items: navItems,
                   currentIndex: safeIndex,
-                  onIndexChanged: (i) => setState(() => index = i),
+                  onIndexChanged: _selectShellTab,
                   theme: glassTheme,
                   visibility: !keyboardOpen,
                   hideLabels: false,

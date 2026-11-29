@@ -84,6 +84,10 @@ abstract class AccountAuthClient {
 
   /// Cold-start: if Auth already has a user, load profile and skip onboarding.
   Future<void> restoreSessionIfSignedIn(SessionState session);
+
+  /// After a hung restore timeout: enter the shell when Auth still has a
+  /// verified user so members are never stranded on the AI intro.
+  Future<void> recoverShellAfterRestoreTimeout(SessionState session);
 }
 
 /// Offline stand-in so onboarding widget tests skip Firebase.
@@ -281,6 +285,11 @@ class FakeAccountAuth implements AccountAuthClient {
   @override
   Future<void> restoreSessionIfSignedIn(SessionState session) async {
     // Why: widget tests and offline Fake have no persisted Auth session.
+  }
+
+  @override
+  Future<void> recoverShellAfterRestoreTimeout(SessionState session) async {
+    // Why: Fake never holds a hung Firebase session.
   }
 }
 
@@ -1251,10 +1260,19 @@ class AuthService implements AccountAuthClient {
   }
 
   /// How long to wait for Auth to deliver a persisted user on cold start.
-  static const _persistedUserWait = Duration(seconds: 4);
+  static const _persistedUserWait = Duration(seconds: 3);
+
+  /// Firestore profile read budget — photo/email/admin must not share this.
+  static const _profileDocWait = Duration(seconds: 4);
 
   /// Cold-start restore: finished accounts skip launch + onboarding; incomplete
   /// registrations stay in onboarding so location / 18+ / VPN can resume.
+  ///
+  /// Why: `loadProfileInto` used to await photo hydrate, email reload, admin
+  /// refresh, and journey seed. On a slow network that exceeded AppShell's
+  /// 8s timeout, `onboardingComplete` stayed false and the AI intro appeared
+  /// for a signed-in member. Light profile + gate flags must finish first;
+  /// heavy work continues in the background.
   @override
   Future<void> restoreSessionIfSignedIn(SessionState session) async {
     // Why: on web (and slow devices) `currentUser` is null until Auth has read
@@ -1267,12 +1285,13 @@ class AuthService implements AccountAuthClient {
             .timeout(_persistedUserWait, onTimeout: () => null);
     if (user == null) return;
     try {
-      await loadProfileInto(session);
+      await _restoreProfileLight(session, user);
       // Why: a persisted Auth session after soft-delete means the user returned —
       // treat as cancel (same as signing back in during the grace period).
       if (session.isScheduledForDeletion) {
-        await cancelAccountDeletion(session);
+        unawaited(cancelAccountDeletion(session));
       }
+      unawaited(_runRestoreHeavySideEffects(session, user));
     } catch (e, st) {
       debugPrint('restore_profile_failed: $e\n$st');
       // Why: offline members who already finished must not be trapped in
@@ -1280,8 +1299,84 @@ class AuthService implements AccountAuthClient {
       // never stored onboardingComplete still need a successful load to resume
       // the access gate — rare offline edge for Cynthia-class users.
       if (user.emailVerified) {
+        _applyVerifiedAuthIdentity(session, user);
+        session.restoreCompletedOnboarding();
+        unawaited(_runRestoreHeavySideEffects(session, user));
+      }
+    }
+  }
+
+  @override
+  Future<void> recoverShellAfterRestoreTimeout(SessionState session) async {
+    if (session.onboardingComplete) return;
+    final user = _auth.currentUser;
+    if (user == null || !user.emailVerified) return;
+    // Why: AppShell's Future.timeout aborts before this class's catch runs —
+    // without this, a verified member stays on AiLaunchScreen for minutes.
+    _applyVerifiedAuthIdentity(session, user);
+    session.restoreCompletedOnboarding();
+    unawaited(_runRestoreHeavySideEffects(session, user));
+  }
+
+  void _applyVerifiedAuthIdentity(SessionState session, User user) {
+    session.applyProfile(
+      session.profile.copyWith(
+        uid: user.uid,
+        email: (user.email ?? session.profile.email).trim().toLowerCase(),
+        emailVerified: true,
+        fullLegalName: session.profile.fullLegalName.isNotEmpty
+            ? session.profile.fullLegalName
+            : (user.displayName ?? ''),
+      ),
+    );
+  }
+
+  /// Firestore doc + onboarding/access flags only — no Storage / Functions.
+  Future<void> _restoreProfileLight(SessionState session, User user) async {
+    final snap = await _db
+        .collection('users')
+        .doc(user.uid)
+        .get()
+        .timeout(_profileDocWait);
+    if (!snap.exists || snap.data() == null) {
+      // Why: Auth user exists but profile doc missing — still skip onboarding
+      // when verified; Profile menu collects remaining identity.
+      session.applyProfile(
+        session.profile.copyWith(
+          uid: user.uid,
+          email: (user.email ?? session.profile.email).trim().toLowerCase(),
+          emailVerified: user.emailVerified || session.profile.emailVerified,
+          fullLegalName: session.profile.fullLegalName.isNotEmpty
+              ? session.profile.fullLegalName
+              : (user.displayName ?? ''),
+        ),
+      );
+      if (user.emailVerified) {
         session.restoreCompletedOnboarding();
       }
+      _startWatchingUserDoc(session, user.uid);
+      return;
+    }
+    await _applyUserDoc(
+      session,
+      user: user,
+      data: snap.data()!,
+      heavySideEffects: false,
+    );
+    _startWatchingUserDoc(session, user.uid);
+  }
+
+  /// Full profile hydrate (photo / email / admin / journey) after first paint.
+  Future<void> _runRestoreHeavySideEffects(
+    SessionState session,
+    User user,
+  ) async {
+    try {
+      // Why: light restore already set shell entry; this fills photo and roles
+      // without blocking AiLaunch vs shell. Idempotent with the live doc watch.
+      await loadProfileInto(session);
+    } catch (e, st) {
+      debugPrint('restore_heavy_failed uid=${user.uid}: $e\n$st');
     }
   }
 
