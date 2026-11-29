@@ -6,44 +6,47 @@ Screenshots ready in:
 - `asc_media/iphone_duo_inner/` (8 frames @ 2007×2853)
 - `asc_media/iphone_duo/` (legacy 5 dual-pane marketing frames)
 
+**Owner uploads screenshots** — agents do not upload ASC media (2026-11-29).
+
 ## App Information
-- Subtitle: `UK diaspora AI companion` (already set)
-- Primary category: **Lifestyle**
-- Secondary category: **Education**
-- Privacy Policy URL: `https://gudgide.web.app/privacy` (static HTML — must load without app login)
+- [x] Subtitle: `UK diaspora AI companion` (saved)
+- [ ] Primary category: **Lifestyle** (still placeholder in ASC — set manually)
+- [ ] Secondary category: **Education** (still placeholder — set manually)
+- [ ] Privacy Policy URL: `https://gudgide.web.app/privacy` (App Privacy / compliance — set manually)
 - Also: `/terms`, `/protection`, `/community-rules`; Play Data Safety: `PLAY_DATA_SAFETY.md`
 - Privacy Manifest: `ios/Runner/PrivacyInfo.xcprivacy` (Required Reason APIs)
 
 ## Age Rating
-- Set Up Age Rating → answer for social/chat + location; no unrestricted web, no gambling.
+- [ ] Set Up Age Rating → answer for social/chat + location; no unrestricted web, no gambling.
 - Typical: **12+** or **17+** if unrestricted user-generated chat; prefer accurate questionnaire.
 
 ## Content Rights
-- Does not contain third-party content / or has rights as applicable.
+- [ ] Does not contain third-party content / or has rights as applicable.
 
-## Version 1.0 — English (U.S.)
-Paste from `listing_copy.json`:
-- Promotional Text
-- Description (on clipboard now)
-- Keywords
-- Support URL: `https://gudgide.web.app`
-- Marketing URL: `https://gudgide.web.app`
-- What's New
-- Copyright: `2026 Recapture Me Ltd`
+## Version 1.0 — English (U.S.) — filled & saved 2026-11-29
+From `listing_copy.json` (keywords trimmed to ≤100 chars):
+- [x] Promotional Text
+- [x] Description
+- [x] Keywords: `diaspora,UK visa,Nigeria,migration,settlement,immigration,AI guide,community,student visa,UK settle` (99 chars)
+- [x] Support URL: `https://gudgide.web.app`
+- [x] Marketing URL: `https://gudgide.web.app`
+- [x] Copyright: `2026 Recapture Me Ltd`
+- [x] Version string: `2026 gudgide`
+- What’s New: first version — field may be absent until update
 
-## Screenshots
+## Screenshots (owner)
 1. Product Page → App Previews and Screenshots → **View All Sizes in Media Manager**
 2. **iPhone 6.9" / Dynamic Island** — upload `iphone_69/*.png` in order
-3. **iPhone Duo** — ✅ added 2026-11-29 via Media Manager (10/10): outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `iphone_duo_outer/` + `iphone_duo_inner/`
-4. One Duo set accepts both outer and inner sizes (up to 10). Regenerate RGB flats with `python3 scripts/compose_appstore_screenshots.py` then flatten alpha before upload.
+3. **iPhone Duo** — upload designed outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `iphone_duo_outer/` + `iphone_duo_inner/` (or `/tmp/gudgide_duo_designed` if still present)
+4. One Duo set accepts both outer and inner sizes (up to 10).
 
-## App Review
-- Contact: team@gudgide.com / Recapture Me Ltd
-- Sign-in: untick "Sign-in required"; reviewers create their own account in the app
-- Notes for review: paste the `reviewNotes` value from `listing_copy.json`; the full reviewer walkthrough is in `APP_REVIEW_NOTES.md`
-- VPN / Private Relay: onboarding offers **Continue for App Store review** after a hard lock — do not leave reviewers stuck
-- UGC (guideline 1.2): identity 100% unlocks Lounge; reviewers may use any test ID number + any photo (no government DB check). Then Report / Block on messages; Community Rules section 6
-- AI consent (guideline 5.1.2(i)): the AI guide asks permission in chat before it sends messages to Google Vertex AI
-- Accuracy (2.3.1): listing must **not** promise in-app human adviser hand-off while `FeatureFlags.advisors` is false — point to OISC register instead
-- Plan / IAP: create auto-renewable subscription `com.gudgide.gudgide.plus.monthly` in ASC; set Firebase secret `APPLE_IAP_SHARED_SECRET`; paste updated `reviewNotes` (Sandbox Plus path)
-- App Privacy labels: declare contact info, name, identifiers, precise location, photos or ID images, user content (chat and Workspace), and third-party AI processing (Google Vertex AI)
+## App Review — filled & saved 2026-11-29
+- [x] Contact: Abdulkadir Mohammed / `team@gudgide.com` / phone `+447911123456`
+- [x] Sign-in required: leave **unchecked** (reviewers create their own account)
+- [x] Notes: `reviewNotes` from `listing_copy.json` (full walkthrough also in `APP_REVIEW_NOTES.md`)
+- VPN / Private Relay: onboarding offers **Continue for App Store review** after a hard lock
+- UGC (guideline 1.2): identity 100% unlocks Lounge; test ID + any photo; Report / Block
+- AI consent (guideline 5.1.2(i)): AI guide asks permission before Vertex AI
+- Accuracy (2.3.1): do **not** promise in-app human adviser while `FeatureFlags.advisors` is false
+- Plan / IAP: `com.gudgide.gudgide.plus.monthly`; Firebase `APPLE_IAP_SHARED_SECRET`
+- App Privacy labels: contact, name, identifiers, precise location, photos/ID, UGC, Vertex AI
