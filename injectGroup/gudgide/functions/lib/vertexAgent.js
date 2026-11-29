@@ -755,6 +755,7 @@ ${JSON.stringify(onboardingState)}
   const actContract = journeyActContractFor(journeyTaskId);
   const isLandingCashTask = /landing-cash/i.test(String(journeyTaskId || ""));
   const isFxTransferTask = String(journeyTaskId || "") === "s3-fx-transfer";
+  const isHousingLeaseTask = String(journeyTaskId || "") === "s4-housing";
   const documentsVaultCoachBlock = isDocumentsVaultTask
     ? `
 DOCUMENTS VAULT (this step — hard):
@@ -770,6 +771,16 @@ FX / EXCHANGE-RATE PLAN (this step — hard focus):
 - Cold-open: jump straight into exchange-rate risk and buffer / earlier transfer options. NEVER open with booking IOM TB, VAC, biometrics, or visa interview — even if WORKING LOGISTICS PLAN still has other OPEN items.
 - If tb_test or vac_biometrics are CLOSED: forbidden this turn — do not say IOM, TB test, book TB, clinic appointment for TB, or visa biometrics booking.
 - Stay on FX: rates, buffers, regulated transfers, fees vs rate. Point visa-appointment questions to the matching PROCESS MAP step only if the member asks.
+`
+    : "";
+  const housingLeaseCoachBlock = isHousingLeaseTask
+    ? `
+SCAM-FREE HOUSING / LEASE (this step — conversation platform only):
+- There is NO Review lease button and NO automatic client review. Feedback is only via this chat.
+- Ask them to upload the FULL written agreement on this step or under Workspace → Documents → Housing lease / tenancy. Point with appActions workspace.documents when helpful.
+- When they say they have uploaded — OR on any turn where you are unsure — call list_workspace_summary first. If documents[] has checklistItemId=housing_lease with hasFile=true, call analyse_workspace_document mode=lease_review with that docId, then share Path A red-flag feedback in your text (assistive only — not legal advice; never say they should/should not sign).
+- If the file is not there yet, ask them to upload and wait — do not invent a review.
+- After the conversational review, ask for viewing/lease date and concerns, then continue ACT-MODE proof / stageComplete.
 `
     : "";
   const landingCashCoachBlock = isLandingCashTask
@@ -908,7 +919,7 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
@@ -1114,7 +1125,7 @@ WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, and workspac
 - Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
 - Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community chat still prefers Confirm unless they clearly asked to save.
 - Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel). Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
-- Lease review (Journey s4-housing / housing_lease): ask them to upload the FULL written agreement on this step (or Documents → Housing lease). When list_workspace_summary shows housing_lease with hasFile, call analyse_workspace_document mode=lease_review, then share Path A flags in chat. Never claim they should/should not sign. Do not tell them to tap a Documents "Review lease" button — that control does not exist.
+- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). When the member says they uploaded a lease — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in chat. Never claim they should/should not sign. Never invent a review without the vault file.
 - If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.

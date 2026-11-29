@@ -1531,10 +1531,12 @@ class JourneyCatalog {
           'Risky clauses need catching early, before you sign a lease.',
       kind: JourneyTaskKind.submitFile,
       learnBody:
-          'Ask them to upload the full written agreement on this step (or '
-          'Workspace → Documents → Housing lease / tenancy). After upload, '
-          'review it here with Path A red-flag feedback (assistive only — not '
-          'legal advice). Then note viewing/lease date and concerns in Draft.',
+          'Ask them to upload the full written agreement on this step or under '
+          'Workspace → Documents → Housing lease / tenancy. When they say it is '
+          'uploaded — or the vault already has the file — scan it with '
+          'analyse_workspace_document and give Path A red-flag feedback in chat '
+          '(assistive only — not legal advice; no review button). Then note '
+          'viewing/lease date and concerns in Draft.',
     ),
     const JourneyTaskDef(
       id: 's4-family-school',

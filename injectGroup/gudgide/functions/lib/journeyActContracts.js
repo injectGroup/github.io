@@ -232,9 +232,9 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     milestoneKey: "housing_lease",
     proofMode: "completion",
     command:
-      "Find a safe place, then upload the FULL written agreement here (or under Workspace → Documents → Housing lease / tenancy). After it lands I will run an assistive red-flag review in this chat (not legal advice). Never pay a deposit before a real viewing. Reply with viewing/lease date and any concerns after the review.",
+      "Find a safe place, then upload the FULL written agreement here or under Workspace → Documents → Housing lease / tenancy. When they say it is uploaded — or list_workspace_summary shows housing_lease with a file — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in this conversation (not legal advice; no review button). Never pay a deposit before a real viewing. Then ask for viewing/lease date and any concerns.",
     proofHint:
-      "full lease uploaded + assistive review shared in chat + viewing/lease date or concerns noted",
+      "full lease in Documents + conversational assistive review + viewing/lease date or concerns noted",
   }),
   "s4-family-school": Object.freeze({
     taskId: "s4-family-school",

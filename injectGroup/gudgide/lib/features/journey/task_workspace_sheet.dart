@@ -15,7 +15,6 @@ import 'package:gudgide/features/journey/journey_form_reveal.dart';
 import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
-import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
@@ -26,7 +25,6 @@ import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
-import 'package:gudgide/features/workspace/workspace_document_analysis.dart';
 import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
@@ -1851,9 +1849,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         fileName: picked.name,
       );
       // Why: same vault as Workspace Documents — one store, two doors.
-      String? vaultDocId;
+      // Lease feedback is conversation-only: companion / Private AI lists the
+      // vault and calls analyse_workspace_document — no client auto-review.
       try {
-        vaultDocId = await WorkspaceService().upsertFromJourneyUpload(
+        await WorkspaceService().upsertFromJourneyUpload(
           taskId: widget.task.id,
           downloadUrl: url,
           contentType: 'image/jpeg',
@@ -1865,88 +1864,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _fileUrl = url;
         _busy = false;
       });
-      // Why: Scam-free housing reviews in Journey chat after upload — not a
-      // Documents strip button.
-      if (widget.task.id == 's4-housing' &&
-          vaultDocId != null &&
-          vaultDocId.isNotEmpty) {
-        unawaited(_runHousingLeaseReviewInCompanion(vaultDocId));
-      }
     } catch (e) {
       setState(() {
         _busy = false;
         _error = 'Upload failed. Try again or paste a note instead.';
       });
       debugPrint('vault_upload_failed: $e');
-    }
-  }
-
-  /// Path A lease red-flag check after `s4-housing` vault upload.
-  Future<void> _runHousingLeaseReviewInCompanion(String docId) async {
-    if (!mounted) return;
-    if (!isPlusMember(widget.session.profile)) {
-      _playBeat(
-        'Your agreement is saved under Workspace → Documents → Housing lease / '
-        'tenancy. Plus unlocks the assistive red-flag review in this chat — '
-        'you can still note viewing or lease date and any concerns in Draft.',
-        onDone: () {
-          unawaited(_persistCompanionHistory());
-        },
-      );
-      return;
-    }
-    final allowed = await ensureAiConsent(context: context, rag: _rag);
-    if (!mounted) return;
-    if (!allowed) {
-      _playBeat(
-        'Your agreement is saved. Turn on the AI guide in Settings if you want '
-        'an assistive lease review here (not legal advice).',
-        onDone: () {
-          unawaited(_persistCompanionHistory());
-        },
-      );
-      return;
-    }
-    setState(() => _companionBusy = true);
-    _playBeat(
-      'Thanks — I have the written agreement. Reading it for common scam '
-      'patterns now (assistive only)…',
-      onDone: () {},
-    );
-    try {
-      final raw = await WorkspaceService().analyseWorkspaceDocument(
-        docId: docId,
-        mode: 'lease_review',
-      );
-      if (!mounted) return;
-      final review = WorkspaceDocLeaseReview.fromMap(raw);
-      final text = review.ok
-          ? review.toCompanionMessage()
-          : 'I could not finish the assistive lease review just now. Your file '
-              'is still saved under Documents — tell me the viewing or lease '
-              'date and any concerns, and we can continue.';
-      setState(() => _companionBusy = false);
-      _playBeat(
-        text,
-        onDone: () {
-          unawaited(_persistCompanionHistory());
-        },
-      );
-    } catch (e) {
-      debugPrint('journey_lease_review: $e');
-      if (!mounted) return;
-      setState(() => _companionBusy = false);
-      final exhausted = e.toString().contains('resource-exhausted');
-      _playBeat(
-        exhausted
-            ? 'AI allowance is used up for document checks. Your lease is still '
-                'saved — note concerns in Draft, or see Plan for more checks.'
-            : 'I could not finish the assistive lease review just now. Your file '
-                'is still saved — tell me the viewing or lease date and any concerns.',
-        onDone: () {
-          unawaited(_persistCompanionHistory());
-        },
-      );
     }
   }
 

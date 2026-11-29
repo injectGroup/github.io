@@ -186,7 +186,7 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
 - After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
 - Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
 - Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
-- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing`): lease review runs in the **Journey companion** after the member uploads the full agreement on that step (or when the guide calls `analyse_workspace_document` mode `lease_review`). Documents vault keeps OCR confirm only — there is no Documents **Review lease** button. Path A red-flag checklist + optional GOV.UK-style citations; persists `lastCheckSummary`
+- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing`): **conversation-only**. There is no Review lease button and no client auto-review. When the member says they uploaded — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review` and replies with Path A red-flag feedback in chat. Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
 - Never claims authenticity, legal approval, or that the member should/should not sign
 - Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A)
 
