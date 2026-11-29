@@ -476,7 +476,7 @@ const toolDeclarations = [
   {
     name: "list_workspace_summary",
     description:
-      "Read the member's Workspace calendar (current month) and recent Smart Notes. Use before proposing edits.",
+      "Read the member's Workspace calendar (current month), recent Smart Notes, Path A goals, and Documents vault rows (title, checklistItemId, section tags, hasFile, lastCheckSummary). Use before proposing edits or sorting papers.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -485,16 +485,50 @@ const toolDeclarations = [
     },
   },
   {
+    name: "analyse_workspace_document",
+    description:
+      "Path A assistive document read. mode=read_fields suggests holder/expiry fields (member still confirms in Documents UI). mode=lease_review runs scam/red-flag checklist for Housing lease / tenancy only (checklistItemId housing_lease). Never claim authenticity, approval, or that they should/should not sign. Plus + AI consent required server-side.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        docId: {
+          type: Type.STRING,
+          description: "workspaceDocuments document id from list_workspace_summary",
+        },
+        mode: {
+          type: Type.STRING,
+          description: "read_fields | lease_review",
+        },
+      },
+      required: ["docId", "mode"],
+    },
+  },
+  {
     name: "propose_workspace_action",
     description:
-      "Add/update/delete a Workspace calendar event, research note, or Path A planning goal. Calendar: default propose only (needsConfirmation) unless the user clearly asked this turn (userExplicitlyRequested=true). Research notes (add_note) and savings/life goals (add_goal): on Journey, save immediately with userExplicitlyRequested=true when you share durable content; do not wait for Confirm. Never put savings/life targets into add_note — use add_goal.",
+      "Add/update/delete a Workspace calendar event, research note, Path A planning goal, or retag a Documents vault row (update_document). Calendar: default propose only (needsConfirmation) unless the user clearly asked this turn (userExplicitlyRequested=true). Research notes (add_note) and savings/life goals (add_goal): on Journey, save immediately with userExplicitlyRequested=true when you share durable content; do not wait for Confirm. Document sorts (update_document): propose first unless they clearly asked you to sort this turn. Never put savings/life targets into add_note — use add_goal.",
     parameters: {
       type: Type.OBJECT,
       properties: {
         op: {
           type: Type.STRING,
           description:
-            "add_event | update_event | delete_event | add_note | update_note | delete_note | add_goal",
+            "add_event | update_event | delete_event | add_note | update_note | delete_note | add_goal | update_document",
+        },
+        docId: {
+          type: Type.STRING,
+          description: "update_document: workspaceDocuments id",
+        },
+        checklistItemId: {
+          type: Type.STRING,
+          description:
+            "update_document: catalog checklist id (e.g. housing_lease, passport)",
+        },
+        sectionTags: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description:
+            "update_document: shared | student | work | travel (one vault, tags only)",
         },
         summary: {
           type: Type.STRING,
@@ -1074,12 +1108,14 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCompanion}
 
-WORKSPACE CALENDAR + NOTES + GOALS (community, journey, and workspace surfaces):
-- You may call list_workspace_summary and propose_workspace_action to help the member keep deadlines, research, and Path A goals current.
+WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, and workspace surfaces — including Private AI):
+- You may call list_workspace_summary, propose_workspace_action, and analyse_workspace_document to help the member keep deadlines, research, Path A goals, and the Documents vault current.
 - Calendar: if YOU decide a calendar change would help: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
 - Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
 - Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community chat still prefers Confirm unless they clearly asked to save.
-- If the USER clearly asked you to add/edit/delete a calendar item, note, or goal this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
+- Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel). Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
+- Lease review (Journey s4-housing / housing_lease): ask them to upload the FULL written agreement on this step (or Documents → Housing lease). When list_workspace_summary shows housing_lease with hasFile, call analyse_workspace_document mode=lease_review, then share Path A flags in chat. Never claim they should/should not sign. Do not tell them to tap a Documents "Review lease" button — that control does not exist.
+- If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
 - Do not use workspace tools during onboarding.
@@ -1364,6 +1400,7 @@ async function runVertexAgent(ctx, handlers) {
                 "flag_moderation",
                 "list_workspace_summary",
                 "propose_workspace_action",
+                "analyse_workspace_document",
               ].includes(t.name)
             ),
           }

@@ -159,8 +159,9 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 
 | Tool | Behaviour |
 | --- | --- |
-| `list_workspace_summary` | Read-only month events + recent notes (+ document readiness counts) |
-| `propose_workspace_action` | Default **propose** (Confirm UI). Ops: calendar events, `add_note` / `update_note` / `delete_note`, and `add_goal` (Path A savings/life targets → `workspaceGoals` + plan). `userExplicitlyRequested=true` when the member clearly asked this turn, or on Journey for durable research notes / co-created goals — then apply immediately. Never route savings goals through `add_note` |
+| `list_workspace_summary` | Read-only month events + recent notes + goals + **Documents vault rows** (checklist / section tags / hasFile / lastCheckSummary) |
+| `analyse_workspace_document` | Path A `read_fields` or `lease_review` (housing_lease only); Plus + AI consent + allowance |
+| `propose_workspace_action` | Default **propose** (Confirm UI). Ops: calendar events, `add_note` / `update_note` / `delete_note`, `add_goal` (Path A savings/life targets → `workspaceGoals` + plan), and `update_document` (retag checklist / sectionTags). `userExplicitlyRequested=true` when the member clearly asked this turn, or on Journey for durable research notes / co-created goals — then apply immediately. Never route savings goals through `add_note` |
 
 Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner read). Flutter: `WorkspaceActionCard`.
 
@@ -185,7 +186,7 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
 - After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
 - Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
 - Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
-- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing`): after confirm (or via **Review lease**), mode `lease_review` returns a Path A red-flag checklist + optional GOV.UK-style citations; persists `lastCheckSummary`
+- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing`): lease review runs in the **Journey companion** after the member uploads the full agreement on that step (or when the guide calls `analyse_workspace_document` mode `lease_review`). Documents vault keeps OCR confirm only — there is no Documents **Review lease** button. Path A red-flag checklist + optional GOV.UK-style citations; persists `lastCheckSummary`
 - Never claims authenticity, legal approval, or that the member should/should not sign
 - Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A)
 

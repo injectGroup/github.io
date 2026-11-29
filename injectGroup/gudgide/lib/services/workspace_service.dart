@@ -623,9 +623,9 @@ class WorkspaceService {
       'fileName': fileName,
       'contentType': contentType,
       'bytesBase64': base64Encode(bytes),
-      if (holderName != null) 'holderName': holderName,
-      if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
-      if (documentNumber != null) 'documentNumber': documentNumber,
+      'holderName': ?holderName,
+      'dateOfBirth': ?dateOfBirth,
+      'documentNumber': ?documentNumber,
       if (expiryUtc != null) 'expiresAt': expiryUtc.toIso8601String(),
       if (item.profileLink != null) 'profileField': item.profileLink!.name,
       if (replacing) 'replaceDocId': docId,
@@ -821,18 +821,20 @@ class WorkspaceService {
   }
 
   /// Bridge Journey vault uploads into the same Documents store.
-  Future<void> upsertFromJourneyUpload({
+  ///
+  /// Returns the vault [docId] when the task maps to a checklist item.
+  Future<String?> upsertFromJourneyUpload({
     required String taskId,
     required String downloadUrl,
     String? storagePath,
     String? contentType,
   }) async {
     final uid = _uid;
-    if (uid == null) return;
+    if (uid == null) return null;
     final checklistId = checklistIdForJourneyTask(taskId);
-    if (checklistId == null) return;
+    if (checklistId == null) return null;
     final item = WorkspaceDocumentCatalog.byId(checklistId);
-    if (item == null) return;
+    if (item == null) return null;
     final existing = await _docsCol(uid)
         .where('checklistItemId', isEqualTo: checklistId)
         .limit(1)
@@ -859,6 +861,7 @@ class WorkspaceService {
       updatedAt: DateTime.now().toUtc(),
     );
     await _docsCol(uid).doc(docId).set(doc.toFirestore(), SetOptions(merge: true));
+    return docId;
   }
 
   Future<Map<String, dynamic>> checkDocumentConsistency({
@@ -869,7 +872,7 @@ class WorkspaceService {
       options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
     );
     final result = await callable.call(<String, dynamic>{
-      if (docIds != null) 'docIds': docIds,
+      'docIds': ?docIds,
     });
     return Map<String, dynamic>.from(result.data as Map? ?? {});
   }

@@ -1531,9 +1531,10 @@ class JourneyCatalog {
           'Risky clauses need catching early, before you sign a lease.',
       kind: JourneyTaskKind.submitFile,
       learnBody:
-          'Upload the full written agreement under Workspace → Documents → '
-          'Housing lease / tenancy so gudgide can flag common scam patterns '
-          '(assistive only — not legal advice). Note any concerns in Draft.',
+          'Ask them to upload the full written agreement on this step (or '
+          'Workspace → Documents → Housing lease / tenancy). After upload, '
+          'review it here with Path A red-flag feedback (assistive only — not '
+          'legal advice). Then note viewing/lease date and concerns in Draft.',
     ),
     const JourneyTaskDef(
       id: 's4-family-school',

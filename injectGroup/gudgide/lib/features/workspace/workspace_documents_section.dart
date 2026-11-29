@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -24,7 +24,6 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 /// Why: keep “How this vault works” dismissed until the member asks again.
@@ -51,7 +50,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   WorkspaceChecklistStatus? _statusFilter;
   bool _expiringFilter = false;
   Map<String, dynamic>? _checkResult;
-  WorkspaceDocLeaseReview? _leaseReview;
   bool _checking = false;
   bool _analysing = false;
   bool _uploading = false;
@@ -294,7 +292,10 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     return DateTime(picked.year, picked.month, picked.day);
   }
 
-  /// After upload: OCR suggest fields/expiry → confirm → optional lease review.
+  /// After upload: OCR suggest fields/expiry → confirm.
+  ///
+  /// Why: Path A lease review lives on Journey `s4-housing` (companion asks for
+  /// the full agreement, then reviews it) — not a Documents strip button.
   Future<void> _offerAnalysisAfterUpload(WorkspaceDocument doc) async {
     if (!mounted) return;
     if (!isPlusMember(session.profile)) {
@@ -321,10 +322,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         setState(() => _analysing = false);
         await _offerExpiryAfterUploadManual(doc);
       }
-    }
-    if (!mounted) return;
-    if (doc.checklistItemId == 'housing_lease') {
-      await _runLeaseReview(doc);
     }
   }
 
@@ -387,76 +384,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         expiresAt: result.expiresAt,
       );
     }
-  }
-
-  Future<void> _runLeaseReview(WorkspaceDocument doc) async {
-    if (!mounted) return;
-    if (!isPlusMember(session.profile)) {
-      await PlanScreen.open(context, session);
-      return;
-    }
-    setState(() {
-      _analysing = true;
-      _leaseReview = null;
-    });
-    try {
-      final raw = await service.analyseWorkspaceDocument(
-        docId: doc.id,
-        mode: 'lease_review',
-      );
-      if (!mounted) return;
-      final review = WorkspaceDocLeaseReview.fromMap(raw);
-      setState(() {
-        _analysing = false;
-        _leaseReview = review.ok ? review : null;
-      });
-      if (!review.ok && mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              review.error == 'lease_review_only_housing_lease'
-                  ? 'Lease review is only for Housing lease / tenancy.'
-                  : 'Could not review this lease. Try again later.',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('workspace_doc_lease_review: $e');
-      if (!mounted) return;
-      setState(() => _analysing = false);
-      TopNoticeMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().contains('resource-exhausted')
-                ? 'AI allowance used up. See plans for more checks.'
-                : 'Could not review this lease. Try again later.',
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _reviewHousingLeaseFromStrip(List<WorkspaceDocument> docs) async {
-    WorkspaceDocument? lease;
-    for (final d in docs) {
-      if (d.checklistItemId == 'housing_lease' && d.hasFile) {
-        lease = d;
-        break;
-      }
-    }
-    if (lease == null) {
-      if (!mounted) return;
-      TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Upload your full Housing lease / tenancy first, then tap Review lease.',
-          ),
-        ),
-      );
-      return;
-    }
-    await _runLeaseReview(lease);
   }
 
   /// Near-full-height sheet so lists and forms are usable without half-modal scroll.
@@ -875,23 +802,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: (_analysing || _uploading)
-                              ? null
-                              : () => _reviewHousingLeaseFromStrip(docs),
-                          icon: const AppIcon(GudgideIcon.home, size: 18),
-                          label: Text(
-                            _analysing
-                                ? 'Reading document…'
-                                : isPlusMember(session.profile)
-                                    ? 'Review lease'
-                                    : 'Review lease (Plus)',
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -1023,66 +933,6 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                             child: TextButton(
                               onPressed: () =>
                                   setState(() => _checkResult = null),
-                              child: const Text('Dismiss'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                if (_leaseReview != null) ...[
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: AppSectionCard(
-                      title: 'Lease review',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            _leaseReview!.summary,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _leaseReview!.disclaimer,
-                            style: GudGideChromeText.description(context),
-                          ),
-                          if (_leaseReview!.flags.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            for (final flag in _leaseReview!.flags)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Text(
-                                  '• [${flag.severity}] ${flag.title}: ${flag.detail}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                          ],
-                          if (_leaseReview!.citations.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            for (final c in _leaseReview!.citations)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton(
-                                  onPressed: () async {
-                                    final uri = Uri.tryParse(c.url);
-                                    if (uri == null) return;
-                                    await launchUrl(
-                                      uri,
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  },
-                                  child: Text(c.title),
-                                ),
-                              ),
-                          ],
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () =>
-                                  setState(() => _leaseReview = null),
                               child: const Text('Dismiss'),
                             ),
                           ),

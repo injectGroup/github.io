@@ -76,6 +76,46 @@ class WorkspaceDocLeaseReview {
   final bool ok;
   final String? error;
 
+  /// Companion / Private AI prose for Path A lease flags (not legal advice).
+  String toCompanionMessage() {
+    final buf = StringBuffer();
+    buf.writeln(
+      'I have had a look at the written agreement you uploaded '
+      '(assistive check only — not legal advice).',
+    );
+    buf.writeln();
+    if (summary.isNotEmpty) {
+      buf.writeln(summary);
+      buf.writeln();
+    }
+    if (flags.isNotEmpty) {
+      buf.writeln('Things to notice:');
+      for (final flag in flags) {
+        final label = flag.severity == 'high'
+            ? 'High'
+            : flag.severity == 'warn'
+                ? 'Watch'
+                : 'Info';
+        buf.writeln('- [$label] ${flag.title}: ${flag.detail}');
+      }
+      buf.writeln();
+    }
+    buf.writeln(disclaimer);
+    if (citations.isNotEmpty) {
+      buf.writeln();
+      buf.writeln('Published guidance:');
+      for (final c in citations) {
+        buf.writeln('- ${c.title}${c.url.isNotEmpty ? ' — ${c.url}' : ''}');
+      }
+    }
+    buf.writeln();
+    buf.write(
+      'Tell me the viewing or lease date and any concerns, then we can '
+      'close this step when you are ready.',
+    );
+    return buf.toString().trim();
+  }
+
   static WorkspaceDocLeaseReview fromMap(Map<String, dynamic> data) {
     final flags = <WorkspaceDocLeaseFlag>[];
     final rawFlags = data['flags'];

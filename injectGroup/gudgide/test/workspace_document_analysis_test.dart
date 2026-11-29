@@ -40,5 +40,10 @@ void main() {
     expect(review.summary, 'Cash risk');
     expect(review.flags.single.severity, 'high');
     expect(review.citations.single.url, startsWith('https://'));
+    final prose = review.toCompanionMessage();
+    expect(prose, contains('Cash risk'));
+    expect(prose, contains('[High] Cash only'));
+    expect(prose, contains('Assistive only'));
+    expect(prose, isNot(contains('Review lease')));
   });
 }

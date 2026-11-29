@@ -1108,8 +1108,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           text:
               'This is your private chat with me — only you see it. '
               'Nothing here is posted to the Community Lounge. '
-              'Ask anything about your Journey, UK or Nigeria moves, or how '
-              'gudgide works.',
+              'Ask about your Journey, UK or Nigeria moves, how gudgide works, '
+              'or help sorting Workspace → Documents.',
           corridor: session.corridor,
           at: DateTime.now(),
           fromAi: true,

@@ -1328,6 +1328,34 @@ exports.ragChat = onCall(
         }
         return listWorkspaceSummary(db, uid);
       },
+      analyse_workspace_document: async (args) => {
+        if (isOnboarding || !uid) {
+          return { ok: false, error: "unavailable" };
+        }
+        const docId = String(args?.docId || "").trim();
+        const mode = String(args?.mode || "").trim();
+        if (!docId || !mode) {
+          return { ok: false, error: "docId_and_mode_required" };
+        }
+        try {
+          const aiAllowed = await memberAllowsAi(db, uid, "workspace");
+          const docAllowance = aiAllowed
+            ? await consumeAiAllowance(db, uid)
+            : { allowed: false, reason: "ai_consent_or_plan" };
+          if (!docAllowance.allowed) {
+            return {
+              ok: false,
+              error: docAllowance.reason || "ai_consent_or_plan",
+            };
+          }
+          return await analyseWorkspaceDocument(db, uid, { docId, mode });
+        } catch (err) {
+          return {
+            ok: false,
+            error: String(err?.message || err || "analyse_failed").slice(0, 200),
+          };
+        }
+      },
       propose_workspace_action: async (args) => {
         if (isOnboarding || !uid) {
           return { ok: false, error: "unavailable" };

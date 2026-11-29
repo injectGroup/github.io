@@ -533,6 +533,34 @@ async function listWorkspaceSummary(db, uid) {
     })
     .filter((g) => g.status !== "cancelled")
     .slice(0, 12);
+  // Why: Private AI / Journey companion must see vault rows to sort docs and
+  // know when a housing lease is ready for Path A review.
+  const docsSnap = await db
+    .collection("users")
+    .doc(uid)
+    .collection("workspaceDocuments")
+    .limit(40)
+    .get();
+  const documents = docsSnap.docs
+    .map((d) => {
+      const row = d.data() || {};
+      const url = String(row.downloadUrl || "").trim();
+      return {
+        id: d.id,
+        title: row.title || null,
+        checklistItemId: row.checklistItemId || null,
+        sectionTags: Array.isArray(row.sectionTags)
+          ? row.sectionTags.map((t) => String(t).slice(0, 40)).slice(0, 8)
+          : [],
+        status: row.status || null,
+        hasFile: Boolean(url),
+        lastCheckSummary: row.lastCheckSummary
+          ? String(row.lastCheckSummary).slice(0, 200)
+          : null,
+        journeyTaskId: row.journeyTaskId || null,
+      };
+    })
+    .slice(0, 30);
   return {
     ok: true,
     monthId: mid,
@@ -540,6 +568,8 @@ async function listWorkspaceSummary(db, uid) {
     events,
     notes,
     goals,
+    documents,
+    documentCount: documents.length,
     targetArrivalAt: meta.targetArrivalAt || null,
     targetRelocationLabel: meta.targetRelocationLabel || null,
     criticalMissCount: Number(meta.criticalMissCount || 0),
@@ -854,8 +884,23 @@ function normalizeWorkspaceOp(raw) {
     "update_note",
     "delete_note",
     "add_goal",
+    "update_document",
   ]);
   return allowed.has(op) ? op : null;
+}
+
+const DOC_SECTION_TAGS = new Set(["shared", "student", "work", "travel"]);
+
+function normalizeDocSectionTags(raw) {
+  if (!Array.isArray(raw)) return undefined;
+  const tags = [
+    ...new Set(
+      raw
+        .map((t) => String(t || "").trim().toLowerCase())
+        .filter((t) => DOC_SECTION_TAGS.has(t))
+    ),
+  ].slice(0, 8);
+  return tags.length ? tags : undefined;
 }
 
 /**
@@ -930,6 +975,12 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
         : undefined,
     addCalendarCheckin:
       args.addCalendarCheckin === false ? false : undefined,
+    docId: args.docId != null ? String(args.docId).slice(0, 80) : undefined,
+    checklistItemId:
+      args.checklistItemId != null
+        ? String(args.checklistItemId).trim().slice(0, 80)
+        : undefined,
+    sectionTags: normalizeDocSectionTags(args.sectionTags),
   };
 
   const actionId = randomUUID();
@@ -1142,6 +1193,42 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
         reviewCadence: payload.reviewCadence,
         addCalendarCheckin: payload.addCalendarCheckin,
       });
+    }
+
+    if (op === "update_document") {
+      const docId = String(payload.docId || "").trim();
+      if (!docId) return { ok: false, error: "docId_required" };
+      const ref = db
+        .collection("users")
+        .doc(uid)
+        .collection("workspaceDocuments")
+        .doc(docId);
+      const snap = await ref.get();
+      if (!snap.exists) return { ok: false, error: "document_not_found" };
+      const patch = {
+        updatedAt: new Date().toISOString(),
+      };
+      if (payload.title) patch.title = String(payload.title).slice(0, 200);
+      if (payload.checklistItemId) {
+        patch.checklistItemId = String(payload.checklistItemId).slice(0, 80);
+      }
+      if (payload.sectionTags) {
+        patch.sectionTags = payload.sectionTags;
+      }
+      if (
+        !patch.title &&
+        !patch.checklistItemId &&
+        !patch.sectionTags
+      ) {
+        return { ok: false, error: "nothing_to_update" };
+      }
+      await ref.set(patch, { merge: true });
+      return {
+        ok: true,
+        docId,
+        checklistItemId: patch.checklistItemId || null,
+        sectionTags: patch.sectionTags || null,
+      };
     }
 
     return { ok: false, error: "unsupported_op" };

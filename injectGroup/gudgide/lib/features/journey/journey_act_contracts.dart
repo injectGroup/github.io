@@ -274,9 +274,9 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'housing_lease',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Find a safe place, then upload the FULL written agreement under Workspace → Documents → Housing lease / tenancy so gudgide can run an assistive red-flag review (not legal advice). Never pay a deposit before a real viewing. Reply with viewing/lease date and any concerns.',
+        'Find a safe place, then upload the FULL written agreement here (or under Workspace → Documents → Housing lease / tenancy). After it lands I will run an assistive red-flag review in this chat (not legal advice). Never pay a deposit before a real viewing. Reply with viewing/lease date and any concerns after the review.',
     proofHint:
-        'full lease uploaded to Documents + viewing/lease date or concerns noted',
+        'full lease uploaded + assistive review shared in chat + viewing/lease date or concerns noted',
   ),
   's4-family-school': JourneyActContract(
     taskId: 's4-family-school',
