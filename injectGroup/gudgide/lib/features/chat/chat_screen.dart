@@ -2964,10 +2964,11 @@ class _ChatUnreadPill extends StatelessWidget {
   }
 }
 
-/// Tappable room title → overlays Lounge + Journey list over the chat.
+/// Tappable room title → expands Lounge + Journey list inside the same section.
 ///
-/// Why: in-flow expand pushed the transcript down. OverlayPortal keeps the
-/// trigger height fixed and floats the list over the messages.
+/// Why: a separate elevated panel under the title read as a second section.
+/// Open/close grows one Material (header + list). That paint sits over the
+/// transcript so the chat column is not pushed down.
 class _RoomPickerBar extends StatefulWidget {
   const _RoomPickerBar({
     required this.rooms,
@@ -2994,10 +2995,16 @@ class _RoomPickerBar extends StatefulWidget {
 }
 
 class _RoomPickerBarState extends State<_RoomPickerBar> {
+  static const _expandDuration = Duration(milliseconds: 220);
+
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
   bool _open = false;
+
+  /// Portal stays up while [AnimatedSize] finishes retracting.
+  bool _portalVisible = false;
   double _triggerWidth = 280;
+  int _closeEpoch = 0;
 
   bool get _privateAiSelected => widget.selectedId == kPrivateAiChatId;
 
@@ -3025,18 +3032,33 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
 
   void _toggle() {
     if (widget.rooms.isEmpty) return;
-    setState(() => _open = !_open);
     if (_open) {
-      _portal.show();
-    } else {
-      _portal.hide();
+      _close();
+      return;
     }
+    _closeEpoch++;
+    // Why: mount the overlay collapsed, then expand next frame so AnimatedSize
+    // grows within the same section instead of popping open at full height.
+    setState(() {
+      _open = false;
+      _portalVisible = true;
+    });
+    _portal.show();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_portalVisible) return;
+      setState(() => _open = true);
+    });
   }
 
   void _close() {
-    if (!_open) return;
+    if (!_open && !_portalVisible) return;
+    final epoch = ++_closeEpoch;
     setState(() => _open = false);
-    _portal.hide();
+    Future<void>.delayed(_expandDuration, () {
+      if (!mounted || epoch != _closeEpoch || _open) return;
+      _portal.hide();
+      setState(() => _portalVisible = false);
+    });
   }
 
   void _pick(String id) {
@@ -3227,7 +3249,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     );
   }
 
-  Widget _trigger(BuildContext context) {
+  Widget _headerRow(BuildContext context, {required bool interactive}) {
     final selected = _selected;
     final access = _privateAiSelected
         ? null
@@ -3249,93 +3271,135 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             ? null
             : roomAccessBadge(access);
 
+    return InkWell(
+      onTap: interactive && widget.rooms.isNotEmpty ? _toggle : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                ],
+              ),
+            ),
+            if (!_open && headerUnread > 0) ...[
+              _ChatUnreadPill(count: headerUnread, compact: true),
+              const SizedBox(width: 8),
+            ],
+            AnimatedRotation(
+              turns: _open ? 0.5 : 0,
+              duration: const Duration(milliseconds: 180),
+              child: AppIcon(
+                GudgideIcon.expand,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One continuous section: header + expanding list (same Material).
+  ///
+  /// [expand] false keeps header-only height for the invisible in-flow placeholder
+  /// while the overlay copy grows over the chat.
+  Widget _sectionShell(
+    BuildContext context, {
+    required bool interactive,
+    required bool expand,
+    bool elevated = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.98),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.rooms.isEmpty ? null : _toggle,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
+      elevation: elevated ? 6 : 0,
+      shadowColor: Colors.black38,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _headerRow(context, interactive: interactive),
+          AnimatedSize(
+            duration: _expandDuration,
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: expand
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: scheme.outlineVariant.withValues(alpha: 0.55),
                       ),
-                  ],
-                ),
-              ),
-              if (!_open && headerUnread > 0) ...[
-                _ChatUnreadPill(count: headerUnread, compact: true),
-                const SizedBox(width: 8),
-              ],
-              AnimatedRotation(
-                turns: _open ? 0.5 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: AppIcon(
-                  GudgideIcon.expand,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+                      _expandedList(context),
+                    ],
+                  )
+                : const SizedBox.shrink(),
           ),
-        ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         _triggerWidth = constraints.maxWidth;
+        // Why: when open, the real expanding section paints in the overlay at
+        // the same origin as this target; the in-flow copy stays header-sized
+        // (and invisible) so the chat column does not jump.
+        final inFlow = _sectionShell(
+          context,
+          interactive: !_portalVisible,
+          expand: false,
+        );
         return OverlayPortal(
           controller: _portal,
           overlayChildBuilder: (context) {
-            final maxHeight =
-                (MediaQuery.sizeOf(context).height * 0.42).clamp(180.0, 360.0);
             return Stack(
               children: [
                 Positioned.fill(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _close,
-                    child: const ColoredBox(color: Color(0x33000000)),
+                    // Why: light dismiss without a heavy modal sheet look.
+                    child: const ColoredBox(color: Color(0x22000000)),
                   ),
                 ),
                 CompositedTransformFollower(
                   link: _link,
                   showWhenUnlinked: false,
-                  targetAnchor: Alignment.bottomLeft,
+                  targetAnchor: Alignment.topLeft,
                   followerAnchor: Alignment.topLeft,
-                  offset: const Offset(0, 4),
+                  offset: Offset.zero,
                   child: SizedBox(
                     width: _triggerWidth,
-                    child: Material(
-                      elevation: 10,
-                      shadowColor: Colors.black54,
-                      borderRadius: BorderRadius.circular(12),
-                      color: scheme.surfaceContainerHighest,
-                      clipBehavior: Clip.antiAlias,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: maxHeight),
-                        child: _expandedList(context),
-                      ),
+                    child: _sectionShell(
+                      context,
+                      interactive: true,
+                      expand: _open,
+                      elevated: true,
                     ),
                   ),
                 ),
@@ -3344,7 +3408,11 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
           },
           child: CompositedTransformTarget(
             link: _link,
-            child: _trigger(context),
+            child: _portalVisible
+                ? IgnorePointer(
+                    child: Opacity(opacity: 0, child: inFlow),
+                  )
+                : inFlow,
           ),
         );
       },
