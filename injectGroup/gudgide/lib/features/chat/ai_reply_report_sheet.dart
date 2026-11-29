@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/services/member_report_service.dart';
@@ -18,40 +18,26 @@ enum AiReplyReportReason {
   final String label;
 }
 
-/// Bottom sheet for flagging one AI guide reply.
-///
-/// Why: Apple 1.2 treats AI output as user-facing content, so people need a way
-/// to tell the team about a reply that is offensive or harmful.
-class AiReplyReportSheet extends StatefulWidget {
-  const AiReplyReportSheet({
+/// Embeddable AI reply report form — expand under the trigger, not a nested modal.
+class AiReplyReportForm extends StatefulWidget {
+  const AiReplyReportForm({
     super.key,
     required this.replyText,
     required this.reports,
+    required this.onComplete,
+    this.onCancel,
   });
 
   final String replyText;
   final MemberReportService reports;
-
-  /// Resolves to true once the report was sent; null if the sheet was closed.
-  static Future<bool?> open(
-    BuildContext context, {
-    required String replyText,
-    required MemberReportService reports,
-  }) {
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) =>
-          AiReplyReportSheet(replyText: replyText, reports: reports),
-    );
-  }
+  final ValueChanged<bool> onComplete;
+  final VoidCallback? onCancel;
 
   @override
-  State<AiReplyReportSheet> createState() => _AiReplyReportSheetState();
+  State<AiReplyReportForm> createState() => _AiReplyReportFormState();
 }
 
-class _AiReplyReportSheetState extends State<AiReplyReportSheet> {
+class _AiReplyReportFormState extends State<AiReplyReportForm> {
   final _noteController = TextEditingController();
   AiReplyReportReason? _selected;
   bool _busy = false;
@@ -77,7 +63,7 @@ class _AiReplyReportSheetState extends State<AiReplyReportSheet> {
         note: _noteController.text.trim(),
       );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      widget.onComplete(true);
     } catch (e) {
       debugPrint('ai_reply_report_failed: ${e.runtimeType}');
       if (!mounted) return;
@@ -91,60 +77,116 @@ class _AiReplyReportSheetState extends State<AiReplyReportSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          4,
-          20,
-          keyboardAwareGap(context) + bottomInset,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Report this reply',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (widget.onCancel != null)
+              IconButton(
+                tooltip: 'Close report',
+                onPressed: _busy ? null : widget.onCancel,
+                icon: const AppIcon(GudgideIcon.close),
+              ),
+          ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Report this reply', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                'The team reads every report. Pick the reason that fits best.',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              for (final reason in AiReplyReportReason.values)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(reason.label),
-                  trailing: _selected == reason
-                      ? const AppIcon(GudgideIcon.checkCircle)
-                      : const AppIcon(GudgideIcon.radioOff),
-                  onTap: _busy ? null : () => setState(() => _selected = reason),
-                ),
-              TextField(
-                controller: _noteController,
-                enabled: !_busy,
-                maxLength: 500,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Add a note (optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-              ],
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _selected == null || _busy ? null : _submit,
-                child: const Text('Send report'),
-              ),
-            ],
+        const SizedBox(height: 4),
+        Text(
+          'The team reads every report. Pick the reason that fits best.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        for (final reason in AiReplyReportReason.values)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(reason.label),
+            trailing: _selected == reason
+                ? const AppIcon(GudgideIcon.checkCircle)
+                : const AppIcon(GudgideIcon.radioOff),
+            onTap: _busy ? null : () => setState(() => _selected = reason),
+          ),
+        TextField(
+          controller: _noteController,
+          enabled: !_busy,
+          maxLength: 500,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Add a note (optional)',
+            border: OutlineInputBorder(),
           ),
         ),
-      ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _selected == null || _busy ? null : _submit,
+          child: const Text('Send report'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Standalone sheet wrapper. Prefer [AiReplyReportForm] expanded under the trigger.
+class AiReplyReportSheet extends StatelessWidget {
+  const AiReplyReportSheet({
+    super.key,
+    required this.replyText,
+    required this.reports,
+  });
+
+  final String replyText;
+  final MemberReportService reports;
+
+  /// Resolves to true once the report was sent; null if the sheet was closed.
+  static Future<bool?> open(
+    BuildContext context, {
+    required String replyText,
+    required MemberReportService reports,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              keyboardAwareGap(ctx) + bottomInset,
+            ),
+            child: SingleChildScrollView(
+              child: AiReplyReportForm(
+                replyText: replyText,
+                reports: reports,
+                onComplete: (sent) => Navigator.of(ctx).pop(sent),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AiReplyReportForm(
+      replyText: replyText,
+      reports: reports,
+      onComplete: (sent) => Navigator.of(context).pop(sent),
     );
   }
 }

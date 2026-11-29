@@ -37,6 +37,9 @@ const kLegacyChatRoomIds = <String>{
 };
 
 /// Seeded lounge + Journey macro rooms (docs/design/chat-macro-phases.md).
+/// Synthetic Chat room id for a member-only AI transcript (never Firestore).
+const kPrivateAiChatId = '__private_ai__';
+
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(
     id: 'uk_general',

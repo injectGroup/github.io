@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/honour_badge_tile.dart';
@@ -33,12 +35,23 @@ const _publicDoc = <String, dynamic>{
   'pinnedBadgeIds': ['housing_sage'],
 };
 
+final _reportMessage = RoomMessage(
+  id: 'm1',
+  authorId: 'u-ada',
+  text: 'hello',
+  createdAt: DateTime.utc(2026, 1, 1),
+  status: 'ok',
+  clientId: 'c1',
+  nametag: _nametag,
+);
+
 Future<void> _openCard(
   WidgetTester tester, {
   required Future<Map<String, dynamic>?> Function(String uid) readDoc,
   bool nametagVerified = false,
   VoidCallback? onReply,
-  VoidCallback? onReport,
+  bool enableReport = false,
+  ValueChanged<MemberReportOutcome>? onReportComplete,
 }) async {
   tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
@@ -56,7 +69,11 @@ Future<void> _openCard(
               profiles: PublicProfileService(readDoc: readDoc),
               nametagVerified: nametagVerified,
               onReply: onReply,
-              onReport: onReport,
+              reportMessage: enableReport ? _reportMessage : null,
+              reportRoomId: enableReport ? 'uk_general' : null,
+              reportBlockerUid: enableReport ? 'viewer' : null,
+              reports: enableReport ? MemberReportService() : null,
+              onReportComplete: onReportComplete,
             ),
             child: const Text('open'),
           ),
@@ -147,16 +164,13 @@ void main() {
     expect(find.text('Trust 55%'), findsNothing);
   });
 
-  testWidgets('Reply and Report close the card and run the chat action', (
-    tester,
-  ) async {
+  testWidgets('Reply closes the card; Report expands in place', (tester) async {
     var replied = 0;
-    var reported = 0;
     await _openCard(
       tester,
       readDoc: (_) async => _publicDoc,
       onReply: () => replied += 1,
-      onReport: () => reported += 1,
+      enableReport: true,
     );
 
     await tester.tap(find.text('Reply'));
@@ -168,8 +182,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Report'));
     await tester.pumpAndSettle();
-    expect(reported, 1);
-    expect(find.text('Member card'), findsNothing);
+    // Why: report expands under the trigger — card stays open with the form.
+    expect(find.text('Member card'), findsOneWidget);
+    expect(find.text('Report this message'), findsOneWidget);
+    expect(find.text('Hide report'), findsOneWidget);
   });
 
   testWidgets('hides actions the viewer cannot take', (tester) async {

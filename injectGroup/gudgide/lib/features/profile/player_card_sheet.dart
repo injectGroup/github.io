@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -10,7 +10,9 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/core/public_profile.dart';
+import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -402,7 +404,11 @@ class MemberCardSheet extends StatefulWidget {
     required this.profiles,
     this.nametagVerified = false,
     this.onReply,
-    this.onReport,
+    this.reportMessage,
+    this.reportRoomId,
+    this.reportBlockerUid,
+    this.reports,
+    this.onReportComplete,
   });
 
   final String authorId;
@@ -416,7 +422,19 @@ class MemberCardSheet extends StatefulWidget {
 
   /// Chat actions for the message this card was opened from. Null hides them.
   final VoidCallback? onReply;
-  final VoidCallback? onReport;
+
+  /// When set, Report expands the form under the button (no second modal).
+  final RoomMessage? reportMessage;
+  final String? reportRoomId;
+  final String? reportBlockerUid;
+  final MemberReportService? reports;
+  final ValueChanged<MemberReportOutcome>? onReportComplete;
+
+  bool get canReport =>
+      reportMessage != null &&
+      reportRoomId != null &&
+      reportBlockerUid != null &&
+      reports != null;
 
   static Future<void> open(
     BuildContext context, {
@@ -425,7 +443,11 @@ class MemberCardSheet extends StatefulWidget {
     required PublicProfileService profiles,
     bool nametagVerified = false,
     VoidCallback? onReply,
-    VoidCallback? onReport,
+    RoomMessage? reportMessage,
+    String? reportRoomId,
+    String? reportBlockerUid,
+    MemberReportService? reports,
+    ValueChanged<MemberReportOutcome>? onReportComplete,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -443,7 +465,11 @@ class MemberCardSheet extends StatefulWidget {
             profiles: profiles,
             nametagVerified: nametagVerified,
             onReply: onReply,
-            onReport: onReport,
+            reportMessage: reportMessage,
+            reportRoomId: reportRoomId,
+            reportBlockerUid: reportBlockerUid,
+            reports: reports,
+            onReportComplete: onReportComplete,
           ),
         );
       },
@@ -458,6 +484,7 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
   late final Future<PublicProfile?> _profile = widget.profiles.fetch(
     widget.authorId,
   );
+  bool _reportOpen = false;
 
   void _close() => Navigator.of(context).maybePop();
 
@@ -465,6 +492,11 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
   void _then(VoidCallback action) {
     Navigator.of(context).pop();
     action();
+  }
+
+  void _onReportDone(MemberReportOutcome outcome) {
+    widget.onReportComplete?.call(outcome);
+    if (mounted) Navigator.of(context).pop();
   }
 
   static String _trustChipLabel({
@@ -612,7 +644,7 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
             emptyLabel: '',
           ),
         ],
-        if (widget.onReply != null || widget.onReport != null) ...[
+        if (widget.onReply != null || widget.canReport) ...[
           const SizedBox(height: 24),
           Row(
             children: [
@@ -624,26 +656,47 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
                     label: const Text('Reply'),
                   ),
                 ),
-              if (widget.onReply != null && widget.onReport != null)
+              if (widget.onReply != null && widget.canReport)
                 const SizedBox(width: 10),
-              if (widget.onReport != null)
+              if (widget.canReport)
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _then(widget.onReport!),
+                    onPressed: () =>
+                        setState(() => _reportOpen = !_reportOpen),
                     icon: const AppIcon(GudgideIcon.flag, size: 18),
-                    label: const Text('Report'),
+                    label: Text(_reportOpen ? 'Hide report' : 'Report'),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Report also lets you block this member.',
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
+          if (!_reportOpen) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Report also lets you block this member.',
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ),
+          ],
+          // Why: expand under Report instead of stacking a second bottom sheet.
+          if (_reportOpen && widget.canReport) ...[
+            const SizedBox(height: 16),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: MemberReportForm(
+                message: widget.reportMessage!,
+                roomId: widget.reportRoomId!,
+                blockerUid: widget.reportBlockerUid!,
+                reports: widget.reports!,
+                compact: true,
+                onCancel: () => setState(() => _reportOpen = false),
+                onComplete: _onReportDone,
+              ),
+            ),
+          ],
         ],
       ],
     );

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/moderation.dart';
@@ -8,17 +8,154 @@ import 'package:gudgide/widgets/keyboard_gap.dart';
 
 /// Outcome of the pre-send caution gate.
 enum MessageCautionOutcome {
-  /// Member closed the sheet or chose Edit — keep the draft in the composer.
+  /// Member closed the panel or chose Edit — keep the draft in the composer.
   edit,
 
   /// Member accepted the risk and wants to continue the send path.
   sendAnyway,
 }
 
+/// Embeddable caution body — expand under the composer instead of a nested modal.
+class MessageCautionPanel extends StatelessWidget {
+  const MessageCautionPanel({
+    super.key,
+    required this.caution,
+    required this.draft,
+    required this.onOutcome,
+  });
+
+  final MessageCaution caution;
+  final String draft;
+  final ValueChanged<MessageCautionOutcome> onOutcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final errorFill = scheme.errorContainer;
+    final onErrorFill = scheme.onErrorContainer;
+
+    return Material(
+      color: errorFill,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                  child: const AppIcon(GudgideIcon.warning, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        caution.title,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: onErrorFill,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        caution.summary,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: onErrorFill.withValues(alpha: 0.92),
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final bullet in caution.ruleBullets.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppIcon(
+                      GudgideIcon.shield,
+                      size: 14,
+                      color: scheme.error,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        bullet,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: onErrorFill,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: scheme.error.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.error.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Text(
+                draft,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(
+                  color: onErrorFill,
+                  height: 1.3,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.surface,
+                foregroundColor: GudGideColors.error,
+              ),
+              onPressed: () => onOutcome(MessageCautionOutcome.edit),
+              child: const Text('Edit message'),
+            ),
+            const SizedBox(height: 6),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.error,
+                side: BorderSide(color: scheme.error, width: 1.5),
+              ),
+              onPressed: () => onOutcome(MessageCautionOutcome.sendAnyway),
+              child: Text(
+                caution.blocksAfterAcknowledge
+                    ? 'Send anyway (still blocked)'
+                    : 'Send anyway',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Red caution sheet shown before a risky community message is sent.
 ///
-/// Why: same modal-bottom-sheet pattern as [MemberCardSheet] / profile cards in
-/// chat, but error-coloured so the review / strike / ban risk is unmistakable.
+/// Prefer [MessageCautionPanel] expanded under the composer.
 class MessageCautionSheet extends StatelessWidget {
   const MessageCautionSheet({
     super.key,
@@ -54,9 +191,7 @@ class MessageCautionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final errorFill = scheme.errorContainer;
-    final onErrorFill = scheme.onErrorContainer;
 
     return Material(
       color: errorFill,
@@ -80,159 +215,15 @@ class MessageCautionSheet extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: scheme.error,
-                      foregroundColor: scheme.onError,
-                      child: const AppIcon(GudgideIcon.warning, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            caution.title,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: onErrorFill,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            caution.summary,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: onErrorFill.withValues(alpha: 0.92),
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Community rules',
-                  style: textTheme.titleSmall?.copyWith(
-                    color: onErrorFill,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final bullet in caution.ruleBullets) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: AppIcon(
-                            GudgideIcon.shield,
-                            size: 16,
-                            color: scheme.error,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            bullet,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: onErrorFill,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  'Your message',
-                  style: textTheme.titleSmall?.copyWith(
-                    color: onErrorFill,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.error.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: scheme.error.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  child: Text(
-                    draft,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: onErrorFill,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  caution.blocksAfterAcknowledge
-                      ? 'Sending anyway will still be blocked. Edit to avoid a strike.'
-                      : 'If you send anyway, your message will appear in a red bubble and may still be reviewed.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: onErrorFill.withValues(alpha: 0.85),
-                    height: 1.35,
-                  ),
+                MessageCautionPanel(
+                  caution: caution,
+                  draft: draft,
+                  onOutcome: (outcome) => Navigator.of(context).pop(outcome),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              keyboardAwareGap(context),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.surface,
-                    foregroundColor: GudGideColors.error,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () =>
-                      Navigator.of(context).pop(MessageCautionOutcome.edit),
-                  child: const Text('Edit message'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: scheme.error,
-                    side: BorderSide(color: scheme.error, width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(MessageCautionOutcome.sendAnyway),
-                  child: Text(
-                    caution.blocksAfterAcknowledge
-                        ? 'Send anyway (still blocked)'
-                        : 'Send anyway',
-                  ),
-                ),
-              ],
-            ),
-          ),
+          SizedBox(height: keyboardAwareGap(context)),
         ],
       ),
     );

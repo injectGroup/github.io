@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -158,6 +158,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// -1 means the server already had this reaction, so nothing is added.
   final Map<String, int> _givenReactions = {};
 
+  /// Expand-under-composer panels (never a second stacked modal).
+  ComposerTrigger? _tagBrowse;
+  MessageCaution? _pendingCaution;
+  String? _pendingCautionDraft;
+  String? _cautionBypassDraft;
+  RoomMessage? _inlineReportMessage;
+  String? _inlineAiReportText;
+
   /// Why: lists the exact gaps for the primary country instead of a generic
   /// "complete registration" line, so members know why they are below 100%.
   String get _profileNudgeText {
@@ -182,9 +190,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       FirebaseAuth.instance.currentUser != null;
 
   String get _composerDraftKey {
+    if (_inPrivateAiChat) return ComposerDraftStore.keyAiChat();
     final id = roomId;
     if (_useRooms && id != null) return ComposerDraftStore.keyChatRoom(id);
     return ComposerDraftStore.keyAiChat();
+  }
+
+  /// Local-only AI thread selected from Community Lounge (not a Firestore room).
+  bool get _inPrivateAiChat => roomId == kPrivateAiChatId;
+
+  void _clearExpandPanels() {
+    _tagBrowse = null;
+    _pendingCaution = null;
+    _pendingCautionDraft = null;
+    _inlineReportMessage = null;
+    _inlineAiReportText = null;
   }
 
   @override
@@ -232,7 +252,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _maybeMarkCurrentRoomRead() {
     final id = roomId;
-    if (!widget.tabActive || id == null || !_useRooms) return;
+    if (!widget.tabActive || id == null || !_useRooms || _inPrivateAiChat) {
+      return;
+    }
     if (!_positionRestored || loadingRoom) return;
     if (!_isAtNewest()) return;
     if (_newMessagesBelow && mounted) {
@@ -431,17 +453,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     composerFocus.requestFocus();
   }
 
-  Future<void> _openTagSearch(ComposerTrigger trigger) async {
-    final picked = await TagSearchSheet.open(
-      context,
-      trigger: trigger,
-      memberHandles: memberHandles(
-        _visibleRoomMessages(),
-        selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
-      ),
-      topicTags: _topicTags,
-    );
-    if (!mounted || picked == null) return;
+  void _openTagSearch(ComposerTrigger trigger) {
+    setState(() {
+      _tagBrowse = _tagBrowse == trigger ? null : trigger;
+      _pendingCaution = null;
+      _pendingCautionDraft = null;
+      _inlineReportMessage = null;
+      _inlineAiReportText = null;
+    });
+  }
+
+  void _applyTagPick(ComposerTrigger trigger, String picked) {
     final selection = controller.selection;
     final cursor = selection.isValid
         ? selection.baseOffset
@@ -451,6 +473,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       text: applied.text,
       selection: TextSelection.collapsed(offset: applied.cursor),
     );
+    setState(() => _tagBrowse = null);
     composerFocus.requestFocus();
   }
 
@@ -574,6 +597,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       roomId == null ? null : chatRoomById(roomId!);
 
   bool get _canWriteCurrentRoom {
+    if (_inPrivateAiChat) return true;
     final room = _currentRoom;
     if (room == null) return false;
     return canWriteToRoom(
@@ -611,7 +635,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         stageNumber: _userStageNumber,
         isPlus: _isPlus,
       );
-      final id = _userPickedRoom
+      final id = _userPickedRoom && roomId == kPrivateAiChatId
+          ? kPrivateAiChatId
+          : _userPickedRoom
           ? chat.resolveRoomId(
               roomId,
               corridor: widget.session.corridor,
@@ -764,6 +790,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
+    if (id == kPrivateAiChatId) {
+      await _enterPrivateAiChat(userInitiated: userInitiated);
+      return;
+    }
     final resolved = chat.resolveRoomId(
       id,
       corridor: widget.session.corridor,
@@ -792,6 +822,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // Why: do not carry an unfinished draft from the previous room.
       controller.clear();
       lookingDown = false;
+      _clearExpandPanels();
+      _cautionBypassDraft = null;
     });
     unawaited(_restoreComposerDraft());
     // Why: Journey rooms are Plus to read (firestore.rules). Free Lounge loads;
@@ -1042,6 +1074,147 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _scrollToBottom();
   }
 
+  Future<void> _enterPrivateAiChat({bool userInitiated = true}) async {
+    await _liveSub?.cancel();
+    _anchorTimer?.cancel();
+    _saveReadingPosition();
+    await _flushComposerDraft();
+    _composerDraftReady = false;
+    _composerDraftTimer?.cancel();
+    ++_restoreEpoch;
+    setState(() {
+      _positionRestored = true;
+      _reachedRoomStart = true;
+      if (userInitiated) _userPickedRoom = true;
+      roomId = kPrivateAiChatId;
+      _replyingTo = null;
+      roomMessages = [];
+      loadingRoom = false;
+      _newMessagesBelow = false;
+      controller.clear();
+      lookingDown = false;
+      _clearExpandPanels();
+      _cautionBypassDraft = null;
+    });
+    unawaited(_restoreComposerDraft());
+    final session = widget.session;
+    if (session.communityMessages.isEmpty) {
+      session.addCommunityMessage(
+        ChatLine(
+          author: CompanionRouter.authorLabel(
+            GuideCompanion.general,
+            hitl: false,
+          ),
+          text:
+              'This is your private chat with me — only you see it. '
+              'Nothing here is posted to the Community Lounge. '
+              'Ask anything about your Journey, UK or Nigeria moves, or how '
+              'gudgide works.',
+          corridor: session.corridor,
+          at: DateTime.now(),
+          fromAi: true,
+          companion: GuideCompanion.general,
+        ),
+      );
+    }
+  }
+
+  /// Private AI (Lounge entry): local transcript only; uses community credits.
+  Future<void> _askPrivateGuide(String text) async {
+    final session = widget.session;
+    final allowed = await ensureAiConsent(context: context, rag: rag);
+    if (!mounted) return;
+    if (!allowed) {
+      controller.clear();
+      _clearComposerDraft();
+      session.addCommunityMessage(
+        ChatLine(
+          author: 'You',
+          text: text,
+          corridor: session.corridor,
+          at: DateTime.now(),
+        ),
+      );
+      session.addCommunityMessage(
+        ChatLine(
+          author: CompanionRouter.authorLabel(
+            GuideCompanion.general,
+            hitl: false,
+          ),
+          text: AiConsentCopy.declined,
+          corridor: session.corridor,
+          at: DateTime.now(),
+          fromAi: true,
+          companion: GuideCompanion.general,
+        ),
+      );
+      _scrollToBottom();
+      return;
+    }
+
+    final history = session.communityMessages
+        .where((m) => m.author != 'gudgide AI Security')
+        .toList()
+        .reversed
+        .take(6)
+        .toList()
+        .reversed
+        .map(
+          (m) => <String, String>{
+            'role': m.fromAi ? 'model' : 'user',
+            'text': m.text,
+          },
+        )
+        .toList();
+
+    controller.clear();
+    _clearComposerDraft();
+    session.addCommunityMessage(
+      ChatLine(
+        author: 'You',
+        text: text,
+        corridor: session.corridor,
+        at: DateTime.now(),
+      ),
+    );
+    setState(() {
+      lookingDown = false;
+      guideThinking = true;
+    });
+    _scrollToBottom();
+
+    final reply = await rag.ask(
+      text,
+      context: RagAskContext(
+        surface: 'community',
+        corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
+        pathway: session.pathway?.name,
+        readinessStage: session.readinessStage,
+        journeyEntryStageId: session.journeyEntryStageId,
+        history: history,
+      ),
+    );
+    if (!mounted) return;
+
+    BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
+    session.addCommunityMessage(
+      ChatLine(
+        author: CompanionRouter.authorLabel(reply.companion, hitl: reply.hitl),
+        text: reply.text,
+        corridor: session.corridor,
+        at: DateTime.now(),
+        fromAi: true,
+        companion: reply.companion,
+        appActions: reply.appActions,
+      ),
+    );
+    if (reply.workspaceActions.isNotEmpty) {
+      setState(() => _workspaceActions = reply.workspaceActions);
+    }
+    setState(() => guideThinking = false);
+    _scrollToBottom();
+  }
+
   Future<void> _send() async {
     final text = controller.text.trim();
     if (text.isEmpty) return;
@@ -1082,8 +1255,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // Why: show the red caution sheet before hard blocks so members can edit
-    // and avoid escalations; soft-risk Send anyway posts as a red bubble.
+    if (_inPrivateAiChat) {
+      await _askPrivateGuide(text);
+      return;
+    }
+
+    // Why: expand caution under the composer (not a second modal) so members
+    // can edit; soft-risk Send anyway posts as a red bubble.
     var caution = ModerationService.assessSendCaution(text);
     // Why: allowed mentors should not be warned for legitimate mentorship posts.
     final mentorshipAllowed =
@@ -1093,16 +1271,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     var cautionAcknowledged = false;
     String? cautionKind;
-    if (caution != null) {
-      final outcome = await MessageCautionSheet.open(
-        context,
-        caution: caution,
-        draft: text,
-      );
-      if (!mounted) return;
-      if (outcome != MessageCautionOutcome.sendAnyway) return;
+    if (caution != null && _cautionBypassDraft != text) {
+      setState(() {
+        _pendingCaution = caution;
+        _pendingCautionDraft = text;
+        _tagBrowse = null;
+        _inlineReportMessage = null;
+        _inlineAiReportText = null;
+      });
+      return;
+    }
+    if (caution != null && _cautionBypassDraft == text) {
       cautionAcknowledged = caution.marksRedBubble;
       cautionKind = caution.kind.name;
+      _cautionBypassDraft = null;
+      setState(_clearExpandPanels);
     }
 
     if (ModerationService.looksLikeContactExfil(text)) {
@@ -1388,26 +1571,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onReply: uid != null && _canWriteCurrentRoom
           ? () => _startReply(m)
           : null,
-      onReport: uid != null ? () => _openReport(m, uid) : null,
+      reportMessage: uid != null && roomId != null && !_inPrivateAiChat
+          ? m
+          : null,
+      reportRoomId: uid != null && !_inPrivateAiChat ? roomId : null,
+      reportBlockerUid: uid != null && !_inPrivateAiChat ? uid : null,
+      reports: uid != null && !_inPrivateAiChat ? _memberReports : null,
+      onReportComplete: (outcome) => _finishReport(outcome, m),
     );
   }
 
-  Future<void> _openReport(RoomMessage m, String? blockerUid) async {
-    final room = roomId;
-    if (room == null || blockerUid == null) return;
-    final outcome = await MemberReportSheet.open(
-      context,
-      message: m,
-      roomId: room,
-      blockerUid: blockerUid,
-      reports: _memberReports,
-    );
-    if (!mounted || outcome == null) return;
+  void _finishReport(MemberReportOutcome outcome, RoomMessage m) {
     setState(() {
       _hiddenByReport.add(m.id);
       if (outcome == MemberReportOutcome.blocked) {
         _blockedAuthorIds = {..._blockedAuthorIds, m.authorId};
       }
+      _clearExpandPanels();
     });
     TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
@@ -1420,18 +1600,43 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _openAiReport(String replyText) async {
-    final sent = await AiReplyReportSheet.open(
-      context,
-      replyText: replyText,
-      reports: _memberReports,
-    );
-    if (!mounted || sent != true) return;
-    TopNoticeMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Thank you. The team will review this report.'),
-      ),
-    );
+  void _openReport(RoomMessage m, String? blockerUid) {
+    final room = roomId;
+    if (room == null || blockerUid == null || _inPrivateAiChat) return;
+    setState(() {
+      _inlineReportMessage = m;
+      _inlineAiReportText = null;
+      _tagBrowse = null;
+      _pendingCaution = null;
+      _pendingCautionDraft = null;
+    });
+  }
+
+  void _openAiReport(String replyText) {
+    setState(() {
+      _inlineAiReportText = replyText;
+      _inlineReportMessage = null;
+      _tagBrowse = null;
+      _pendingCaution = null;
+      _pendingCautionDraft = null;
+    });
+  }
+
+  void _onCautionOutcome(MessageCautionOutcome outcome) {
+    final draft = _pendingCautionDraft;
+    if (outcome == MessageCautionOutcome.edit || draft == null) {
+      setState(() {
+        _pendingCaution = null;
+        _pendingCautionDraft = null;
+      });
+      return;
+    }
+    setState(() {
+      _cautionBypassDraft = draft;
+      _pendingCaution = null;
+      _pendingCautionDraft = null;
+    });
+    unawaited(_send());
   }
 
   Future<void> _react(RoomMessage m, String type) async {
@@ -1496,12 +1701,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // Why: below 100% the composer talks to the private setup assistant instead
     // of being locked — unless the account is banned or VPN-locked.
     final setupMode = verifying && !session.banned && !session.vpnLocked;
+    final privateAiMode = _inPrivateAiChat && !setupMode;
     final rooms = chat.roomsFor(session.corridor, isPlus: _isPlus);
     // Why: the standing "how to behave" tip lives in the AI rules message at
     // the top of the room; only a state that changes what the member can do
     // keeps a line under the header.
     final stateNotice = setupMode
         ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
+        : privateAiMode
+        ? 'Private chat with AI — only you see this. Nothing is posted to the Community Lounge.'
         : verifying
         ? 'Personal registration stays on Profile — never collected in this community space.'
         : _useRooms && !_canWriteCurrentRoom
@@ -1509,10 +1717,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ? 'This room is read-only for your Journey stage.'
               : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}${_isPlus ? '. You can read for inspiration — post when you reach this phase.' : '.'}')
         : null;
-    // Why: tags only mean something in the community room, not in the private
-    // setup chat or while the composer is locked.
+    // Why: tags only mean something in the community room, not in private
+    // AI / setup chat or while the composer is locked.
     final canTag =
         !setupMode &&
+        !privateAiMode &&
         !verifying &&
         _useRooms &&
         _canWriteCurrentRoom &&
@@ -1706,9 +1915,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: _useRooms
-                  ? _roomList(context)
-                  : _aiTranscriptList(context),
+              child: privateAiMode || !_useRooms
+                  ? _aiTranscriptList(context)
+                  : _roomList(context),
             ),
             if (_workspaceActions.isNotEmpty)
               WorkspaceActionCard(
@@ -1719,6 +1928,97 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               _ReplyPreviewBar(
                 target: _replyingTo!,
                 onCancel: () => setState(() => _replyingTo = null),
+              ),
+            // Why: expand under the trigger — never stack a second modal sheet.
+            if (_pendingCaution != null && _pendingCautionDraft != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: MessageCautionPanel(
+                  caution: _pendingCaution!,
+                  draft: _pendingCautionDraft!,
+                  onOutcome: _onCautionOutcome,
+                ),
+              ),
+            if (_inlineReportMessage != null &&
+                roomId != null &&
+                FirebaseAuth.instance.currentUser?.uid != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: MemberReportForm(
+                      message: _inlineReportMessage!,
+                      roomId: roomId!,
+                      blockerUid: FirebaseAuth.instance.currentUser!.uid,
+                      reports: _memberReports,
+                      compact: true,
+                      onCancel: () => setState(_clearExpandPanels),
+                      onComplete: (outcome) =>
+                          _finishReport(outcome, _inlineReportMessage!),
+                    ),
+                  ),
+                ),
+              ),
+            if (_inlineAiReportText != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: AiReplyReportForm(
+                      replyText: _inlineAiReportText!,
+                      reports: _memberReports,
+                      onCancel: () => setState(_clearExpandPanels),
+                      onComplete: (sent) {
+                        setState(_clearExpandPanels);
+                        if (sent) {
+                          TopNoticeMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Thank you. The team will review this report.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            if (_tagBrowse != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    child: TagSearchPanel(
+                      trigger: _tagBrowse!,
+                      memberHandles: memberHandles(
+                        _visibleRoomMessages(),
+                        selfAuthorId: FirebaseAuth.instance.currentUser?.uid,
+                      ),
+                      topicTags: _topicTags,
+                      onCancel: () => setState(() => _tagBrowse = null),
+                      onPick: (value) => _applyTagPick(_tagBrowse!, value),
+                    ),
+                  ),
+                ),
               ),
             if (composerToken != null && suggestions.isNotEmpty)
               _ComposerSuggestionBar(
@@ -1746,6 +2046,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       buildCounter: nearLimitCounter,
                       enabled:
                           (setupMode ||
+                              privateAiMode ||
                               (!verifying &&
                                   (!_useRooms || _canWriteCurrentRoom))) &&
                           !guideThinking,
@@ -1754,6 +2055,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       decoration: InputDecoration(
                         hintText: setupMode
                             ? 'Ask for help finishing your profile…'
+                            : privateAiMode
+                            ? 'Ask gudgide privately…'
                             : verifying
                             ? 'Complete Profile to unlock community…'
                             : _useRooms && !_canWriteCurrentRoom
@@ -1792,8 +2095,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   ChatSendButton(
                     onPressed:
-                        (!setupMode && verifying) ||
-                            (_useRooms && !_canWriteCurrentRoom) ||
+                        (!setupMode && verifying && !privateAiMode) ||
+                            (_useRooms &&
+                                !privateAiMode &&
+                                !_canWriteCurrentRoom) ||
                             guideThinking
                         ? null
                         : _send,
@@ -2659,11 +2964,10 @@ class _ChatUnreadPill extends StatelessWidget {
   }
 }
 
-/// Tappable room title → expands Lounge + Journey list in place with unread pills.
+/// Tappable room title → overlays Lounge + Journey list over the chat.
 ///
-/// Why: a bottom sheet and a floating OverlayPortal both read as a second
-/// section. This control expands downward from the trigger and retracts when
-/// closed or after a room is picked.
+/// Why: in-flow expand pushed the transcript down. OverlayPortal keeps the
+/// trigger height fixed and floats the list over the messages.
 class _RoomPickerBar extends StatefulWidget {
   const _RoomPickerBar({
     required this.rooms,
@@ -2690,9 +2994,15 @@ class _RoomPickerBar extends StatefulWidget {
 }
 
 class _RoomPickerBarState extends State<_RoomPickerBar> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
   bool _open = false;
+  double _triggerWidth = 280;
+
+  bool get _privateAiSelected => widget.selectedId == kPrivateAiChatId;
 
   ChatRoomInfo? get _selected {
+    if (_privateAiSelected) return null;
     final want = widget.selectedId ?? widget.homeRoomId;
     for (final r in widget.rooms) {
       if (r.id == want) return r;
@@ -2716,11 +3026,17 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   void _toggle() {
     if (widget.rooms.isEmpty) return;
     setState(() => _open = !_open);
+    if (_open) {
+      _portal.show();
+    } else {
+      _portal.hide();
+    }
   }
 
   void _close() {
     if (!_open) return;
     setState(() => _open = false);
+    _portal.hide();
   }
 
   void _pick(String id) {
@@ -2736,7 +3052,11 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     return total > 99 ? 99 : total;
   }
 
-  Widget _sectionHeader(BuildContext context, String title, {required int sectionUnread}) {
+  Widget _sectionHeader(
+    BuildContext context,
+    String title, {
+    required int sectionUnread,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
       child: Row(
@@ -2747,6 +3067,55 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
           if (sectionUnread > 0)
             _ChatUnreadPill(count: sectionUnread, compact: true),
         ],
+      ),
+    );
+  }
+
+  Widget _privateAiTile(BuildContext context) {
+    final selected = _privateAiSelected;
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.45)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: () => _pick(kPrivateAiChatId),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Private chat with AI',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Only you · not the community',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                'Private',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2836,14 +3205,13 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         padding: const EdgeInsets.only(bottom: 8),
         shrinkWrap: true,
         children: [
-          if (loungeRooms.isNotEmpty) ...[
-            _sectionHeader(
-              context,
-              'Community Lounge',
-              sectionUnread: _sectionUnread(loungeRooms),
-            ),
-            for (final r in loungeRooms) _roomTile(context, r),
-          ],
+          _sectionHeader(
+            context,
+            'Community Lounge',
+            sectionUnread: _sectionUnread(loungeRooms),
+          ),
+          _privateAiTile(context),
+          for (final r in loungeRooms) _roomTile(context, r),
           if (journeyRooms.isNotEmpty) ...[
             _sectionHeader(
               context,
@@ -2859,93 +3227,127 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _trigger(BuildContext context) {
     final selected = _selected;
-    final access = selected == null
+    final access = _privateAiSelected
         ? null
-        : roomAccessForStage(
-            userStage: widget.userStage,
-            room: selected,
-            isPlus: widget.isPlus,
-          );
+        : selected == null
+            ? null
+            : roomAccessForStage(
+                userStage: widget.userStage,
+                room: selected,
+                isPlus: widget.isPlus,
+              );
     final headerUnread = _headerUnreadTotal;
     final scheme = Theme.of(context).colorScheme;
+    final title = _privateAiSelected
+        ? 'Private chat with AI'
+        : (selected?.title ?? 'Select a room');
+    final subtitle = _privateAiSelected
+        ? 'Only you · not the community'
+        : access == null
+            ? null
+            : roomAccessBadge(access);
 
     return Material(
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: widget.rooms.isEmpty ? null : _toggle,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          selected?.title ?? 'Select a room',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        if (access != null)
-                          Text(
-                            roomAccessBadge(access),
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                          ),
-                      ],
+      child: InkWell(
+        onTap: widget.rooms.isEmpty ? null : _toggle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
-                  ),
-                  if (!_open && headerUnread > 0) ...[
-                    _ChatUnreadPill(count: headerUnread, compact: true),
-                    const SizedBox(width: 8),
-                  ],
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: AppIcon(
-                      GudgideIcon.expand,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeInOut,
-            alignment: Alignment.topCenter,
-            child: _open
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                       ),
-                      _expandedList(context),
-                    ],
-                  )
-                : const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              if (!_open && headerUnread > 0) ...[
+                _ChatUnreadPill(count: headerUnread, compact: true),
+                const SizedBox(width: 8),
+              ],
+              AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: AppIcon(
+                  GudgideIcon.expand,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _triggerWidth = constraints.maxWidth;
+        return OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) {
+            final maxHeight =
+                (MediaQuery.sizeOf(context).height * 0.42).clamp(180.0, 360.0);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _close,
+                    child: const ColoredBox(color: Color(0x33000000)),
+                  ),
+                ),
+                CompositedTransformFollower(
+                  link: _link,
+                  showWhenUnlinked: false,
+                  targetAnchor: Alignment.bottomLeft,
+                  followerAnchor: Alignment.topLeft,
+                  offset: const Offset(0, 4),
+                  child: SizedBox(
+                    width: _triggerWidth,
+                    child: Material(
+                      elevation: 10,
+                      shadowColor: Colors.black54,
+                      borderRadius: BorderRadius.circular(12),
+                      color: scheme.surfaceContainerHighest,
+                      clipBehavior: Clip.antiAlias,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: maxHeight),
+                        child: _expandedList(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+          child: CompositedTransformTarget(
+            link: _link,
+            child: _trigger(context),
+          ),
+        );
+      },
     );
   }
 }
