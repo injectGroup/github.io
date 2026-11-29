@@ -3218,8 +3218,14 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    final maxHeight =
-        (MediaQuery.sizeOf(context).height * 0.42).clamp(180.0, 360.0);
+    // Why: use most of the free viewport so Lounge + Journey fit; leave a
+    // band for composer / nav (~160) and safe insets instead of a 360px cap.
+    final media = MediaQuery.of(context);
+    final maxHeight = (media.size.height -
+            media.padding.top -
+            media.padding.bottom -
+            160)
+        .clamp(240.0, media.size.height * 0.78);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
