@@ -2,7 +2,9 @@
 
 Screenshots ready in:
 - `asc_media/iphone_69/` (6 files incl. live AI capture)
-- `asc_media/iphone_duo/` (5 dual-pane marketing frames)
+- `asc_media/iphone_duo_outer/` (8 frames @ 1398×2034)
+- `asc_media/iphone_duo_inner/` (8 frames @ 2007×2853)
+- `asc_media/iphone_duo/` (legacy 5 dual-pane marketing frames)
 
 ## App Information
 - Subtitle: `UK diaspora AI companion` (already set)
@@ -30,10 +32,10 @@ Paste from `listing_copy.json`:
 - Copyright: `2026 Recapture Me Ltd`
 
 ## Screenshots
-1. Product Page → App Previews and Screenshots
-2. **iPhone 6.9"** — upload `iphone_69/*.png` in order 00→05
-3. **iPhone Duo** — upload `iphone_duo/*.png` in order 01→05
-4. If Duo rejects size, use Apple’s accepted Duo dimensions from the upload error and re-export
+1. Product Page → App Previews and Screenshots → **View All Sizes in Media Manager**
+2. **iPhone 6.9" / Dynamic Island** — upload `iphone_69/*.png` in order
+3. **iPhone Duo** — ✅ added 2026-11-29 via Media Manager (10/10): outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `iphone_duo_outer/` + `iphone_duo_inner/`
+4. One Duo set accepts both outer and inner sizes (up to 10). Regenerate RGB flats with `python3 scripts/compose_appstore_screenshots.py` then flatten alpha before upload.
 
 ## App Review
 - Contact: team@gudgide.com / Recapture Me Ltd
