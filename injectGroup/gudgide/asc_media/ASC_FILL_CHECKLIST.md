@@ -36,8 +36,8 @@ From `listing_copy.json` (keywords trimmed to ≤100 chars):
 
 ## Screenshots (owner)
 1. Product Page → App Previews and Screenshots → **View All Sizes in Media Manager**
-2. **iPhone 6.9" / Dynamic Island** — upload `iphone_69/*.png` in order
-3. **iPhone Duo** — upload designed outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `iphone_duo_outer/` + `iphone_duo_inner/` (or `/tmp/gudgide_duo_designed` if still present)
+2. **iPhone 6.9" / Dynamic Island** — upload **`appstore_screenshots/iphone_69/*.png`** (1320×2868, **RGB no alpha** — flattened 2026-11-30). ASC rejects RGBA with “File dimensions are invalid”. Alternate ready set: `asc_media/iphone_69/` (also RGB).
+3. **iPhone Duo** — upload designed outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `asc_media/iphone_duo_outer/` + `iphone_duo_inner/` (prefer RGB flats; flatten alpha if ASC rejects)
 4. One Duo set accepts both outer and inner sizes (up to 10).
 
 ## App Review — filled & saved 2026-11-29
