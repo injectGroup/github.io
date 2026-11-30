@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
@@ -16,10 +17,12 @@ class EscalationQueuePanel extends StatefulWidget {
     super.key,
     this.service,
     this.canViewPersonalDetails = false,
+    this.session,
   });
 
   final EscalationQueueService? service;
   final bool canViewPersonalDetails;
+  final SessionState? session;
 
   @override
   State<EscalationQueuePanel> createState() => _EscalationQueuePanelState();
@@ -52,6 +55,7 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
       uid: id,
       canViewPersonalDetails: widget.canViewPersonalDetails,
       auditReason: 'Opened from HITL escalation ${c.id}: ${c.reason}',
+      session: widget.session,
     );
   }
 

@@ -13,8 +13,9 @@ import 'package:uuid/uuid.dart';
 /// Journey-aligned macro-phase for community rooms (null for Lounge).
 enum MacroPhase { launchpad, arrival, wealth }
 
-/// Live room product kind — Lounge is Free peer triage; Journey is Plus.
-enum ChatRoomKind { lounge, journey }
+/// Live room product kind — Lounge is Free peer triage; Journey is Plus;
+/// [privateAi] is the per-member guide thread (owner + staff).
+enum ChatRoomKind { lounge, journey, privateAi }
 
 /// Access relative to the member's Journey stage.
 enum RoomAccess {
@@ -37,8 +38,33 @@ const kLegacyChatRoomIds = <String>{
 };
 
 /// Seeded lounge + Journey macro rooms (docs/design/chat-macro-phases.md).
-/// Synthetic Chat room id for a member-only AI transcript (never Firestore).
+/// Lounge picker sentinel before the member uid is known; prefer [privateAiRoomIdFor].
 const kPrivateAiChatId = '__private_ai__';
+
+/// Firestore Private AI room id for a member (`pai_{uid}`).
+String privateAiRoomIdFor(String uid) => 'pai_$uid';
+
+final _privateAiRoomIdRe = RegExp(r'^pai_[A-Za-z0-9]+$');
+
+/// True for Lounge Private AI (sentinel or `pai_{uid}`).
+bool isPrivateAiRoomId(String? roomId) {
+  if (roomId == null || roomId.isEmpty) return false;
+  if (roomId == kPrivateAiChatId) return true;
+  return _privateAiRoomIdRe.hasMatch(roomId);
+}
+
+/// Owner uid from `pai_{uid}`; null when not a private AI room id.
+String? privateAiOwnerUid(String? roomId) {
+  if (roomId == null || !_privateAiRoomIdRe.hasMatch(roomId)) return null;
+  return roomId.substring(4);
+}
+
+/// Private AI welcome — wording is product-stable; do not rewrite casually.
+const kPrivateAiIntroText =
+    'This is your private chat with me — only you see it. '
+    'Nothing here is posted to the Community Lounge. '
+    'Ask about your Journey, UK or Nigeria moves, how gudgide works, '
+    'or help sorting Workspace → Documents.';
 
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(
@@ -150,6 +176,23 @@ class ChatRoomInfo {
 
   bool get isLounge => kind == ChatRoomKind.lounge;
   bool get isJourney => kind == ChatRoomKind.journey;
+  bool get isPrivateAi => kind == ChatRoomKind.privateAi;
+}
+
+/// Synthetic room info for a member's Private AI thread.
+ChatRoomInfo privateAiRoomInfo({
+  required String roomId,
+  required String corridor,
+}) {
+  return ChatRoomInfo(
+    id: roomId,
+    corridor: corridor,
+    topic: 'private_ai',
+    title: 'Private AI',
+    kind: ChatRoomKind.privateAi,
+    stageMin: 1,
+    stageMax: 7,
+  );
 }
 
 /// Parse `stage-N` (or bare digit) → 1..7; unknown → 1.
@@ -203,7 +246,10 @@ String stageWinRoomIdFor({
   return roomIdForCorridorPhase(corridor, macroPhaseForStage(stageNumber));
 }
 
-ChatRoomInfo? chatRoomById(String roomId) {
+ChatRoomInfo? chatRoomById(String roomId, {String corridor = 'UK'}) {
+  if (isPrivateAiRoomId(roomId) && roomId != kPrivateAiChatId) {
+    return privateAiRoomInfo(roomId: roomId, corridor: corridor);
+  }
   for (final r in kDefaultChatRooms) {
     if (r.id == roomId) return r;
   }
@@ -219,7 +265,7 @@ RoomAccess roomAccessForStage({
   required ChatRoomInfo room,
   required bool isPlus,
 }) {
-  if (room.isLounge) return RoomAccess.home;
+  if (room.isLounge || room.isPrivateAi) return RoomAccess.home;
   if (!isPlus) return RoomAccess.readOnly;
   final stage = userStage.clamp(1, 7);
   if (stage < room.stageMin) return RoomAccess.readOnly;
@@ -642,7 +688,11 @@ class CommunityChatService {
     );
     if (roomId == null || roomId.isEmpty) return home;
     if (kLegacyChatRoomIds.contains(roomId)) return home;
-    final info = chatRoomById(roomId);
+    // Why: Private AI is per-member — never redirect to Lounge/Journey home.
+    if (isPrivateAiRoomId(roomId) && roomId != kPrivateAiChatId) {
+      return roomId;
+    }
+    final info = chatRoomById(roomId, corridor: corridorCode(corridor));
     if (info == null || !info.active) return home;
     if (info.corridor != corridorCode(corridor)) return home;
     // Why: Free members must not land in a Journey room they cannot read/write.
@@ -665,6 +715,30 @@ class CommunityChatService {
         return true;
       }());
     }
+  }
+
+  /// Creates `pai_{uid}` (owner or staff) and seeds the Private AI intro once.
+  Future<String> ensurePrivateAiRoom({
+    String? ownerUid,
+    String corridor = 'UK',
+  }) async {
+    final me = _auth.currentUser?.uid;
+    if (me == null) throw StateError('Sign in required');
+    final target = (ownerUid == null || ownerUid.trim().isEmpty)
+        ? me
+        : ownerUid.trim();
+    final result = await _functions.httpsCallable('ensurePrivateAiRoom').call(
+      <String, dynamic>{
+        'ownerUid': target,
+        'corridor': corridor,
+      },
+    );
+    final data = Map<String, dynamic>.from(result.data as Map? ?? {});
+    final roomId = data['roomId']?.toString().trim();
+    if (roomId == null || roomId.isEmpty) {
+      return privateAiRoomIdFor(target);
+    }
+    return roomId;
   }
 
   AuthorNametag nametagFromSession(SessionState session) {
@@ -718,13 +792,25 @@ class CommunityChatService {
     if (session.isScheduledForDeletion) {
       throw StateError('Account is scheduled for deletion');
     }
-    ChatRoomInfo? info = room ?? chatRoomById(roomId);
+    ChatRoomInfo? info = room ??
+        chatRoomById(
+          roomId,
+          corridor: corridorCode(session.corridor),
+        );
     if (info == null || !info.active) {
       throw StateError('This chat room is no longer available');
     }
     final userStage = effectiveJourneyStageNumber(session);
     final isPlus = isPlusMember(session.profile);
-    if (!canWriteToRoom(userStage: userStage, room: info, isPlus: isPlus)) {
+    final authorIsStaffPreview = session.roles.contains('staff') ||
+        session.roles.contains('superAdmin');
+    // Why: staff may reply in any member's Private AI; members only their own.
+    final privateAiOk = info.isPrivateAi &&
+        (authorIsStaffPreview ||
+            privateAiOwnerUid(roomId) == uid ||
+            roomId == privateAiRoomIdFor(uid));
+    if (!privateAiOk &&
+        !canWriteToRoom(userStage: userStage, room: info, isPlus: isPlus)) {
       throw StateError(readOnlyReason(info, isPlus: isPlus));
     }
     final clientId = _uuid.v4();
@@ -736,8 +822,7 @@ class CommunityChatService {
     final trimmed = text.trim();
     // Why: optimistic lane only — Firestore create must keep fromStaff false;
     // stampMessageNametag sets the real value from users/{uid}.roles.
-    final authorIsStaff = session.roles.contains('staff') ||
-        session.roles.contains('superAdmin');
+    final authorIsStaff = authorIsStaffPreview;
 
     // Why: uid list (not handles) so Functions can alert without re-resolving
     // display names. Capped + self/guide stripped by resolveMentionUids.

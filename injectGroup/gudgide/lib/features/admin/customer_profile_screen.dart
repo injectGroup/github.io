@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/customer_menu_stats.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/customer_menu_detail_screen.dart';
+import 'package:gudgide/features/admin/staff_private_ai_screen.dart';
 import 'package:gudgide/services/customer_directory_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -20,6 +22,7 @@ class CustomerProfileScreen extends StatefulWidget {
     required this.canViewPersonalDetails,
     this.service,
     this.auditReason,
+    this.session,
   });
 
   final String uid;
@@ -27,12 +30,16 @@ class CustomerProfileScreen extends StatefulWidget {
   final CustomerDirectoryService? service;
   final String? auditReason;
 
+  /// When set, staff can open and reply in this member's Private AI thread.
+  final SessionState? session;
+
   static Future<void> open(
     BuildContext context, {
     required String uid,
     required bool canViewPersonalDetails,
     CustomerDirectoryService? service,
     String? auditReason,
+    SessionState? session,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -41,6 +48,7 @@ class CustomerProfileScreen extends StatefulWidget {
           canViewPersonalDetails: canViewPersonalDetails,
           service: service,
           auditReason: auditReason,
+          session: session,
         ),
       ),
     );
@@ -126,6 +134,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             return _CustomerProfileBody(
               stats: stats,
               canViewPersonalDetails: canPii,
+              session: widget.session,
             );
           },
         ),
@@ -138,10 +147,12 @@ class _CustomerProfileBody extends StatelessWidget {
   const _CustomerProfileBody({
     required this.stats,
     required this.canViewPersonalDetails,
+    this.session,
   });
 
   final CustomerServiceStats stats;
   final bool canViewPersonalDetails;
+  final SessionState? session;
 
   static (GudgideIcon, Color) _chromeFor(String id, ColorScheme scheme) {
     return switch (id) {
@@ -231,6 +242,37 @@ class _CustomerProfileBody extends StatelessWidget {
               : stats.profile.profilePhotoUrl,
           identityPercent: row.identityLevel.clamp(0, 100),
         ),
+        if (session != null) ...[
+          const SizedBox(height: 12),
+          AppSectionCard(
+            title: 'Private AI',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Open this member’s Private AI thread and reply on the '
+                  'team lane — same as posting in Lounge or Journey chats.',
+                  style: GudGideChromeText.description(context),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: () {
+                    final corridor = row.corridor.trim().toUpperCase() == 'NG'
+                        ? 'NG'
+                        : 'UK';
+                    StaffPrivateAiScreen.open(
+                      context,
+                      memberUid: row.uid,
+                      session: session!,
+                      corridor: corridor,
+                    );
+                  },
+                  child: const Text('Open Private AI'),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
           'MENU STATS',

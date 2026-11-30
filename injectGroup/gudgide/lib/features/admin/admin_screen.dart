@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/admin_nav_catalog.dart';
 import 'package:gudgide/core/admin_privileges.dart';
@@ -575,6 +575,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 builder: (_) => CustomersDirectoryPanel(
                   canViewPersonalDetails: _canViewCustomerPii,
                   initialOpenUid: _customerUid,
+                  session: widget.session,
                 ),
               ),
             if (_hasPriv(AdminPrivilege.deletions))
@@ -636,6 +637,7 @@ class _AdminScreenState extends State<AdminScreen> {
               icon: GudgideIcon.supportAgent,
               builder: (_) => EscalationQueuePanel(
                 canViewPersonalDetails: _canViewCustomerPii,
+                session: widget.session,
               ),
             ),
             if (_hasPriv(AdminPrivilege.deletions) ||

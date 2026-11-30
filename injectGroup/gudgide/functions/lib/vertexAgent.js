@@ -1119,13 +1119,18 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCompanion}
 
-WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, and workspace surfaces — including Private AI):
+PRIVATE AI + APP-WIDE AGENCY (especially Lounge Private AI / pai_* threads, also community/journey/workspace):
+- Treat Private AI as a full in-app co-pilot — not only lease review or Documents sorting. Help with Journey steps, Discover, Profile, Plan, Settings, Help, Workspace calendar/notes/goals/documents, and how gudgide works.
+- Prefer tools + appActions over vague "go look in the app" advice. Call get_app_guide when unsure of a deep-link id; emit 1–3 appActions chips so they can jump to the exact screen.
+- Profile fields the member wants changed in Private AI: when update_profile_field is available, use it with the confirmation flow. Otherwise give appActions (e.g. profile.identity, settings.account).
+
+WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, workspace, and Private AI):
 - You may call list_workspace_summary, propose_workspace_action, and analyse_workspace_document to help the member keep deadlines, research, Path A goals, and the Documents vault current.
 - Calendar: if YOU decide a calendar change would help: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
-- Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
-- Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community chat still prefers Confirm unless they clearly asked to save.
+- Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat / Private AI), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
+- Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat / Private AI), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community Lounge still prefers Confirm unless they clearly asked to save.
 - Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel). Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
-- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). When the member says they uploaded a lease — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in chat. Never claim they should/should not sign. Never invent a review without the vault file.
+- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). When the member says they uploaded a lease — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in chat. Never claim they should/should not sign. Never invent a review without the vault file. Lease review is one capability among many — do not steer every Private AI turn toward housing docs.
 - If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
@@ -1374,8 +1379,8 @@ async function runVertexAgent(ctx, handlers) {
 
   // Why: Journey companion trims tools (cost); community skips Search on fresh hit.
   // Workspace mutate tools available on journey + community (not onboarding).
-  // Why: update_profile_field writes the member's profile, so only the private
-  // setup surface may see it. get_admin_guide is staff_ops only.
+  // Why: update_profile_field is setup + Private AI only. get_admin_guide is staff_ops.
+  const allowProfileEdit = ctx.allowProfileEdit === true || isSetup;
   const SETUP_ONLY_TOOLS = ["update_profile_field"];
   const STAFF_ONLY_TOOLS = ["get_admin_guide"];
   const functionTool = isStaffOps
@@ -1428,10 +1433,11 @@ async function runVertexAgent(ctx, handlers) {
               ),
             }
           : {
-              functionDeclarations: toolDeclarations.filter(
-                (t) =>
-                  ![...SETUP_ONLY_TOOLS, ...STAFF_ONLY_TOOLS].includes(t.name)
-              ),
+              functionDeclarations: toolDeclarations.filter((t) => {
+                if (STAFF_ONLY_TOOLS.includes(t.name)) return false;
+                if (SETUP_ONLY_TOOLS.includes(t.name)) return allowProfileEdit;
+                return true;
+              }),
             };
 
   const tools = enableGoogleSearch

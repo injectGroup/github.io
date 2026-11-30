@@ -551,6 +551,31 @@ const ALLOWED_CHAT_ROOMS = new Set([
   "ng_wealth",
 ]);
 
+/** Per-member Private AI — `pai_{uid}` (Flutter `privateAiRoomIdFor`). */
+const PRIVATE_AI_ROOM_RE = /^pai_[A-Za-z0-9]+$/;
+
+function isPrivateAiRoomId(roomId) {
+  return PRIVATE_AI_ROOM_RE.test(String(roomId || ""));
+}
+
+function privateAiOwnerUid(roomId) {
+  const id = String(roomId || "");
+  if (!isPrivateAiRoomId(id)) return "";
+  return id.slice(4);
+}
+
+function isAllowedChatRoomId(roomId) {
+  const id = String(roomId || "");
+  return ALLOWED_CHAT_ROOMS.has(id) || isPrivateAiRoomId(id);
+}
+
+/** Private AI welcome — keep in sync with Flutter `kPrivateAiIntroText`. */
+const PRIVATE_AI_INTRO_TEXT =
+  "This is your private chat with me — only you see it. " +
+  "Nothing here is posted to the Community Lounge. " +
+  "Ask about your Journey, UK or Nigeria moves, how gudgide works, " +
+  "or help sorting Workspace → Documents.";
+
 /** Free Community Lounge — Plus not required to write. */
 const LOUNGE_CHAT_ROOMS = new Set(["uk_general", "ng_general"]);
 
@@ -638,8 +663,19 @@ function stageNumberFromId(stageId) {
 
 /** Write if member stage ≥ room stageMin (home + mentor; not aspirational). */
 async function assertCanWriteChatRoom(uid, roomId) {
-  if (!ALLOWED_CHAT_ROOMS.has(roomId)) {
+  if (!isAllowedChatRoomId(roomId)) {
     throw new HttpsError("failed-precondition", "Chat room unavailable");
+  }
+  if (isPrivateAiRoomId(roomId)) {
+    const owner = privateAiOwnerUid(roomId);
+    if (owner === uid) {
+      return { userStage: 1, meta: { kind: "private_ai", topic: "private_ai" } };
+    }
+    const staff = await authorIsStaff(uid);
+    if (staff) {
+      return { userStage: 1, meta: { kind: "private_ai", topic: "private_ai" } };
+    }
+    throw new HttpsError("permission-denied", "Private AI is for that member only");
   }
   const isLounge = LOUNGE_CHAT_ROOMS.has(roomId);
   // Why: Journey rooms are Plus-only; Community Lounge is Free peer chat
@@ -716,10 +752,12 @@ async function publishAiRoomMessage({
   messageKind,
   contentId,
 }) {
-  if (!ALLOWED_CHAT_ROOMS.has(roomId)) return null;
+  if (!isAllowedChatRoomId(roomId)) return null;
   const body = String(text || "").trim();
   if (!body) return null;
-  const meta = ROOM_META[roomId] || {};
+  const meta = isPrivateAiRoomId(roomId)
+    ? { corridor: corridor || "UK", topic: "private_ai", kind: "private_ai" }
+    : ROOM_META[roomId] || {};
   const expireAt = Timestamp.fromDate(
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
   );
@@ -887,8 +925,29 @@ exports.ragChat = onCall(
       if (!gate.allowed) throw quotaError(gate.reason);
     }
     const roomIdRaw = String(request.data?.roomId || "").trim();
-    const roomId = !isSetup && ALLOWED_CHAT_ROOMS.has(roomIdRaw) ? roomIdRaw : "";
-    const roomMeta = roomId ? ROOM_META[roomId] || {} : {};
+    const roomId =
+      !isSetup && isAllowedChatRoomId(roomIdRaw) ? roomIdRaw : "";
+    const stage = request.data?.stage
+      ? String(request.data.stage)
+      : undefined;
+    const corridor = request.data?.corridor
+      ? String(request.data.corridor)
+      : undefined;
+    const privateAiCorridor =
+      String(corridor || "UK").toUpperCase() === "NG" ? "NG" : "UK";
+    const roomMeta = roomId
+      ? isPrivateAiRoomId(roomId)
+        ? {
+            corridor: privateAiCorridor,
+            topic: "private_ai",
+            macroPhase: "private_ai",
+            stageMin: 1,
+            stageMax: 7,
+            kind: "private_ai",
+          }
+        : ROOM_META[roomId] || {}
+      : {};
+    const isPrivateAiThread = isPrivateAiRoomId(roomId);
     const replyClientId = String(request.data?.replyClientId || "").trim();
     const roomPublishOpts = { ...roomMeta, replyClientId };
     // Why: aspirational (future) macro rooms are read-only — no AI publish either.
@@ -899,13 +958,6 @@ exports.ragChat = onCall(
     } catch (_) {
       mailPassValue = null;
     }
-
-    const stage = request.data?.stage
-      ? String(request.data.stage)
-      : undefined;
-    const corridor = request.data?.corridor
-      ? String(request.data.corridor)
-      : undefined;
     const pathway = request.data?.pathway
       ? String(request.data.pathway)
       : undefined;
@@ -1376,7 +1428,10 @@ exports.ragChat = onCall(
     }
     const profileChanges = [];
     handlers.update_profile_field = async (args) => {
-      if (!isSetup || !uid) return { ok: false, error: "unavailable" };
+      // Why: setup assistant + Private AI may edit profile; Lounge peers cannot.
+      if ((!isSetup && !isPrivateAiThread) || !uid) {
+        return { ok: false, error: "unavailable" };
+      }
       const result = await applyProfileEdit(db, uid, args || {});
       if (result.ok && result.applied) {
         profileChanges.push({ field: result.field, applied: true });
@@ -1405,9 +1460,14 @@ exports.ragChat = onCall(
           householdStatus,
           futureFamilySponsorship,
           locationContextNote,
+          roomId,
+          allowProfileEdit: isSetup || isPrivateAiThread,
           roomContext: roomId
             ? [
                 `room=${roomId}`,
+                isPrivateAiThread
+                  ? "PRIVATE AI — full app co-pilot (Journey, Discover, Profile, Workspace, Help); not Lounge peers"
+                  : null,
                 `phase=${roomMeta.macroPhase || roomMeta.topic || "unknown"}`,
                 `stages=${roomMeta.stageMin || "?"}-${roomMeta.stageMax || "?"}`,
                 roomMeta.educationOnly
@@ -4073,6 +4133,89 @@ exports.ensureChatRooms = onCall(async (request) => {
     rooms: SEED_ROOMS.map((r) => r.id),
     legacyDisabled: LEGACY_CHAT_ROOMS,
   };
+});
+
+/**
+ * Ensure per-member Private AI room (`pai_{uid}`) and seed the stable intro once.
+ * Owner may open their own; staff/admin may open any member's thread.
+ */
+exports.ensurePrivateAiRoom = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const callerUid = request.auth.uid;
+  const requestedOwner = String(request.data?.ownerUid || callerUid).trim();
+  const ownerUid = requestedOwner || callerUid;
+  if (!/^[A-Za-z0-9]+$/.test(ownerUid) || ownerUid.length > 128) {
+    throw new HttpsError("invalid-argument", "Invalid ownerUid");
+  }
+  if (ownerUid !== callerUid) {
+    const staff = await authorIsStaff(callerUid);
+    if (!staff) {
+      throw new HttpsError(
+        "permission-denied",
+        "Only staff can open another member's Private AI"
+      );
+    }
+  }
+  const corridorRaw = String(request.data?.corridor || "UK")
+    .trim()
+    .toUpperCase();
+  const corridor = corridorRaw === "NG" ? "NG" : "UK";
+  const roomId = `pai_${ownerUid}`;
+  const roomRef = db.collection("chatRooms").doc(roomId);
+  await roomRef.set(
+    {
+      corridor,
+      topic: "private_ai",
+      macroPhase: "private_ai",
+      stageMin: 1,
+      stageMax: 7,
+      title: "Private AI",
+      kind: "private_ai",
+      ownerUid,
+      memberPolicy: "identity100",
+      educationOnly: false,
+      active: true,
+      createdAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  const messagesRef = roomRef.collection("messages");
+  const existing = await messagesRef.limit(1).get();
+  if (existing.empty) {
+    const expireAt = Timestamp.fromDate(
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    );
+    await messagesRef.add({
+      authorId: "gudgide_ai",
+      text: PRIVATE_AI_INTRO_TEXT,
+      createdAt: FieldValue.serverTimestamp(),
+      expireAt,
+      status: "active",
+      clientId: "private-ai-intro",
+      corridor,
+      topic: "private_ai",
+      fromAi: true,
+      isSystem: false,
+      skipAiAudit: true,
+      helpfulCount: 0,
+      verifiedCount: 0,
+      citations: [],
+      appActions: [],
+      authorNametag: {
+        displayName: "gudgide AI",
+        level: 0,
+        tier: "member",
+        trustScore: 99,
+        topBadge: "Guide",
+        photoUrl: "",
+      },
+    });
+  }
+
+  return { ok: true, roomId, ownerUid };
 });
 
 /**

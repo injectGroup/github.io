@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/customer_privacy.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/country_launch_panel.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
@@ -18,6 +19,7 @@ class CustomersDirectoryPanel extends StatefulWidget {
     this.service,
     this.memberDirectory,
     this.initialOpenUid,
+    this.session,
   });
 
   final bool canViewPersonalDetails;
@@ -26,6 +28,9 @@ class CustomersDirectoryPanel extends StatefulWidget {
 
   /// When set (deep link), open this customer once after first frame.
   final String? initialOpenUid;
+
+  /// Enables Open Private AI on the customer dossier.
+  final SessionState? session;
 
   @override
   State<CustomersDirectoryPanel> createState() =>
@@ -112,6 +117,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       canViewPersonalDetails: widget.canViewPersonalDetails,
       service: _service,
       auditReason: 'Opened from Customers directory',
+      session: widget.session,
     );
   }
 
@@ -365,7 +371,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<_CustomerClassFilter>(
-                  value: _classFilter,
+                  initialValue: _classFilter,
                   decoration: const InputDecoration(
                     labelText: 'Member class',
                     isDense: true,

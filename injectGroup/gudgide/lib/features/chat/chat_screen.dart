@@ -196,8 +196,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return ComposerDraftStore.keyAiChat();
   }
 
-  /// Local-only AI thread selected from Community Lounge (not a Firestore room).
-  bool get _inPrivateAiChat => roomId == kPrivateAiChatId;
+  /// Lounge Private AI — Firestore `pai_{uid}` (owner + staff).
+  bool get _inPrivateAiChat => isPrivateAiRoomId(roomId);
 
   void _clearExpandPanels() {
     _tagBrowse = null;
@@ -593,8 +593,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   bool get _isPlus => isPlusMember(widget.session.profile);
 
-  ChatRoomInfo? get _currentRoom =>
-      roomId == null ? null : chatRoomById(roomId!);
+  ChatRoomInfo? get _currentRoom => roomId == null
+      ? null
+      : chatRoomById(
+          roomId!,
+          corridor: corridorCode(widget.session.corridor),
+        );
 
   bool get _canWriteCurrentRoom {
     if (_inPrivateAiChat) return true;
@@ -635,8 +639,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         stageNumber: _userStageNumber,
         isPlus: _isPlus,
       );
-      final id = _userPickedRoom && roomId == kPrivateAiChatId
-          ? kPrivateAiChatId
+      final id = _userPickedRoom && isPrivateAiRoomId(roomId)
+          ? (roomId == kPrivateAiChatId
+              ? privateAiRoomIdFor(uid ?? '')
+              : roomId!)
           : _userPickedRoom
           ? chat.resolveRoomId(
               roomId,
@@ -645,7 +651,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               isPlus: _isPlus,
             )
           : home;
-      await _switchRoom(id, userInitiated: false);
+      if (isPrivateAiRoomId(id) && (uid == null || uid.isEmpty)) {
+        setState(() => loadingRoom = false);
+        return;
+      }
+      await _switchRoom(
+        id == kPrivateAiChatId && uid != null
+            ? privateAiRoomIdFor(uid)
+            : id,
+        userInitiated: false,
+      );
     } catch (e) {
       if (mounted) {
         TopNoticeMessenger.of(context)
@@ -790,7 +805,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
-    if (id == kPrivateAiChatId) {
+    if (isPrivateAiRoomId(id)) {
       await _enterPrivateAiChat(userInitiated: userInitiated);
       return;
     }
@@ -1074,22 +1089,47 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _scrollToBottom();
   }
 
+  /// Opens Firestore Private AI (`pai_{uid}`); intro is seeded server-side.
   Future<void> _enterPrivateAiChat({bool userInitiated = true}) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to open Private AI')),
+      );
+      return;
+    }
+    final corridor = corridorCode(widget.session.corridor);
+    String resolved;
+    try {
+      resolved = await chat.ensurePrivateAiRoom(
+        ownerUid: uid,
+        corridor: corridor,
+      );
+    } catch (e) {
+      if (mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Private AI unavailable: $e')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+
     await _liveSub?.cancel();
     _anchorTimer?.cancel();
     _saveReadingPosition();
     await _flushComposerDraft();
     _composerDraftReady = false;
     _composerDraftTimer?.cancel();
-    ++_restoreEpoch;
+    final epoch = ++_restoreEpoch;
     setState(() {
-      _positionRestored = true;
-      _reachedRoomStart = true;
+      _positionRestored = false;
+      _reachedRoomStart = false;
       if (userInitiated) _userPickedRoom = true;
-      roomId = kPrivateAiChatId;
+      roomId = resolved;
       _replyingTo = null;
-      roomMessages = [];
-      loadingRoom = false;
+      roomMessages = chat.cachedPage(resolved) ?? [];
+      loadingRoom = true;
       _newMessagesBelow = false;
       controller.clear();
       lookingDown = false;
@@ -1097,122 +1137,63 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _cautionBypassDraft = null;
     });
     unawaited(_restoreComposerDraft());
-    final session = widget.session;
-    if (session.communityMessages.isEmpty) {
-      session.addCommunityMessage(
-        ChatLine(
-          author: CompanionRouter.authorLabel(
-            GuideCompanion.general,
-            hitl: false,
-          ),
-          text:
-              'This is your private chat with me — only you see it. '
-              'Nothing here is posted to the Community Lounge. '
-              'Ask about your Journey, UK or Nigeria moves, how gudgide works, '
-              'or help sorting Workspace → Documents.',
-          corridor: session.corridor,
-          at: DateTime.now(),
-          fromAi: true,
-          companion: GuideCompanion.general,
-        ),
-      );
-    }
-  }
 
-  /// Private AI (Lounge entry): local transcript only; uses community credits.
-  Future<void> _askPrivateGuide(String text) async {
-    final session = widget.session;
-    final allowed = await ensureAiConsent(context: context, rag: rag);
+    final pendingLocal =
+        roomMessages.where((m) => m.isLocalOptimistic).toList();
+    final page = await chat.loadRecent(resolved);
     if (!mounted) return;
-    if (!allowed) {
-      controller.clear();
-      _clearComposerDraft();
-      session.addCommunityMessage(
-        ChatLine(
-          author: 'You',
-          text: text,
-          corridor: session.corridor,
-          at: DateTime.now(),
-        ),
-      );
-      session.addCommunityMessage(
-        ChatLine(
-          author: CompanionRouter.authorLabel(
-            GuideCompanion.general,
-            hitl: false,
-          ),
-          text: AiConsentCopy.declined,
-          corridor: session.corridor,
-          at: DateTime.now(),
-          fromAi: true,
-          companion: GuideCompanion.general,
-        ),
-      );
-      _scrollToBottom();
-      return;
+    var chrono = sortRoomMessages(page);
+    for (final local in pendingLocal) {
+      chrono = sortRoomMessages(mergeMessagesById(chrono, local));
     }
-
-    final history = session.communityMessages
-        .where((m) => m.author != 'gudgide AI Security')
-        .toList()
-        .reversed
-        .take(6)
-        .toList()
-        .reversed
-        .map(
-          (m) => <String, String>{
-            'role': m.fromAi ? 'model' : 'user',
-            'text': m.text,
-          },
-        )
-        .toList();
-
-    controller.clear();
-    _clearComposerDraft();
-    session.addCommunityMessage(
-      ChatLine(
-        author: 'You',
-        text: text,
-        corridor: session.corridor,
-        at: DateTime.now(),
-      ),
-    );
+    final newest = chrono.isEmpty ? DateTime.now() : chrono.last.createdAt;
     setState(() {
-      lookingDown = false;
-      guideThinking = true;
+      roomMessages = chrono;
+      loadingRoom = false;
+      _positionRestored = true;
+      _reachedRoomStart = true;
     });
-    _scrollToBottom();
-
-    final reply = await rag.ask(
-      text,
-      context: RagAskContext(
-        surface: 'community',
-        corridor: session.corridor == Corridor.nigeria ? 'NG' : 'UK',
-        pathway: session.pathway?.name,
-        readinessStage: session.readinessStage,
-        journeyEntryStageId: session.journeyEntryStageId,
-        history: history,
-      ),
-    );
-    if (!mounted) return;
-
-    BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
-    session.addCommunityMessage(
-      ChatLine(
-        author: CompanionRouter.authorLabel(reply.companion, hitl: reply.hitl),
-        text: reply.text,
-        corridor: session.corridor,
-        at: DateTime.now(),
-        fromAi: true,
-        companion: reply.companion,
-        appActions: reply.appActions,
-      ),
-    );
-    if (reply.workspaceActions.isNotEmpty) {
-      setState(() => _workspaceActions = reply.workspaceActions);
-    }
-    setState(() => guideThinking = false);
-    _scrollToBottom();
+    unawaited(_syncLiveAuthorPhotos());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_restoreReadingPosition(resolved, epoch));
+    });
+    WidgetsBinding.instance.scheduleFrame();
+    _liveSub = chat.watchNew(resolved, since: newest).listen((fresh) {
+      if (!mounted) return;
+      final beforeIds = roomMessages.map((m) => m.id).toSet();
+      var addedForeign = false;
+      var addedAi = false;
+      final wasAtNewest = _isAtNewest();
+      final self = FirebaseAuth.instance.currentUser?.uid;
+      setState(() {
+        var next = List<RoomMessage>.from(roomMessages);
+        for (final m in fresh) {
+          final isNew = !beforeIds.contains(m.id);
+          if (isNew &&
+              self != null &&
+              m.authorId != self &&
+              !m.fromAi &&
+              !m.isSystem) {
+            addedForeign = true;
+          }
+          if (isNew && m.fromAi) {
+            addedAi = true;
+          }
+          next = mergeMessagesById(next, m);
+        }
+        roomMessages = sortRoomMessages(next);
+      });
+      unawaited(_syncLiveAuthorPhotos());
+      if (addedAi && widget.tabActive && wasAtNewest) {
+        _scrollToBottom();
+        _maybeMarkCurrentRoomRead();
+      } else if (addedForeign && widget.tabActive && !wasAtNewest) {
+        setState(() => _newMessagesBelow = true);
+      } else if (addedForeign && widget.tabActive && wasAtNewest) {
+        _scrollToBottom();
+        _maybeMarkCurrentRoomRead();
+      }
+    });
   }
 
   Future<void> _send() async {
@@ -1252,11 +1233,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // talk to the private setup assistant, which can finish their profile.
       _maybeNudgeToProfile();
       await _askSetupAssistant(text);
-      return;
-    }
-
-    if (_inPrivateAiChat) {
-      await _askPrivateGuide(text);
       return;
     }
 
@@ -1343,13 +1319,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // when the message is a question / @gudgide (server also audits advice).
     if (_useRooms && roomId != null) {
       try {
-        ChatRoomInfo? room;
-        for (final r in kDefaultChatRooms) {
-          if (r.id == roomId) {
-            room = r;
-            break;
-          }
-        }
+        final corridor = corridorCode(session.corridor);
+        final room = chatRoomById(roomId!, corridor: corridor);
         final replyTarget = _replyingTo;
         final selfUid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final mentionUids = resolveMentionUids(
@@ -1380,11 +1351,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _scrollToBottom();
         _maybeMarkCurrentRoomRead();
 
-        // Why: Lounge AI is explicit @gudgide only (starter credits); Journey
-        // rooms keep AI-first question replies. Exhausted Free stays peer-only.
-        final wantsGuide = room != null && room.isLounge
-            ? RagClient.wantsLoungeGuideReply(text)
-            : RagClient.wantsCommunityGuideReply(text);
+        // Why: Private AI always asks the guide; Lounge needs @gudgide;
+        // Journey keeps AI-first question replies. Staff replies in another
+        // member's Private AI do not auto-trigger the guide (human takeover).
+        final isStaffHat = session.roles.contains('staff') ||
+            session.roles.contains('superAdmin');
+        final privateOwner = privateAiOwnerUid(roomId);
+        final privateAiStaffTakeover = room != null &&
+            room.isPrivateAi &&
+            isStaffHat &&
+            privateOwner != null &&
+            privateOwner != selfUid;
+        final wantsGuide = privateAiStaffTakeover
+            ? false
+            : room != null && room.isPrivateAi
+                ? true
+                : room != null && room.isLounge
+                    ? RagClient.wantsLoungeGuideReply(text)
+                    : RagClient.wantsCommunityGuideReply(text);
         if (wantsGuide) {
           await _askGuideInRoom(text);
         }
@@ -1915,7 +1899,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: privateAiMode || !_useRooms
+              child: !_useRooms
                   ? _aiTranscriptList(context)
                   : _roomList(context),
             ),
@@ -3006,7 +2990,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   double _triggerWidth = 280;
   int _closeEpoch = 0;
 
-  bool get _privateAiSelected => widget.selectedId == kPrivateAiChatId;
+  bool get _privateAiSelected => isPrivateAiRoomId(widget.selectedId);
 
   ChatRoomInfo? get _selected {
     if (_privateAiSelected) return null;

@@ -81,18 +81,32 @@ service cloud.firestore {
         'ng_launchpad', 'ng_arrival', 'ng_wealth',
       ];
     }
-
-    // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey).
-    function canWriteChatRoom(roomId) {
-      return exists(/databases/$(database)/documents/chatRooms/$(roomId))
-        && chatRoomDoc(roomId).get('active', false) == true
-        && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
-        && (isLoungeChatRoom(roomId) || isPlusMember());
+    // Why: per-member Private AI (`pai_{uid}`) — owner + staff only.
+    function isPrivateAiChatRoom(roomId) {
+      return roomId.matches('^pai_[A-Za-z0-9]+$');
+    }
+    function ownsPrivateAiChatRoom(roomId) {
+      return isPrivateAiChatRoom(roomId) && roomId == ('pai_' + uid());
+    }
+    function canAccessPrivateAiChatRoom(roomId) {
+      return ownsPrivateAiChatRoom(roomId) || (isPrivateAiChatRoom(roomId) && isStaff());
     }
 
-    // Why: Journey rooms are Plus to read as well as to post; Lounge is Free.
+    // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey),
+    // or Private AI (owner / staff).
+    function canWriteChatRoom(roomId) {
+      return canAccessPrivateAiChatRoom(roomId)
+        || (exists(/databases/$(database)/documents/chatRooms/$(roomId))
+          && chatRoomDoc(roomId).get('active', false) == true
+          && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
+          && (isLoungeChatRoom(roomId) || isPlusMember()));
+    }
+
+    // Why: Journey rooms are Plus to read as well as to post; Lounge is Free;
+    // Private AI is owner + staff.
     function canReadChatRoom(roomId) {
-      return !isJourneyChatRoom(roomId) || isPlusMember();
+      return canAccessPrivateAiChatRoom(roomId)
+        || (!isJourneyChatRoom(roomId) || isPlusMember());
     }
 
     // --- Protected profile fields (docs/design/profile-data-policy.md) ---

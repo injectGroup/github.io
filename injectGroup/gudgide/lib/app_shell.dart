@@ -14,7 +14,6 @@ import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/fcm_push_service.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
-import 'package:gudgide/features/chat/private_ai_floater.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/discover/discover_screen.dart';
 import 'package:gudgide/features/journey/dossier_viewer_screen.dart';
@@ -162,7 +161,6 @@ class _AppShellState extends State<AppShell> {
 
   late final CoachTourController _coachTour;
   late final AppNavController _appNav;
-  late final PrivateAiFloaterController _privateAi;
 
   @override
   void initState() {
@@ -179,8 +177,6 @@ class _AppShellState extends State<AppShell> {
       themeController: widget.themeController,
       onSelectTab: selectTab,
     );
-    _privateAi = PrivateAiFloaterController();
-    unawaited(_privateAi.load());
     NotificationLaunch.pending.addListener(_onNotificationLaunchRequested);
     // Why: offline / widget tests have no Auth persistence — paint immediately.
     if (!widget.firebaseReady) {
@@ -214,7 +210,6 @@ class _AppShellState extends State<AppShell> {
     NotificationLaunch.pending.removeListener(_onNotificationLaunchRequested);
     _coachTour.dispose();
     _appNav.dispose();
-    _privateAi.dispose();
     DeviceOsNotifications.instance.dispose();
     super.dispose();
   }
@@ -782,26 +777,7 @@ class _AppShellState extends State<AppShell> {
           children: pages,
         );
 
-        // Why: Private AI stays reachable on Discover / Journey / Workspace /
-        // Profile — Lounge already has the Private chat entry on Chat.
-        final showPrivateAiChrome = session.onboardingComplete &&
-            session.canJoinCommunityChat &&
-            !session.isAdmin &&
-            safeIndex != 0;
-        final privateAiOverlays = <Widget>[
-          if (showPrivateAiChrome) ...[
-            PrivateAiFloaterFab(
-              controller: _privateAi,
-              visible: true,
-            ),
-            PrivateAiFloater(
-              session: session,
-              controller: _privateAi,
-              ragClient: widget.ragClient,
-            ),
-          ],
-        ];
-
+        // Why: Private AI lives in Lounge only — no shell floater/FAB.
         Widget shellBody;
         if (useRail) {
           final scheme = Theme.of(context).colorScheme;
@@ -850,7 +826,6 @@ class _AppShellState extends State<AppShell> {
                         child: SizedBox.expand(key: CoachTourTargets.navBar),
                       ),
                     ),
-                    ...privateAiOverlays,
                     coachOverlay,
                   ],
                 ),
@@ -911,7 +886,6 @@ class _AppShellState extends State<AppShell> {
                   child: SizedBox.expand(key: CoachTourTargets.navBar),
                 ),
               ),
-              ...privateAiOverlays,
               coachOverlay,
             ],
           );
