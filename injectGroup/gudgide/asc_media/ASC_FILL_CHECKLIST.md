@@ -8,6 +8,13 @@ Screenshots ready in:
 
 **Owner uploads screenshots** — agents do not upload ASC media (2026-11-29).
 
+## App Icon (gold, not black)
+- Canonical marketing PNG: `asc_media/app_icon_1024_gold.png` (white handshake on `#7B5800`)
+- Icon Composer: `ios/Runner/AppIcon.icon` — gold fill for default **and** dark/tinted (avoid ASC picking near-black `system-dark`)
+- ASC **does not** accept a separate iOS App Icon upload — icon comes from the **uploaded build**
+- After rebuilding, attach the new build on the version page; wait for processing before the sidebar/tile updates
+
+
 ## App Information
 - [x] Subtitle: `UK diaspora AI companion` (saved)
 - [ ] Primary category: **Lifestyle** (still placeholder in ASC — set manually)
