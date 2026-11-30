@@ -26,12 +26,13 @@ python3 scripts/compose_appstore_screenshots.py
 
 | Folder | ASC slot | Size (px) |
 | --- | --- | --- |
-| `iphone_dynamic_island_medium/` | **Required** — iPhone with Dynamic Island (medium) | **1206 × 2622** |
-| `iphone_69/` | Optional — Dynamic Island large / 6.9" (if tab exists) | 1320 × 2868 |
+| `iphone_69/` | **Required** — iPhone with Dynamic Island (**medium**) | **1206 × 2622** |
+| `iphone_dynamic_island_medium/` | Same set (alias) | 1206 × 2622 |
+| `iphone_69_large/` | Optional large / 6.9" only if ASC shows that tab | 1320 × 2868 |
 | `iphone_duo_outer/` | iPhone Duo (outer) | 1398 × 2034 |
 | `iphone_duo_inner/` | iPhone Duo (inner) | 2007 × 2853 |
 
-**ASC upload (2026):** The required iPhone tab is Dynamic Island **medium** — accepted portrait sizes are **1206×2622** or **1179×2556**. Uploading **1320×2868** into that tab fails with “File dimensions are invalid.” PNGs must also be **opaque RGB** (no alpha).
+**ASC upload (2026):** Upload **`iphone_69/`** into **iPhone with Dynamic Island (medium display)**. That tab accepts **1206×2622** or **1179×2556** only. Old 1320×2868 files caused “File dimensions are invalid” — those are kept in `iphone_69_large/`. PNGs must be opaque RGB.
 
 Style: cream background, gudgide Outfit/Inter type, orange keyword accents. Framed captures are placed as-is (no second device chrome). Copy is **global diaspora** (AI + community, travel, living & thriving abroad).
 

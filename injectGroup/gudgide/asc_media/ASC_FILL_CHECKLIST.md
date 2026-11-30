@@ -37,10 +37,8 @@ From `listing_copy.json` (keywords trimmed to ≤100 chars):
 ## Screenshots (owner)
 1. Product Page → App Previews and Screenshots → **View All Sizes in Media Manager**
 2. **Required — iPhone with Dynamic Island (medium display)** — upload  
-   **`appstore_screenshots/iphone_dynamic_island_medium/*.png`** at **1206 × 2622** (RGB).  
-   ASC also accepts 1179 × 2556.  
-   Do **not** upload 1320 × 2868 into this tab — that is Dynamic Island **large** and ASC rejects it as “File dimensions are invalid.”
-3. Optional large set (`1320 × 2868`): `appstore_screenshots/iphone_69/` — only if ASC still shows a large/6.9" slot.
+   **`appstore_screenshots/iphone_69/*.png`** — now **1206 × 2622** RGB (Finder should open this folder).  
+   ASC also accepts 1179 × 2556. Old 1320 × 2868 files live in `iphone_69_large/` only.
 4. **iPhone Duo** — outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `asc_media/iphone_duo_outer/` + `iphone_duo_inner/` (flatten alpha if ASC rejects).
 5. Up to 10 screenshots per device size.
 
