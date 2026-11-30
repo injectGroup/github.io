@@ -6,7 +6,7 @@ Screenshots ready in:
 - `asc_media/iphone_duo_inner/` (8 frames @ 2007×2853)
 - `asc_media/iphone_duo/` (legacy 5 dual-pane marketing frames)
 
-**Owner uploads screenshots** — agents do not upload ASC media (2026-11-29).
+**Screenshots:** owner may still drag media; **Header/Search/creative assets** uploaded via ASC Asset Library API when agents ship them.
 
 ## App Icon (gold, not black)
 - Canonical marketing PNG: `asc_media/app_icon_1024_gold.png` (white handshake on `#7B5800`)
@@ -14,6 +14,12 @@ Screenshots ready in:
 - ASC **does not** accept a separate iOS App Icon upload — icon comes from the **uploaded build**
 - After rebuilding, attach the new build on the version page; wait for processing before the sidebar/tile updates
 
+
+
+## Header and Search Results
+- [x] Header `asc_media/header_3840x1646.png` (21:9, gold + handshake + tagline) — uploaded & placed
+- [x] Search Results `asc_media/search_results_3840x2560.png` (3:2) — uploaded & placed
+- [x] Universal spare `asc_media/universal_5244x2950.png` (16:9, not required once dedicated assets placed)
 
 ## App Information
 - [x] Subtitle: `UK diaspora AI companion` (saved)
