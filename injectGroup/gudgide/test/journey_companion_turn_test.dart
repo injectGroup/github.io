@@ -42,4 +42,26 @@ void main() {
     expect(parsed!.citations, hasLength(1));
     expect(parsed.citations.single['url'], 'https://www.gov.uk/');
   });
+
+  test('JourneyCompanionTurn round-trips bring-pack checklist', () {
+    const turn = JourneyCompanionTurn(
+      role: 'model',
+      text: 'Bring these papers.',
+      checklist: [
+        'Original passport',
+        'TB certificate (chest X-ray clearance)',
+      ],
+    );
+
+    final history = turn.toHistoryMap();
+    expect(history['checklist'], contains('TB certificate'));
+
+    final restored = JourneyCompanionTurn.fromHistoryMap(history);
+    expect(restored.checklist, hasLength(2));
+    expect(restored.checklist.last, contains('TB certificate'));
+
+    final parsed = JourneyCompanionTurn.tryParse(turn.toFirestore());
+    expect(parsed, isNotNull);
+    expect(parsed!.checklist, turn.checklist);
+  });
 }

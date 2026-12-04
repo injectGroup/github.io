@@ -36,6 +36,22 @@ class AiResourceStepsStore {
     return 'journey:$task:$fingerprint';
   }
 
+  /// Stable scope for a Journey bring-pack / docs checklist bubble.
+  ///
+  /// Why: separate from citation URLs so doc ticks do not collide with Resources.
+  static String journeyChecklistMessageId({
+    required String taskId,
+    required List<String> items,
+  }) {
+    final labels = <String>[
+      for (final raw in items) raw.trim(),
+    ].where((s) => s.isNotEmpty);
+    final fingerprint = labels.join('\u001e');
+    final task = taskId.trim().isEmpty ? 'task' : taskId.trim();
+    if (fingerprint.isEmpty) return 'journey-checklist:$task:empty';
+    return 'journey-checklist:$task:$fingerprint';
+  }
+
   /// Reviewed citation keys for [messageId], or empty on miss / storage failure.
   static Future<Set<String>> load(String messageId) async {
     try {

@@ -15,6 +15,7 @@ const {
   sanitizeRelocationMilestones,
 } = require("./relocationMilestones");
 const { journeyActContractFor } = require("./journeyActContracts");
+const { repairVacBringPackReply } = require("./vacBringPack");
 
 /** @returns {{ status: string, targetWindow: string, note: string }|null} */
 function milestoneEntry(milestones, key) {
@@ -825,6 +826,7 @@ ${
     : `- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime — state the intended default reminder datetime (~2 days before), ask which date/time they prefer, then on their reply update_event with remindAt (or keep default if they accept) — Confirm unless they asked to save, (5) only then DEBRIEF + stageComplete.
 `
 }- Bring-pack MUST cover at least: original passport; printed appointment confirmation letter; UKVI document checklist / supporting papers for THIS pathway; and TB certificate when a TB test was required — include TB when tb_test is booked/done on WORKING LOGISTICS PLAN, or when earlier chat / PRIOR JOURNEY ANSWERS show they needed or booked TB. If TB is clearly not required, say so once and omit the cert.
+- After they give a booked date (or when listing the pack): fill JSON "checklist" with that FULL bring-pack as short tickable labels (one string per document). The app shows checkmarks so they can confirm each item — never rely on prose alone.
 - Never close with a partial pack that skips TB when it applies. Never set stageComplete=true on the date alone, after a link share, or before they confirm the pack is ready AND the critical calendar event is proposed (Confirm unless they clearly asked you to save) — unless the pack+calendar were already completed earlier this Journey.
 - Use the official VAC booking site only. Do not invent centre rules or fee amounts.
 `
@@ -1873,15 +1875,37 @@ async function runVertexAgent(ctx, handlers) {
     replyText = scrubJourneyDisclaimerFooterText(replyText);
   }
 
+  let checklistOut = Array.isArray(parsed.checklist)
+    ? parsed.checklist.slice(0, 8)
+    : [];
+  let stageCompleteOut = Boolean(repaired.stageComplete);
+  // Why: VAC date-lock replies often skip TB and set stageComplete too early —
+  // force the full tickable bring-pack before the briefing can close.
+  if (surface === "journey") {
+    const vacPack = repairVacBringPackReply({
+      journeyTaskId,
+      text: replyText,
+      checklist: checklistOut,
+      stageComplete: stageCompleteOut,
+      extract: repaired.extract,
+      relocationMilestones,
+      userMessage: message,
+      priorAnswers: priorJourneyAnswers,
+    });
+    replyText = vacPack.text;
+    checklistOut = vacPack.checklist;
+    stageCompleteOut = vacPack.stageComplete;
+  }
+
   return {
     companion,
     companionOverrideReason: parsed.companionOverrideReason || null,
     text: replyText,
-    checklist: Array.isArray(parsed.checklist) ? parsed.checklist.slice(0, 8) : [],
+    checklist: checklistOut,
     citations: citations.slice(0, 10),
     appActions,
     hitl: Boolean(parsed.hitl) || hitlForced,
-    stageComplete: Boolean(repaired.stageComplete),
+    stageComplete: stageCompleteOut,
     // Why: Journey-only unlock so a member can re-finish a briefing they revisit.
     reopenBriefing: surface === "journey" && parsed.reopenBriefing === true,
     extract: repaired.extract,

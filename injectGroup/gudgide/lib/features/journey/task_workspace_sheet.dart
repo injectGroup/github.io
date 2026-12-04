@@ -28,6 +28,7 @@ import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/services/member_report_service.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
+import 'package:gudgide/widgets/ai_checklist_steps.dart';
 import 'package:gudgide/widgets/ai_resource_steps.dart';
 import 'package:gudgide/widgets/app_action_chips.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -432,10 +433,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           },
       ];
 
-  /// Append a model bubble, optionally with the Resources step sheet.
+  /// Append a model bubble, optionally with Resources + bring-pack checklist.
   void _appendModelTurn(
     String text, {
     List<Map<String, String>> citations = const [],
+    List<String> checklist = const [],
   }) {
     var scrubbed = widget.task.id == kDocumentsVaultTaskId
         ? scrubDocumentsVaultBrandText(
@@ -459,6 +461,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         role: 'model',
         text: scrubbed,
         citations: citations,
+        checklist: checklist,
       ).toHistoryMap(),
     );
   }
@@ -725,7 +728,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
-        _appendModelTurn(modelText, citations: reply.citations);
+        _appendModelTurn(
+          modelText,
+          citations: reply.citations,
+          checklist: reply.checklist,
+        );
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
@@ -841,7 +848,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
-        _appendModelTurn(modelText, citations: reply.citations);
+        _appendModelTurn(
+          modelText,
+          citations: reply.citations,
+          checklist: reply.checklist,
+        );
         widget.task.companionHostStarted = true;
         _companionAppActions = reply.appActions;
         _companionBusy = false;
@@ -1320,8 +1331,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _revealPhase == _CompanionRevealPhase.typing;
     final animateAvatar = index == _history.length - 1 && !_companionBusy;
     final replyText = turn['text'] ?? '';
-    final citations =
-        JourneyCompanionTurn.fromHistoryMap(turn).citations;
+    final parsedTurn = JourneyCompanionTurn.fromHistoryMap(turn);
+    final citations = parsedTurn.citations;
+    final checklist = parsedTurn.checklist;
     final onBubble = chat.onBubbleFor(agency: agency);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -1362,6 +1374,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                                   color: onBubble,
                                   baseStyle: theme.textTheme.bodyMedium,
                                 ),
+                                if (checklist.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  AiChecklistSteps(
+                                    messageId: AiResourceStepsStore
+                                        .journeyChecklistMessageId(
+                                      taskId: widget.task.id,
+                                      items: checklist,
+                                    ),
+                                    items: checklist,
+                                    color: onBubble,
+                                  ),
+                                ],
                                 if (citations.isNotEmpty) ...[
                                   const SizedBox(height: 12),
                                   AiResourceSteps(
@@ -1523,7 +1547,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
-        _appendModelTurn(modelText, citations: reply.citations);
+        _appendModelTurn(
+          modelText,
+          citations: reply.citations,
+          checklist: reply.checklist,
+        );
         _companionAppActions = reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();

@@ -248,6 +248,7 @@ class JourneyCompanionTurn {
     required this.text,
     this.at,
     this.citations = const [],
+    this.checklist = const [],
   });
 
   /// `user` or `model`.
@@ -257,6 +258,9 @@ class JourneyCompanionTurn {
 
   /// Official sources for the Resources — step by step sheet (model turns).
   final List<Map<String, String>> citations;
+
+  /// Tickable bring-pack / to-do labels (model turns).
+  final List<String> checklist;
 
   Map<String, dynamic> toFirestore() => {
         'role': role,
@@ -270,6 +274,7 @@ class JourneyCompanionTurn {
                 'url': c['url'] ?? '',
               },
           ],
+        if (checklist.isNotEmpty) 'checklist': checklist,
       };
 
   static JourneyCompanionTurn? tryParse(dynamic raw) {
@@ -283,6 +288,7 @@ class JourneyCompanionTurn {
       text: text,
       at: _parseTime(raw['at']),
       citations: _parseTurnCitations(raw['citations']),
+      checklist: _parseTurnChecklist(raw['checklist']),
     );
   }
 
@@ -297,6 +303,9 @@ class JourneyCompanionTurn {
           .map((c) => '${c['title'] ?? 'Source'}\t${c['url'] ?? ''}')
           .where((line) => line.split('\t').last.trim().isNotEmpty)
           .join('\n');
+    }
+    if (checklist.isNotEmpty) {
+      row['checklist'] = checklist.join('\n');
     }
     return row;
   }
@@ -320,10 +329,19 @@ class JourneyCompanionTurn {
         });
       }
     }
+    final checks = <String>[];
+    final rawChecks = row['checklist'] ?? '';
+    if (rawChecks.isNotEmpty) {
+      for (final line in rawChecks.split('\n')) {
+        final item = line.trim();
+        if (item.isNotEmpty) checks.add(item);
+      }
+    }
     return JourneyCompanionTurn(
       role: role.isEmpty ? 'model' : role,
       text: text,
       citations: cites,
+      checklist: checks,
     );
   }
 }
@@ -340,6 +358,16 @@ List<Map<String, String>> _parseTurnCitations(dynamic raw) {
       'title': title.isEmpty ? 'Source' : title,
       'url': url,
     });
+  }
+  return out;
+}
+
+List<String> _parseTurnChecklist(dynamic raw) {
+  if (raw is! List) return const [];
+  final out = <String>[];
+  for (final item in raw) {
+    final s = '$item'.trim();
+    if (s.isNotEmpty) out.add(s);
   }
   return out;
 }

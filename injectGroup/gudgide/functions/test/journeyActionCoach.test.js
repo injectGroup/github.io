@@ -86,6 +86,8 @@ test("VAC biometrics prompt requires full pack, TB when needed, and calendar", (
   assert.match(prompt, /VAC \/ BIOMETRICS APPOINTMENT/);
   assert.match(prompt, /TB certificate/);
   assert.match(prompt, /Never set stageComplete=true on the date alone/);
+  assert.match(prompt, /fill JSON "checklist"/i);
+  assert.match(prompt, /tickable/i);
   assert.match(prompt, /add_event critical=true/);
   assert.match(prompt, /preferred/);
   assert.match(prompt, /remindAt|default reminder datetime/);
