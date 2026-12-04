@@ -91,6 +91,45 @@ test("VAC biometrics prompt requires full pack, TB when needed, and calendar", (
   assert.match(prompt, /remindAt|default reminder datetime/);
   assert.match(prompt, /stuck-help invite|get stuck/i);
   assert.match(prompt, /YES — this step/);
+  assert.match(prompt, /ALREADY CONFIRMED ON WORKING LOGISTICS PLAN: no/);
+});
+
+test("already confirmed TB milestone skips re-book instruct", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s3-tb-test",
+    journeyTaskTitle: "Book your TB test if required",
+    journeyTaskKind: "learn",
+    journeyCollectFields: [],
+    relocationMilestones: {
+      tb_test: { status: "booked", targetWindow: "12 Dec 10am", note: "" },
+    },
+  });
+  assert.match(prompt, /ACT-MODE/);
+  assert.match(prompt, /ALREADY CONFIRMED ON WORKING LOGISTICS PLAN: YES/);
+  assert.match(prompt, /Do NOT re-instruct/);
+  assert.match(prompt, /window: 12 Dec 10am/);
+  assert.match(prompt, /nothing unique remains/i);
+});
+
+test("already confirmed VAC adjusts to remaining pack work", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s3-ng-visa-appointment",
+    journeyTaskTitle: "Prepare for your visa biometrics appointment",
+    journeyTaskKind: "learn",
+    journeyCollectFields: [],
+    relocationMilestones: {
+      vac_biometrics: { status: "booked", targetWindow: "5 Jan", note: "" },
+      tb_test: { status: "done", targetWindow: "", note: "" },
+    },
+  });
+  assert.match(prompt, /ALREADY CONFIRMED ON WORKING LOGISTICS PLAN: YES/);
+  assert.match(prompt, /Appointment already confirmed/);
+  assert.match(prompt, /do NOT re-ask them to book/i);
+  assert.match(prompt, /bring-pack/i);
 });
 
 test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt", () => {

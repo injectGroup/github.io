@@ -10,8 +10,19 @@ const {
   normalizeOnboardingActions,
   legacyExtractToActions,
 } = require("./onboardingActions");
-const { formatLogisticsPlanBlock } = require("./relocationMilestones");
+const {
+  formatLogisticsPlanBlock,
+  sanitizeRelocationMilestones,
+} = require("./relocationMilestones");
 const { journeyActContractFor } = require("./journeyActContracts");
+
+/** @returns {{ status: string, targetWindow: string, note: string }|null} */
+function milestoneEntry(milestones, key) {
+  if (!key) return null;
+  const clean = sanitizeRelocationMilestones(milestones);
+  return clean[key] || null;
+}
+
 
 const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "gudgide";
 // Why: current Gemini stable models (3.8+) are served from the global Agent Platform endpoint;
@@ -795,12 +806,26 @@ DOCUMENTS VAULT (this step — hard):
     : "";
   // Why: VAC briefing was closing on the date alone with a partial pack and no
   // calendar — members missed TB cert + readiness confirm + ~2d reminder.
+  const vacAlreadyConfirmed = isVacBiometricsTask
+    ? Boolean(
+        (() => {
+          const m = milestoneEntry(relocationMilestones, "vac_biometrics");
+          return m && (m.status === "booked" || m.status === "done");
+        })()
+      )
+    : false;
   const vacBiometricsCoachBlock = isVacBiometricsTask
     ? `
 VAC / BIOMETRICS APPOINTMENT (this step — hard):
-- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime — state the intended default reminder datetime (~2 days before), ask which date/time they prefer, then on their reply update_event with remindAt (or keep default if they accept) — Confirm unless they asked to save, (5) only then DEBRIEF + stageComplete.
-- Bring-pack MUST cover at least: original passport; printed appointment confirmation letter; UKVI document checklist / supporting papers for THIS pathway; and TB certificate when a TB test was required — include TB when tb_test is booked/done on WORKING LOGISTICS PLAN, or when earlier chat / PRIOR JOURNEY ANSWERS show they needed or booked TB. If TB is clearly not required, say so once and omit the cert.
-- Never close with a partial pack that skips TB when it applies. Never set stageComplete=true on the date alone, after a link share, or before they confirm the pack is ready AND the critical calendar event is proposed (Confirm unless they clearly asked you to save).
+${
+  vacAlreadyConfirmed
+    ? `- Appointment already confirmed on WORKING LOGISTICS PLAN: acknowledge the date/window; do NOT re-ask them to book.
+- Still cover remaining unique work if needed: FULL bring-pack + readiness confirm, and critical calendar + remind preference if not already set — then DEBRIEF + stageComplete.
+`
+    : `- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime — state the intended default reminder datetime (~2 days before), ask which date/time they prefer, then on their reply update_event with remindAt (or keep default if they accept) — Confirm unless they asked to save, (5) only then DEBRIEF + stageComplete.
+`
+}- Bring-pack MUST cover at least: original passport; printed appointment confirmation letter; UKVI document checklist / supporting papers for THIS pathway; and TB certificate when a TB test was required — include TB when tb_test is booked/done on WORKING LOGISTICS PLAN, or when earlier chat / PRIOR JOURNEY ANSWERS show they needed or booked TB. If TB is clearly not required, say so once and omit the cert.
+- Never close with a partial pack that skips TB when it applies. Never set stageComplete=true on the date alone, after a link share, or before they confirm the pack is ready AND the critical calendar event is proposed (Confirm unless they clearly asked you to save) — unless the pack+calendar were already completed earlier this Journey.
 - Use the official VAC booking site only. Do not invent centre rules or fee amounts.
 `
     : "";
@@ -846,26 +871,47 @@ LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
   // Why: do not inject a Journey-step HITL honesty disclaimer paragraph —
   // Path A stays in global rules / legal surfaces, not per-step process chrome.
   const actProofMode = String(actContract?.proofMode || "appointment");
+  const actMilestone = actContract
+    ? milestoneEntry(relocationMilestones, actContract.milestoneKey)
+    : null;
+  const actAlreadyConfirmed = Boolean(
+    actMilestone &&
+      (actMilestone.status === "booked" || actMilestone.status === "done")
+  );
+  const actConfirmedWindow = actMilestone?.targetWindow
+    ? ` (window: ${actMilestone.targetWindow})`
+    : "";
+  const actAlreadyConfirmedBlock = actAlreadyConfirmed
+    ? `
+- ALREADY CONFIRMED ON WORKING LOGISTICS PLAN: YES — ${actContract.milestoneKey} is ${actMilestone.status}${actConfirmedWindow}.
+- Do NOT re-instruct them to book/hold/gather the same proof or wait for a new date. Acknowledge the existing confirmation warmly (name the window if known).
+- If THIS step still has unique remaining discussion (e.g. VAC bring-pack + readiness; calendar event missing → propose add_event + default/preferred remind; completion steps with leftover checklist items from learnBody), do ONLY that remaining work, then DEBRIEF + stageComplete.
+- If nothing unique remains: short acknowledge + DEBRIEF + set stageComplete=true (gate already satisfied). Prefer closing on JOURNEY_HOST_START / early turns rather than restarting instruct-and-wait.
+- Never downgrade booked/done back to provisional. Never invent a new booking ask for this key.
+`
+    : `
+- ALREADY CONFIRMED ON WORKING LOGISTICS PLAN: no — follow the full instruct → wait sequence below.
+`;
   const actModeBlock = actContract
     ? actProofMode === "completion"
       ? `
 ACT-MODE (hard — completion ACT, Stages 4–7 settle/career/family/wealth/student practice):
 - Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
-- Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
-- Proof they must reply with: ${actContract.proofHint}
-- Sequence: BRIEF (short) → ONE instruct command (include a warm stuck-help invite: they can reply here if the official booking page confuses them or they get stuck — you will help untangle process/logistics, not do the booking for them) → WAIT for their proof reply → set extract.relocationMilestones.${actContract.milestoneKey} to done (or booked if they gave a dated appointment) with optional targetWindow/note → if they gave a real datetime, propose_workspace_action add_event (critical only when time-sensitive), state the default reminder datetime, ask their preferred remind date/time, then update_event remindAt when they choose (or keep default) → DEBRIEF → only then stageComplete.
-- NEVER cite-and-close. Links only support the command. Never set stageComplete because you shared a GOV.UK page or Notes checklist.
+${actAlreadyConfirmedBlock}- Command to give the member (paraphrase warmly, keep the ask) — ONLY if not already confirmed: ${actContract.command}
+- Proof they must reply with — ONLY if not already confirmed: ${actContract.proofHint}
+- Sequence when NOT already confirmed: BRIEF (short) → ONE instruct command (include a warm stuck-help invite: they can reply here if they get stuck — you will help untangle process/logistics, not do the action for them) → WAIT for their proof reply → set extract.relocationMilestones.${actContract.milestoneKey} to done (or booked if they gave a dated appointment) with optional targetWindow/note → if they gave a real datetime, propose_workspace_action add_event (critical only when time-sensitive), state the default reminder datetime, ask their preferred remind date/time, then update_event remindAt when they choose (or keep default) → DEBRIEF → only then stageComplete.
+- NEVER cite-and-close. Links only support the command. Never set stageComplete because you shared a GOV.UK page or Notes checklist — except when ALREADY CONFIRMED and remaining unique work is done (or none).
 - Apple-safe: never unlock paid advisors, partner desks, Meet & Greet, assisted filing, or company job listings — point to official registers and the member's own applications only.
 - Not-required / not-in-scope escape: if they clearly say the step does not apply, set status=done with a short note and stageComplete may follow after acknowledgement.
 `
       : `
 ACT-MODE (hard — appointment ACT):
 - Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
-- Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
-- Proof they must reply with: ${actContract.proofHint}
-- Sequence: BRIEF (short) → ONE instruct command (include a warm stuck-help invite: they can reply here if the official booking page confuses them or they get stuck — you will help untangle process/logistics, not do the booking for them) → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → state the intended default reminder datetime (~2 days before), ask which date/time they would prefer for the reminder, then on reply update_event with remindAt (omit / keep default if they accept the default; soft-challenge if their prefer time is at/after dueAt or already past) → DEBRIEF → only then stageComplete.
-- When this step is VAC / biometrics (${actContract.milestoneKey === "vac_biometrics" ? "YES — this step" : "no"}): after the date, also list the full bring-pack (passport, appointment letter, UKVI checklist / supporting papers, TB certificate when required), get an explicit ready confirmation, then critical add_event — never stageComplete on the date alone.
-- NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist.
+${actAlreadyConfirmedBlock}- Command to give the member (paraphrase warmly, keep the ask) — ONLY if not already confirmed: ${actContract.command}
+- Proof they must reply with — ONLY if not already confirmed: ${actContract.proofHint}
+- Sequence when NOT already confirmed: BRIEF (short) → ONE instruct command (include a warm stuck-help invite: they can reply here if the official booking page confuses them or they get stuck — you will help untangle process/logistics, not do the booking for them) → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → state the intended default reminder datetime (~2 days before), ask which date/time they would prefer for the reminder, then on reply update_event with remindAt (omit / keep default if they accept the default; soft-challenge if their prefer time is at/after dueAt or already past) → DEBRIEF → only then stageComplete.
+- When this step is VAC / biometrics (${actContract.milestoneKey === "vac_biometrics" ? "YES — this step" : "no"}): if the date is new, after the date also list the full bring-pack (passport, appointment letter, UKVI checklist / supporting papers, TB certificate when required), get an explicit ready confirmation, then critical add_event — never stageComplete on the date alone. If vac_biometrics is ALREADY CONFIRMED, skip re-book; still run bring-pack + readiness + calendar/remind only if those were not clearly completed, then stageComplete.
+- NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist — except when ALREADY CONFIRMED and remaining unique work is done (or none).
 - Not-required escape: if they clearly say they do not need a TB test or biometrics (matching this step), set status=done with a short note and stageComplete may follow after acknowledgement.
 `
     : "";
