@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
@@ -772,54 +772,96 @@ class _StageCard extends StatelessWidget {
                   ),
                 ),
               if (status == JourneyStageUiStatus.skippedUnverified) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Catch up on this stage',
-                        style: GudGideChromeText.sectionTitle(context),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Finish these catch-up steps to mark this stage as done. '
-                        'You’ll share roughly how long it took you, which helps '
-                        'others — and unlocks sharing Journey wins in chat.',
-                        style: GudGideChromeText.body(context),
-                      ),
-                      if (tasks.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'What we still need from you',
-                          style: GudGideChromeText.description(context)
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                Builder(
+                  builder: (context) {
+                    // Why: verified work must stay done — catch-up is only for
+                    // unfinished tasks (catalogue gaps or veteran jump-ahead).
+                    final openTasks = tasks
+                        .where((t) => t.status != JourneyTaskStatus.verified)
+                        .toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Catch up on this stage',
+                                style: GudGideChromeText.sectionTitle(context),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Finish these catch-up steps to mark this stage as done. '
+                                'You’ll share roughly how long it took you, which helps '
+                                'others — and unlocks sharing Journey wins in chat.',
+                                style: GudGideChromeText.body(context),
+                              ),
+                              if (openTasks.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  'What we still need from you',
+                                  style: GudGideChromeText.description(context)
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
+                        if (openTasks.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: Text(
+                              'Thanks — this stage is marked as caught up.',
+                              style: GudGideChromeText.body(context),
+                            ),
+                          )
+                        else
+                          ...openTasks.map((task) {
+                            return ListTile(
+                              dense: true,
+                              leading: AppIcon(
+                                GudgideIcon.radioOff,
+                                color: scheme.primary,
+                              ),
+                              title: Text(task.def.title),
+                              subtitle: Text(_catchUpLabel(task.def.kind)),
+                              onTap: () => onTaskTap(task),
+                            );
+                          }),
+                        if (tasks.any(
+                          (t) => t.status == JourneyTaskStatus.verified,
+                        )) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                            child: Text(
+                              'Already done',
+                              style: GudGideChromeText.description(context)
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          ...tasks
+                              .where(
+                                (t) => t.status == JourneyTaskStatus.verified,
+                              )
+                              .map((task) {
+                            return ListTile(
+                              dense: true,
+                              leading: AppIcon(
+                                GudgideIcon.checkCircle,
+                                color: scheme.primary,
+                              ),
+                              title: Text(task.def.title),
+                              subtitle: Text(_kindLabel(task.def.kind)),
+                              onTap: () => onTaskTap(task),
+                            );
+                          }),
+                        ],
                       ],
-                    ],
-                  ),
-                ),
-                if (tasks.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      'Thanks — this stage is marked as caught up.',
-                      style: GudGideChromeText.body(context),
-                    ),
-                  )
-                else
-                  ...tasks.map((task) {
-                    return ListTile(
-                      dense: true,
-                      leading: AppIcon(
-                        GudgideIcon.radioOff,
-                        color: scheme.primary,
-                      ),
-                      title: Text(_catchUpLabel(task.def.kind)),
-                      subtitle: const Text('Add how long this stage took'),
-                      onTap: () => onTaskTap(task),
                     );
-                  }),
+                  },
+                ),
               ] else if (status != JourneyStageUiStatus.comingSoon) ...[
                 if (tasks.isEmpty)
                   Padding(

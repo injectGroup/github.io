@@ -98,7 +98,78 @@ void main() {
           .status,
       JourneyTaskStatus.available,
     );
+    expect(
+      progress
+          .tasksForStage('stage-1')
+          .where((t) => t.id != newTask.id)
+          .every((t) => t.status == JourneyTaskStatus.verified),
+      isTrue,
+    );
   });
+
+  test(
+    'catalogue gap on a prior Completed stage reopens Active not Skipped',
+    () {
+      // Why: after Stage 3→4, new Stage 3 tasks must not flip the stage to
+      // skippedUnverified (catch-up UI made every step look unfinished).
+      final stage3Defs = JourneyCatalog.tasksFor(pathway: null)
+          .where((t) => t.stageId == 'stage-3')
+          .toList();
+      final gap = stage3Defs.firstWhere((t) => t.id == 's3-housing-lease');
+      final stage4Def = JourneyCatalog.tasksFor(pathway: null)
+          .firstWhere((t) => t.stageId == 'stage-4');
+
+      final progress = JourneyProgress(
+        activeStageId: 'stage-4',
+        entryStageId: 'stage-1',
+        arrivedAt: DateTime.now(),
+        stageStatus: {
+          'stage-1': JourneyStageUiStatus.completed,
+          'stage-2': JourneyStageUiStatus.completed,
+          'stage-3': JourneyStageUiStatus.completed,
+          'stage-4': JourneyStageUiStatus.active,
+        },
+        tasks: [
+          for (final def in stage3Defs)
+            JourneyTaskState(
+              id: def.id,
+              def: def,
+              status: def.id == gap.id
+                  ? JourneyTaskStatus.locked
+                  : JourneyTaskStatus.verified,
+            ),
+          JourneyTaskState(
+            id: stage4Def.id,
+            def: stage4Def,
+            status: JourneyTaskStatus.available,
+          ),
+        ],
+      );
+
+      final mutated = repairJourneyStageStatuses(progress, isPlus: true);
+
+      expect(mutated, isTrue);
+      expect(progress.statusFor('stage-3'), JourneyStageUiStatus.active);
+      expect(
+        progress.statusFor('stage-3'),
+        isNot(JourneyStageUiStatus.skippedUnverified),
+      );
+      expect(progress.activeStageId, 'stage-3');
+      expect(progress.statusFor('stage-4'), JourneyStageUiStatus.locked);
+      expect(
+        progress.tasksForStage('stage-3').firstWhere((t) => t.id == gap.id).status,
+        JourneyTaskStatus.available,
+      );
+      expect(
+        progress
+            .tasksForStage('stage-3')
+            .where((t) => t.id != gap.id)
+            .every((t) => t.status == JourneyTaskStatus.verified),
+        isTrue,
+      );
+      expect(progress.arrivedAt, isNotNull);
+    },
+  );
 
   test('keeps genuinely completed stages after arrival', () {
     final defs = JourneyCatalog.tasksFor(pathway: null)

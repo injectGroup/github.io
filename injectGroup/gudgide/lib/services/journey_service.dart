@@ -159,7 +159,7 @@ class JourneyService {
   Future<JourneyProgress> reseedForPathwayChange(SessionState session) async {
     return _reseedCatalog(
       session,
-      summaryBuilder: (plan, _, __) => plan.memberSummary,
+      summaryBuilder: (plan, _, _) => plan.memberSummary,
       extraDropMilestones: const {},
     );
   }
@@ -172,7 +172,7 @@ class JourneyService {
     final priorDest = fromDestination ?? kUkDestinationCountryCode;
     return _reseedCatalog(
       session,
-      summaryBuilder: (plan, _, __) => destinationRerouteMemberSummary(
+      summaryBuilder: (plan, _, _) => destinationRerouteMemberSummary(
         fromDestination: priorDest,
         toDestination: session.destinationCountry,
         plan: plan,
@@ -1187,6 +1187,14 @@ class JourneyService {
       }
     }
 
+    // Why: new catalogue tasks must land in Firestore + reopen Completed stages
+    // before UI paints — otherwise members only see in-memory gaps.
+    await _mergeMissingTrackTasks(
+      session,
+      progress,
+      persistMeta: false,
+    );
+
     // Why: demote fake Completed pills (and clear stale arrivedAt) before UI paints.
     final wasLocked = {
       for (final task in progress.tasks)
@@ -1227,8 +1235,9 @@ class JourneyService {
 
   Future<void> _mergeMissingTrackTasks(
     SessionState session,
-    JourneyProgress progress,
-  ) async {
+    JourneyProgress progress, {
+    bool persistMeta = true,
+  }) async {
     final defs = JourneyCatalog.tasksFor(
       pathway: session.pathway,
       corridor: session.corridor,
@@ -1251,19 +1260,23 @@ class JourneyService {
         ),
       );
     }
-    await _persistJourneyMeta(session, progress);
+    if (persistMeta) {
+      await _persistJourneyMeta(session, progress);
+    }
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
     final batch = _db.batch();
+    var writes = 0;
     for (final task in progress.tasks) {
       if (!existing.contains(task.id)) {
         batch.set(_tasksRef(uid).doc(task.id), {
           ...task.toFirestore(),
           'status': journeyTaskStatusFirestore(task.status),
         });
+        writes++;
       }
     }
-    await batch.commit();
+    if (writes > 0) await batch.commit();
   }
 
   Future<void> _saveTask(

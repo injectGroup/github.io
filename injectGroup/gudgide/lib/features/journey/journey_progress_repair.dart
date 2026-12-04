@@ -23,6 +23,10 @@ bool repairJourneyStageStatuses(
         tasks.every((t) => t.status == JourneyTaskStatus.verified);
   }
 
+  bool hasVerifiedProgress(String stageId) => progress
+      .tasksForStage(stageId)
+      .any((t) => t.status == JourneyTaskStatus.verified);
+
   void reopenLockedTasks(String stageId) {
     if (!journeyStageUnlockedFor(stageId: stageId, isPlus: isPlus)) return;
     for (final task in progress.tasksForStage(stageId)) {
@@ -30,6 +34,28 @@ bool repairJourneyStageStatuses(
         task.status = JourneyTaskStatus.available;
         mutated = true;
       }
+    }
+  }
+
+  /// Catalogue grew after genuine completion — reopen Active so verified work
+  /// stays visible as done. Skipped (Unverified) is only for jump-ahead / fake
+  /// Completed with no verified progress.
+  void demoteIncompleteCompleted(String stageId, {required int activeNum, required int entryNum}) {
+    mutated = true;
+    final stage = JourneyCatalog.stageById(stageId);
+    if (hasVerifiedProgress(stageId)) {
+      progress.stageStatus[stageId] = JourneyStageUiStatus.active;
+      reopenLockedTasks(stageId);
+      return;
+    }
+    if (stageId == progress.activeStageId || stage.number == entryNum) {
+      progress.stageStatus[stageId] = JourneyStageUiStatus.active;
+      reopenLockedTasks(stageId);
+    } else if (stage.number < activeNum || stage.number < entryNum) {
+      progress.stageStatus[stageId] = JourneyStageUiStatus.skippedUnverified;
+      reopenLockedTasks(stageId);
+    } else {
+      progress.stageStatus[stageId] = JourneyStageUiStatus.locked;
     }
   }
 
@@ -43,18 +69,43 @@ bool repairJourneyStageStatuses(
     if (progress.statusFor(stage.id) != JourneyStageUiStatus.completed) {
       continue;
     }
+    // Why: empty task lists mean this pathway has no work for the stage —
+    // do not treat that as an incomplete catalogue gap.
+    if (progress.tasksForStage(stage.id).isEmpty) continue;
     if (allTasksVerified(stage.id)) continue;
+    demoteIncompleteCompleted(
+      stage.id,
+      activeNum: activeNum,
+      entryNum: entryNum,
+    );
+  }
 
-    // Fake Completed — restore a truthful pill.
-    mutated = true;
-    if (stage.id == progress.activeStageId || stage.number == entryNum) {
-      progress.stageStatus[stage.id] = JourneyStageUiStatus.active;
-      reopenLockedTasks(stage.id);
-    } else if (stage.number < activeNum || stage.number < entryNum) {
-      progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
-      reopenLockedTasks(stage.id);
-    } else {
-      progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
+  // Why: pull focus to the earliest catalogue-gap stage and re-lock later
+  // stages until the new required steps are verified again.
+  JourneyStageDef? earliestCatalogGap;
+  for (final stage in JourneyCatalog.stages) {
+    if (stage.comingSoon) continue;
+    if (progress.statusFor(stage.id) != JourneyStageUiStatus.active) continue;
+    if (allTasksVerified(stage.id)) continue;
+    if (!hasVerifiedProgress(stage.id)) continue;
+    earliestCatalogGap = stage;
+    break;
+  }
+  if (earliestCatalogGap != null) {
+    if (progress.activeStageId != earliestCatalogGap.id) {
+      progress.activeStageId = earliestCatalogGap.id;
+      mutated = true;
+    }
+    for (final stage in JourneyCatalog.stages) {
+      if (stage.comingSoon || stage.number <= earliestCatalogGap.number) {
+        continue;
+      }
+      final later = progress.statusFor(stage.id);
+      if (later == JourneyStageUiStatus.active ||
+          later == JourneyStageUiStatus.completed) {
+        progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
+        mutated = true;
+      }
     }
   }
 
@@ -96,9 +147,11 @@ bool repairJourneyStageStatuses(
     if (current == JourneyStageUiStatus.skippedUnverified) continue;
     if (current == JourneyStageUiStatus.completed) {
       if (!allTasksVerified(stage.id)) {
-        progress.stageStatus[stage.id] = JourneyStageUiStatus.skippedUnverified;
-        reopenLockedTasks(stage.id);
-        mutated = true;
+        demoteIncompleteCompleted(
+          stage.id,
+          activeNum: JourneyCatalog.stageById(progress.activeStageId).number,
+          entryNum: entryNum,
+        );
       }
       continue;
     }
