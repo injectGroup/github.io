@@ -385,6 +385,21 @@ void main() {
       isTrue,
       reason: 'Composer attach must reuse Documents vault upload helper',
     );
+    final attachSource = File(
+      'lib/features/journey/journey_chat_document_attach.dart',
+    ).readAsStringSync();
+    expect(
+      attachSource.contains('WorkspaceDocumentPickers.promptDestination'),
+      isTrue,
+      reason: 'Chat attach must pick Documents category before upload',
+    );
+    expect(
+      RegExp(r'final mapped = resolveCatalogItemForJourneyTask').hasMatch(
+        attachSource,
+      ),
+      isFalse,
+      reason: 'Must not auto-skip destination picker for mapped Journey tasks',
+    );
     expect(
       source.contains('enabled: canSend'),
       isFalse,

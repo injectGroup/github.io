@@ -14,6 +14,7 @@ import 'package:gudgide/features/workspace/workspace_document_analysis.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
@@ -24,7 +25,6 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 
 /// Why: keep “How this vault works” dismissed until the member asks again.
 const _kVaultHelpOpen = 'workspace_documents_vault_help_open';
@@ -397,49 +397,14 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   }
 
   Future<WorkspaceDocCatalogItem?> _promptCustomDocument() {
-    return _showTallSheet<WorkspaceDocCatalogItem>(
-      builder: (ctx) => _CustomDocumentSheet(
-        initialCategory: _defaultCustomCategory(),
-      ),
+    return WorkspaceDocumentPickers.promptCustomDocument(
+      context,
+      initialCategory: _defaultCustomCategory(),
     );
   }
 
   Future<String?> _promptCaptureKind() {
-    return _showTallSheet<String>(
-      builder: (ctx) => ListView(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
-        children: [
-          const ListTile(
-            title: Text('Upload document'),
-            subtitle: Text(
-              'Scan finds the page and auto-captures; photo and gallery are separate.',
-            ),
-          ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.camera, size: 22),
-            title: const Text('Scan document'),
-            subtitle: Text(
-              WorkspaceDocumentCapture.supportsNativeScan
-                  ? 'Live edge detect, auto-capture, multi-page — then edit'
-                  : 'Camera then crop, colour, and edges',
-            ),
-            onTap: () => Navigator.pop(ctx, 'scan'),
-          ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.camera, size: 22),
-            title: const Text('Take photo'),
-            subtitle: const Text('Single shot, then crop and filters'),
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.image, size: 22),
-            title: const Text('Choose from gallery'),
-            subtitle: const Text('Pick an image, then crop and filters'),
-            onTap: () => Navigator.pop(ctx, 'gallery'),
-          ),
-        ],
-      ),
-    );
+    return WorkspaceDocumentPickers.promptCaptureKind(context);
   }
 
   Future<void> _addDocument({WorkspaceDocCatalogItem? preferred}) async {
@@ -1308,141 +1273,6 @@ class _DocumentRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Tall sheet: label a custom vault paper and choose Shared/Student/Work/Travel.
-class _CustomDocumentSheet extends StatefulWidget {
-  const _CustomDocumentSheet({required this.initialCategory});
-
-  final WorkspaceDocSection initialCategory;
-
-  @override
-  State<_CustomDocumentSheet> createState() => _CustomDocumentSheetState();
-}
-
-class _CustomDocumentSheetState extends State<_CustomDocumentSheet> {
-  late final TextEditingController _title;
-  late WorkspaceDocSection _category;
-  String? _error;
-
-  static const _categories = [
-    WorkspaceDocSection.shared,
-    WorkspaceDocSection.student,
-    WorkspaceDocSection.work,
-    WorkspaceDocSection.travel,
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _title = TextEditingController();
-    _category = widget.initialCategory == WorkspaceDocSection.all
-        ? WorkspaceDocSection.shared
-        : widget.initialCategory;
-  }
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final label = _title.text.trim();
-    if (label.isEmpty) {
-      setState(() => _error = 'Enter a name for this document.');
-      return;
-    }
-    final id = 'custom_${const Uuid().v4()}';
-    Navigator.pop(
-      context,
-      WorkspaceDocCatalogItem(
-        id: id,
-        title: label,
-        sectionTags: [_category],
-        hint: 'Custom document you labelled',
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            'Add other document',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              Text(
-                'Checklist papers already have Add on each row. Use this for '
-                'anything else — give it a label and choose where it should appear.',
-                style: GudGideChromeText.description(context),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _title,
-                textCapitalization: TextCapitalization.sentences,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: 'Document name',
-                  hintText: 'e.g. Landlord reference letter',
-                  errorText: _error,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Save under',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final cat in _categories)
-                    ChoiceChip(
-                      label: Text(cat.label),
-                      selected: _category == cat,
-                      onSelected: (_) => setState(() => _category = cat),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'It will show in All and in the ${_category.label} segment.',
-                style: GudGideChromeText.description(context),
-              ),
-            ],
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              onPressed: _submit,
-              child: const Text('Continue to upload'),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
