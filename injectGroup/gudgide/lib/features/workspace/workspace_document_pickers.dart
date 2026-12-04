@@ -61,7 +61,8 @@ abstract final class WorkspaceDocumentPickers {
           const ListTile(
             title: Text('Upload document'),
             subtitle: Text(
-              'Scan finds the page and auto-captures; photo and gallery are separate.',
+              'Scan finds the page and auto-captures; photo is separate; '
+              'gallery/files lets you pick Images or PDF.',
             ),
           ),
           ListTile(
@@ -83,7 +84,9 @@ abstract final class WorkspaceDocumentPickers {
           ListTile(
             leading: const AppIcon(GudgideIcon.image, size: 22),
             title: const Text('Choose from gallery'),
-            subtitle: const Text('Pick an image, then crop and filters'),
+            subtitle: const Text(
+              'Images or PDF — pick a media type, then continue',
+            ),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
         ],

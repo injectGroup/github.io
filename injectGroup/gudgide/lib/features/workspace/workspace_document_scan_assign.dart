@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
 
 /// A destination face/page/checklist slot a scan can fill.
@@ -22,15 +22,23 @@ class WorkspaceScanTargetSlot {
   final String? checklistItemId;
 }
 
-/// One refined scan page mapped to a target slot.
+/// One refined scan page (or PDF file) mapped to a target slot.
 class WorkspaceScanAssignment {
   const WorkspaceScanAssignment({
     required this.slot,
     required this.bytes,
+    this.fileName,
+    this.contentType,
   });
 
   final WorkspaceScanTargetSlot slot;
   final Uint8List bytes;
+
+  /// When set (e.g. PDF from Files), callers should keep this name on upload.
+  final String? fileName;
+
+  /// When set, callers should keep this MIME on upload (default image/png).
+  final String? contentType;
 }
 
 /// Auto-map scan pages onto consecutive targets starting at [startIndex].

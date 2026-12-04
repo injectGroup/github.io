@@ -47,6 +47,7 @@ dependencies:
 # Why: ios_liquid_glass also depends on liquid_glass_easy — pin the same
 # vendored build so selection glass does not fade after travel.
   material_ui: any
+  file_selector: ^1.1.0
 dependency_overrides:
   ios_liquid_glass:
     path: packages/ios_liquid_glass

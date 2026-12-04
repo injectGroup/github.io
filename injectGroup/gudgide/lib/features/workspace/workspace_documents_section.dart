@@ -491,12 +491,19 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         final catalog = WorkspaceDocumentCatalog.byId(checklistId) ??
             (checklistId == item.id ? item : null);
         if (catalog == null) continue;
-        final fileName = '${catalog.id}_refined.png';
+        final fileName =
+            a.fileName?.trim().isNotEmpty == true
+                ? a.fileName!.trim()
+                : '${catalog.id}_refined.png';
+        final contentType =
+            a.contentType?.trim().isNotEmpty == true
+                ? a.contentType!.trim()
+                : 'image/png';
         lastUploaded = await service.uploadDocument(
           item: catalog,
           bytes: a.bytes,
           fileName: fileName,
-          contentType: 'image/png',
+          contentType: contentType,
           session: session,
         );
       }

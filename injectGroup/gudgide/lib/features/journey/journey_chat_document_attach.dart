@@ -75,18 +75,20 @@ abstract final class JourneyChatDocumentAttach {
       _ => WorkspaceDocCaptureKind.gallery,
     };
 
-    final bytes = await WorkspaceDocumentScanFlow.captureAndEdit(
+    final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
       context,
       kind: kind,
       editTitle: 'Edit ${item.title}',
     );
-    if (bytes == null || bytes.isEmpty || !context.mounted) return null;
+    if (captured == null || captured.bytes.isEmpty || !context.mounted) {
+      return null;
+    }
 
     final doc = await service.uploadDocument(
       item: item,
-      bytes: bytes,
-      fileName: '${item.id}_chat.png',
-      contentType: 'image/png',
+      bytes: captured.bytes,
+      fileName: captured.fileName,
+      contentType: captured.contentType,
       session: session,
     );
     return JourneyChatAttachResult(document: doc, item: item);

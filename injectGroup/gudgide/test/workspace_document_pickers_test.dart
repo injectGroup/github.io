@@ -16,6 +16,11 @@ void main() {
     expect(source.contains('Continue to upload'), isTrue);
     expect(source.contains('Upload document'), isTrue);
     expect(
+      source.contains('Images or PDF'),
+      isTrue,
+      reason: 'Gallery row must advertise media types',
+    );
+    expect(
       source.contains('Suggested for this step'),
       isTrue,
       reason: 'Journey mapping is a hint chip, not an auto-select',

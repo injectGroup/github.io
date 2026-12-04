@@ -105,7 +105,9 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined),
                 title: const Text('Choose from gallery'),
-                subtitle: const Text('Pick an image, then crop and filters'),
+                subtitle: const Text(
+                  'Images or PDF — pick a media type, then continue',
+                ),
                 onTap: () =>
                     Navigator.pop(ctx, WorkspaceDocCaptureKind.gallery),
               ),
