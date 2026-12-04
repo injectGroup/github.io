@@ -37,9 +37,9 @@ bool repairJourneyStageStatuses(
     }
   }
 
-  /// Catalogue grew after genuine completion — reopen Active so verified work
-  /// stays visible as done. Skipped (Unverified) is only for jump-ahead / fake
-  /// Completed with no verified progress.
+  /// Catalogue grew after genuine completion — reopen Active so new steps are
+  /// actionable in the normal sequence. Skipped (Unverified) is only for
+  /// jump-ahead / fake Completed with no verified progress.
   void demoteIncompleteCompleted(String stageId, {required int activeNum, required int entryNum}) {
     mutated = true;
     final stage = JourneyCatalog.stageById(stageId);
@@ -80,34 +80,8 @@ bool repairJourneyStageStatuses(
     );
   }
 
-  // Why: pull focus to the earliest catalogue-gap stage and re-lock later
-  // stages until the new required steps are verified again.
-  JourneyStageDef? earliestCatalogGap;
-  for (final stage in JourneyCatalog.stages) {
-    if (stage.comingSoon) continue;
-    if (progress.statusFor(stage.id) != JourneyStageUiStatus.active) continue;
-    if (allTasksVerified(stage.id)) continue;
-    if (!hasVerifiedProgress(stage.id)) continue;
-    earliestCatalogGap = stage;
-    break;
-  }
-  if (earliestCatalogGap != null) {
-    if (progress.activeStageId != earliestCatalogGap.id) {
-      progress.activeStageId = earliestCatalogGap.id;
-      mutated = true;
-    }
-    for (final stage in JourneyCatalog.stages) {
-      if (stage.comingSoon || stage.number <= earliestCatalogGap.number) {
-        continue;
-      }
-      final later = progress.statusFor(stage.id);
-      if (later == JourneyStageUiStatus.active ||
-          later == JourneyStageUiStatus.completed) {
-        progress.stageStatus[stage.id] = JourneyStageUiStatus.locked;
-        mutated = true;
-      }
-    }
-  }
+  // Why: catalogue updates stay silent — open the new steps in place; do not
+  // yank activeStageId or re-lock later stages the member already reached.
 
   final preArrivalIncomplete = JourneyCatalog.stages.any((stage) {
     if (stage.comingSoon || stage.number >= 4) return false;

@@ -154,8 +154,10 @@ void main() {
         progress.statusFor('stage-3'),
         isNot(JourneyStageUiStatus.skippedUnverified),
       );
-      expect(progress.activeStageId, 'stage-3');
-      expect(progress.statusFor('stage-4'), JourneyStageUiStatus.locked);
+      // Why: silent catalogue insert — leave the member on Stage 4; do not
+      // reverse later stages or yank focus.
+      expect(progress.activeStageId, 'stage-4');
+      expect(progress.statusFor('stage-4'), JourneyStageUiStatus.active);
       expect(
         progress.tasksForStage('stage-3').firstWhere((t) => t.id == gap.id).status,
         JourneyTaskStatus.available,

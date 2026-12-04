@@ -771,98 +771,9 @@ class _StageCard extends StatelessWidget {
                     style: GudGideChromeText.body(context),
                   ),
                 ),
-              if (status == JourneyStageUiStatus.skippedUnverified) ...[
-                Builder(
-                  builder: (context) {
-                    // Why: verified work must stay done — catch-up is only for
-                    // unfinished tasks (catalogue gaps or veteran jump-ahead).
-                    final openTasks = tasks
-                        .where((t) => t.status != JourneyTaskStatus.verified)
-                        .toList();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Catch up on this stage',
-                                style: GudGideChromeText.sectionTitle(context),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Finish these catch-up steps to mark this stage as done. '
-                                'You’ll share roughly how long it took you, which helps '
-                                'others — and unlocks sharing Journey wins in chat.',
-                                style: GudGideChromeText.body(context),
-                              ),
-                              if (openTasks.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  'What we still need from you',
-                                  style: GudGideChromeText.description(context)
-                                      ?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        if (openTasks.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            child: Text(
-                              'Thanks — this stage is marked as caught up.',
-                              style: GudGideChromeText.body(context),
-                            ),
-                          )
-                        else
-                          ...openTasks.map((task) {
-                            return ListTile(
-                              dense: true,
-                              leading: AppIcon(
-                                GudgideIcon.radioOff,
-                                color: scheme.primary,
-                              ),
-                              title: Text(task.def.title),
-                              subtitle: Text(_catchUpLabel(task.def.kind)),
-                              onTap: () => onTaskTap(task),
-                            );
-                          }),
-                        if (tasks.any(
-                          (t) => t.status == JourneyTaskStatus.verified,
-                        )) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                            child: Text(
-                              'Already done',
-                              style: GudGideChromeText.description(context)
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          ...tasks
-                              .where(
-                                (t) => t.status == JourneyTaskStatus.verified,
-                              )
-                              .map((task) {
-                            return ListTile(
-                              dense: true,
-                              leading: AppIcon(
-                                GudgideIcon.checkCircle,
-                                color: scheme.primary,
-                              ),
-                              title: Text(task.def.title),
-                              subtitle: Text(_kindLabel(task.def.kind)),
-                              onTap: () => onTaskTap(task),
-                            );
-                          }),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ] else if (status != JourneyStageUiStatus.comingSoon) ...[
+              // Why: catalogue updates and veteran backfill use the same sequence
+              // list — verified checks + open steps in order. No catch-up chrome.
+              if (status != JourneyStageUiStatus.comingSoon) ...[
                 if (tasks.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -923,20 +834,6 @@ class _StageCard extends StatelessWidget {
     }
   }
 
-  String _catchUpLabel(JourneyTaskKind kind) {
-    switch (kind) {
-      case JourneyTaskKind.learn:
-        return 'Quick catch-up note';
-      case JourneyTaskKind.submitText:
-        return 'Rough timeline';
-      case JourneyTaskKind.submitFile:
-        return 'Any documents you still have';
-      case JourneyTaskKind.calculator:
-        return 'Confirm your path';
-      case JourneyTaskKind.advisorCheckpoint:
-        return 'Advisor check';
-    }
-  }
 }
 
 /// Shown on Stages 2–7 for Free members. Tasks stay locked (the rules reject
