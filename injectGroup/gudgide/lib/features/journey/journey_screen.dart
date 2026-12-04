@@ -462,7 +462,11 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
     final beforeCompleted =
         progress.statusFor(stage.id) == JourneyStageUiStatus.completed;
-    final isBackfill = status == JourneyStageUiStatus.skippedUnverified;
+    // Why: jumped-ahead stages still need rough-timeline harvest on submit-like
+    // steps, but learn/guide briefings use normal Journey chrome (same as the
+    // sequence list after catalogue catch-up chrome was removed).
+    final isBackfill = status == JourneyStageUiStatus.skippedUnverified &&
+        task.def.kind != JourneyTaskKind.learn;
     await TaskWorkspaceSheet.open(
       context,
       session: session,

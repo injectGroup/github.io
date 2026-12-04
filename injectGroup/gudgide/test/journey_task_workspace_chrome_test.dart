@@ -240,8 +240,13 @@ void main() {
     );
     expect(
       source.contains("'Catch up · rough timeline'"),
+      isFalse,
+      reason: 'Catch-up jargon must not return as the header subtitle',
+    );
+    expect(
+      source.contains("'Journey · Learn'"),
       isTrue,
-      reason: 'Catch-up framing stays in the header subtitle',
+      reason: 'Header subtitle stays the kind label for every step',
     );
     expect(
       source.contains('reply.stageComplete'),

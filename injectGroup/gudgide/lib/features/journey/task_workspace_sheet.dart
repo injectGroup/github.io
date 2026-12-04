@@ -982,7 +982,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   String get _headerSubtitle {
-    if (widget.isBackfill) return 'Catch up · rough timeline';
+    // Why: catch-up framing lives in body privacy note + CTA when isBackfill —
+    // nav subtitle stays the same kind label as a normal step.
     switch (def.kind) {
       case JourneyTaskKind.learn:
         return 'Journey · Learn';
@@ -1006,8 +1007,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: Back/Close scrolls with the page; floating reveal on scroll-up so
     // long chats do not force a trip back to the top (not permanently sticky).
     // Why: drag-dismiss also needs the unsubmitted-draft guard (Back alone is not enough).
-    // Why: catch-up still needs the real step/subprocess name in nav;
-    // framing stays in subtitle + body privacy note (not a generic title).
+    // Why: nav always shows the real step title + kind — not catch-up jargon.
     final sheetHeader = AppSheetHeader(
       title: def.title,
       subtitle: _headerSubtitle,
