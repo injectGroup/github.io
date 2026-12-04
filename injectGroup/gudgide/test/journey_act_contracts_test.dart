@@ -94,6 +94,11 @@ void main() {
     expect(vac?.proofHint, contains('docs-ready'));
     expect(vac?.proofHint, contains('TB'));
     expect(vac?.command, contains('bring-pack'));
+    expect(vac?.command, contains('preferred remind'));
+    expect(vac?.command, contains('already booked'));
+    final tb = journeyActContractFor('s3-tb-test');
+    expect(tb?.command, contains('preferred remind'));
+    expect(tb?.command, contains('already booked'));
     expect(journeyActContractFor('s3-landing-cash'), isNull);
     expect(journeyActContractFor('s3-students-cas'), isNull);
   });

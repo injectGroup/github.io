@@ -3,7 +3,9 @@
 /// Why: completion must require real-world proof (milestone booked/done), not
 /// cite-and-close. Keep in sync with `functions/lib/journeyActContracts.js`.
 enum JourneyActProofMode {
-  /// Date/ref → critical calendar + −2d remind.
+  /// Date/ref → calendar critical → default ~2d remind + ask preferred
+  /// `remindAt` → booked/done. If already booked/done: acknowledge / remaining
+  /// unique work only (no re-book).
   appointment,
 
   /// Member proves the action (registered, uploaded, checklist, draft).
@@ -40,7 +42,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'tb_test',
     command:
         'Book at an approved clinic (or confirm you do not need a TB test); '
-        'reply here with the appointment date and time, or say you are not required.',
+        'reply here with the appointment date and time, or say you are not '
+        'required. If the booking page confuses you, reply here for help. '
+        'After the date: calendar it, state the default ~2-day remind, and ask '
+        'their preferred remind time. If already booked/done, do not re-ask to book.',
     proofHint: 'appointment date/time, or not-required confirmation',
   ),
   's3-visa-decision': JourneyActContract(
@@ -168,7 +173,9 @@ const kJourneyActContracts = <String, JourneyActContract>{
     proofMode: JourneyActProofMode.appointment,
     command:
         'After housing is lined up, confirm the available-from / move-in date in '
-        'writing; reply here with that date so it can go on the calendar.',
+        'writing; reply here with that date so it can go on the calendar '
+        '(default ~2-day remind + ask preferred remind time). If already set, '
+        'acknowledge — do not re-ask for the same date.',
     proofHint: 'move-in or available-from date',
   ),
   's3-flights-book': JourneyActContract(
@@ -176,7 +183,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'flight',
     command:
         'Book or hold a flight that lands about one or two days after your '
-        'housing move-in date; reply here with the travel date or booking reference.',
+        'housing move-in date; reply here with the travel date or booking '
+        'reference. Stuck on booking? Reply here for help. Then calendar + '
+        'default ~2-day remind + ask preferred remind time. If already booked, '
+        'do not re-ask to book.',
     proofHint: 'travel date or booking reference',
   ),
   's3-travel-day': JourneyActContract(
@@ -222,7 +232,9 @@ const kJourneyActContracts = <String, JourneyActContract>{
     proofMode: JourneyActProofMode.appointment,
     command:
         'Book your flight to Nigeria when first-night housing is clear; reply '
-        'here with the arrival date and airport.',
+        'here with the arrival date and airport. Stuck? Reply here for help. '
+        'Then calendar + default ~2-day remind + ask preferred remind time. If '
+        'already booked, do not re-ask to book.',
     proofHint: 'arrival date and airport',
   ),
   's3-ng-dest-temp-housing': JourneyActContract(
@@ -248,10 +260,12 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'vac_biometrics',
     command:
         'Book your biometrics appointment on the official site; reply here with '
-        'the date and time. Then confirm you have the full bring-pack ready '
-        '(passport, appointment letter, UKVI checklist / supporting papers, '
-        'and TB certificate when required) so it can go on the calendar with a '
-        '~2-day reminder.',
+        'the date and time (stuck on the page? reply here for help). Then '
+        'confirm the full bring-pack is ready (passport, appointment letter, '
+        'UKVI checklist / supporting papers, and TB certificate when required), '
+        'calendar it, state the default ~2-day remind, and ask their preferred '
+        'remind time. If already booked/done, skip re-book — finish pack / '
+        'calendar only if still needed.',
     proofHint:
         'appointment date/time + docs-ready confirmation (TB when required)',
   ),
@@ -259,21 +273,31 @@ const kJourneyActContracts = <String, JourneyActContract>{
     taskId: 's3-asylum-interview',
     milestoneKey: 'visa_interview',
     command:
-        'When you have a screening or interview date, reply here with the date and time so it can go on your calendar.',
+        'When you have a screening or interview date, reply here with the date '
+        'and time so it can go on your calendar (default ~2-day remind + ask '
+        'preferred remind time). Stuck preparing? Reply here for help. If the '
+        'date is already booked/done, acknowledge — do not re-ask.',
     proofHint: 'interview/screening date/time',
   ),
   's3-family-ihs': JourneyActContract(
     taskId: 's3-family-ihs',
     milestoneKey: 'vac_biometrics',
     command:
-        'Complete IHS and book biometrics on the official flow; reply here with the biometrics date and time.',
+        'Complete IHS and book biometrics on the official flow; reply here with '
+        'the biometrics date and time (stuck? reply here for help). Then '
+        'calendar + default ~2-day remind + ask preferred remind time. If '
+        'already booked, do not re-ask to book.',
     proofHint: 'biometrics date/time',
   ),
   's3-visitors-border': JourneyActContract(
     taskId: 's3-visitors-border',
     milestoneKey: 'vac_biometrics',
     command:
-        'If biometrics is required for your visit, book on the official site and reply here with the date and time.',
+        'If biometrics is required for your visit, book on the official site '
+        'and reply here with the date and time (stuck? reply here for help); '
+        'otherwise confirm not required. Then calendar + default ~2-day remind '
+        '+ ask preferred remind time when dated. If already booked/done, do '
+        'not re-ask to book.',
     proofHint: 'biometrics date/time, or not-required confirmation',
   ),
 

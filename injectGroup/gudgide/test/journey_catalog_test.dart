@@ -163,8 +163,11 @@ void main() {
     expect(vac.learnBody, contains('confirm each item is ready'));
     expect(vac.learnBody, contains('~2-day'));
     expect(vac.learnBody, contains('prefer'));
+    expect(vac.learnBody, contains('stuck-help'));
+    expect(vac.learnBody, contains('already booked/done'));
     expect(vac.learnBody, contains('Never close on the date alone'));
     expect(vac.openingAsk, contains('TB'));
+    expect(vac.openingAsk, contains('stuck'));
   });
 
   test('pathway-specific gap tasks reach their pathway only', () {
@@ -529,6 +532,9 @@ void main() {
       'otherNote',
     ]));
     expect(flights.learnBody, contains('book'));
+    expect(flights.learnBody, contains('stuck-help'));
+    expect(flights.learnBody, contains('preferred remind'));
+    expect(flights.learnBody, contains('already booked/done'));
 
     final cash = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-landing-cash',
@@ -537,7 +543,10 @@ void main() {
 
     final tb = JourneyCatalog.allTasks.firstWhere((t) => t.id == 's3-tb-test');
     expect(tb.learnBody, contains('appointment date'));
+    expect(tb.learnBody, contains('stuck-help'));
+    expect(tb.learnBody, contains('already booked/done'));
     expect(tb.openingAsk, contains('TB'));
+    expect(tb.openingAsk, contains('stuck'));
 
     final citizen = JourneyCatalog.tasksFor(
       pathway: MigrationPathway.britishCitizen,

@@ -161,6 +161,7 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
     "- After visa_decision is CLOSED: never re-ask for the interview/decision outcome on other steps.",
     "- If tb_test is absent from OPEN above: never say book / schedule / arrange a TB test on this turn.",
     "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
+    "- When THIS Journey step's own act milestone is already CLOSED: do not restart instruct-and-wait to book — acknowledge, finish only remaining unique work for that step, or stageComplete.",
   ].join("\n");
 }
 

@@ -829,7 +829,9 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Prepare rights and screening watch-fors, then instruct them to reply '
-          'with the interview date when they have it so it can go on the calendar.',
+          'with the interview date when they have it. Calendar it, state the '
+          'default ~2-day remind, ask preferred remind time; invite stuck-help. '
+          'If the date is already booked/done, acknowledge — do not re-ask.',
       openingAsk:
           'Do you already have a screening or interview date, or shall we prep what to expect first?',
     ),
@@ -840,8 +842,10 @@ class JourneyCatalog {
       title: 'IHS and biometrics submission pack',
       kind: JourneyTaskKind.submitFile,
       learnBody:
-          'Prepare IHS and biometrics watch-fors, instruct them to complete the '
-          'official flow and reply with the biometrics date, then upload the pack.',
+          'Prepare IHS and biometrics watch-fors; instruct them to complete the '
+          'official flow and reply with the biometrics date (stuck-help if needed), '
+          'then calendar + default ~2-day remind + preferred remind ask, then '
+          'upload the pack. If biometrics is already booked/done, skip re-book.',
       openingAsk:
           'Have you paid IHS yet, and do you have a biometrics appointment date?',
     ),
@@ -893,8 +897,10 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Prepare border Q&A and biometrics watch-fors. If biometrics is required, '
-          'instruct them to book officially and reply with the date; otherwise confirm '
-          'not required and practise itinerary-matched answers.',
+          'instruct them to book officially and reply with the date (stuck-help '
+          'invite), then calendar + default ~2-day remind + preferred remind ask; '
+          'otherwise confirm not required and practise itinerary-matched answers. '
+          'If already booked/done, do not re-ask to book.',
       openingAsk:
           'Is biometrics required for your visit, and have you practised your border answers?',
     ),
@@ -928,11 +934,12 @@ class JourneyCatalog {
           'Prepare: check whether you need a TB test on the current GOV.UK rule, '
           'and note clinic list, lead time, and certificate validity. Then instruct '
           'them to book an approved clinic and reply with the appointment date and '
-          'time (or say they are not required). Calendar the booking, state the '
-          'default ~2-day reminder datetime, ask their preferred remind time, then '
-          'complete this step.',
+          'time (or say they are not required); invite stuck-help if the official '
+          'page confuses them. Calendar the booking, state the default ~2-day '
+          'reminder datetime, ask their preferred remind time, then complete. If '
+          'tb_test is already booked/done, acknowledge — do not re-ask to book.',
       openingAsk:
-          'Shall we check whether you need a TB test — then I will ask you to book and send me the date?',
+          'Shall we check whether you need a TB test — then I will ask you to book and send me the date (and you can reply here if you get stuck)?',
     ),
     const JourneyTaskDef(
       id: 's3-ng-visa-appointment',
@@ -942,25 +949,27 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen'],
       // Why: date alone is not enough — members must confirm the full VAC
-      // bring-pack (incl. TB cert when required) and get a critical calendar
-      // reminder before this briefing can complete.
+      // bring-pack (incl. TB cert when required) and calendar + preferred
+      // remind before this briefing can complete. Already-booked skips re-book.
       learnBody:
           'Book your biometrics appointment at a UK visa application centre in '
           'Nigeria on the official booking site only, then reply with the date '
-          'and time. After the date is locked: list the FULL bring-pack for '
-          'their route — original passport, printed appointment confirmation '
-          'letter, the UKVI document checklist / supporting papers for THIS '
-          'pathway, and the TB certificate when a TB test was required (or '
-          'when tb_test is booked/done on the logistics plan). Ask them to '
-          'confirm each item is ready to take. Calendar the appointment with '
-          'a critical Workspace event, state the default ~2-day reminder '
-          'datetime, ask which remind date/time they prefer, then complete. '
+          'and time (stuck-help invite if the site confuses them). After the '
+          'date is locked: list the FULL bring-pack for their route — original '
+          'passport, printed appointment confirmation letter, the UKVI document '
+          'checklist / supporting papers for THIS pathway, and the TB certificate '
+          'when a TB test was required (or when tb_test is booked/done on the '
+          'logistics plan). Ask them to confirm each item is ready to take. '
+          'Calendar the appointment with a critical Workspace event, state the '
+          'default ~2-day reminder datetime, ask which remind date/time they '
+          'prefer, then complete. If vac_biometrics is already booked/done, skip '
+          're-book and only finish pack / calendar / remind if still needed. '
           'Never close on the date alone or after a partial pack that omits TB '
           'when it applies.',
       openingAsk:
           'Have you booked your biometrics appointment — and once you have the '
           'date, shall we check every document you must bring (including TB if '
-          'required) and set the calendar reminder?',
+          'required) and set the calendar reminder (you can reply here if stuck)?',
     ),
     const JourneyTaskDef(
       id: 's3-scam-documents',
@@ -1274,8 +1283,10 @@ class JourneyCatalog {
           'writing. Prefer landing about one or two days after that date so keys '
           'or check-in are ready — not the night before. Note who meets you or '
           'how you collect keys, early/late check-in fees, and a backup night if '
-          'keys slip. Reply with the date for the calendar. Do not invent Meet & '
-          'Greet or partner pickup products.',
+          'keys slip. Reply with the date for the calendar (default ~2-day remind '
+          '+ ask preferred remind time). If the move-in date is already set, '
+          'acknowledge — do not re-ask. Do not invent Meet & Greet or partner '
+          'pickup products.',
       openingAsk:
           'Now that housing is lined up, what is the written available-from / move-in date?',
       collectFields: ['timelineNote', 'otherNote'],
@@ -1290,13 +1301,14 @@ class JourneyCatalog {
           'Book only after move-in / available-from is confirmed. Time the flight '
           'to land about one or two days after keys or check-in open — not the '
           'night before. Prepare briefly on flight timing vs housing, then instruct '
-          'them to book or hold and reply with the travel date or booking reference, '
-          'then calendar with default ~2-day remind + ask preferred remind time. '
-          'Do NOT re-ask to book a TB test or VAC — '
+          'them to book or hold and reply with the travel date or booking reference '
+          '(stuck-help invite), then calendar with default ~2-day remind + ask '
+          'preferred remind time. If flight is already booked/done, acknowledge — '
+          'do not re-ask to book. Do NOT re-ask to book a TB test or VAC — '
           'those belong on earlier appointment steps (already CLOSED if verified). '
           'Check baggage allowance against what they will carry on Tube/bus later.',
       openingAsk:
-          'Have you booked or held a flight that lands about one or two days after your move-in date?',
+          'Have you booked or held a flight that lands about one or two days after your move-in date? (Reply here if you get stuck booking.)',
     ),
     const JourneyTaskDef(
       id: 's3-travel-day',
@@ -2296,10 +2308,12 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody:
           'Book only when first-night housing and entry readiness are clear. '
-          'Capture itinerary dates in Draft and add a Workspace calendar event '
-          'when booked. Prefer reputable airlines / agents.',
+          'Instruct book + stuck-help invite; reply with arrival date and '
+          'airport; calendar with default ~2-day remind + ask preferred remind '
+          'time. If already booked/done, acknowledge — do not re-ask. Prefer '
+          'reputable airlines / agents. Capture itinerary in Draft.',
       openingAsk:
-          'Have you booked — and what are the arrival date and airport?',
+          'Have you booked — and what are the arrival date and airport? (Reply here if stuck.)',
       collectFields: ['timelineNote', 'otherNote'],
       badgeOnVerify: 'Flights booked',
       excludedPathways: ['britishCitizen'],
