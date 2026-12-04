@@ -940,10 +940,25 @@ class JourneyCatalog {
       title: 'Prepare for your visa biometrics appointment',
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen'],
+      // Why: date alone is not enough — members must confirm the full VAC
+      // bring-pack (incl. TB cert when required) and get a critical calendar
+      // reminder before this briefing can complete.
       learnBody:
-          'Book your biometrics appointment at a UK visa application centre in Nigeria, confirm the booking, and bring what the centre lists. Use the official booking site only.',
+          'Book your biometrics appointment at a UK visa application centre in '
+          'Nigeria on the official booking site only, then reply with the date '
+          'and time. After the date is locked: list the FULL bring-pack for '
+          'their route — original passport, printed appointment confirmation '
+          'letter, the UKVI document checklist / supporting papers for THIS '
+          'pathway, and the TB certificate when a TB test was required (or '
+          'when tb_test is booked/done on the logistics plan). Ask them to '
+          'confirm each item is ready to take. Calendar the appointment with '
+          'a critical Workspace event so the ~2-day local reminder fires; only '
+          'then complete this step. Never close on the date alone or after a '
+          'partial pack that omits TB when it applies.',
       openingAsk:
-          'Have you booked your appointment, and what do you still need to bring?',
+          'Have you booked your biometrics appointment — and once you have the '
+          'date, shall we check every document you must bring (including TB if '
+          'required) and set the calendar reminder?',
     ),
     const JourneyTaskDef(
       id: 's3-scam-documents',

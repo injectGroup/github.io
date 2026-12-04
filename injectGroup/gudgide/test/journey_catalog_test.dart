@@ -155,6 +155,17 @@ void main() {
     expect(nigeria, contains('s1-scam-visa-fraud'));
   });
 
+  test('VAC biometrics learnBody requires pack, TB when needed, and calendar', () {
+    final vac = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-ng-visa-appointment',
+    );
+    expect(vac.learnBody, contains('TB certificate'));
+    expect(vac.learnBody, contains('confirm each item is ready'));
+    expect(vac.learnBody, contains('~2-day'));
+    expect(vac.learnBody, contains('Never close on the date alone'));
+    expect(vac.openingAsk, contains('TB'));
+  });
+
   test('pathway-specific gap tasks reach their pathway only', () {
     final students = JourneyCatalog.tasksFor(pathway: MigrationPathway.students)
         .map((t) => t.id)

@@ -63,6 +63,27 @@ test("TB learn prompt is act-mode and forbids close-on-link", () => {
   );
 });
 
+test("VAC biometrics prompt requires full pack, TB when needed, and calendar", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s3-ng-visa-appointment",
+    journeyTaskTitle: "Prepare for your visa biometrics appointment",
+    journeyTaskKind: "learn",
+    journeyCollectFields: [],
+    relocationMilestones: {
+      tb_test: { status: "booked", targetWindow: "1 Dec", note: "" },
+    },
+  });
+  assert.match(prompt, /Action-coach step: YES/);
+  assert.match(prompt, /ACT-MODE/);
+  assert.match(prompt, /VAC \/ BIOMETRICS APPOINTMENT/);
+  assert.match(prompt, /TB certificate/);
+  assert.match(prompt, /Never set stageComplete=true on the date alone/);
+  assert.match(prompt, /add_event critical=true/);
+  assert.match(prompt, /YES — this step/);
+});
+
 test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt", () => {
   const prompt = buildSystemInstruction({
     ...BASE,

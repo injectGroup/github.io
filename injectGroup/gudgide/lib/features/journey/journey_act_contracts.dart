@@ -247,8 +247,13 @@ const kJourneyActContracts = <String, JourneyActContract>{
     taskId: 's3-ng-visa-appointment',
     milestoneKey: 'vac_biometrics',
     command:
-        'Book your biometrics appointment on the official site; reply here with the date and time.',
-    proofHint: 'appointment date/time',
+        'Book your biometrics appointment on the official site; reply here with '
+        'the date and time. Then confirm you have the full bring-pack ready '
+        '(passport, appointment letter, UKVI checklist / supporting papers, '
+        'and TB certificate when required) so it can go on the calendar with a '
+        '~2-day reminder.',
+    proofHint:
+        'appointment date/time + docs-ready confirmation (TB when required)',
   ),
   's3-asylum-interview': JourneyActContract(
     taskId: 's3-asylum-interview',

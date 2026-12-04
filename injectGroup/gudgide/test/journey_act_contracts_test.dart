@@ -89,6 +89,11 @@ void main() {
       journeyActContractFor('s3-visitors-border')?.milestoneKey,
       'vac_biometrics',
     );
+    final vac = journeyActContractFor('s3-ng-visa-appointment');
+    expect(vac?.milestoneKey, 'vac_biometrics');
+    expect(vac?.proofHint, contains('docs-ready'));
+    expect(vac?.proofHint, contains('TB'));
+    expect(vac?.command, contains('bring-pack'));
     expect(journeyActContractFor('s3-landing-cash'), isNull);
     expect(journeyActContractFor('s3-students-cas'), isNull);
   });

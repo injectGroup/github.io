@@ -74,6 +74,14 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
     journeyActContractFor("s3-ng-visa-appointment")?.milestoneKey,
     "vac_biometrics"
   );
+  assert.match(
+    journeyActContractFor("s3-ng-visa-appointment")?.proofHint || "",
+    /docs-ready/i
+  );
+  assert.match(
+    journeyActContractFor("s3-ng-visa-appointment")?.command || "",
+    /bring-pack|TB certificate/i
+  );
   assert.equal(
     journeyActContractFor("s3-asylum-interview")?.milestoneKey,
     "visa_interview"

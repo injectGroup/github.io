@@ -774,12 +774,24 @@ ${JSON.stringify(onboardingState)}
   const journeyTaskIdNorm = String(journeyTaskId || "");
   // Why: formal written-terms ACT is Stage 3 s3-housing-lease (Path A red-flags).
   const isHousingLeaseTask = journeyTaskIdNorm === "s3-housing-lease";
+  const isVacBiometricsTask = journeyTaskIdNorm === "s3-ng-visa-appointment";
   const documentsVaultCoachBlock = isDocumentsVaultTask
     ? `
 DOCUMENTS VAULT (this step — hard):
 - Steer to Workspace → Documents (appActions target workspace.documents). Confirm important papers are saved digitally.
 - Paper labels: passport, visa/BRP, TB, CAS/CoS, credentials, housing, CV — whatever applies.
 - Say "credentials" for diplomas, certificates, and exam slips. NEVER name the school, college, or training brand — including Aptech or any institution from profile / prior answers. Do not open with a school-name callback.
+`
+    : "";
+  // Why: VAC briefing was closing on the date alone with a partial pack and no
+  // calendar — members missed TB cert + readiness confirm + ~2d reminder.
+  const vacBiometricsCoachBlock = isVacBiometricsTask
+    ? `
+VAC / BIOMETRICS APPOINTMENT (this step — hard):
+- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime and tell them a reminder fires about two days before, (5) only then DEBRIEF + stageComplete.
+- Bring-pack MUST cover at least: original passport; printed appointment confirmation letter; UKVI document checklist / supporting papers for THIS pathway; and TB certificate when a TB test was required — include TB when tb_test is booked/done on WORKING LOGISTICS PLAN, or when earlier chat / PRIOR JOURNEY ANSWERS show they needed or booked TB. If TB is clearly not required, say so once and omit the cert.
+- Never close with a partial pack that skips TB when it applies. Never set stageComplete=true on the date alone, after a link share, or before they confirm the pack is ready AND the critical calendar event is proposed (Confirm unless they clearly asked you to save).
+- Use the official VAC booking site only. Do not invent centre rules or fee amounts.
 `
     : "";
   const fxTransferCoachBlock = isFxTransferTask
@@ -842,6 +854,7 @@ ACT-MODE (hard — appointment ACT):
 - Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
 - Proof they must reply with: ${actContract.proofHint}
 - Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → DEBRIEF → only then stageComplete.
+- When this step is VAC / biometrics (${actContract.milestoneKey === "vac_biometrics" ? "YES — this step" : "no"}): after the date, also list the full bring-pack (passport, appointment letter, UKVI checklist / supporting papers, TB certificate when required), get an explicit ready confirmation, then critical add_event — never stageComplete on the date alone.
 - NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist.
 - Not-required escape: if they clearly say they do not need a TB test or biometrics (matching this step), set status=done with a short note and stageComplete may follow after acknowledgement.
 `
@@ -942,7 +955,7 @@ ${journeyProcessMap || "n/a"}
 - UPSTREAM IMPACT ADVISORY (app-computed after they re-finished an earlier step; empty means none):
 ${journeyImpactAdvisory || "n/a"}
 - When UPSTREAM IMPACT ADVISORY is not n/a: tell them warmly what changed upstream, which later steps need a revisit (use the ordered list), and where in Journey to open them (name titles in plain words). Prefer appActions that deep-link when helpful. Do not invent extra steps; do not change progress yourself; do not tell them to tap sheet CTAs.
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${vacBiometricsCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack) including overseas housing-scam checklist + written-terms AI check before FX/deposit/move-in; Stage 4 settle ACTs (move-in day pack, in-UK scam refresh, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
