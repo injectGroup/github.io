@@ -110,7 +110,12 @@ void main() {
     );
     final history = [
       {'role': 'model', 'text': 'Welcome to ${def.title}.'},
-      {'role': 'model', 'text': def.whyItMatters},
+      {
+        'role': 'model',
+        'text':
+            'Course choice, funding, and career aim decide whether study is '
+            'worth the cost and which visas follow.',
+      },
       {'role': 'model', 'text': def.openingAsk!},
     ];
     final healed = healJourneyOpeningBeats(
@@ -164,13 +169,16 @@ void main() {
     expect(kJourneyFormUpdateMessage, contains('[JOURNEY_FORM_UPDATE]'));
   });
 
-  test('isLegacyForcedStemScopeBeat still detects mangled stems', () {
+  test('isLegacyForcedStemScopeBeat detects old forced-stem chrome', () {
     expect(
       isLegacyForcedStemScopeBeat(
         'In this step we will your savings timeline shows whether you can.',
-        'Your savings timeline shows whether you can.',
       ),
       isTrue,
+    );
+    expect(
+      isLegacyForcedStemScopeBeat('Shall we dig into this step?'),
+      isFalse,
     );
   });
 

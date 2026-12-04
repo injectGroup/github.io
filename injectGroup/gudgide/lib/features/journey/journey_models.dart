@@ -143,7 +143,6 @@ class JourneyTaskDef {
     required this.id,
     required this.stageId,
     required this.title,
-    required this.whyItMatters,
     required this.kind,
     this.pathwayScope = 'all',
     this.corridorScope = 'all',
@@ -165,7 +164,6 @@ class JourneyTaskDef {
   final String id;
   final String stageId;
   final String title;
-  final String whyItMatters;
   final JourneyTaskKind kind;
 
   /// `all` or a [MigrationPathway.name].
@@ -403,7 +401,6 @@ class JourneyTaskState {
         'attachedFileUrl': attachedFileUrl,
         'aiAuditFeedback': aiAuditFeedback,
         if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
-        'whyItMatters': def.whyItMatters,
         'companionHostStarted': companionHostStarted,
         'companionHistory': [
           for (final turn in companionHistory) turn.toFirestore(),

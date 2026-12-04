@@ -554,7 +554,6 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       history: history ?? _historyForRag(),
       journeyTaskId: widget.task.id,
       journeyTaskTitle: def.title,
-      journeyTaskWhy: def.whyItMatters,
       journeyTaskLearnBody: def.learnBody,
       journeyTaskKind: def.kind.name,
       // Why: empty string is intentional — companion must see cleared drafts too.
@@ -982,8 +981,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   }
 
   String get _headerSubtitle {
-    // Why: catch-up framing lives in body privacy note + CTA when isBackfill —
-    // nav subtitle stays the same kind label as a normal step.
+    // Why: nav subtitle is kind-only — never under-nav gray purpose/privacy copy.
     switch (def.kind) {
       case JourneyTaskKind.learn:
         return 'Journey · Learn';
@@ -1035,16 +1033,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.isBackfill) ...[
-                      Text(
-                        'A rough answer is fine — weeks or months. You do not need '
-                        'every document again. Personal details stay private.',
-                        style: GudGideChromeText.body(context),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    // Why: Progress is an action cue (stage completion), not scaffold
-                    // chrome — use on-surface styles so it stays clearly visible.
+                    // Why: Progress only under nav — purpose/privacy copy lives in
+                    // companion chat (never gray sheet explanations here).
                     Builder(
                       builder: (context) {
                         final (value, verified, total) = _stageProgress();

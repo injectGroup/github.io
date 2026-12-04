@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/constants.dart';
@@ -81,12 +83,21 @@ void main() {
     expect(workers, isNot(contains('s5-students-work-rules')));
   });
 
+  test('Journey catalog and models have no whyItMatters field', () {
+    // Why: purpose copy lives in companion chat — do not resurrect the field.
+    final models = File('lib/features/journey/journey_models.dart').readAsStringSync();
+    final catalog =
+        File('lib/features/journey/journey_catalog.dart').readAsStringSync();
+    expect(models.contains('whyItMatters'), isFalse);
+    expect(RegExp(r'\bwhyItMatters\s*:').hasMatch(catalog), isFalse);
+  });
+
   test('stage 1 overview has no stacked chat or profile CTA', () {
     final overview = JourneyCatalog.allTasks
         .firstWhere((t) => t.id == 's1-learn-overview');
-    expect(overview.whyItMatters.toLowerCase(), contains('stage'));
     final body = overview.learnBody?.toLowerCase() ?? '';
     expect(body, contains('timeline'));
+    expect(body, contains('stage'));
     expect(body, isNot(contains('speak to your guide')));
     expect(body, isNot(contains('already knows')));
     final workersAudit = JourneyCatalog.allTasks
@@ -418,7 +429,6 @@ void main() {
     expect(fxBody, contains('transfer'));
     expect(fxBody, contains('months'));
     expect(fx.title.toLowerCase(), contains('exchange'));
-    expect(fx.whyItMatters.toLowerCase(), contains('rate'));
 
     final search = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-students-housing-search',

@@ -30,6 +30,21 @@ void main() {
       reason: 'Static Why we ask heading must not return',
     );
     expect(
+      source.contains('whyItMatters'),
+      isFalse,
+      reason: 'Journey whyItMatters must stay deleted from the task sheet',
+    );
+    expect(
+      source.contains('A rough answer is fine'),
+      isFalse,
+      reason: 'Catch-up privacy blurb must not return under the nav',
+    );
+    expect(
+      source.contains('journeyTaskWhy'),
+      isFalse,
+      reason: 'RAG must not be passed a journeyTaskWhy from the sheet',
+    );
+    expect(
       source.contains('def.learnBody!'),
       isFalse,
       reason: 'learnBody must not be rendered as sheet Text',

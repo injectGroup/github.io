@@ -228,7 +228,6 @@ test("Journey prompt includes logistics plan and lead-time on empty collectField
     pathway: "students",
     journeyTaskId: "s1-scam-visa-fraud",
     journeyTaskTitle: "Spot visa and document fraud",
-    journeyTaskWhy: "Fake documents risk a ban.",
     journeyTaskLearnBody: "Know the warning signs.",
     journeyTaskKind: "learn",
     journeyCollectFields: [],

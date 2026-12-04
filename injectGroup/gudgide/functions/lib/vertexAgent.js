@@ -686,7 +686,6 @@ function buildSystemInstruction({
   onboardingState = null,
   journeyTaskId = null,
   journeyTaskTitle,
-  journeyTaskWhy,
   journeyTaskLearnBody = null,
   journeyTaskKind = null,
   journeyPrimaryAction = null, // kept for older clients; never mentioned in chat
@@ -919,7 +918,6 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Current task id: ${journeyTaskId || "unknown"}; title: ${journeyTaskTitle || "unknown"}; kind: ${journeyTaskKind || "unknown"}.
 - Action-coach step: ${actionCoachTask ? "YES — run APPLY-WITH-YOU (watch-fors, assign action, wait for return, debrief) before stageComplete" : "no"}.
 - Act-contract gate: ${actContract ? `YES — milestone ${actContract.milestoneKey} must be booked/done before stageComplete` : "no"}.
-- Why it matters: ${journeyTaskWhy || "n/a"}.
 - Task brief (unique step content): ${journeyTaskLearnBody || "n/a"}.
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
@@ -1356,7 +1354,6 @@ async function runVertexAgent(ctx, handlers) {
     onboardingState = null,
     journeyTaskId = null,
     journeyTaskTitle = null,
-    journeyTaskWhy = null,
     journeyTaskLearnBody = null,
     journeyTaskKind = null,
     journeyPrimaryAction = null,
@@ -1474,7 +1471,6 @@ async function runVertexAgent(ctx, handlers) {
       onboardingState,
       journeyTaskId,
       journeyTaskTitle,
-      journeyTaskWhy,
       journeyTaskLearnBody,
       journeyTaskKind,
       journeyPrimaryAction,

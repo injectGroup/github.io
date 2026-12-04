@@ -158,7 +158,6 @@ class RagAskContext {
     this.onboardingState,
     this.journeyTaskId,
     this.journeyTaskTitle,
-    this.journeyTaskWhy,
     this.journeyTaskLearnBody,
     this.journeyTaskKind,
     this.journeyPrimaryAction,
@@ -198,7 +197,6 @@ class RagAskContext {
   /// Journey companion: scoped to the open task workspace.
   final String? journeyTaskId;
   final String? journeyTaskTitle;
-  final String? journeyTaskWhy;
   final String? journeyTaskLearnBody;
 
   /// Task kind name (`learn`, `submitText`, …) for end-of-process coaching.
@@ -476,8 +474,6 @@ class RagClient {
         if (context.journeyTaskId != null) 'journeyTaskId': context.journeyTaskId,
         if (context.journeyTaskTitle != null)
           'journeyTaskTitle': context.journeyTaskTitle,
-        if (context.journeyTaskWhy != null)
-          'journeyTaskWhy': context.journeyTaskWhy,
         if (context.journeyTaskLearnBody != null)
           'journeyTaskLearnBody': context.journeyTaskLearnBody,
         if (context.journeyTaskKind != null)

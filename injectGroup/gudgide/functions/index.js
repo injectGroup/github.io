@@ -1003,9 +1003,6 @@ exports.ragChat = onCall(
     const journeyTaskTitle = request.data?.journeyTaskTitle
       ? String(request.data.journeyTaskTitle)
       : undefined;
-    const journeyTaskWhy = request.data?.journeyTaskWhy
-      ? String(request.data.journeyTaskWhy)
-      : undefined;
     const journeyTaskId = request.data?.journeyTaskId
       ? String(request.data.journeyTaskId)
       : undefined;
@@ -1485,7 +1482,6 @@ exports.ragChat = onCall(
           onboardingState,
           journeyTaskId,
           journeyTaskTitle,
-          journeyTaskWhy,
           journeyTaskLearnBody,
           journeyTaskKind,
           journeyPrimaryAction,

@@ -78,14 +78,9 @@ List<String> buildJourneyOpeningBeats({
   ];
 }
 
-/// True when [scope] is the old forced-stem join of [whyItMatters].
-bool isLegacyForcedStemScopeBeat(String scope, String whyItMatters) {
-  final why = whyItMatters.trim();
-  if (why.isEmpty) return false;
-  if (!scope.startsWith('In this step we will ')) return false;
-  final mangled = why[0].toLowerCase() + why.substring(1);
-  final mangledCore = mangled.replaceFirst(RegExp(r'[.!?]$'), '');
-  return scope.contains(mangledCore);
+/// True when [scope] is the old forced-stem “In this step we will …” chrome.
+bool isLegacyForcedStemScopeBeat(String scope) {
+  return scope.trim().startsWith('In this step we will ');
 }
 
 bool looksLikeJourneyWelcome(String text) {
@@ -114,11 +109,13 @@ bool _looksLikeLegacyCannedAsk(String text, JourneyTaskDef def) {
 bool _looksLikeLegacyScopeBeat(String text, JourneyTaskDef def) {
   final t = text.trim();
   if (t.isEmpty) return false;
-  if (isLegacyForcedStemScopeBeat(t, def.whyItMatters)) return true;
-  final why = def.whyItMatters.trim();
-  if (why.isNotEmpty && t.startsWith(why.split(RegExp(r'\s+')).take(4).join(' '))) {
-    return true;
+  if (isLegacyForcedStemScopeBeat(t)) return true;
+  // Why: old whyItMatters purpose paragraphs were injected as scope beats —
+  // strip declarative non-ask model lines before host bootstrap on heal.
+  if (_looksLikeLegacyCannedAsk(t, def) || looksLikeJourneyWelcome(t)) {
+    return false;
   }
+  if (!t.contains('?') && t.length > 40 && t.length < 400) return true;
   return false;
 }
 
@@ -182,7 +179,7 @@ List<Map<String, String>> healJourneyOpeningBeats({
   if (!userHasReplied && out.length >= 2 && out[1]['role'] == 'model') {
     if (_looksLikeLegacyScopeBeat(out[1]['text'] ?? '', def) ||
         _looksLikeLegacyCannedAsk(out[1]['text'] ?? '', def) ||
-        isLegacyForcedStemScopeBeat(out[1]['text'] ?? '', def.whyItMatters)) {
+        isLegacyForcedStemScopeBeat(out[1]['text'] ?? '')) {
       out.removeAt(1);
       changed = true;
     }
