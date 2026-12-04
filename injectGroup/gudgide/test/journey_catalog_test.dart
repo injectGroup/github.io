@@ -281,7 +281,8 @@ void main() {
     expect(ids, isNot(contains('s3-workers-housing-search')));
     expect(ids, isNot(contains('s1-sponsorship-edge-profile')));
 
-    expect(titles['s3-students-purpose-prep'], contains('enrolment'));
+    expect(titles['s3-students-purpose-prep'], contains('pre-travel'));
+    expect(titles['s3-students-purpose-prep'], contains('school'));
     expect(titles['s3-students-purpose-prep'], isNot(contains('job')));
     expect(titles['s3-students-housing-search'], contains('halls'));
     expect(titles['s3-students-housing-search'], isNot(contains('near work')));
@@ -309,6 +310,7 @@ void main() {
     expect(
       ids,
       containsAll([
+        's3-visa-decision',
         's3-students-purpose-prep',
         's3-workers-purpose-prep',
         's3-family-purpose-prep',
@@ -330,8 +332,23 @@ void main() {
       ]),
     );
 
-    // Why: appointments and vault before logistics; scam + written-terms before
-    // FX; move-in after search + FX.
+    // Why: TB/vault → visa decision → pre-travel → housing; scam + lease before FX.
+    expect(
+      stage3.indexOf('s3-tb-test'),
+      lessThan(stage3.indexOf('s3-visa-decision')),
+    );
+    expect(
+      stage3.indexOf('s3-documents-vault'),
+      lessThan(stage3.indexOf('s3-visa-decision')),
+    );
+    expect(
+      stage3.indexOf('s3-visa-decision'),
+      lessThan(stage3.indexOf('s3-students-purpose-prep')),
+    );
+    expect(
+      stage3.indexOf('s3-visa-decision'),
+      lessThan(stage3.indexOf('s3-students-housing-search')),
+    );
     expect(
       stage3.indexOf('s3-tb-test'),
       lessThan(stage3.indexOf('s3-students-purpose-prep')),

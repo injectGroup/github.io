@@ -158,6 +158,7 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
     "- After tb_test is CLOSED: never remind, re-ask, or bridge about IOM/TB appointments — even if timelineNote or prior chat still mentions a TB test.",
     "- After vac_biometrics is CLOSED: never remind, re-ask, or bridge about visa biometrics / VAC.",
     "- After visa_interview is CLOSED: never remind or bridge about the visa/credibility interview.",
+    "- After visa_decision is CLOSED: never re-ask for the interview/decision outcome on other steps.",
     "- If tb_test is absent from OPEN above: never say book / schedule / arrange a TB test on this turn.",
     "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
   ].join("\n");

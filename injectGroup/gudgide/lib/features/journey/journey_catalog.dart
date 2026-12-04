@@ -34,9 +34,9 @@ class JourneyCatalog {
       number: 3,
       title: 'Application, visa and arrival',
       summary:
-          'File the visa, lock your start dates, find housing scam-safe, '
-          'check written terms, protect money from FX swings, book travel, '
-          'then reach your place.',
+          'File the visa, confirm the decision, meet pre-travel requirements, '
+          'then find housing scam-safe, check written terms, protect money from '
+          'FX swings, book travel, and reach your place.',
     ),
     JourneyStageDef(
       id: 'stage-4',
@@ -1053,8 +1053,8 @@ class JourneyCatalog {
       badgeOnVerify: 'Pre-visa advisor booked',
       excludedPathways: ['britishCitizen'],
     ),
-    // Why: dependency order — appointments and vault before logistics; never
-    // confirm move-in before purpose prep, housing search, and FX/cash. Legacy
+    // Why: dependency order — TB/VAC/vault → visa decision → pre-travel →
+    // housing → scam/lease → FX/cash → move-in → flights. Legacy
     // `s3-landing-plan` / `s3-citizen-landing-plan` promote onto flights + cash.
     const JourneyTaskDef(
       id: 's3-tb-test',
@@ -1135,90 +1135,113 @@ class JourneyCatalog {
           'is saved digitally there?',
       collectFields: ['otherNote'],
     ),
-    // Why: pathway-scoped purpose prep — never show school/job/settle OR-slash
-    // titles. Shared `s3-purpose-prep` stays for settle / other routes only.
+    // Why: housing deposits before a visa decision is how people lose money —
+    // gate search after TB + biometrics/interview outcome (not “filing in motion”).
+    const JourneyTaskDef(
+      id: 's3-visa-decision',
+      stageId: 'stage-3',
+      title: 'Confirm visa interview and decision',
+      whyItMatters:
+          'Do not lock rent or pay housing deposits until biometrics / the '
+          'interview is done and you know the decision.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Visa decision recorded',
+      excludedPathways: ['britishCitizen', 'asylum'],
+      learnBody:
+          'After TB (if required) and your biometrics or credibility interview: '
+          'confirm you attended, then record the outcome — granted, refused, or '
+          'still waiting with any date the official channel gave you. Only when '
+          'the decision is granted (or they clearly choose to proceed at their '
+          'own risk while waiting) should they move to school/employer '
+          'pre-travel checklists and housing search. Do not invent processing '
+          'times. Point to the official visa account / decision letter. Asylum '
+          'routes use their own screening step instead.',
+      openingAsk:
+          'Have you finished biometrics or the visa interview — and what is the '
+          'decision status (granted, refused, or still waiting)?',
+      collectFields: ['timelineNote', 'otherNote'],
+    ),
+    // Why: pathway-scoped pre-travel after visa decision — never school/job
+    // slash titles. Shared `s3-purpose-prep` stays for settle / other routes.
     const JourneyTaskDef(
       id: 's3-students-purpose-prep',
       stageId: 'stage-3',
       pathwayScope: 'students',
-      title: 'Prepare course and enrolment dates',
+      title: 'Meet school pre-travel requirements',
       whyItMatters:
-          'Housing and flights only make sense after you know when enrolment, '
-          'orientation, and induction actually start.',
+          'Housing and flights only make sense after the uni’s pre-arrival '
+          'checklist and real enrolment / orientation dates are clear.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Start dates planned',
+      badgeOnVerify: 'Pre-travel checklist done',
       learnBody:
-          'After visa filing is in motion, lock the study calendar before '
-          'hunting housing or flights. Cover enrolment / orientation / '
-          'induction dates, campus card steps, halls application windows, and '
-          'what the uni says you must bring. Capture dates in Draft and '
-          'calendar; do not invent fee thresholds. Do not jump to booking a '
-          'flight yet. Do not pitch employment start dates — this is the '
-          'Student pathway.',
+          'After the visa interview/decision step: work through the school’s '
+          'pre-travel / pre-arrival requirements — enrolment, orientation, '
+          'induction, campus card, what to bring, and any halls windows the uni '
+          'lists. Capture dates in Draft and calendar; do not invent fee '
+          'thresholds. Do not hunt private housing or book flights yet. Do not '
+          'pitch employment start dates — this is the Student pathway.',
       openingAsk:
-          'What are your course enrolment and orientation dates — and what '
-          'still needs booking or confirming?',
+          'What does your school still require before travel — and what are '
+          'your enrolment / orientation dates?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
       id: 's3-workers-purpose-prep',
       stageId: 'stage-3',
       pathwayScope: 'workers',
-      title: 'Prepare job start date',
+      title: 'Meet employer pre-travel requirements',
       whyItMatters:
-          'Housing and flights only make sense after you know when employment '
-          'actually starts.',
+          'Housing and flights only make sense after the job start date and '
+          'any employer pre-arrival steps are clear.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Start dates planned',
+      badgeOnVerify: 'Pre-travel checklist done',
       learnBody:
-          'After visa filing is in motion, lock the employment calendar before '
-          'hunting housing or flights. Cover employment start date, first-week '
-          'location, and whether they need short temporary housing until first '
-          'pay. Capture dates in Draft and calendar; do not invent fee '
-          'thresholds. Do not jump to booking a flight yet.',
+          'After the visa interview/decision step: lock the employment '
+          'pre-travel plan — start date, first-week location, onboarding docs, '
+          'and whether short temporary housing is needed until first pay. '
+          'Capture dates in Draft and calendar; do not invent fee thresholds. '
+          'Do not hunt housing or book flights yet.',
       openingAsk:
-          'What is your job start date and first-week location — and what still '
-          'needs booking or confirming?',
+          'What does your employer still need before you travel — and what is '
+          'your job start date / first-week location?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
       id: 's3-family-purpose-prep',
       stageId: 'stage-3',
       pathwayScope: 'family',
-      title: 'Prepare family settle and school dates',
+      title: 'Meet family pre-travel requirements',
       whyItMatters:
-          'Housing and flights only make sense after you know when the family '
-          'arrives and any school terms start.',
+          'Housing and flights only make sense after arrival timing and any '
+          'school term dates for children are clear.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Start dates planned',
+      badgeOnVerify: 'Pre-travel checklist done',
       learnBody:
-          'After visa filing is in motion, lock the family settle calendar '
-          'before hunting housing or flights. Cover arrival timing and school '
-          'term dates for children when relevant. Capture dates in Draft and '
-          'calendar; do not invent fee thresholds. Do not jump to booking a '
-          'flight yet.',
+          'After the visa interview/decision step: lock the family pre-travel '
+          'plan — arrival timing and school term dates for children when '
+          'relevant. Capture dates in Draft and calendar; do not invent fee '
+          'thresholds. Do not hunt housing or book flights yet.',
       openingAsk:
-          'What are your family arrival and school dates — and what still needs '
-          'booking or confirming?',
+          'What still needs confirming before the family travels — arrival '
+          'timing and any school dates?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
       id: 's3-purpose-prep',
       stageId: 'stage-3',
-      title: 'Prepare settle start dates',
+      title: 'Meet settle pre-travel requirements',
       whyItMatters:
-          'Housing and flights only make sense after you know when settle '
-          'milestones actually start.',
+          'Housing and flights only make sense after settle start dates are clear.',
       kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Start dates planned',
+      badgeOnVerify: 'Pre-travel checklist done',
       excludedPathways: ['students', 'workers', 'family'],
       learnBody:
-          'After filing or travel prep is in motion, lock settle priorities for '
-          'the first weeks before hunting housing or flights. Capture dates in '
-          'Draft and calendar; do not invent fee thresholds. Do not jump to '
-          'booking a flight yet.',
+          'After the visa interview/decision step (or citizen travel prep): '
+          'lock settle priorities for the first weeks before hunting housing or '
+          'flights. Capture dates in Draft and calendar; do not invent fee '
+          'thresholds. Do not book a flight yet.',
       openingAsk:
-          'What are your settle start dates — and what still needs booking or confirming?',
+          'What settle steps remain before travel — and what are your start dates?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
     const JourneyTaskDef(
@@ -1227,15 +1250,18 @@ class JourneyCatalog {
       pathwayScope: 'students',
       title: 'Find halls or first student housing',
       whyItMatters:
-          'You cannot confirm a move-in date until you have a real place lined up.',
+          'Search after visa decision and school pre-travel dates — not while '
+          'the interview outcome is still open.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       learnBody:
-          'Help them search for university halls, a known hostel, or a first '
-          'private place that matches enrolment dates and budget. Prefer halls '
-          'or verified hostels for the first nights when unsure. Never pay a '
+          'Only after visa decision and school pre-travel requirements: help '
+          'them search for university halls, a known hostel, or a first private '
+          'place that matches enrolment dates and budget. Prefer halls or '
+          'verified hostels for the first nights when unsure. Never pay a '
           'deposit before a verified viewing or a written offer from a real '
-          'landlord / agent. Watch for advance-fee housing scams and '
+          'landlord / agent — and never before a granted decision unless they '
+          'explicitly accept that risk. Watch for advance-fee housing scams and '
           '“guaranteed rooms” from strangers. Shortlist options, note lead '
           'times, and only then move toward a written available-from date on '
           'the next step. No Meet & Greet or partner listings in this build.',
@@ -1250,14 +1276,17 @@ class JourneyCatalog {
       pathwayScope: 'workers',
       title: 'Find first housing near work',
       whyItMatters:
-          'You cannot confirm a move-in date until you have a real place lined up.',
+          'Search after visa decision and employer pre-travel dates — not while '
+          'the interview outcome is still open.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       learnBody:
-          'Help them search for a hostel or first private place that matches '
-          'the job start date, commute, and budget. Short temporary housing '
-          'until first pay is fine when needed. Never pay a deposit before a '
-          'verified viewing or a written offer from a real landlord / agent. '
+          'Only after visa decision and employer pre-travel requirements: help '
+          'them search for a hostel or first private place that matches the job '
+          'start date, commute, and budget. Short temporary housing until first '
+          'pay is fine when needed. Never pay a deposit before a verified '
+          'viewing or a written offer from a real landlord / agent — and never '
+          'before a granted decision unless they explicitly accept that risk. '
           'Watch for advance-fee housing scams and “guaranteed rooms” from '
           'strangers. Shortlist options, note lead times, and only then move '
           'toward a written available-from date on the next step. No Meet & '
@@ -1272,14 +1301,17 @@ class JourneyCatalog {
       stageId: 'stage-3',
       title: 'Find your first housing',
       whyItMatters:
-          'You cannot confirm a move-in date until you have a real place lined up.',
+          'Search after visa decision and pre-travel dates — not while the '
+          'interview outcome is still open.',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       excludedPathways: ['students', 'workers'],
       learnBody:
-          'Help them search for a hostel or first private place that matches '
-          'their start dates and budget. Never pay a deposit before a verified '
-          'viewing or a written offer from a real landlord / agent. Watch for '
+          'Only after visa decision and pre-travel requirements: help them '
+          'search for a hostel or first private place that matches their start '
+          'dates and budget. Never pay a deposit before a verified viewing or a '
+          'written offer from a real landlord / agent — and never before a '
+          'granted decision unless they explicitly accept that risk. Watch for '
           'advance-fee housing scams and “guaranteed rooms” from strangers. '
           'Shortlist options, note lead times, and only then move toward a '
           'written available-from date on the next step. No Meet & Greet or '

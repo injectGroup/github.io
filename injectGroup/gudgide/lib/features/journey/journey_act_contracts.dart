@@ -43,50 +43,62 @@ const kJourneyActContracts = <String, JourneyActContract>{
         'reply here with the appointment date and time, or say you are not required.',
     proofHint: 'appointment date/time, or not-required confirmation',
   ),
+  's3-visa-decision': JourneyActContract(
+    taskId: 's3-visa-decision',
+    milestoneKey: 'visa_decision',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Confirm biometrics / visa interview is done and record the decision '
+        '(granted, refused, or still waiting with any official date); reply '
+        'here with that status before school/employer pre-travel or housing.',
+    proofHint: 'interview done + granted / refused / waiting (+ date if any)',
+  ),
   's3-students-purpose-prep': JourneyActContract(
     taskId: 's3-students-purpose-prep',
     milestoneKey: 'purpose_start',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm course enrolment and orientation dates; reply here with the '
-        'dates so they can go on the calendar.',
-    proofHint: 'enrolment / orientation dates',
+        'Confirm school pre-travel requirements and enrolment / orientation '
+        'dates; reply here with the dates so they can go on the calendar.',
+    proofHint: 'pre-travel checklist + enrolment / orientation dates',
   ),
   's3-workers-purpose-prep': JourneyActContract(
     taskId: 's3-workers-purpose-prep',
     milestoneKey: 'purpose_start',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm your job start date and first-week location; reply here with '
-        'the dates so they can go on the calendar.',
-    proofHint: 'job start / first-week dates',
+        'Confirm employer pre-travel requirements, job start date, and '
+        'first-week location; reply here with the dates so they can go on the '
+        'calendar.',
+    proofHint: 'pre-travel checklist + job start / first-week dates',
   ),
   's3-family-purpose-prep': JourneyActContract(
     taskId: 's3-family-purpose-prep',
     milestoneKey: 'purpose_start',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm family arrival and any school term dates; reply here with the '
-        'dates so they can go on the calendar.',
-    proofHint: 'arrival / school dates',
+        'Confirm family pre-travel requirements, arrival timing, and any '
+        'school term dates; reply here with the dates so they can go on the '
+        'calendar.',
+    proofHint: 'pre-travel checklist + arrival / school dates',
   ),
   's3-purpose-prep': JourneyActContract(
     taskId: 's3-purpose-prep',
     milestoneKey: 'purpose_start',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm settle start dates; reply here with the dates so they can go '
-        'on the calendar.',
-    proofHint: 'settle start dates',
+        'Confirm settle pre-travel requirements and start dates; reply here '
+        'with the dates so they can go on the calendar.',
+    proofHint: 'pre-travel checklist + settle start dates',
   ),
   's3-students-housing-search': JourneyActContract(
     taskId: 's3-students-housing-search',
     milestoneKey: 'housing_search',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Shortlist halls, hostel, or first private housing without paying a '
-        'deposit before a verified viewing; reply here with your shortlist or '
-        'written offer status.',
+        'After visa decision and school pre-travel: shortlist halls, hostel, '
+        'or first private housing without paying a deposit before a verified '
+        'viewing; reply here with your shortlist or written offer status.',
     proofHint: 'housing shortlist or written offer in progress',
   ),
   's3-workers-housing-search': JourneyActContract(
@@ -94,9 +106,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'housing_search',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Shortlist hostel or first private housing near work without paying a '
-        'deposit before a verified viewing; reply here with your shortlist or '
-        'written offer status.',
+        'After visa decision and employer pre-travel: shortlist hostel or '
+        'first private housing near work without paying a deposit before a '
+        'verified viewing; reply here with your shortlist or written offer '
+        'status.',
     proofHint: 'housing shortlist or written offer in progress',
   ),
   's3-housing-search': JourneyActContract(
@@ -104,9 +117,9 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'housing_search',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Shortlist hostel or first private housing without paying a deposit '
-        'before a verified viewing; reply here with your shortlist or written '
-        'offer status.',
+        'After visa decision and pre-travel: shortlist hostel or first private '
+        'housing without paying a deposit before a verified viewing; reply '
+        'here with your shortlist or written offer status.',
     proofHint: 'housing shortlist or written offer in progress',
   ),
   's3-scam-housing': JourneyActContract(

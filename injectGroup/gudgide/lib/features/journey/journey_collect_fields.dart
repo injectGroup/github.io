@@ -46,6 +46,7 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
   's3-visitors-border': ['timelineNote', 'otherNote'],
   's3-other-dossier': ['otherNote'],
   's3-documents-vault': ['otherNote'],
+  's3-visa-decision': ['timelineNote', 'otherNote'],
   // Act / plan split (legacy s3-landing-plan / s3-citizen-landing-plan retired).
   // Pathway-scoped purpose / housing variants share the same field contracts.
   's3-students-purpose-prep': ['timelineNote', 'otherNote'],

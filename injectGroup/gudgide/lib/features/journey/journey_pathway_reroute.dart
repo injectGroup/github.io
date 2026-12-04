@@ -6,6 +6,7 @@ import 'package:gudgide/features/journey/journey_models.dart';
 /// Milestone keys that survive any pathway switch (shared logistics).
 const kPathwayRerouteSurvivingMilestones = <String>{
   'tb_test',
+  'visa_decision',
   'fx_transfer',
   'flight',
   'travel_day',
@@ -19,6 +20,7 @@ const kDestinationFlipDropMilestones = <String>{
   'tb_test',
   'vac_biometrics',
   'visa_interview',
+  'visa_decision',
   'fx_transfer',
   'flight',
   'flights',

@@ -5,6 +5,10 @@ import 'package:gudgide/features/journey/journey_act_contracts.dart';
 void main() {
   test('Stage 3 arrival handoff contracts', () {
     expect(
+      journeyActContractFor('s3-visa-decision')?.milestoneKey,
+      'visa_decision',
+    );
+    expect(
       journeyActContractFor('s3-purpose-prep')?.milestoneKey,
       'purpose_start',
     );

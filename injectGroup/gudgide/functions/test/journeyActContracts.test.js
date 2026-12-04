@@ -15,6 +15,10 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
   assert.equal(journeyActContractFor("s3-tb-test")?.milestoneKey, "tb_test");
   assert.equal(journeyActContractFor("s3-flights-book")?.milestoneKey, "flight");
   assert.equal(
+    journeyActContractFor("s3-visa-decision")?.milestoneKey,
+    "visa_decision"
+  );
+  assert.equal(
     journeyActContractFor("s3-purpose-prep")?.milestoneKey,
     "purpose_start"
   );
