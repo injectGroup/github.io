@@ -928,8 +928,9 @@ class JourneyCatalog {
           'Prepare: check whether you need a TB test on the current GOV.UK rule, '
           'and note clinic list, lead time, and certificate validity. Then instruct '
           'them to book an approved clinic and reply with the appointment date and '
-          'time (or say they are not required). Calendar the booking with a 2-day '
-          'reminder; only then complete this step.',
+          'time (or say they are not required). Calendar the booking, state the '
+          'default ~2-day reminder datetime, ask their preferred remind time, then '
+          'complete this step.',
       openingAsk:
           'Shall we check whether you need a TB test — then I will ask you to book and send me the date?',
     ),
@@ -952,9 +953,10 @@ class JourneyCatalog {
           'pathway, and the TB certificate when a TB test was required (or '
           'when tb_test is booked/done on the logistics plan). Ask them to '
           'confirm each item is ready to take. Calendar the appointment with '
-          'a critical Workspace event so the ~2-day local reminder fires; only '
-          'then complete this step. Never close on the date alone or after a '
-          'partial pack that omits TB when it applies.',
+          'a critical Workspace event, state the default ~2-day reminder '
+          'datetime, ask which remind date/time they prefer, then complete. '
+          'Never close on the date alone or after a partial pack that omits TB '
+          'when it applies.',
       openingAsk:
           'Have you booked your biometrics appointment — and once you have the '
           'date, shall we check every document you must bring (including TB if '
@@ -1288,8 +1290,9 @@ class JourneyCatalog {
           'Book only after move-in / available-from is confirmed. Time the flight '
           'to land about one or two days after keys or check-in open — not the '
           'night before. Prepare briefly on flight timing vs housing, then instruct '
-          'them to book or hold and reply with the travel date or booking reference '
-          'for a 2-day calendar reminder. Do NOT re-ask to book a TB test or VAC — '
+          'them to book or hold and reply with the travel date or booking reference, '
+          'then calendar with default ~2-day remind + ask preferred remind time. '
+          'Do NOT re-ask to book a TB test or VAC — '
           'those belong on earlier appointment steps (already CLOSED if verified). '
           'Check baggage allowance against what they will carry on Tube/bus later.',
       openingAsk:

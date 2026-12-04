@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
+import 'package:gudgide/features/workspace/workspace_event_editor.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -91,7 +92,12 @@ class WorkspaceCalendarSection extends StatelessWidget {
                 return ActionChip(
                   avatar: AppIcon(GudgideIcon.alarm, size: 16, color: e.isMissed ? scheme.error : scheme.primary),
                   label: Text(e.title, overflow: TextOverflow.ellipsis),
-                  onPressed: () => openWorkspaceEvent(context, session, e),
+                  onPressed: () => openWorkspaceEvent(
+                    context,
+                    session,
+                    e,
+                    service: service,
+                  ),
                 );
               },
             ),
@@ -120,7 +126,12 @@ class WorkspaceCalendarSection extends StatelessWidget {
               child: _EventTile(
                 event: e,
                 scheme: scheme,
-                onTap: () => openWorkspaceEvent(context, session, e),
+                onTap: () => openWorkspaceEvent(
+                  context,
+                  session,
+                  e,
+                  service: service,
+                ),
                 onDone: e.status == WorkspaceEventStatus.pending
                     ? () => service.markEventDone(doc.monthId, e.id)
                     : null,
@@ -132,16 +143,93 @@ class WorkspaceCalendarSection extends StatelessWidget {
   }
 }
 
+/// Opens calendar event actions: edit, delete, mark done, optional Journey.
 Future<void> openWorkspaceEvent(
+  BuildContext context,
+  SessionState session,
+  WorkspaceCalendarEvent event, {
+  WorkspaceService? service,
+}) async {
+  final workspace = service ?? WorkspaceService();
+  final monthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) {
+      final scheme = Theme.of(ctx).colorScheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  event.title,
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+              ),
+              ListTile(
+                leading: AppIcon(GudgideIcon.editCalendar, color: scheme.primary),
+                title: const Text('Edit'),
+                subtitle: const Text('Change title, date, or reminder time'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _editWorkspaceEvent(context, session, workspace, event);
+                },
+              ),
+              if (event.status == WorkspaceEventStatus.pending)
+                ListTile(
+                  leading: AppIcon(GudgideIcon.checkCircle, color: scheme.tertiary),
+                  title: const Text('Mark done'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await workspace.markEventDone(monthId, event.id);
+                    if (context.mounted) {
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                        const SnackBar(content: Text('Marked done.')),
+                      );
+                    }
+                  },
+                ),
+              if (event.journeyTaskId != null)
+                ListTile(
+                  leading: AppIcon(GudgideIcon.navJourney, color: scheme.primary),
+                  title: const Text('Open Journey step'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _openJourneyForEvent(context, session, event);
+                  },
+                ),
+              ListTile(
+                leading: AppIcon(GudgideIcon.delete, color: scheme.error),
+                title: Text('Delete', style: TextStyle(color: scheme.error)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _deleteWorkspaceEvent(context, session, workspace, event);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _openJourneyForEvent(
   BuildContext context,
   SessionState session,
   WorkspaceCalendarEvent event,
 ) async {
   final progress = session.journey;
-  if (progress == null || event.journeyTaskId == null) return;
+  final taskId = event.journeyTaskId;
+  if (progress == null || taskId == null) return;
   JourneyTaskState? task;
   for (final t in progress.tasks) {
-    if (t.id == event.journeyTaskId) {
+    if (t.id == taskId) {
       task = t;
       break;
     }
@@ -153,6 +241,87 @@ Future<void> openWorkspaceEvent(
     task: task,
     journeyService: JourneyService(),
   );
+}
+
+Future<void> _editWorkspaceEvent(
+  BuildContext context,
+  SessionState session,
+  WorkspaceService service,
+  WorkspaceCalendarEvent event,
+) async {
+  final draft = await showWorkspaceEventEditor(
+    context: context,
+    initialTitle: event.title,
+    initialDue: event.dueAt.toLocal(),
+    initialRemindAt: event.remindAt?.toLocal(),
+    isEdit: true,
+  );
+  if (draft == null || !context.mounted) return;
+  try {
+    await service.updateCalendarEvent(
+      session: session,
+      event: event,
+      title: draft.title,
+      dueAt: draft.due,
+      remindAt: draft.remindAt,
+      clearRemindAt: draft.clearRemindAt,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Calendar item updated.')),
+    );
+  } catch (e) {
+    debugPrint('workspace_edit_event: $e');
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          e is ArgumentError
+              ? e.message?.toString() ?? 'Could not save changes.'
+              : 'Could not save changes.',
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _deleteWorkspaceEvent(
+  BuildContext context,
+  SessionState session,
+  WorkspaceService service,
+  WorkspaceCalendarEvent event,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Delete calendar item?'),
+      content: Text('Remove “${event.title}” from your Workspace calendar?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await service.deleteCalendarEvent(session: session, event: event);
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Calendar item deleted.')),
+    );
+  } catch (e) {
+    debugPrint('workspace_delete_event: $e');
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Could not delete item.')),
+    );
+  }
 }
 
 class _StatChip extends StatelessWidget {

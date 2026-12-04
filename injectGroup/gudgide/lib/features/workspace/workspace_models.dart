@@ -19,6 +19,7 @@ class WorkspaceCalendarEvent {
     this.critical = false,
     this.colorState = 'normal',
     this.delayCause,
+    this.remindAt,
   });
 
   final String id;
@@ -33,6 +34,10 @@ class WorkspaceCalendarEvent {
 
   /// `external` | `user` — external delays do not pause Workspace streak.
   final String? delayCause;
+
+  /// Optional member/AI override for when the local reminder fires.
+  /// Null → default lead (~2d critical / 12h non-critical) before [dueAt].
+  final DateTime? remindAt;
 
   bool get isMissed =>
       status == WorkspaceEventStatus.missed || colorState == 'missed';
@@ -53,6 +58,7 @@ class WorkspaceCalendarEvent {
         'colorState': colorState,
         if (delayCause != null && delayCause!.isNotEmpty)
           'delayCause': delayCause,
+        if (remindAt != null) 'remindAt': remindAt!.toUtc().toIso8601String(),
       };
 
   static WorkspaceCalendarEvent fromMap(Map<String, dynamic> data) {
@@ -69,6 +75,37 @@ class WorkspaceCalendarEvent {
       delayCause: data['delayCause'] == null
           ? null
           : '${data['delayCause']}'.trim(),
+      remindAt: _parseTime(data['remindAt']),
+    );
+  }
+
+  WorkspaceCalendarEvent copyWith({
+    String? id,
+    String? title,
+    DateTime? dueAt,
+    WorkspaceEventSource? source,
+    String? journeyTaskId,
+    String? ruleKey,
+    WorkspaceEventStatus? status,
+    bool? critical,
+    String? colorState,
+    String? delayCause,
+    DateTime? remindAt,
+    bool clearRemindAt = false,
+    bool clearDelayCause = false,
+  }) {
+    return WorkspaceCalendarEvent(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      dueAt: dueAt ?? this.dueAt,
+      source: source ?? this.source,
+      journeyTaskId: journeyTaskId ?? this.journeyTaskId,
+      ruleKey: ruleKey ?? this.ruleKey,
+      status: status ?? this.status,
+      critical: critical ?? this.critical,
+      colorState: colorState ?? this.colorState,
+      delayCause: clearDelayCause ? null : (delayCause ?? this.delayCause),
+      remindAt: clearRemindAt ? null : (remindAt ?? this.remindAt),
     );
   }
 }

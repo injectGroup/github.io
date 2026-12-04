@@ -44,7 +44,9 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 
 **Notes→Goals backfill:** `functions/scripts/backfillWorkspaceGoalsFromNotes.js` (dry-run default; `--write` to apply). Moves Path A funding/savings *plan* notes into Goals and archives them (`migratedToGoalId` + `archivedAt`). Process `- [ ]` checklists stay in Notes. Idempotent.
 
-**Add task:** member writes `source: manual` events (`manual_{id}`). `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events so Refresh / arrival-target rebuild does not wipe them.
+**Add / edit / delete:** member writes `source: manual` events (`manual_{id}`) via **+**. Tap any event → Edit (title, due, optional `remindAt`), Delete (confirm), Mark done, or Open Journey when linked. `rebuildWorkspaceCalendar` merges journey + `ai_rule` rows and **preserves** existing manual events plus sticky `remindAt` / title / due overlays so Refresh / arrival-target rebuild does not wipe member edits.
+
+**Reminders:** local OS one-shots use per-event `remindAt` when set; otherwise ~2 days before (critical) or ~12 hours (non-critical). Booking ACT companion asks preferred remind time after stating the default.
 | Notes | Embedded Notes body (peer section) | Intro + Scratchpad title on scaffold; **full-bleed note rows** (no outer card); sticky Paste · Save; tap opens tall sheet (view/edit + interactive `- [ ]` checklists); Journey companion auto-adds research notes (deduped by topic/body) — not savings/life goals |
 | Documents | `WorkspaceDocumentsSection` | Focus band · KPI tiles · primary actions · segment filter · full-bleed checklist rows (last in bottom bar) |
 
@@ -100,7 +102,8 @@ Owner-only under `users/{uid}`:
 {
   id, title, dueAt (ISO), source: journey|ai_rule|manual,
   journeyTaskId?, ruleKey?, status: pending|done|missed,
-  critical: bool, colorState: normal|missed|done
+  critical: bool, colorState: normal|missed|done,
+  remindAt?: ISO (optional local-reminder override; omit = default lead)
 }
 ```
 

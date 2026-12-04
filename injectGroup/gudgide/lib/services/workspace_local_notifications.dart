@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
+import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
@@ -94,16 +95,14 @@ class WorkspaceLocalNotifications {
       var i = 0;
       for (final event in pending) {
         i += 1;
-        // Why: Stage 3 act-loop critical bookings remind ~2 days before;
-        // non-critical keep a 12-hour heads-up.
-        final lead = event.critical
-            ? const Duration(days: 2)
-            : const Duration(hours: 12);
-        final when = tz.TZDateTime.from(
-          event.dueAt.subtract(lead),
-          tz.local,
+        // Why: honour per-event remindAt when set; else ~2d critical / 12h.
+        final remindUtc = effectiveRemindAt(
+          dueAt: event.dueAt,
+          critical: event.critical,
+          remindAt: event.remindAt,
         );
-        if (when.isBefore(tz.TZDateTime.now(tz.local))) continue;
+        if (remindUtc == null) continue;
+        final when = tz.TZDateTime.from(remindUtc, tz.local);
         final dueLocal = event.dueAt.toLocal();
         await _plugin.zonedSchedule(
           id: i,

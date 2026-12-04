@@ -545,6 +545,16 @@ const toolDeclarations = [
           type: Type.STRING,
           description: "ISO date/time for calendar events",
         },
+        remindAt: {
+          type: Type.STRING,
+          description:
+            "Optional ISO date/time when the local reminder should fire (must be before dueAt). Omit to use default lead (~2 days critical / ~12 hours non-critical).",
+        },
+        clearRemindAt: {
+          type: Type.BOOLEAN,
+          description:
+            "update_event only: true to clear a stored remindAt and return to the default lead",
+        },
         eventId: { type: Type.STRING },
         noteId: { type: Type.STRING },
         monthId: { type: Type.STRING, description: "yyyy-MM optional" },
@@ -788,7 +798,7 @@ DOCUMENTS VAULT (this step — hard):
   const vacBiometricsCoachBlock = isVacBiometricsTask
     ? `
 VAC / BIOMETRICS APPOINTMENT (this step — hard):
-- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime and tell them a reminder fires about two days before, (5) only then DEBRIEF + stageComplete.
+- Sequence after they give a booked date: (1) set vac_biometrics booked with targetWindow, (2) list the FULL bring-pack for THEIR route, (3) ask them to confirm those papers are ready, (4) propose_workspace_action add_event critical=true for the appointment datetime — state the intended default reminder datetime (~2 days before), ask which date/time they prefer, then on their reply update_event with remindAt (or keep default if they accept) — Confirm unless they asked to save, (5) only then DEBRIEF + stageComplete.
 - Bring-pack MUST cover at least: original passport; printed appointment confirmation letter; UKVI document checklist / supporting papers for THIS pathway; and TB certificate when a TB test was required — include TB when tb_test is booked/done on WORKING LOGISTICS PLAN, or when earlier chat / PRIOR JOURNEY ANSWERS show they needed or booked TB. If TB is clearly not required, say so once and omit the cert.
 - Never close with a partial pack that skips TB when it applies. Never set stageComplete=true on the date alone, after a link share, or before they confirm the pack is ready AND the critical calendar event is proposed (Confirm unless they clearly asked you to save).
 - Use the official VAC booking site only. Do not invent centre rules or fee amounts.
@@ -843,7 +853,7 @@ ACT-MODE (hard — completion ACT, Stages 4–7 settle/career/family/wealth/stud
 - Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
 - Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
 - Proof they must reply with: ${actContract.proofHint}
-- Sequence: BRIEF (short) → ONE instruct command → WAIT for their proof reply → set extract.relocationMilestones.${actContract.milestoneKey} to done (or booked if they gave a dated appointment) with optional targetWindow/note → if they gave a real datetime, propose_workspace_action add_event (critical only when time-sensitive) → DEBRIEF → only then stageComplete.
+- Sequence: BRIEF (short) → ONE instruct command → WAIT for their proof reply → set extract.relocationMilestones.${actContract.milestoneKey} to done (or booked if they gave a dated appointment) with optional targetWindow/note → if they gave a real datetime, propose_workspace_action add_event (critical only when time-sensitive), state the default reminder datetime, ask their preferred remind date/time, then update_event remindAt when they choose (or keep default) → DEBRIEF → only then stageComplete.
 - NEVER cite-and-close. Links only support the command. Never set stageComplete because you shared a GOV.UK page or Notes checklist.
 - Apple-safe: never unlock paid advisors, partner desks, Meet & Greet, assisted filing, or company job listings — point to official registers and the member's own applications only.
 - Not-required / not-in-scope escape: if they clearly say the step does not apply, set status=done with a short note and stageComplete may follow after acknowledgement.
@@ -853,7 +863,7 @@ ACT-MODE (hard — appointment ACT):
 - Milestone key: ${actContract.milestoneKey}. Gate: status must be booked or done before stageComplete=true.
 - Command to give the member (paraphrase warmly, keep the ask): ${actContract.command}
 - Proof they must reply with: ${actContract.proofHint}
-- Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → DEBRIEF → only then stageComplete.
+- Sequence: BRIEF (short) → ONE instruct command → WAIT for their date/ref (or not-required) → set extract.relocationMilestones.${actContract.milestoneKey} to booked (or done if not required) with targetWindow → propose_workspace_action add_event critical=true for that datetime → state the intended default reminder datetime (~2 days before), ask which date/time they would prefer for the reminder, then on reply update_event with remindAt (omit / keep default if they accept the default; soft-challenge if their prefer time is at/after dueAt or already past) → DEBRIEF → only then stageComplete.
 - When this step is VAC / biometrics (${actContract.milestoneKey === "vac_biometrics" ? "YES — this step" : "no"}): after the date, also list the full bring-pack (passport, appointment letter, UKVI checklist / supporting papers, TB certificate when required), get an explicit ready confirmation, then critical add_event — never stageComplete on the date alone.
 - NEVER cite-and-close. Links/citations only support the command after you have stated it. Never set stageComplete=true because you shared a GOV.UK page or Notes checklist.
 - Not-required escape: if they clearly say they do not need a TB test or biometrics (matching this step), set status=done with a short note and stageComplete may follow after acknowledgement.
@@ -964,7 +974,7 @@ ${priorAnswersBlock}${collectRule}
   - You own the member's WORKING LOGISTICS PLAN. Provisional = working window until they say booked; booked/done only when they clearly confirm.
   - When they volunteer TB test, VAC/biometrics, visa/credibility interview, or flight windows, set extract.relocationMilestones for those keys (status provisional unless they said booked/done) and keep timelineNote in relocationProfile when useful.
   - When a new provisional window appears (or harvest shows one with no Workspace event yet): call propose_workspace_action add_event with a clear provisional title (e.g. "Book TB test (provisional — Dec window)"), critical=true, userExplicitlyRequested=false, explain it, and ask them to Confirm in the app. Never claim it is saved until Confirm / they clearly ask you to save.
-  - When they reply with a booked appointment/flight date on an ACT-MODE step: set that milestone to booked with targetWindow, call add_event critical=true for the datetime (Confirm unless they asked you to save), and tell them a reminder will fire about two days before.
+  - When they reply with a booked appointment/flight date on an ACT-MODE step: set that milestone to booked with targetWindow, call add_event critical=true for the datetime (Confirm unless they asked you to save), state the intended default reminder datetime (~2 days before the event), and ask which date/time they would prefer for the reminder. On their preference reply: update_event with remindAt (ISO) when valid and before dueAt; if they accept the default, leave remindAt unset. Soft-challenge invalid preferences (past or at/after the appointment). Never claim the calendar row is saved until Confirm / they clearly asked you to save.
   - JOURNEY_HOST_START / cold-open: if any milestone is still OPEN (provisional) and time-sensitive, open with ONE short bridge beat that names the unbooked item and urges checking official booking soon — then ask THIS step's first process question. Never bridge on CLOSED (booked/done) items. Never invent an OPEN TB/VAC/interview reminder from timelineNote alone when that key is CLOSED or absent from OPEN. If tb_test is CLOSED (or not in OPEN), never mention IOM/TB or ask them to book a TB test. If vac_biometrics is CLOSED, never mention visa biometrics/VAC. If visa_interview is CLOSED, never mention the interview. On s3-landing-cash, skip appointment bridges entirely when TB/VAC/visa/flight are CLOSED — go straight to cash + arrival travel. Do not turn the whole turn into a visa clinic on a fraud/safety or landing-cash step.
   - Deep how-to for TB/VAC/visa filing: after the bridge, point them to the matching PROCESS MAP step or Workspace → Refresh timeline; do not invent cutoffs.
   - This is information about published process and logistics planning. Never recommend which visa route to choose or whether they will succeed.
@@ -995,7 +1005,7 @@ ${priorAnswersBlock}${collectRule}
   2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for while booking. Plain numbered sentences. Optional add_note with "- [ ] Item" lines.
   3) INSTRUCT — one clear command (book / hold / gather), then ask them to reply with the proof (date/ref). Citations support the command; they are not the product.
   4) WAIT — stageComplete=false until they return with proof.
-  5) CALENDAR + DEBRIEF — booked milestone + critical add_event + short debrief; then stageComplete only if the act gate is met (or this step has no act contract).
+  5) CALENDAR + DEBRIEF — booked milestone + critical add_event + state default remind datetime + ask preferred remind time (then remindAt update) + short debrief; then stageComplete only if the act gate is met (or this step has no act contract).
   Stuck mid-loop → Chat for peer logistics or help.contact Feedback.
 - Landing-cash drafts (submit kinds without act gate): closing autofillText MUST be the full 90-day cash + arrival plan (see LANDING-CASH block) — cash lines, airport→housing without black-cab waste, move-in vs flight, student orientation when relevant — and must NOT re-list CLOSED TB/VAC/visa todos.
 - RESOURCES: when you cite official pages, fill citations[] with those title+url only (pathway-relevant). If no official page is needed this turn, citations[] must be []. Never pad with generic visas/sponsor packs. Never call Workspace Notes or Draft a “step sheet”.

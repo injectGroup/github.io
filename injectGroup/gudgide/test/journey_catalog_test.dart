@@ -162,6 +162,7 @@ void main() {
     expect(vac.learnBody, contains('TB certificate'));
     expect(vac.learnBody, contains('confirm each item is ready'));
     expect(vac.learnBody, contains('~2-day'));
+    expect(vac.learnBody, contains('prefer'));
     expect(vac.learnBody, contains('Never close on the date alone'));
     expect(vac.openingAsk, contains('TB'));
   });

@@ -5,6 +5,7 @@
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { randomUUID } = require("crypto");
 const { ADVISORS_ENABLED } = require("./featureFlags");
+const { isValidRemindAt } = require("./workspaceEventRemind");
 
 function monthIdFor(date) {
   const y = date.getUTCFullYear();
@@ -186,7 +187,21 @@ async function rebuildWorkspaceCalendar(db, uid) {
       if (!ev || typeof ev !== "object") continue;
       const source = String(ev.source || "");
       const id = String(ev.id || "");
-      if (source !== "manual" || !id || rebuiltIds.has(id)) continue;
+      if (!id) continue;
+      const idx = rebuilt.findIndex((e) => e && e.id === id);
+      if (idx >= 0) {
+        // Why: keep member/AI remindAt + due/title edits across journey/rule rebuild.
+        const cur = rebuilt[idx];
+        rebuilt[idx] = {
+          ...cur,
+          ...(ev.title ? { title: ev.title } : {}),
+          ...(ev.dueAt ? { dueAt: ev.dueAt } : {}),
+          ...(ev.remindAt ? { remindAt: ev.remindAt } : {}),
+          ...(ev.delayCause ? { delayCause: ev.delayCause } : {}),
+        };
+        continue;
+      }
+      if (source !== "manual" || rebuiltIds.has(id)) continue;
       rebuilt.push(ev);
       rebuiltIds.add(id);
     }
@@ -936,6 +951,9 @@ async function proposeOrApplyWorkspaceAction(db, uid, args = {}) {
     body:
       args.body != null ? String(args.body).slice(0, 8000) : undefined,
     dueAt: args.dueAt != null ? String(args.dueAt).slice(0, 40) : undefined,
+    remindAt:
+      args.remindAt != null ? String(args.remindAt).slice(0, 40) : undefined,
+    clearRemindAt: args.clearRemindAt === true,
     eventId: args.eventId != null ? String(args.eventId).slice(0, 80) : undefined,
     noteId: args.noteId != null ? String(args.noteId).slice(0, 80) : undefined,
     critical: args.critical === true,
@@ -1068,6 +1086,16 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
           colorState: "normal",
         };
         if (payload.delayCause) event.delayCause = payload.delayCause;
+        if (payload.remindAt && !payload.clearRemindAt) {
+          const remind = parseDate(payload.remindAt);
+          if (
+            !remind ||
+            !isValidRemindAt({ dueAt: due, remindAt: remind })
+          ) {
+            return { ok: false, error: "invalid_remindAt" };
+          }
+          event.remindAt = remind.toISOString();
+        }
         events.push(event);
         await ref.set(
           {
@@ -1096,6 +1124,19 @@ async function applyWorkspaceActionPayload(db, uid, op, payload = {}) {
             : {}),
           ...(payload.delayCause ? { delayCause: payload.delayCause } : {}),
         };
+        if (payload.clearRemindAt) {
+          delete next.remindAt;
+        } else if (payload.remindAt) {
+          const remind = parseDate(payload.remindAt);
+          const nextDue = parseDate(next.dueAt) || due;
+          if (
+            !remind ||
+            !isValidRemindAt({ dueAt: nextDue, remindAt: remind })
+          ) {
+            return { ok: false, error: "invalid_remindAt" };
+          }
+          next.remindAt = remind.toISOString();
+        }
         // Why: moving a deadline for an external delay clears a prior miss.
         if (payload.dueAt && payload.delayCause === "external") {
           next.status = "pending";

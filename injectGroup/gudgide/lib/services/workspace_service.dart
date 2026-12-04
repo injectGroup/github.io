@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.d
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
+import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/identity_upload.dart';
@@ -362,19 +363,23 @@ class WorkspaceService {
             : status == WorkspaceEventStatus.done
                 ? 'done'
                 : 'normal';
+        final prev = idx >= 0 ? merged[idx] : null;
+        // Why: keep member title/due/remind edits across mirror refresh;
+        // status/critical still track the Journey task.
         final event = WorkspaceCalendarEvent(
           id: eventId,
-          title: task.def.title,
-          dueAt: due,
+          title: prev?.title.isNotEmpty == true ? prev!.title : task.def.title,
+          dueAt: prev?.dueAt ?? due,
           source: WorkspaceEventSource.journey,
           journeyTaskId: task.id,
           status: status,
           critical: task.def.kind == JourneyTaskKind.advisorCheckpoint ||
               task.def.kind == JourneyTaskKind.submitFile,
           colorState: color,
+          delayCause: prev?.delayCause,
+          remindAt: prev?.remindAt,
         );
         if (idx >= 0) {
-          // Preserve rule/manual events; refresh journey mirror fields.
           merged[idx] = event;
         } else if (due.year == m.year && due.month == m.month) {
           merged.add(event);
@@ -942,12 +947,20 @@ class WorkspaceService {
     required SessionState session,
     required String title,
     required DateTime dueAt,
+    DateTime? remindAt,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
     final trimmed = title.trim();
     if (trimmed.isEmpty) throw ArgumentError('Title is empty');
     final due = dueAt.toUtc();
+    DateTime? remind;
+    if (remindAt != null) {
+      remind = remindAt.toUtc();
+      if (!isValidRemindAt(dueAt: due, remindAt: remind)) {
+        throw ArgumentError('remindAt must be before dueAt and in the future');
+      }
+    }
     final monthId = WorkspaceMonthDoc.monthIdFor(due);
     final ref = _monthRef(uid, monthId);
     final event = WorkspaceCalendarEvent(
@@ -958,6 +971,7 @@ class WorkspaceService {
       status: WorkspaceEventStatus.pending,
       critical: false,
       colorState: 'normal',
+      remindAt: remind,
     );
     final snap = await ref.get();
     final existing = <WorkspaceCalendarEvent>[];
@@ -1016,6 +1030,129 @@ class WorkspaceService {
     } catch (e) {
       debugPrint('rebuild_after_mark_done: $e');
     }
+  }
+
+  /// Update title / due / remind on any calendar row; may move months.
+  /// Pass [remindAt] null with [clearRemindAt] true (or omit override) to use
+  /// the default lead again.
+  Future<WorkspaceCalendarEvent> updateCalendarEvent({
+    required SessionState session,
+    required WorkspaceCalendarEvent event,
+    required String title,
+    required DateTime dueAt,
+    DateTime? remindAt,
+    bool clearRemindAt = false,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) throw ArgumentError('Title is empty');
+    final due = dueAt.toUtc();
+    final DateTime? remind;
+    if (clearRemindAt) {
+      remind = null;
+    } else if (remindAt != null) {
+      remind = remindAt.toUtc();
+    } else {
+      remind = event.remindAt?.toUtc();
+    }
+    if (remind != null && !isValidRemindAt(dueAt: due, remindAt: remind)) {
+      throw ArgumentError('remindAt must be before dueAt and in the future');
+    }
+    final next = event.copyWith(
+      title: trimmed,
+      dueAt: due,
+      remindAt: remind,
+      clearRemindAt: clearRemindAt || remind == null,
+    );
+
+    final oldMonthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
+    final newMonthId = WorkspaceMonthDoc.monthIdFor(due);
+    if (oldMonthId != newMonthId) {
+      await _removeEventFromMonth(uid, oldMonthId, event.id);
+      await _upsertEventInMonth(uid, newMonthId, next);
+    } else {
+      await _upsertEventInMonth(uid, newMonthId, next);
+    }
+    final monthEvents = await _loadMonthEvents(uid, newMonthId);
+    await _localNotifs.syncMonthEvents(
+      monthEvents,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
+    );
+    return next;
+  }
+
+  Future<void> deleteCalendarEvent({
+    required SessionState session,
+    required WorkspaceCalendarEvent event,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final monthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
+    await _removeEventFromMonth(uid, monthId, event.id);
+    final monthEvents = await _loadMonthEvents(uid, monthId);
+    await _localNotifs.syncMonthEvents(
+      monthEvents,
+      notificationsEnabled: session.profile.notificationsEnabled,
+      systemSoundId: session.profile.systemNotificationSoundId,
+      vibrationEnabled: session.profile.notificationVibrationEnabled,
+    );
+  }
+
+  Future<List<WorkspaceCalendarEvent>> _loadMonthEvents(
+    String uid,
+    String monthId,
+  ) async {
+    final snap = await _monthRef(uid, monthId).get();
+    final out = <WorkspaceCalendarEvent>[];
+    if (!snap.exists || snap.data() == null) return out;
+    final raw = snap.data()!['events'];
+    if (raw is! List) return out;
+    for (final item in raw) {
+      if (item is Map) {
+        out.add(
+          WorkspaceCalendarEvent.fromMap(Map<String, dynamic>.from(item)),
+        );
+      }
+    }
+    return out;
+  }
+
+  Future<void> _upsertEventInMonth(
+    String uid,
+    String monthId,
+    WorkspaceCalendarEvent event,
+  ) async {
+    final ref = _monthRef(uid, monthId);
+    final existing = await _loadMonthEvents(uid, monthId);
+    final idx = existing.indexWhere((e) => e.id == event.id);
+    if (idx >= 0) {
+      existing[idx] = event;
+    } else {
+      existing.add(event);
+    }
+    existing.sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    await ref.set({
+      'events': existing.map((e) => e.toFirestore()).toList(),
+      'schemaVersion': 1,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> _removeEventFromMonth(
+    String uid,
+    String monthId,
+    String eventId,
+  ) async {
+    final ref = _monthRef(uid, monthId);
+    final existing = await _loadMonthEvents(uid, monthId);
+    final next = existing.where((e) => e.id != eventId).toList();
+    await ref.set({
+      'events': next.map((e) => e.toFirestore()).toList(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   WorkspaceEventStatus _statusFromTask(JourneyTaskStatus s) {
