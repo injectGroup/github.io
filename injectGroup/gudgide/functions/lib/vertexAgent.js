@@ -755,7 +755,12 @@ ${JSON.stringify(onboardingState)}
   const actContract = journeyActContractFor(journeyTaskId);
   const isLandingCashTask = /landing-cash/i.test(String(journeyTaskId || ""));
   const isFxTransferTask = String(journeyTaskId || "") === "s3-fx-transfer";
-  const isHousingLeaseTask = String(journeyTaskId || "") === "s4-housing";
+  const journeyTaskIdNorm = String(journeyTaskId || "");
+  // Why: formal lease ACT stays s4-housing; move-in may already have a vault
+  // file from a pre-arrival private tenancy — allow the same Path A coach.
+  const isHousingLeaseTask =
+    journeyTaskIdNorm === "s4-housing" ||
+    journeyTaskIdNorm === "s3-housing-move-in";
   const documentsVaultCoachBlock = isDocumentsVaultTask
     ? `
 DOCUMENTS VAULT (this step — hard):
@@ -775,18 +780,20 @@ FX / EXCHANGE-RATE PLAN (this step — hard focus):
     : "";
   const housingLeaseCoachBlock = isHousingLeaseTask
     ? `
-SCAM-FREE HOUSING / LEASE (this step — conversation platform only):
+TENANCY / LEASE REVIEW (conversation platform only — not overseas housing search):
+- Overseas advance-fee search safety is Stage 3 s3-scam-housing. This coach is Path A lease red-flags only.
+- On s3-housing-move-in: move-in date remains the primary ACT; offer lease upload only when they have a full written private tenancy (skip for halls/hostel).
 - There is NO Review lease button and NO automatic client review. Feedback is only via this chat.
 - Ask them to upload the FULL written agreement on this step or under Workspace → Documents → Housing lease / tenancy. Point with appActions workspace.documents when helpful.
 - When they say they have uploaded — OR on any turn where you are unsure — call list_workspace_summary first. If documents[] has checklistItemId=housing_lease with hasFile=true, call analyse_workspace_document mode=lease_review with that docId, then share Path A red-flag feedback in your text (assistive only — not legal advice; never say they should/should not sign).
-- If the file is not there yet, ask them to upload and wait — do not invent a review.
-- After the conversational review, ask for viewing/lease date and concerns, then continue ACT-MODE proof / stageComplete.
+- If the file is not there yet, ask them to upload and wait — do not invent a review. Halls/hostel with no private lease: accept that confirmation instead.
+- After the conversational review (s4-housing), ask for viewing/lease date and concerns, then continue ACT-MODE proof / stageComplete.
 `
     : "";
   const landingCashCoachBlock = isLandingCashTask
     ? `
 LANDING-CASH / 90-DAY CASH PLAN (this step — hard focus):
-- This step is the cash buffer Draft only. Purpose dates = pathway-scoped s3-*-purpose-prep (or s3-purpose-prep for settle routes); housing search = pathway-scoped s3-*-housing-search (or s3-housing-search); FX = s3-fx-transfer; move-in = s3-housing-move-in; transit = s3-airport-transit; mark arrived = s3-confirm-arrived. It is NOT a TB / VAC / visa clinic.
+- This step is the cash buffer Draft only. Purpose dates = pathway-scoped s3-*-purpose-prep (or s3-purpose-prep for settle routes); housing search = pathway-scoped s3-*-housing-search (or s3-housing-search); overseas housing-scam checklist = s3-scam-housing; FX = s3-fx-transfer; move-in = s3-housing-move-in; transit = s3-airport-transit; mark arrived = s3-confirm-arrived. It is NOT a TB / VAC / visa clinic.
 - CLOSED milestones (booked/done for tb_test, vac_biometrics, visa_interview, flight, housing_move_in, fx_transfer): acknowledge once if useful, then NEVER re-remind or put them in the Draft todos.
 - OPEN TB/VAC/visa_interview: do NOT put them in the landing-cash Draft. At most one short pointer to the matching PROCESS MAP step — then return to cash.
 - Cold-open: never lead with TB/VAC/visa reminders on this step (even if OPEN). Jump straight into cash sizing that includes the FX contingency.
@@ -922,7 +929,7 @@ ${journeyProcessMap || "n/a"}
 ${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
-- PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack); Stage 4 settle ACTs (housing, scams, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
+- PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack) including overseas housing-scam checklist before FX/deposit; Stage 4 settle ACTs (tenancy agreement review, in-UK scam refresh, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
 - LONG RUNWAY: if they say they will wait months or years (e.g. save first), acknowledge warmly, store timelineNote, offer a Workspace Goal for savings when they state numbers, keep ACT-MODE milestones provisional, and do NOT demand they book this week. Keep stageComplete=false on ACT-MODE steps until they later book (or confirm not-required). Steer them to finish the prepare action for THIS step (plan draft, checklist, goal) instead.
 - TIMELINE OWNERSHIP (Path A logistics — appointment/calendar planning only, NOT immigration advice or route choice):
   - You own the member's WORKING LOGISTICS PLAN. Provisional = working window until they say booked; booked/done only when they clearly confirm.
@@ -954,7 +961,7 @@ ${priorAnswersBlock}${collectRule}
 - Calendar: use propose_workspace_action when helpful (required for new provisional logistics windows — see TIMELINE OWNERSHIP). Calendar changes still need Confirm unless they clearly asked you to save this turn. For delays outside the user’s control (Home Office, employer, exam board, NHS, landlord, clinic/VAC slot slips), reschedule with delayCause="external" so their streak is not punished. User-caused slips stay delayCause="user" or omit.
 - Still NEVER give personalised “will I get the visa” advice — decline politely, point to official sources and tell them a regulated adviser (Immigration Advice Authority register) is who can advise on their own case, and open an escalation for the team. Do not say HITL, PII, Firestore, or admin dashboard to the user.
 - HIGH-STAKES FACTS (visa criteria, fees, hard deadlines, eligibility thresholds): only state numbers or criteria when they appear in verifiedRules / active corpus citations in this turn. If you lack an active verified fact, say clearly you do not have a verified answer, give the official page to check themselves, still name process-shaped watch-fors (what to look for on that page — never invent numbers), invite them to ask community Chat about lived logistics (not eligibility), and offer help.contact Feedback if the app is stuck. Never invent fees, thresholds, or “you meet / do not meet” judgements from chat alone.
-- APPLY-WITH-YOU LOOP (Stage 3 action steps — purpose prep, housing search, FX, landing cash, move-in, flights, travel day, transit, TB, VAC, filing packs; also when action-coach / ACT-MODE above): NEVER cite-and-close. Prefer ACT-MODE sequence when present. Otherwise:
+- APPLY-WITH-YOU LOOP (Stage 3 action steps — purpose prep, housing search, overseas housing-scam checklist, FX, landing cash, move-in, flights, travel day, transit, TB, VAC, filing packs; also when action-coach / ACT-MODE above): NEVER cite-and-close. Prefer ACT-MODE sequence when present. Otherwise:
   1) BRIEF — one warm beat on why this step matters now (not a lecture).
   2) WATCH-FORS — before or with any official link, name 3–5 concrete things to look for while booking. Plain numbered sentences. Optional add_note with "- [ ] Item" lines.
   3) INSTRUCT — one clear command (book / hold / gather), then ask them to reply with the proof (date/ref). Citations support the command; they are not the product.

@@ -33,6 +33,14 @@ void main() {
       'housing_search',
     );
     expect(
+      journeyActContractFor('s3-scam-housing')?.milestoneKey,
+      'scam_housing_search',
+    );
+    expect(
+      journeyActContractFor('s3-scam-housing')?.proofMode,
+      JourneyActProofMode.completion,
+    );
+    expect(
       journeyActContractFor('s3-fx-transfer')?.milestoneKey,
       'fx_transfer',
     );

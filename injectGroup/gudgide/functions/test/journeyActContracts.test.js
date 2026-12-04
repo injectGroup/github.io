@@ -31,6 +31,14 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
     "housing_search"
   );
   assert.equal(
+    journeyActContractFor("s3-scam-housing")?.milestoneKey,
+    "scam_housing_search"
+  );
+  assert.equal(
+    journeyActContractFor("s3-scam-housing")?.proofMode,
+    "completion"
+  );
+  assert.equal(
     journeyActContractFor("s3-fx-transfer")?.milestoneKey,
     "fx_transfer"
   );

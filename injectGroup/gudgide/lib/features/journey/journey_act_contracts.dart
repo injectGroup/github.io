@@ -109,6 +109,18 @@ const kJourneyActContracts = <String, JourneyActContract>{
         'offer status.',
     proofHint: 'housing shortlist or written offer in progress',
   ),
+  's3-scam-housing': JourneyActContract(
+    taskId: 's3-scam-housing',
+    milestoneKey: 'scam_housing_search',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Run the overseas housing-scam checklist before any deposit or '
+        'reservation fee: who will verify the property in the UK, and confirm '
+        'you will not pay via Western Union / crypto / urgent pressure; reply '
+        'here with that plan.',
+    proofHint:
+        'trusted UK checker named (or halls/hostel) + no-pay-before-viewing confirmation',
+  ),
   's3-fx-transfer': JourneyActContract(
     taskId: 's3-fx-transfer',
     milestoneKey: 'fx_transfer',
@@ -274,9 +286,16 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'housing_lease',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Find a safe place, then upload the FULL written agreement here or under Workspace → Documents → Housing lease / tenancy. When they say it is uploaded — or list_workspace_summary shows housing_lease with a file — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in this conversation (not legal advice; no review button). Never pay a deposit before a real viewing. Then ask for viewing/lease date and any concerns.',
+        'Upload the FULL written tenancy/lease here or under Workspace → '
+        'Documents → Housing lease / tenancy (reuse a pre-arrival upload if '
+        'present). When they say it is uploaded — or list_workspace_summary '
+        'shows housing_lease with a file — call analyse_workspace_document '
+        'mode=lease_review and give Path A red-flag feedback in this '
+        'conversation (not legal advice; no review button). Halls/hostel with '
+        'no private lease: confirm that instead of inventing a file. Then ask '
+        'for viewing/lease date and any concerns.',
     proofHint:
-        'full lease in Documents + conversational assistive review + viewing/lease date or concerns noted',
+        'full lease in Documents + conversational assistive review + viewing/lease date or concerns noted (or halls/hostel — no private lease)',
   ),
   's4-family-school': JourneyActContract(
     taskId: 's4-family-school',
@@ -347,8 +366,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'scam_housing_job',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Run the housing/job scam checklist on any live offer; reply with what you checked and that you will not pay before a verified viewing.',
-    proofHint: 'checklist done + safe next step stated',
+        'Refresh the housing/job scam checklist on any new in-UK offer '
+        '(Stage 3 already covered overseas search); reply with what you '
+        'checked and that you will not pay before a verified viewing.',
+    proofHint: 'in-UK checklist done + safe next step stated',
   ),
   's4-scam-remittance': JourneyActContract(
     taskId: 's4-scam-remittance',

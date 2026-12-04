@@ -73,6 +73,15 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
       "Shortlist hostel or first private housing without paying a deposit before a verified viewing; reply here with your shortlist or written offer status.",
     proofHint: "housing shortlist or written offer in progress",
   }),
+  "s3-scam-housing": Object.freeze({
+    taskId: "s3-scam-housing",
+    milestoneKey: "scam_housing_search",
+    proofMode: "completion",
+    command:
+      "Run the overseas housing-scam checklist before any deposit or reservation fee: who will verify the property in the UK, and confirm you will not pay via Western Union / crypto / urgent pressure; reply here with that plan.",
+    proofHint:
+      "trusted UK checker named (or halls/hostel) + no-pay-before-viewing confirmation",
+  }),
   "s3-fx-transfer": Object.freeze({
     taskId: "s3-fx-transfer",
     milestoneKey: "fx_transfer",
@@ -232,9 +241,9 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     milestoneKey: "housing_lease",
     proofMode: "completion",
     command:
-      "Find a safe place, then upload the FULL written agreement here or under Workspace → Documents → Housing lease / tenancy. When they say it is uploaded — or list_workspace_summary shows housing_lease with a file — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in this conversation (not legal advice; no review button). Never pay a deposit before a real viewing. Then ask for viewing/lease date and any concerns.",
+      "Upload the FULL written tenancy/lease here or under Workspace → Documents → Housing lease / tenancy (reuse a pre-arrival upload if present). When they say it is uploaded — or list_workspace_summary shows housing_lease with a file — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in this conversation (not legal advice; no review button). Halls/hostel with no private lease: confirm that instead of inventing a file. Then ask for viewing/lease date and any concerns.",
     proofHint:
-      "full lease in Documents + conversational assistive review + viewing/lease date or concerns noted",
+      "full lease in Documents + conversational assistive review + viewing/lease date or concerns noted (or halls/hostel — no private lease)",
   }),
   "s4-family-school": Object.freeze({
     taskId: "s4-family-school",
@@ -305,8 +314,8 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     milestoneKey: "scam_housing_job",
     proofMode: "completion",
     command:
-      "Run the housing/job scam checklist on any live offer; reply with what you checked and that you will not pay before a verified viewing.",
-    proofHint: "checklist done + safe next step stated",
+      "Refresh the housing/job scam checklist on any new in-UK offer (Stage 3 already covered overseas search); reply with what you checked and that you will not pay before a verified viewing.",
+    proofHint: "in-UK checklist done + safe next step stated",
   }),
   "s4-scam-remittance": Object.freeze({
     taskId: "s4-scam-remittance",
