@@ -274,14 +274,22 @@ final _vacBookingNagRe = RegExp(
   caseSensitive: false,
 );
 
-/// Strips book-TB / VAC nag sentences from stored companion bubbles.
+final _visaInterviewNagRe = RegExp(
+  r'[^.!?\n]*\b(?:visa|credibility)\s+interview\b[^.!?\n]*\b(?:provisional|window|keep(?:ing)?\s+an?\s+eye|watchful|book|booking|appoint(?:ment)?|slot|remind|schedule|arrange|upcoming|awaiting)\b[^.!?\n]*[.!]?'
+  r'|[^.!?\n]*\b(?:provisional|keep(?:ing)?\s+an?\s+eye|watchful)\b[^.!?\n]*\b(?:visa|credibility)\s+interview\b[^.!?\n]*[.!]?',
+  caseSensitive: false,
+);
+
+/// Strips book-TB / VAC / visa-interview nag sentences from stored companion bubbles.
 ///
 /// Why: FX and other later steps persisted cold-opens that still urge IOM TB
-/// after `s3-tb-test` is verified — heal before the member re-reads them.
+/// after `s3-tb-test` is verified — and housing kept citing a provisional
+/// Dec interview window after `s3-visa-decision` verified.
 String scrubClosedLogisticsReminderText(
   String text, {
   required bool scrubTb,
   required bool scrubVac,
+  bool scrubVisaInterview = false,
 }) {
   var next = text;
   if (scrubTb) {
@@ -289,6 +297,11 @@ String scrubClosedLogisticsReminderText(
   }
   if (scrubVac) {
     next = next.replaceAll(_vacBookingNagRe, ' ').replaceAll(RegExp(r' {2,}'), ' ');
+  }
+  if (scrubVisaInterview) {
+    next = next
+        .replaceAll(_visaInterviewNagRe, ' ')
+        .replaceAll(RegExp(r' {2,}'), ' ');
   }
   return next
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
@@ -418,6 +431,7 @@ List<Map<String, String>> healClosedLogisticsReminders({
   required String taskId,
   required bool tbStepVerified,
   required bool vacStepVerified,
+  bool visaDecisionVerified = false,
 }) {
   if (history.isEmpty) return history;
   final scrubTb = tbStepVerified && taskId != 's3-tb-test';
@@ -425,7 +439,10 @@ List<Map<String, String>> healClosedLogisticsReminders({
       taskId != 's3-ng-visa-appointment' &&
       taskId != 's3-family-ihs' &&
       taskId != 's3-visitors-border';
-  if (!scrubTb && !scrubVac) return history;
+  final scrubVisaInterview = visaDecisionVerified &&
+      taskId != 's3-asylum-interview' &&
+      taskId != 's3-visa-decision';
+  if (!scrubTb && !scrubVac && !scrubVisaInterview) return history;
 
   var changed = false;
   final out = <Map<String, String>>[];
@@ -440,6 +457,7 @@ List<Map<String, String>> healClosedLogisticsReminders({
       text,
       scrubTb: scrubTb,
       scrubVac: scrubVac,
+      scrubVisaInterview: scrubVisaInterview,
     );
     if (next != text.trim()) changed = true;
     if (next.isEmpty) {

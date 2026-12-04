@@ -55,6 +55,40 @@ function sanitizeRelocationMilestones(raw) {
 }
 
 /**
+ * Why: student/worker chat harvests "visa interview" as `visa_interview`, but
+ * the Path A ACT that records interview+decision is `visa_decision`
+ * (`s3-visa-decision`). Asylum alone owns `visa_interview` as an appointment
+ * step. Once decision is booked/done, the provisional interview window is
+ * sorted — leave it OPEN and housing cold-opens keep citing Dec windows.
+ *
+ * @param {Record<string, { status: string, targetWindow: string, note: string }>} milestones
+ * @returns {Record<string, { status: string, targetWindow: string, note: string }>}
+ */
+function cascadeCloseVisaInterviewWithDecision(milestones) {
+  const out = { ...milestones };
+  const decision = out.visa_decision;
+  if (!decision || (decision.status !== "booked" && decision.status !== "done")) {
+    return out;
+  }
+  const interview = out.visa_interview;
+  if (interview && (interview.status === "booked" || interview.status === "done")) {
+    const cleaned = scrubOpenActionNote(interview.note);
+    if (cleaned !== interview.note) {
+      out.visa_interview = { ...interview, note: cleaned };
+    }
+    return out;
+  }
+  out.visa_interview = {
+    status: "done",
+    targetWindow: interview?.targetWindow || "",
+    note:
+      scrubOpenActionNote(interview?.note) ||
+      "Closed with visa decision",
+  };
+  return out;
+}
+
+/**
  * Merge extract patch into existing milestones.
  * Why: status may only stay or advance (provisional→booked→done). Downgrades
  * and inventing booked from empty are rejected unless previous was already
@@ -111,7 +145,7 @@ function mergeRelocationMilestones(existing, patchRaw, opts = {}) {
     };
   }
 
-  return out;
+  return cascadeCloseVisaInterviewWithDecision(out);
 }
 
 /**
@@ -121,7 +155,10 @@ function mergeRelocationMilestones(existing, patchRaw, opts = {}) {
  * @returns {string}
  */
 function formatLogisticsPlanBlock(milestones, timelineNote) {
-  const clean = sanitizeRelocationMilestones(milestones);
+  // Why: never list a stale provisional visa_interview as OPEN once decision is CLOSED.
+  const clean = cascadeCloseVisaInterviewWithDecision(
+    sanitizeRelocationMilestones(milestones)
+  );
   const openLines = [];
   const closedLines = [];
   for (const id of MILESTONE_IDS) {
@@ -157,9 +194,10 @@ function formatLogisticsPlanBlock(milestones, timelineNote) {
     "- Never invent booked/done. Upgrade only when the member clearly says they booked or finished the required action.",
     "- After tb_test is CLOSED: never remind, re-ask, or bridge about IOM/TB appointments — even if timelineNote or prior chat still mentions a TB test.",
     "- After vac_biometrics is CLOSED: never remind, re-ask, or bridge about visa biometrics / VAC.",
-    "- After visa_interview is CLOSED: never remind or bridge about the visa/credibility interview.",
-    "- After visa_decision is CLOSED: never re-ask for the interview/decision outcome on other steps.",
+    "- After visa_interview is CLOSED: never remind or bridge about the visa/credibility interview — even if timelineNote still names a December/30 December interview window.",
+    "- After visa_decision is CLOSED: never re-ask for the interview/decision outcome, and never bridge on a provisional visa_interview window (decision owns interview+outcome for student/worker routes).",
     "- If tb_test is absent from OPEN above: never say book / schedule / arrange a TB test on this turn.",
+    "- If visa_interview is absent from OPEN above (or visa_decision is CLOSED): never say keep an eye on / provisional visa interview window on this turn.",
     "- On s3-landing-cash: NEVER open with TB / VAC / visa-interview reminders when those keys are CLOSED. Focus the step on cash + arrival travel/settle.",
     "- When THIS Journey step's own act milestone is already CLOSED: do not restart instruct-and-wait to book — acknowledge, finish only remaining unique work for that step, or stageComplete.",
   ].join("\n");
@@ -196,6 +234,11 @@ function heuristicMilestonesFromText(digest, existing = {}, opts = {}) {
   const closedKeys = closedMilestoneKeysForVerifiedActTasks(
     opts.verifiedActTaskIds
   );
+  // Why: s3-visa-decision closes visa_decision; early digest still says
+  // "visa interview" and must not reopen the logistics key.
+  if (closedKeys.has("visa_decision")) {
+    closedKeys.add("visa_interview");
+  }
   const userBlob = String(digest || "")
     .split("\n")
     .filter((l) => /\]\s*user:/i.test(l))
@@ -211,7 +254,7 @@ function heuristicMilestonesFromText(digest, existing = {}, opts = {}) {
   const window = windowMatch ? windowMatch[1].trim().slice(0, 120) : "";
 
   const setProvisional = (id, note) => {
-    // Why: verified TB/VAC steps must stay CLOSED — digest still mentions TB.
+    // Why: verified TB/VAC/visa-decision steps must stay CLOSED — digest still mentions them.
     if (closedKeys.has(id)) return;
     if (base[id] && base[id].status !== "provisional") return;
     if (base[id]?.targetWindow && !window) return;
@@ -235,7 +278,7 @@ function heuristicMilestonesFromText(digest, existing = {}, opts = {}) {
     setProvisional("flight", "Mentioned in Journey chat");
   }
 
-  return base;
+  return cascadeCloseVisaInterviewWithDecision(base);
 }
 
 /**
@@ -263,7 +306,8 @@ function scrubOpenActionNote(note) {
 }
 
 function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
-  const out = sanitizeRelocationMilestones(existing);
+  const before = sanitizeRelocationMilestones(existing);
+  let out = { ...before };
   let changed = false;
   const ids = verifiedTaskIds
     ? Array.isArray(verifiedTaskIds)
@@ -290,16 +334,21 @@ function closeMilestonesForVerifiedActTasks(existing, verifiedTaskIds) {
     };
     changed = true;
   }
+  out = cascadeCloseVisaInterviewWithDecision(out);
+  if (JSON.stringify(out) !== JSON.stringify(before)) {
+    changed = true;
+  }
   return { milestones: out, changed };
 }
 
 /**
- * Deterministic scrub: remove book-TB / VAC appointment nag sentences from
+ * Deterministic scrub: remove book-TB / VAC / visa-interview nag sentences from
  * Journey companion replies when those milestones are already CLOSED and the
  * current task is not that appointment step.
  *
  * Why: the model still invents IOM/TB bridges on FX/money steps even when
- * WORKING LOGISTICS PLAN lists tb_test as CLOSED.
+ * WORKING LOGISTICS PLAN lists tb_test as CLOSED — and keeps citing provisional
+ * visa-interview windows on housing after visa_decision is CLOSED.
  *
  * @param {string} text
  * @param {{ milestones?: object, journeyTaskId?: string }} opts
@@ -309,7 +358,9 @@ function scrubClosedLogisticsReminders(text, opts = {}) {
   const raw = String(text || "");
   if (!raw.trim()) return raw;
   const taskId = String(opts.journeyTaskId || "").trim();
-  const clean = sanitizeRelocationMilestones(opts.milestones);
+  const clean = cascadeCloseVisaInterviewWithDecision(
+    sanitizeRelocationMilestones(opts.milestones)
+  );
   const isClosed = (key) => {
     const m = clean[key];
     return Boolean(m && (m.status === "booked" || m.status === "done"));
@@ -320,7 +371,13 @@ function scrubClosedLogisticsReminders(text, opts = {}) {
     taskId !== "s3-ng-visa-appointment" &&
     taskId !== "s3-family-ihs" &&
     taskId !== "s3-visitors-border";
-  if (!tbClosed && !vacClosed) return raw;
+  // Why: student/worker interview is owned by visa_decision; asylum step alone
+  // may still talk about booking an interview appointment.
+  const interviewClosed =
+    (isClosed("visa_interview") || isClosed("visa_decision")) &&
+    taskId !== "s3-asylum-interview" &&
+    taskId !== "s3-visa-decision";
+  if (!tbClosed && !vacClosed && !interviewClosed) return raw;
 
   const dropSentence = (sentence) => {
     const s = String(sentence || "");
@@ -340,6 +397,15 @@ function scrubClosedLogisticsReminders(text, opts = {}) {
         s
       ) &&
       /\b(?:book|booking|appoint(?:ment)?|slot|watchful|keep\s+an?\s+eye|remind|schedule|arrange)\b/i.test(
+        s
+      )
+    ) {
+      return true;
+    }
+    if (
+      interviewClosed &&
+      /\b(?:visa|credibility)\s+interview\b/i.test(s) &&
+      /\b(?:provisional|window|keep(?:ing)?\s+an?\s+eye|watchful|book|booking|appoint(?:ment)?|slot|remind|schedule|arrange|upcoming|awaiting)\b/i.test(
         s
       )
     ) {
@@ -366,6 +432,7 @@ module.exports = {
   STATUSES,
   sanitizeRelocationMilestones,
   mergeRelocationMilestones,
+  cascadeCloseVisaInterviewWithDecision,
   formatLogisticsPlanBlock,
   heuristicMilestonesFromText,
   closeMilestonesForVerifiedActTasks,

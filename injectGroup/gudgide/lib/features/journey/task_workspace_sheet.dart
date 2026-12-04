@@ -384,12 +384,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       taskId: widget.task.id,
       institution: _knownProfile['institution'],
     );
-    // Why: FX and later steps kept IOM/TB booking nags after s3-tb-test verified.
+    // Why: FX/housing kept IOM/TB or provisional interview nags after those
+    // act steps verified.
     final logisticsHealed = healClosedLogisticsReminders(
       history: vaultHealed,
       taskId: widget.task.id,
       tbStepVerified: _journeyTaskVerified('s3-tb-test'),
       vacStepVerified: _journeyTaskVerified('s3-ng-visa-appointment'),
+      visaDecisionVerified: _journeyTaskVerified('s3-visa-decision'),
     );
     // Why: Path A fee / published-rules footers must not linger in process chat.
     final healed = healJourneyDisclaimerFooters(history: logisticsHealed);
@@ -455,6 +457,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           widget.task.id != 's3-ng-visa-appointment' &&
           widget.task.id != 's3-family-ihs' &&
           widget.task.id != 's3-visitors-border',
+      scrubVisaInterview: _journeyTaskVerified('s3-visa-decision') &&
+          widget.task.id != 's3-asylum-interview' &&
+          widget.task.id != 's3-visa-decision',
     );
     scrubbed = scrubJourneyDisclaimerFooterText(scrubbed);
     if (scrubbed.isEmpty) return;

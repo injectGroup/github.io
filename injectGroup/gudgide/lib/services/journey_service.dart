@@ -338,7 +338,36 @@ class JourneyService {
     final next = raw is Map
         ? Map<String, dynamic>.from(raw)
         : <String, dynamic>{};
-    final existing = next[contract.milestoneKey];
+    var changed = _writeClosedActMilestone(
+      next,
+      contract.milestoneKey,
+    );
+    // Why: student/worker harvest stores "visa interview" on visa_interview, but
+    // s3-visa-decision owns interview+outcome — cascade so housing stops citing
+    // a provisional Dec interview window after decision is verified.
+    if (contract.milestoneKey == 'visa_decision') {
+      if (_writeClosedActMilestone(
+        next,
+        'visa_interview',
+        closedNote: 'Closed with visa decision',
+      )) {
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    await userRef.set({
+      'relocationMilestones': next,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Returns true when [milestones] was mutated for [key].
+  bool _writeClosedActMilestone(
+    Map<String, dynamic> milestones,
+    String key, {
+    String closedNote = 'Closed when Journey step verified',
+  }) {
+    final existing = milestones[key];
     final status = existing is Map
         ? '${existing['status'] ?? ''}'.trim().toLowerCase()
         : '';
@@ -347,35 +376,38 @@ class JourneyService {
     final priorNote =
         existing is Map ? '${existing['note'] ?? ''}'.trim() : '';
     // Why: "Awaiting booking…" notes on CLOSED keys still fuel re-reminders.
-    final scrubbedNote = _scrubOpenActionMilestoneNote(priorNote);
+    final scrubbedNote = _scrubOpenActionMilestoneNote(
+      priorNote,
+      fallback: closedNote,
+    );
     if (status == 'booked' || status == 'done') {
-      if (scrubbedNote == priorNote) return;
-      next[contract.milestoneKey] = {
+      if (scrubbedNote == priorNote) return false;
+      milestones[key] = {
         'status': status,
         'targetWindow': priorWindow,
         'note': scrubbedNote,
       };
-    } else {
-      next[contract.milestoneKey] = {
-        'status': 'done',
-        'targetWindow': priorWindow,
-        'note': scrubbedNote,
-      };
+      return true;
     }
-    await userRef.set({
-      'relocationMilestones': next,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    milestones[key] = {
+      'status': 'done',
+      'targetWindow': priorWindow,
+      'note': scrubbedNote,
+    };
+    return true;
   }
 
-  String _scrubOpenActionMilestoneNote(String note) {
+  String _scrubOpenActionMilestoneNote(
+    String note, {
+    String fallback = 'Closed when Journey step verified',
+  }) {
     final raw = note.trim();
-    if (raw.isEmpty) return 'Closed when Journey step verified';
+    if (raw.isEmpty) return fallback;
     if (RegExp(
       r'\b(awaiting|still\s+need|book(?:ing)?\s+(?:soon|now|window)|not\s+yet\s+booked)\b',
       caseSensitive: false,
     ).hasMatch(raw)) {
-      return 'Closed when Journey step verified';
+      return fallback;
     }
     return raw;
   }

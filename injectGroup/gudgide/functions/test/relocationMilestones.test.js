@@ -193,6 +193,100 @@ test("scrubClosedLogisticsReminders leaves TB language on the TB step", () => {
   assert.match(out, /TB\s*test/i);
 });
 
+test("closeMilestonesForVerifiedActTasks cascades visa_interview with visa decision", () => {
+  const { milestones, changed } = closeMilestonesForVerifiedActTasks(
+    {
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "30 December",
+        note: "Mentioned in Journey chat",
+      },
+    },
+    ["s3-visa-decision"]
+  );
+  assert.equal(changed, true);
+  assert.equal(milestones.visa_decision.status, "done");
+  assert.equal(milestones.visa_interview.status, "done");
+  assert.match(milestones.visa_interview.targetWindow || "", /30 December/i);
+});
+
+test("merge closes provisional visa_interview when visa_decision becomes done", () => {
+  const merged = mergeRelocationMilestones(
+    {
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "30 December",
+        note: "Mentioned in Journey chat",
+      },
+    },
+    {
+      visa_decision: {
+        status: "done",
+        targetWindow: "",
+        note: "Interview passed — waiting travel",
+      },
+    },
+    { allowInventBooked: true }
+  );
+  assert.equal(merged.visa_decision.status, "done");
+  assert.equal(merged.visa_interview.status, "done");
+});
+
+test("heuristic does not reopen visa_interview when s3-visa-decision is verified", () => {
+  const digest =
+    "[s1-learn-overview] user: One month for visa interview and TB test in December.";
+  const m = heuristicMilestonesFromText(
+    digest,
+    {
+      visa_decision: {
+        status: "done",
+        targetWindow: "",
+        note: "Closed when Journey step verified",
+      },
+    },
+    { verifiedActTaskIds: ["s3-visa-decision"] }
+  );
+  assert.equal(m.visa_decision.status, "done");
+  assert.equal(m.visa_interview.status, "done");
+});
+
+test("scrubClosedLogisticsReminders strips provisional visa interview on housing", () => {
+  const text =
+    "While keeping an eye on your provisional 30 December visa interview window, we need to make sure your accommodation plans stay completely protected from overseas rental fraud.\n\n" +
+    "Even though you have lined up a private room in a shared house for your Middlesex studies, keep these essential watch-fors front and centre:";
+  const out = scrubClosedLogisticsReminders(text, {
+    journeyTaskId: "s3-scam-housing",
+    milestones: {
+      visa_decision: { status: "done", targetWindow: "", note: "" },
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "30 December",
+        note: "Mentioned",
+      },
+    },
+  });
+  assert.doesNotMatch(out, /visa interview/i);
+  assert.doesNotMatch(out, /30 December/i);
+  assert.match(out, /accommodation plans|watch-fors|Middlesex/i);
+});
+
+test("formatLogisticsPlanBlock hides OPEN visa_interview after visa_decision CLOSED", () => {
+  const block = formatLogisticsPlanBlock(
+    {
+      visa_decision: { status: "done", targetWindow: "", note: "" },
+      visa_interview: {
+        status: "provisional",
+        targetWindow: "30 December",
+        note: "Mentioned",
+      },
+    },
+    "one month for visa interview"
+  );
+  assert.match(block, /visa_interview: done/i);
+  assert.doesNotMatch(block, /OPEN \(still need action[\s\S]*visa_interview/);
+  assert.match(block, /visa_decision is CLOSED/i);
+});
+
 test("closeMilestonesForVerifiedActTasks leaves booked alone", () => {
   const { milestones, changed } = closeMilestonesForVerifiedActTasks(
     {

@@ -239,4 +239,30 @@ void main() {
     expect(healed.single['text']!.toLowerCase(), isNot(contains('iom')));
     expect(healed.single['text']!.toLowerCase(), isNot(contains('tb test')));
   });
+
+  test('heals provisional visa interview nags after visa decision verified', () {
+    final healed = healClosedLogisticsReminders(
+      history: [
+        {
+          'role': 'model',
+          'text':
+              'While keeping an eye on your provisional 30 December visa '
+              'interview window, we need to make sure your accommodation plans '
+              'stay completely protected from overseas rental fraud.\n\n'
+              'Even though you have lined up a private room for Middlesex, keep '
+              'these essential watch-fors front and centre:',
+        },
+      ],
+      taskId: 's3-scam-housing',
+      tbStepVerified: true,
+      vacStepVerified: true,
+      visaDecisionVerified: true,
+    );
+    final text = healed.single['text']!.toLowerCase();
+    expect(text, contains('middlesex'));
+    expect(text, contains('watch-fors'));
+    expect(text, isNot(contains('visa interview')));
+    expect(text, isNot(contains('30 december')));
+    expect(text, isNot(contains('provisional')));
+  });
 }
