@@ -146,17 +146,19 @@ const kJourneyActContracts = <String, JourneyActContract>{
     command:
         'Get the REAL written terms they are being asked to accept (draft '
         'AST/tenancy, offer + clauses, or holding-deposit terms — not a generic '
-        'web sample). Upload under Workspace → Documents → Housing lease / '
-        'tenancy. When uploaded — or list_workspace_summary shows housing_lease '
-        'with a file — call analyse_workspace_document mode=lease_review and '
-        'give Path A red-flag feedback (not legal advice; never say sign / do '
-        'not sign). Halls/hostel with no private lease: confirm that instead. '
-        'Do NOT pitch paid advisers. Only if they clearly ask for a human check '
-        'or sound stuck getting someone to look: point once to Lounge → Private '
-        'AI for Path A support (not legal sign-off). Then note concerns in Draft.',
+        'web sample). Ask them to attach from Reply here (paperclip) — it saves '
+        'to Workspace → Documents → Housing lease / tenancy without leaving chat '
+        '(Documents section still works). When uploaded — or list_workspace_summary '
+        'shows housing_lease with a file — call analyse_workspace_document '
+        'mode=lease_review and give Path A red-flag feedback (not legal advice; '
+        'never say sign / do not sign). Halls/hostel with no private lease: '
+        'confirm that instead. Do NOT pitch paid advisers. Only if they clearly '
+        'ask for a human check or sound stuck getting someone to look: point once '
+        'to Lounge → Private AI for Path A support (not legal sign-off). Then note '
+        'concerns in Draft.',
     proofHint:
-        'real written terms in Documents + conversational red-flag review, or '
-        'halls/hostel — no private lease',
+        'real written terms in Documents (attach from chat or Documents) + '
+        'conversational red-flag review, or halls/hostel — no private lease',
   ),
   's3-fx-transfer': JourneyActContract(
     taskId: 's3-fx-transfer',

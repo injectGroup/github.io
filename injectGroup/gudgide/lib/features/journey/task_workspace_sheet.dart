@@ -10,6 +10,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_form_reveal.dart';
 import 'package:gudgide/features/journey/journey_known_profile.dart';
@@ -100,6 +101,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   String? _trackChoice;
   bool _busy = false;
   bool _companionBusy = false;
+  /// Why: attach runs capture sheets while Reply here stays editable.
+  bool _attachBusy = false;
   bool _companionOpen = false;
 
   /// Why: learn auto-complete + Finish briefing must not double-submit.
@@ -1290,11 +1293,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     );
   }
 
-  /// Reply field + Send, pinned above the keyboard by [build].
+  /// Reply field + Attach + Send, pinned above the keyboard by [build].
   Widget _companionComposer() {
     // Why: only Send is gated — disabling the TextField during busy/reveal left
     // restored drafts (e.g. "ye") visible but uneditable if busy/reveal stuck.
     final canSend = !_companionBusy && _revealingIndex < 0;
+    final canAttach = !_companionBusy && !_attachBusy && _revealingIndex < 0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1317,7 +1321,23 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
             },
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: IconButton(
+            tooltip: _attachBusy
+                ? 'Uploading…'
+                : 'Attach to Documents',
+            onPressed: canAttach ? _attachDocumentFromComposer : null,
+            icon: _attachBusy
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const AppIcon(GudgideIcon.attachment, size: 22),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: ChatSendButton(
@@ -1328,6 +1348,125 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         ),
       ],
     );
+  }
+
+  /// Scan / photo / gallery from Reply here → Workspace Documents vault.
+  Future<void> _attachDocumentFromComposer() async {
+    if (_attachBusy || _companionBusy) return;
+    setState(() => _attachBusy = true);
+    try {
+      final result = await JourneyChatDocumentAttach.promptAndUpload(
+        context,
+        session: widget.session,
+        journeyTaskId: widget.task.id,
+      );
+      if (!mounted) return;
+      if (result == null) {
+        setState(() => _attachBusy = false);
+        return;
+      }
+      final url = result.document.downloadUrl?.trim();
+      setState(() {
+        _attachBusy = false;
+        if (url != null && url.isNotEmpty) {
+          _fileUrl = url;
+        }
+        _error = null;
+      });
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.confirmationLabel)),
+      );
+      await _notifyCompanionOfDocumentAttach(result);
+    } catch (e) {
+      debugPrint('journey_chat_attach_failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _attachBusy = false;
+        _error = 'Upload failed. Try again from Reply here or Documents.';
+      });
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Upload failed. Try again.')),
+      );
+    }
+  }
+
+  /// Quiet RAG turn so the host can list/analyse the vault without leaving chat.
+  Future<void> _notifyCompanionOfDocumentAttach(
+    JourneyChatAttachResult result,
+  ) async {
+    if (!mounted || _companionBusy) return;
+    final allowed = await ensureAiConsent(context: context, rag: _rag);
+    if (!mounted || !allowed) {
+      setState(() {
+        _history.add({'role': 'user', 'text': result.confirmationLabel});
+      });
+      unawaited(_persistCompanionHistory());
+      return;
+    }
+    setState(() {
+      _clearCompanionReveal();
+      _companionBusy = true;
+      _error = null;
+      _history.add({'role': 'user', 'text': result.confirmationLabel});
+    });
+    try {
+      final reply = await _rag.ask(
+        journeyDocumentAttachedMessage(
+          checklistItemId: result.item.id,
+          title: result.item.title,
+        ),
+        context: _journeyAskContext(),
+      );
+      if (!mounted) return;
+      var modelText = reply.text.trim();
+      if (modelText.isEmpty) {
+        modelText =
+            'Got it — I can see that in Documents. Say when you want me to '
+            'review it, or keep chatting.';
+      }
+      var autofill = reply.autofillText?.trim();
+      if (autofill != null && autofill.isNotEmpty) {
+        modelText =
+            '$modelText\n\n—\nSuggested draft:\n${aiMessagePlainText(autofill)}';
+      }
+      autofill = _resolveAndApplyAutofill(
+        modelText: modelText,
+        autofillFromReply: autofill,
+      );
+      if (reply.offline &&
+          !modelText.contains(kGuideOfflineRecoveryCopy)) {
+        modelText =
+            '$modelText\n\n($kGuideOfflineRecoveryCopy)';
+      }
+      _ingestActMilestoneFromReply(reply);
+      final processReady = _processReadyFromReply(
+        stageComplete: reply.stageComplete,
+        autofill: autofill,
+      );
+      setState(() {
+        _clearCompanionReveal();
+        _appendModelTurn(
+          modelText,
+          citations: reply.citations,
+          checklist: reply.checklist,
+        );
+        _companionAppActions = reply.appActions;
+        _companionBusy = false;
+        if (processReady) _markCompanionProcessReady();
+        if (reply.workspaceActions.isNotEmpty) {
+          _workspaceActions = reply.workspaceActions;
+        }
+      });
+      await _persistCompanionHistory();
+    } catch (e) {
+      debugPrint('journey_chat_attach_notify_failed: $e');
+      if (!mounted) return;
+      setState(() => _companionBusy = false);
+    } finally {
+      if (mounted && _companionBusy) {
+        setState(() => _companionBusy = false);
+      }
+    }
   }
 
   Widget _companionTurn({

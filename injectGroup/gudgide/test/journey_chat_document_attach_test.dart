@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
+import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_models.dart';
+
+void main() {
+  group('resolveCatalogItemForJourneyTask', () {
+    test('maps housing lease ACT to Documents checklist', () {
+      final item = resolveCatalogItemForJourneyTask('s3-housing-lease');
+      expect(item, isNotNull);
+      expect(item!.id, 'housing_lease');
+      expect(item.title, 'Housing lease / tenancy');
+    });
+
+    test('maps CV step to Documents checklist', () {
+      final item = resolveCatalogItemForJourneyTask('s5-cv');
+      expect(item, isNotNull);
+      expect(item!.id, 'cv');
+    });
+
+    test('returns null for unmapped Journey task', () {
+      expect(resolveCatalogItemForJourneyTask('s3-fx-transfer'), isNull);
+      expect(resolveCatalogItemForJourneyTask('unknown-task'), isNull);
+    });
+
+    test('matches checklistIdForJourneyTask map', () {
+      for (final taskId in const [
+        's2-workers-english',
+        's3-housing-lease',
+        's5-cv',
+      ]) {
+        final checklistId = checklistIdForJourneyTask(taskId);
+        final item = resolveCatalogItemForJourneyTask(taskId);
+        expect(checklistId, isNotNull);
+        expect(item?.id, checklistId);
+      }
+    });
+  });
+
+  group('journeyDocumentAttachedMessage', () {
+    test('tags checklist id for the host and steers away from leaving chat', () {
+      final msg = journeyDocumentAttachedMessage(
+        checklistItemId: 'housing_lease',
+        title: 'Housing lease / tenancy',
+      );
+      expect(msg, contains('[JOURNEY_DOCUMENT_ATTACHED]'));
+      expect(msg, contains('checklistItemId=housing_lease'));
+      expect(msg, contains('Housing lease / tenancy'));
+      expect(msg, contains('list_workspace_summary'));
+      expect(msg.toLowerCase(), contains('do not tell them to leave chat'));
+    });
+  });
+
+  group('JourneyChatAttachResult', () {
+    test('confirmation names Documents slot', () {
+      final item = WorkspaceDocumentCatalog.byId('housing_lease')!;
+      final result = JourneyChatAttachResult(
+        document: WorkspaceDocument(
+          id: 'doc-test',
+          checklistItemId: item.id,
+          title: item.title,
+          sectionTags: item.sectionTags.map((e) => e.tag).toList(),
+        ),
+        item: item,
+      );
+      expect(
+        result.confirmationLabel,
+        'Attached to Documents → Housing lease / tenancy',
+      );
+    });
+  });
+}

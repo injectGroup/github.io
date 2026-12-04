@@ -368,7 +368,22 @@ void main() {
         r'if \(_companionOpen\)\s*Padding\(\s*padding:\s*EdgeInsets\.fromLTRB\([\s\S]*?child:\s*_companionComposer\(\),\s*\),',
       ).hasMatch(source),
       isTrue,
-      reason: 'Pinned keyboard bar must be Reply here only (no Submit CTA)',
+      reason: 'Pinned keyboard bar must be Reply here (+ attach) only (no Submit CTA)',
+    );
+    expect(
+      source.contains('_attachDocumentFromComposer'),
+      isTrue,
+      reason: 'Reply here must expose attach → Documents without leaving chat',
+    );
+    expect(
+      source.contains('GudgideIcon.attachment'),
+      isTrue,
+      reason: 'Composer attach control uses the attachment icon',
+    );
+    expect(
+      source.contains('JourneyChatDocumentAttach'),
+      isTrue,
+      reason: 'Composer attach must reuse Documents vault upload helper',
     );
     expect(
       source.contains('enabled: canSend'),

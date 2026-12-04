@@ -170,7 +170,7 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 
 ### Journey bridge
 
-`submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; two doors (Journey sheet + Documents tab).
+`submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; doors: Documents tab, Journey Draft upload, and **Reply here paperclip** (`JourneyChatDocumentAttach` → `uploadDocument`).
 
 Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Documents (`workspace.documents` chip) and requires a confirmation that important papers are saved digitally before the step completes.
 
@@ -189,7 +189,7 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
 - After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
 - Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
 - Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
-- **Housing lease / tenancy** (`housing_lease`, Journey `s3-housing-lease` **Get written terms for AI red-flag check**): **conversation-only**. Overseas advance-fee search safety is `s3-scam-housing`. Stage 4 `s4-housing` is **Move-in day pack** (not lease review). There is no Review lease button and no client auto-review. When the member says they uploaded — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review` and replies with Path A red-flag feedback in chat. Ask-only Private AI / staff support pointer (not legal sign-off). Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
+- **Housing lease / tenancy** (`housing_lease`, Journey `s3-housing-lease` **Get written terms for AI red-flag check**): **conversation-only**. Overseas advance-fee search safety is `s3-scam-housing`. Stage 4 `s4-housing` is **Move-in day pack** (not lease review). There is no Review lease button and no client auto-review. Prefer **attach from Reply here** (paperclip) so the file lands in Documents without leaving chat; Documents section still works. When the member says they uploaded — after `[JOURNEY_DOCUMENT_ATTACHED]` — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review` and replies with Path A red-flag feedback in chat. Ask-only Private AI / staff support pointer (not legal sign-off). Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
 - Never claims authenticity, legal approval, or that the member should/should not sign
 - Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A; tracked as `[After Apple gate] Human lease / tenancy support`)
 
