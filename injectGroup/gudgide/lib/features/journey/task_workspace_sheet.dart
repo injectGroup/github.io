@@ -1006,10 +1006,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // Why: Back/Close scrolls with the page; floating reveal on scroll-up so
     // long chats do not force a trip back to the top (not permanently sticky).
     // Why: drag-dismiss also needs the unsubmitted-draft guard (Back alone is not enough).
+    // Why: catch-up still needs the real step/subprocess name in nav;
+    // framing stays in subtitle + body privacy note (not a generic title).
     final sheetHeader = AppSheetHeader(
-      title: widget.isBackfill
-          ? 'How long did this stage take you?'
-          : def.title,
+      title: def.title,
       subtitle: _headerSubtitle,
       onBack: () {
         unawaited(_close());

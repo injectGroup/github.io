@@ -229,6 +229,21 @@ void main() {
       reason: 'In-flow AppSheetHeader must live inside ScrollRevealHeaderBody',
     );
     expect(
+      source.contains("'How long did this stage take you?'"),
+      isFalse,
+      reason: 'Catch-up nav must use def.title, not a generic question',
+    );
+    expect(
+      RegExp(r'title:\s*def\.title').hasMatch(source),
+      isTrue,
+      reason: 'AppSheetHeader title must stay the real step/subprocess name',
+    );
+    expect(
+      source.contains("'Catch up · rough timeline'"),
+      isTrue,
+      reason: 'Catch-up framing stays in the header subtitle',
+    );
+    expect(
       source.contains('reply.stageComplete'),
       isTrue,
       reason: 'Learn auto-complete must key off companion stageComplete',
