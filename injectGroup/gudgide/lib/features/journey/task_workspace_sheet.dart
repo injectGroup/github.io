@@ -95,6 +95,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     with WidgetsBindingObserver {
   late final TextEditingController _text;
   late final TextEditingController _companionInput;
+  late final FocusNode _companionFocus;
   String? _fileUrl;
   String? _trackChoice;
   bool _busy = false;
@@ -310,6 +311,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _formDraftSentToCompanion = widget.task.submissionText.trim();
     _formDraftPersisted = widget.task.submissionText;
     _companionInput = TextEditingController();
+    _companionFocus = FocusNode(debugLabel: 'journey_reply_here');
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
         : widget.task.attachedFileUrl;
@@ -755,6 +757,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   /// First live companion turn: LLM cold-opens with character + first question.
   Future<void> _bootstrapCompanionHost() async {
     if (!mounted || _companionBusy) return;
+    // Why: host turn replaces opening reveal — unlock Send + keep typing free.
+    if (_revealingIndex >= 0) {
+      setState(_clearCompanionReveal);
+    }
     if (!journeyNeedsHostBootstrap(
       history: _history,
       companionHostStarted: widget.task.companionHostStarted,
@@ -948,7 +954,28 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _companionInput.removeListener(_onCompanionDraftChanged);
     _text.dispose();
     _companionInput.dispose();
+    _companionFocus.dispose();
     super.dispose();
+  }
+
+  /// Why: after a stuck opening reveal, never leave Send gated forever.
+  void _clearCompanionReveal() {
+    if (_revealingIndex < 0 &&
+        _revealPhase == _CompanionRevealPhase.text) {
+      return;
+    }
+    _revealTimer?.cancel();
+    _revealingIndex = -1;
+    _revealPhase = _CompanionRevealPhase.text;
+  }
+
+  void _refocusCompanionComposer() {
+    if (!mounted || _companionBusy) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _companionBusy) return;
+      if (!_companionFocus.canRequestFocus) return;
+      _companionFocus.requestFocus();
+    });
   }
 
   (double, int, int) _stageProgress() {
@@ -1260,6 +1287,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
 
   /// Reply field + Send, pinned above the keyboard by [build].
   Widget _companionComposer() {
+    // Why: only Send is gated — disabling the TextField during busy/reveal left
+    // restored drafts (e.g. "ye") visible but uneditable if busy/reveal stuck.
     final canSend = !_companionBusy && _revealingIndex < 0;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1267,18 +1296,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         Expanded(
           child: TextField(
             controller: _companionInput,
+            focusNode: _companionFocus,
             minLines: 1,
             maxLines: 3,
             maxLength: 1000,
             buildCounter: nearLimitCounter,
-            enabled: canSend,
             textInputAction: TextInputAction.send,
             decoration: const InputDecoration(
               // Why: short prompt; companion may ask first or member replies.
               labelText: 'Reply here',
               border: OutlineInputBorder(),
             ),
-            onSubmitted: (_) => _sendCompanionMessage(),
+            onSubmitted: (_) {
+              if (canSend) _sendCompanionMessage();
+            },
           ),
         ),
         const SizedBox(width: 8),
@@ -1511,6 +1542,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       return;
     }
     setState(() {
+      _clearCompanionReveal();
       _companionBusy = true;
       _error = null;
       _history.add({'role': 'user', 'text': msg});
@@ -1547,6 +1579,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         autofill: autofill,
       );
       setState(() {
+        _clearCompanionReveal();
         _appendModelTurn(
           modelText,
           citations: reply.citations,
@@ -1563,6 +1596,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           _workspaceActions = reply.workspaceActions;
         }
       });
+      _refocusCompanionComposer();
       // Why: opening welcome beats persist with the thread (no disposable chrome).
       await _persistCompanionHistory();
       if (!mounted) return;
@@ -1583,13 +1617,19 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       debugPrint('journey_companion_failed: $e');
       if (!mounted) return;
       setState(() {
+        _clearCompanionReveal();
         _companionBusy = false;
         _error = 'Companion unavailable right now. Try again in a moment.';
       });
+      _refocusCompanionComposer();
     } finally {
       // Why: never leave Send stuck on Thinking… after network/auth hangs.
       if (mounted && _companionBusy) {
-        setState(() => _companionBusy = false);
+        setState(() {
+          _clearCompanionReveal();
+          _companionBusy = false;
+        });
+        _refocusCompanionComposer();
       }
     }
   }

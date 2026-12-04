@@ -371,6 +371,17 @@ void main() {
       reason: 'Pinned keyboard bar must be Reply here only (no Submit CTA)',
     );
     expect(
+      source.contains('enabled: canSend'),
+      isFalse,
+      reason:
+          'Reply here must stay editable; only Send is gated by canSend',
+    );
+    expect(
+      source.contains('_companionFocus'),
+      isTrue,
+      reason: 'Composer keeps a FocusNode so typing can resume after AI turns',
+    );
+    expect(
       source.contains('kJourneyFormUpdateMessage'),
       isTrue,
       reason: 'Idle form edits must notify the companion host',
