@@ -565,6 +565,20 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         destinationCountry: widget.session.destinationCountry,
       ),
       journeyOpeningAskHint: def.openingAsk,
+      journeyImpactAdvisory:
+          widget.session.journey?.lastImpactCompanionAdvisory,
+    );
+  }
+
+  void _maybeShowImpactNotice() {
+    final advisory =
+        widget.session.journey?.lastImpactAdvisory?.trim() ?? '';
+    if (advisory.isEmpty || !mounted) return;
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(advisory),
+        duration: const Duration(seconds: 6),
+      ),
     );
   }
 
@@ -1615,6 +1629,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _briefingReopened = false;
         _learnCompletedThisOpen = true;
       });
+      _maybeShowImpactNotice();
     } catch (e) {
       setState(() {
         _error = e.toString().contains('coming_soon')
@@ -1926,6 +1941,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _submissionCompletedThisOpen = true;
       });
       unawaited(_handoffDraftToWorkspaceNotes());
+      _maybeShowImpactNotice();
     } catch (e) {
       setState(() {
         _error = e.toString().contains('coming_soon')

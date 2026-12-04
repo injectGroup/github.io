@@ -435,11 +435,15 @@ class JourneyProgress {
     List<String>? sharedStageWinIds,
     this.entryStageId,
     this.lastRerouteSummary,
+    this.lastImpactAdvisory,
+    this.lastImpactCompanionAdvisory,
+    List<String>? lastImpactTaskIds,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
         tasks = tasks ?? [],
-        sharedStageWinIds = sharedStageWinIds ?? [];
+        sharedStageWinIds = sharedStageWinIds ?? [],
+        lastImpactTaskIds = lastImpactTaskIds ?? [];
 
   MigrationPathway? pathway;
   Corridor corridor;
@@ -465,7 +469,23 @@ class JourneyProgress {
   /// Last pathway-switch summary for Settings / Journey honesty.
   String? lastRerouteSummary;
 
+  /// Member-facing summary after an upstream re-finish changed later steps.
+  String? lastImpactAdvisory;
+
+  /// Companion / prompt fuel for the same impact (ordered step list).
+  String? lastImpactCompanionAdvisory;
+
+  /// Task ids still needing a revisit after the last upstream impact.
+  List<String> lastImpactTaskIds;
+
   bool wasStageWinShared(String stageId) => sharedStageWinIds.contains(stageId);
+
+  /// Clears stored upstream-impact advisory (member dismissed or all re-done).
+  void clearImpactAdvisory() {
+    lastImpactAdvisory = null;
+    lastImpactCompanionAdvisory = null;
+    lastImpactTaskIds.clear();
+  }
 
   JourneyStageUiStatus statusFor(String stageId) =>
       stageStatus[stageId] ?? JourneyStageUiStatus.locked;

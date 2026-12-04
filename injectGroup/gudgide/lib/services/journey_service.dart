@@ -15,6 +15,7 @@ import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
+import 'package:gudgide/features/journey/journey_upstream_impact.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
@@ -507,6 +508,10 @@ class JourneyService {
       throw StateError('use_advisor_checkpoint_flow');
     }
 
+    // Why: detect re-finish of an already verified step for upstream impact.
+    final priorStatus = task.status;
+    final priorSubmission = task.submissionText;
+
     if (submissionText != null) task.submissionText = submissionText;
     if (attachedFileUrl != null) task.attachedFileUrl = attachedFileUrl;
 
@@ -530,6 +535,14 @@ class JourneyService {
       if (uid != null) {
         await _closeActMilestoneForVerifiedTask(uid, task.id);
       }
+      await _cascadeAfterUpstreamRevisit(
+        session: session,
+        progress: progress,
+        task: task,
+        priorStatus: priorStatus,
+        priorSubmission: priorSubmission,
+      );
+      await _clearImpactIdIfResolved(session, progress, task);
       await _maybeCompleteStage(session, progress, task.def.stageId);
       // Why: Workspace calendar must reflect verified deliverables without a manual Refresh.
       unawaited(_syncWorkspaceQuietly(session));
@@ -558,12 +571,107 @@ class JourneyService {
     }
 
     if (audit.verified) {
+      await _cascadeAfterUpstreamRevisit(
+        session: session,
+        progress: progress,
+        task: task,
+        priorStatus: priorStatus,
+        priorSubmission: priorSubmission,
+      );
+      await _clearImpactIdIfResolved(session, progress, task);
       await _maybeCompleteStage(session, progress, task.def.stageId);
       // Why: fire-and-forget cheap extract — never block the user on harvest.
       unawaited(_harvestInsight(session, task, backfill: false));
     }
     // Why: verified or needsRevision both change calendar colorState / streak.
     unawaited(_syncWorkspaceQuietly(session));
+    session.applyJourneyProgress(progress);
+  }
+
+  /// Member dismissed the Journey impact banner.
+  Future<void> dismissImpactAdvisory(SessionState session) async {
+    final progress = session.journey;
+    if (progress == null) return;
+    progress.clearImpactAdvisory();
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
+  /// When a previously verified step is re-finished with a meaningful change,
+  /// mark later overlapping / edged verified steps for revision and store advice.
+  Future<JourneyImpactPlan?> _cascadeAfterUpstreamRevisit({
+    required SessionState session,
+    required JourneyProgress progress,
+    required JourneyTaskState task,
+    required JourneyTaskStatus priorStatus,
+    required String priorSubmission,
+  }) async {
+    if (priorStatus != JourneyTaskStatus.verified) return null;
+
+    final isLearn = task.def.kind == JourneyTaskKind.learn;
+    final textChanged =
+        submissionMeaningfullyChanged(priorSubmission, task.submissionText);
+    // Learn re-finish has no draft text — still run edges/fields. Submit only
+    // when the answer text actually changed.
+    if (!isLearn && !textChanged) return null;
+
+    final plan = planUpstreamImpact(
+      sourceTaskId: task.id,
+      progress: progress,
+      forceSourceFields: true,
+    );
+    if (plan.isEmpty) return null;
+
+    applyUpstreamImpactPlan(progress, plan);
+    for (final id in plan.affectedTaskIds) {
+      JourneyTaskState? affected;
+      for (final t in progress.tasks) {
+        if (t.id == id) {
+          affected = t;
+          break;
+        }
+      }
+      if (affected != null) {
+        await _saveTask(session, progress, affected);
+      }
+    }
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+    return plan;
+  }
+
+  Future<void> _clearImpactIdIfResolved(
+    SessionState session,
+    JourneyProgress progress,
+    JourneyTaskState task,
+  ) async {
+    if (task.status != JourneyTaskStatus.verified) return;
+    if (!progress.lastImpactTaskIds.contains(task.id)) return;
+    progress.lastImpactTaskIds.remove(task.id);
+    if (progress.lastImpactTaskIds.isEmpty) {
+      progress.clearImpactAdvisory();
+    } else {
+      // Refresh summary titles for remaining ids.
+      final titles = <String>[];
+      for (final id in progress.lastImpactTaskIds) {
+        for (final t in progress.tasks) {
+          if (t.id == id) {
+            titles.add(t.def.title);
+            break;
+          }
+        }
+      }
+      progress.lastImpactAdvisory =
+          'Please revisit ${titles.length} step${titles.length == 1 ? '' : 's'} '
+          'so they match your latest answers: ${titles.join('; ')}.';
+      progress.lastImpactCompanionAdvisory =
+          'Member still needs to revisit, in order:\n'
+          '${[
+            for (var i = 0; i < progress.lastImpactTaskIds.length; i++)
+              '${i + 1}. ${titles[i]} (Journey → ${progress.lastImpactTaskIds[i]})',
+          ].join('\n')}';
+    }
+    await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
   }
 
@@ -1043,6 +1151,17 @@ class JourneyService {
       if (progress.lastRerouteSummary != null &&
           progress.lastRerouteSummary!.trim().isNotEmpty)
         'lastRerouteSummary': progress.lastRerouteSummary,
+      // Why: merge must clear stale impact banners when the member dismisses
+      // or finishes every listed step.
+      'lastImpactAdvisory':
+          (progress.lastImpactAdvisory ?? '').trim().isNotEmpty
+              ? progress.lastImpactAdvisory
+              : FieldValue.delete(),
+      'lastImpactCompanionAdvisory':
+          (progress.lastImpactCompanionAdvisory ?? '').trim().isNotEmpty
+              ? progress.lastImpactCompanionAdvisory
+              : FieldValue.delete(),
+      'lastImpactTaskIds': progress.lastImpactTaskIds,
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
           ? Timestamp.fromDate(progress.arrivedAt!)
@@ -1071,6 +1190,20 @@ class JourneyService {
     final rerouteSummary = '${data['lastRerouteSummary'] ?? ''}'.trim();
     if (rerouteSummary.isNotEmpty) {
       progress.lastRerouteSummary = rerouteSummary;
+    }
+    final impactAdvisory = '${data['lastImpactAdvisory'] ?? ''}'.trim();
+    if (impactAdvisory.isNotEmpty) {
+      progress.lastImpactAdvisory = impactAdvisory;
+    }
+    final impactCompanion =
+        '${data['lastImpactCompanionAdvisory'] ?? ''}'.trim();
+    if (impactCompanion.isNotEmpty) {
+      progress.lastImpactCompanionAdvisory = impactCompanion;
+    }
+    if (data['lastImpactTaskIds'] is List) {
+      progress.lastImpactTaskIds
+        ..clear()
+        ..addAll((data['lastImpactTaskIds'] as List).map((e) => '$e'));
     }
     if (data['badges'] is List) {
       progress.badges

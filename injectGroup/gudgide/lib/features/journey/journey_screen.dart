@@ -160,6 +160,46 @@ class _JourneyScreenState extends State<JourneyScreen>
                 ),
               ),
             ),
+            if ((progress.lastImpactAdvisory ?? '').trim().isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AppSectionCard(
+                  title: 'Updates needed',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        progress.lastImpactAdvisory!,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final taskId in progress.lastImpactTaskIds)
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _openImpactTask(taskId, progress),
+                              child: Text(_impactTaskLabel(taskId, progress)),
+                            ),
+                          TextButton(
+                            onPressed: () async {
+                              await _journeyService
+                                  .dismissImpactAdvisory(session);
+                              if (!mounted) return;
+                              setState(() {});
+                            },
+                            child: const Text('Dismiss'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: AppSectionCard(
@@ -427,6 +467,29 @@ class _JourneyScreenState extends State<JourneyScreen>
           ),
       ],
     );
+  }
+
+  String _impactTaskLabel(String taskId, JourneyProgress progress) {
+    for (final t in progress.tasks) {
+      if (t.id == taskId) return t.def.title;
+    }
+    return taskId;
+  }
+
+  Future<void> _openImpactTask(
+    String taskId,
+    JourneyProgress progress,
+  ) async {
+    JourneyTaskState? task;
+    for (final t in progress.tasks) {
+      if (t.id == taskId) {
+        task = t;
+        break;
+      }
+    }
+    if (task == null) return;
+    final stage = JourneyCatalog.stageById(task.def.stageId);
+    await _openTask(stage, task, progress);
   }
 
   Future<void> _openTask(

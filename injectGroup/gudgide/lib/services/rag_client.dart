@@ -165,6 +165,7 @@ class RagAskContext {
     this.journeyCollectFields = const [],
     this.journeyProcessMap,
     this.journeyOpeningAskHint,
+    this.journeyImpactAdvisory,
     this.roomId,
     this.replyClientId,
   });
@@ -216,6 +217,9 @@ class RagAskContext {
 
   /// Catalogue openingAsk as theme fuel only — the LLM paraphrases; never recite.
   final String? journeyOpeningAskHint;
+
+  /// Ordered downstream revisit advice after an upstream re-finish.
+  final String? journeyImpactAdvisory;
 
   /// When set, `ragChat` also publishes the AI reply into this Tier 1 room.
   final String? roomId;
@@ -488,6 +492,9 @@ class RagClient {
           'journeyProcessMap': context.journeyProcessMap,
         if (context.journeyOpeningAskHint != null)
           'journeyOpeningAskHint': context.journeyOpeningAskHint,
+        if (context.journeyImpactAdvisory != null &&
+            context.journeyImpactAdvisory!.trim().isNotEmpty)
+          'journeyImpactAdvisory': context.journeyImpactAdvisory!.trim(),
         if (context.authEvent != null && context.authEvent!.isNotEmpty)
           'authEvent': context.authEvent,
         if (context.onboardingState != null)

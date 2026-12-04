@@ -693,6 +693,7 @@ function buildSystemInstruction({
   journeyCollectFields = [],
   journeyProcessMap = null,
   journeyOpeningAskHint = null,
+  journeyImpactAdvisory = null,
   relocationProfile = null,
   relocationMilestones = null,
   priorJourneyAnswers = "",
@@ -938,6 +939,9 @@ JOURNEY COMPANION — you HOST this step's conversation (curriculum stays in the
 - Theme hint for THIS step (fuel only — paraphrase in your own words; never paste as a canned quiz): ${askHint || "n/a"}.
 - PROCESS MAP (every step in this member's Journey, by stage; name related steps from here in plain words, never invent steps):
 ${journeyProcessMap || "n/a"}
+- UPSTREAM IMPACT ADVISORY (app-computed after they re-finished an earlier step; empty means none):
+${journeyImpactAdvisory || "n/a"}
+- When UPSTREAM IMPACT ADVISORY is not n/a: tell them warmly what changed upstream, which later steps need a revisit (use the ordered list), and where in Journey to open them (name titles in plain words). Prefer appActions that deep-link when helpful. Do not invent extra steps; do not change progress yourself; do not tell them to tap sheet CTAs.
 ${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
@@ -1371,6 +1375,7 @@ async function runVertexAgent(ctx, handlers) {
     journeyCollectFields = [],
     journeyProcessMap = null,
     journeyOpeningAskHint = null,
+    journeyImpactAdvisory = null,
     relocationProfile = null,
     relocationMilestones = null,
     priorJourneyAnswers = "",
@@ -1494,6 +1499,7 @@ async function runVertexAgent(ctx, handlers) {
       journeyCollectFields,
       journeyProcessMap,
       journeyOpeningAskHint,
+      journeyImpactAdvisory,
       relocationProfile,
       relocationMilestones,
       priorJourneyAnswers,

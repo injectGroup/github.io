@@ -156,6 +156,8 @@ When a **live** interview/help/draft is finished, the companion closes with a sh
 
 **Process drift:** the companion receives a stage → step outline (`journeyProcessMap`, built by `JourneyCatalog.processMapForCompanion` for the member's pathway). When a member asks about another stage, another step, or something off-topic, the prompt guides it (judgement, not a fixed script) to acknowledge briefly, remind them this is a step-by-step process, and offer one of: finish this step, move to a related step from the map, or point to the Chat section for topics outside the Journey. It must never refuse to talk or change progress itself.
 
+**Upstream re-finish impact:** when a member re-finishes an already **verified** step with a meaningful change (learn re-finish, or submit text that actually changed), `journey_upstream_impact.dart` plans later affected verified steps via collect-field overlap plus a small explicit edge map (e.g. visa decision → housing/flights). Those steps move to `needsRevision`, completed stages reopen to `active`, and Journey shows an actionable **Updates needed** card with deep links. The companion receives `journeyImpactAdvisory` and should advise what to redo and where — without changing progress itself. Booked/done relocation milestones are **not** auto-downgraded.
+
 Companion turns persist on `journeys/{uid}/tasks/{taskId}.companionHistory` (capped) so refresh keeps the thread. UI renders replies via `AiMessageText` / strips leftover markdown markers so members never see raw `**`.
 
 Community Chat merges recent `communityWisdom` / Journey harvest snippets into retrieval for bank/timeline questions.

@@ -1030,6 +1030,9 @@ exports.ragChat = onCall(
     const journeyOpeningAskHint = request.data?.journeyOpeningAskHint
       ? String(request.data.journeyOpeningAskHint).slice(0, 400)
       : null;
+    const journeyImpactAdvisory = request.data?.journeyImpactAdvisory
+      ? String(request.data.journeyImpactAdvisory).slice(0, 2000)
+      : null;
     const globalRelocationKeys = new Set([
       "highestQualification",
       "institution",
@@ -1517,6 +1520,7 @@ exports.ragChat = onCall(
           journeyCollectFields,
           journeyProcessMap,
           journeyOpeningAskHint,
+          journeyImpactAdvisory,
           relocationProfile,
           relocationMilestones,
           priorJourneyAnswers,
