@@ -41,6 +41,14 @@ void main() {
       JourneyActProofMode.completion,
     );
     expect(
+      journeyActContractFor('s3-housing-lease')?.milestoneKey,
+      'housing_lease',
+    );
+    expect(
+      journeyActContractFor('s3-housing-lease')?.proofMode,
+      JourneyActProofMode.completion,
+    );
+    expect(
       journeyActContractFor('s3-fx-transfer')?.milestoneKey,
       'fx_transfer',
     );
@@ -82,7 +90,7 @@ void main() {
   });
 
   test('Stage 4–7 completion ACTs have hard gates', () {
-    expect(journeyActContractFor('s4-housing')?.milestoneKey, 'housing_lease');
+    expect(journeyActContractFor('s4-housing')?.milestoneKey, 'move_in_pack');
     expect(
       journeyActContractFor('s4-housing')?.proofMode,
       JourneyActProofMode.completion,

@@ -294,8 +294,8 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
 
   /// After upload: OCR suggest fields/expiry → confirm.
   ///
-  /// Why: Path A lease review lives on Journey `s4-housing` (companion asks for
-  /// the full agreement, then reviews it) — not a Documents strip button.
+  /// Why: Path A lease review lives on Journey `s3-housing-lease` (companion
+  /// asks for real written terms, then reviews) — not a Documents strip button.
   Future<void> _offerAnalysisAfterUpload(WorkspaceDocument doc) async {
     if (!mounted) return;
     if (!isPlusMember(session.profile)) {

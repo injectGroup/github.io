@@ -39,6 +39,14 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
     "completion"
   );
   assert.equal(
+    journeyActContractFor("s3-housing-lease")?.milestoneKey,
+    "housing_lease"
+  );
+  assert.equal(
+    journeyActContractFor("s3-housing-lease")?.proofMode,
+    "completion"
+  );
+  assert.equal(
     journeyActContractFor("s3-fx-transfer")?.milestoneKey,
     "fx_transfer"
   );
@@ -68,7 +76,7 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
   );
   assert.equal(
     journeyActContractFor("s4-housing")?.milestoneKey,
-    "housing_lease"
+    "move_in_pack"
   );
   assert.equal(journeyActContractFor("s4-housing")?.proofMode, "completion");
   assert.equal(
@@ -90,15 +98,18 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
   assert.equal(journeyActContractFor("s3-landing-cash"), null);
   assert.equal(journeyActContractFor("s3-students-cas"), null);
   assert.ok(ACT_MILESTONE_KEYS.includes("housing_lease"));
+  assert.ok(ACT_MILESTONE_KEYS.includes("move_in_pack"));
   assert.ok(ACT_MILESTONE_KEYS.includes("student_work_rules"));
 });
 
 test("sanitize accepts Stage 4–7 act milestone keys", () => {
   const clean = sanitizeRelocationMilestones({
     housing_lease: { status: "done", note: "viewed" },
+    move_in_pack: { status: "done", note: "meters" },
     land_job_search: { status: "provisional", targetWindow: "this week" },
   });
   assert.equal(clean.housing_lease.status, "done");
+  assert.equal(clean.move_in_pack.status, "done");
   assert.equal(clean.land_job_search.status, "provisional");
 });
 
@@ -143,7 +154,7 @@ test("act completion gate blocks stageComplete without booked milestone", () => 
       stageComplete: true,
       extract: {
         relocationMilestones: {
-          housing_lease: { status: "done" },
+          move_in_pack: { status: "done" },
         },
       },
     },
@@ -151,4 +162,17 @@ test("act completion gate blocks stageComplete without booked milestone", () => 
   );
   assert.equal(open.stageComplete, true);
   assert.equal(journeyActMilestoneSatisfied("done"), true);
+
+  const leaseOpen = applyJourneyActCompletionGate(
+    {
+      stageComplete: true,
+      extract: {
+        relocationMilestones: {
+          housing_lease: { status: "done" },
+        },
+      },
+    },
+    { taskId: "s3-housing-lease", milestones: {} }
+  );
+  assert.equal(leaseOpen.stageComplete, true);
 });

@@ -186,9 +186,9 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
 - After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
 - Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
 - Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
-- **Housing lease / tenancy** (`housing_lease`, Journey `s4-housing` **Review your tenancy agreement**; early upload coached on `s3-housing-move-in`): **conversation-only**. Overseas advance-fee search safety is Journey `s3-scam-housing`, not this vault item. There is no Review lease button and no client auto-review. When the member says they uploaded — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review` and replies with Path A red-flag feedback in chat. Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
+- **Housing lease / tenancy** (`housing_lease`, Journey `s3-housing-lease` **Get written terms for AI red-flag check**): **conversation-only**. Overseas advance-fee search safety is `s3-scam-housing`. Stage 4 `s4-housing` is **Move-in day pack** (not lease review). There is no Review lease button and no client auto-review. When the member says they uploaded — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review` and replies with Path A red-flag feedback in chat. Ask-only Private AI / staff support pointer (not legal sign-off). Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
 - Never claims authenticity, legal approval, or that the member should/should not sign
-- Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A)
+- Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A; tracked as `[After Apple gate] Human lease / tenancy support`)
 
 ## Consistency check (assistive)
 

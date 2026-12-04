@@ -35,15 +35,16 @@ class JourneyCatalog {
       title: 'Application, visa and arrival',
       summary:
           'File the visa, lock your start dates, find housing scam-safe, '
-          'protect money from FX swings, book travel, then reach your place.',
+          'check written terms, protect money from FX swings, book travel, '
+          'then reach your place.',
     ),
     JourneyStageDef(
       id: 'stage-4',
       number: 4,
       title: 'First 90 days',
       summary:
-          'Legal setup, healthcare, banking, and tenancy agreement checks '
-          'after arrival.',
+          'Legal setup, healthcare, banking, and move-in settlement after '
+          'arrival.',
     ),
     JourneyStageDef(
       id: 'stage-5',
@@ -1315,6 +1316,38 @@ class JourneyCatalog {
           'Has anyone asked you to pay a deposit or reservation fee before a '
           'verified viewing — and who will check the property if you are abroad?',
     ),
+    // Why: AI red-flags must run on the real draft/terms before FX/deposit and
+    // move-in lock — Stage 4 is too late for overseas signers (id is s3-*).
+    const JourneyTaskDef(
+      id: 's3-housing-lease',
+      stageId: 'stage-3',
+      title: 'Get written terms for AI red-flag check',
+      whyItMatters:
+          'Risky clauses and vague deposit terms need catching before you pay '
+          'or lock a move-in date — a generic template from the web is not enough.',
+      kind: JourneyTaskKind.submitFile,
+      badgeOnVerify: 'Written terms checked',
+      learnBody:
+          'Ask them for the actual written terms they are being asked to accept '
+          '(draft AST / tenancy, offer + proposed clauses, or holding-deposit '
+          'terms from the real landlord or agent) — not a random sample template. '
+          'Upload under this step or Workspace → Documents → Housing lease / '
+          'tenancy. When they say it is uploaded — or the vault already has the '
+          'file — scan with analyse_workspace_document mode=lease_review and give '
+          'Path A red-flag feedback in chat (assistive only — not legal advice; '
+          'never say they should or should not sign; no review button). Halls / '
+          'hostel with no private tenancy: confirm that in Draft instead of '
+          'inventing a file. Do NOT pitch paid advisers or that “the team will '
+          'approve your lease.” If they clearly ask for a human check or sound '
+          'stuck getting someone to look at it, point once to Lounge → Private AI '
+          'for Path A support (how Documents work, what to ask, official GOV.UK / '
+          'Shelter links) — staff may reply there; that is support, not legal '
+          'sign-off. Then note concerns in Draft.',
+      openingAsk:
+          'Do you have the real written terms you are being asked to sign or '
+          'pay against — or are you in halls/hostel with no private lease?',
+      collectFields: ['otherNote'],
+    ),
     const JourneyTaskDef(
       id: 's3-fx-transfer',
       stageId: 'stage-3',
@@ -1370,17 +1403,14 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Move-in date set',
       learnBody:
-          'Only after housing search, the overseas scam checklist, and cash/FX '
-          'are realistic: get the house, halls, or hostel available-from / '
-          'move-in (or check-in) date in writing. Prefer landing about one or '
-          'two days after that date so keys or check-in are ready — not the '
-          'night before. Note who meets you or how you collect keys, early/late '
-          'check-in fees, and a backup night if keys slip. If you already have a '
-          'full written private tenancy (not halls/hostel), upload it under '
-          'Workspace → Documents → Housing lease / tenancy now so Path A red-flag '
-          'feedback can run in chat — Stage 4 still runs the formal lease-review '
-          'step after arrival. Reply with the date for the calendar. Do not invent '
-          'Meet & Greet or partner pickup products.',
+          'Only after housing search, the overseas scam checklist, written-terms '
+          'AI check (or halls skip), and cash/FX are realistic: get the house, '
+          'halls, or hostel available-from / move-in (or check-in) date in '
+          'writing. Prefer landing about one or two days after that date so keys '
+          'or check-in are ready — not the night before. Note who meets you or '
+          'how you collect keys, early/late check-in fees, and a backup night if '
+          'keys slip. Reply with the date for the calendar. Do not invent Meet & '
+          'Greet or partner pickup products.',
       openingAsk:
           'Now that housing is lined up, what is the written available-from / move-in date?',
       collectFields: ['timelineNote', 'otherNote'],
@@ -1471,15 +1501,15 @@ class JourneyCatalog {
       stageId: 'stage-4',
       title: 'First 90 days briefing',
       whyItMatters:
-          'Legal ID, healthcare, banking, and tenancy checks come before '
+          'Legal ID, healthcare, banking, and move-in settlement come before '
           'optimisation.',
       kind: JourneyTaskKind.learn,
       learnBody:
           'You marked arrived at the end of Stage 3. Now complete digital '
-          'status, GP, bank and tax ID, and a tenancy agreement review (overseas '
-          'housing-search safety was Stage 3). Check high-stakes documents '
-          'against official guidance. If landlords or the NHS delay you, move '
-          'calendar dates.',
+          'status, GP, bank and tax ID, and your move-in day pack (overseas '
+          'housing safety and written-terms AI check were Stage 3). Check '
+          'high-stakes documents against official guidance. If landlords or the '
+          'NHS delay you, move calendar dates.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -1488,15 +1518,15 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Citizen first 90 days briefing',
       whyItMatters:
-          'Citizens skip eVisa setup — focus on NI, GP, bank, tax, and tenancy '
-          'review.',
+          'Citizens skip eVisa setup — focus on NI, GP, bank, tax, and move-in '
+          'settlement.',
       kind: JourneyTaskKind.learn,
       learnBody:
           'You marked arrived at the end of Stage 3. Reclaim or confirm your '
           'National Insurance number, register with a GP, open a UK bank '
-          'account, and review any tenancy agreement before you rely on it '
-          '(overseas housing-search safety was Stage 3). Check high-stakes '
-          'contracts against official guidance.',
+          'account, and complete your move-in day pack (overseas housing safety '
+          'and written-terms AI check were Stage 3). Check high-stakes contracts '
+          'against official guidance.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',
@@ -1560,25 +1590,28 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover electoral roll and proof of address.',
     ),
+    // Why: formal written-terms AI review moved to Stage 3 `s3-housing-lease`.
+    // This id stays on Stage 4 as post-arrival settlement (prefix rule + progress).
     const JourneyTaskDef(
       id: 's4-housing',
       stageId: 'stage-4',
-      title: 'Review your tenancy agreement',
+      title: 'Move-in day pack',
       whyItMatters:
-          'Risky clauses and missing deposit-protection details need catching '
-          'before you rely on the agreement.',
-      kind: JourneyTaskKind.submitFile,
+          'Inventory photos, meter readings, and key contacts protect you when '
+          'something goes wrong in week one.',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Move-in pack ready',
       learnBody:
-          'This step is lease / tenancy review — not overseas housing search '
-          '(that lives on Stage 3 Safe housing search from abroad). Ask them to '
-          'upload the full written agreement on this step or under Workspace → '
-          'Documents → Housing lease / tenancy (reuse a pre-arrival upload if '
-          'already there). When they say it is uploaded — or the vault already '
-          'has the file — scan it with analyse_workspace_document and give Path A '
-          'red-flag feedback in chat (assistive only — not legal advice; no '
-          'review button). Then note viewing/lease date and concerns in Draft. '
-          'Halls / hostel with no private lease: confirm that in Draft instead '
-          'of inventing a file.',
+          'Written-terms AI review already happened on Stage 3. Now that you '
+          'have keys (or halls check-in): take dated photos of the place, note '
+          'gas/electric/water meter readings, confirm who holds keys and the '
+          'landlord/agent contact, and know which bills start today. Point to '
+          'deposit-protection follow-up on the tenancy-rights step. Path A '
+          'logistics only — not legal advice. Draft a short move-in pack note.',
+      openingAsk:
+          'Have you captured inventory photos, meter readings, and key contacts '
+          'for your first night?',
+      collectFields: ['otherNote'],
     ),
     const JourneyTaskDef(
       id: 's4-family-school',

@@ -63,6 +63,7 @@ const kJourneyCollectFieldsByTaskId = <String, List<String>>{
     'otherNote',
   ],
   's3-housing-search': ['fundingSource', 'timelineNote', 'otherNote'],
+  's3-housing-lease': ['otherNote'],
   's3-fx-transfer': ['fundingSource', 'otherNote'],
   's3-landing-cash': ['fundingSource', 'otherNote'],
   's3-housing-move-in': ['timelineNote', 'otherNote'],

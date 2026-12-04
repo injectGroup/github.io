@@ -317,6 +317,7 @@ void main() {
         's3-workers-housing-search',
         's3-housing-search',
         's3-scam-housing',
+        's3-housing-lease',
         's3-fx-transfer',
         's3-landing-cash',
         's3-housing-move-in',
@@ -329,8 +330,8 @@ void main() {
       ]),
     );
 
-    // Why: appointments and vault before logistics; scam checklist after search,
-    // before FX; move-in after search + FX.
+    // Why: appointments and vault before logistics; scam + written-terms before
+    // FX; move-in after search + FX.
     expect(
       stage3.indexOf('s3-tb-test'),
       lessThan(stage3.indexOf('s3-students-purpose-prep')),
@@ -361,6 +362,10 @@ void main() {
     );
     expect(
       stage3.indexOf('s3-scam-housing'),
+      lessThan(stage3.indexOf('s3-housing-lease')),
+    );
+    expect(
+      stage3.indexOf('s3-housing-lease'),
       lessThan(stage3.indexOf('s3-fx-transfer')),
     );
     expect(
@@ -418,18 +423,27 @@ void main() {
     expect(scamHousing.learnBody!.toLowerCase(), contains('western union'));
     expect(scamHousing.learnBody!.toLowerCase(), contains('deposit'));
 
-    final leaseReview = JourneyCatalog.allTasks.firstWhere(
+    final writtenTerms = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-housing-lease',
+    );
+    expect(writtenTerms.stageId, 'stage-3');
+    expect(writtenTerms.title.toLowerCase(), contains('written terms'));
+    expect(writtenTerms.learnBody!.toLowerCase(), contains('sample'));
+    expect(writtenTerms.learnBody!.toLowerCase(), contains('private ai'));
+
+    final moveInPack = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's4-housing',
     );
-    expect(leaseReview.title.toLowerCase(), contains('tenancy'));
-    expect(leaseReview.title.toLowerCase(), isNot(contains('scam-free')));
+    expect(moveInPack.title.toLowerCase(), contains('move-in'));
+    expect(moveInPack.title.toLowerCase(), isNot(contains('tenancy agreement')));
+    expect(moveInPack.kind, JourneyTaskKind.submitText);
 
     final moveIn = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-housing-move-in',
     );
     expect(moveIn.learnBody!.toLowerCase(), contains('after housing'));
     expect(moveIn.learnBody!.toLowerCase(), contains('one or two days'));
-    expect(moveIn.learnBody!.toLowerCase(), contains('housing lease'));
+    expect(moveIn.learnBody!.toLowerCase(), contains('written-terms'));
 
     final transit = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-airport-transit',

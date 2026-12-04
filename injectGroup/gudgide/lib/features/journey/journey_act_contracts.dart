@@ -121,6 +121,25 @@ const kJourneyActContracts = <String, JourneyActContract>{
     proofHint:
         'trusted UK checker named (or halls/hostel) + no-pay-before-viewing confirmation',
   ),
+  's3-housing-lease': JourneyActContract(
+    taskId: 's3-housing-lease',
+    milestoneKey: 'housing_lease',
+    proofMode: JourneyActProofMode.completion,
+    command:
+        'Get the REAL written terms they are being asked to accept (draft '
+        'AST/tenancy, offer + clauses, or holding-deposit terms — not a generic '
+        'web sample). Upload under Workspace → Documents → Housing lease / '
+        'tenancy. When uploaded — or list_workspace_summary shows housing_lease '
+        'with a file — call analyse_workspace_document mode=lease_review and '
+        'give Path A red-flag feedback (not legal advice; never say sign / do '
+        'not sign). Halls/hostel with no private lease: confirm that instead. '
+        'Do NOT pitch paid advisers. Only if they clearly ask for a human check '
+        'or sound stuck getting someone to look: point once to Lounge → Private '
+        'AI for Path A support (not legal sign-off). Then note concerns in Draft.',
+    proofHint:
+        'real written terms in Documents + conversational red-flag review, or '
+        'halls/hostel — no private lease',
+  ),
   's3-fx-transfer': JourneyActContract(
     taskId: 's3-fx-transfer',
     milestoneKey: 'fx_transfer',
@@ -283,19 +302,14 @@ const kJourneyActContracts = <String, JourneyActContract>{
   ),
   's4-housing': JourneyActContract(
     taskId: 's4-housing',
-    milestoneKey: 'housing_lease',
+    milestoneKey: 'move_in_pack',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Upload the FULL written tenancy/lease here or under Workspace → '
-        'Documents → Housing lease / tenancy (reuse a pre-arrival upload if '
-        'present). When they say it is uploaded — or list_workspace_summary '
-        'shows housing_lease with a file — call analyse_workspace_document '
-        'mode=lease_review and give Path A red-flag feedback in this '
-        'conversation (not legal advice; no review button). Halls/hostel with '
-        'no private lease: confirm that instead of inventing a file. Then ask '
-        'for viewing/lease date and any concerns.',
-    proofHint:
-        'full lease in Documents + conversational assistive review + viewing/lease date or concerns noted (or halls/hostel — no private lease)',
+        'Build a move-in day pack: dated inventory photos, meter readings, '
+        'key holders, landlord/agent contact, and which bills start today; '
+        'reply here with that pack in Draft (written-terms AI review was '
+        'Stage 3 s3-housing-lease).',
+    proofHint: 'move-in pack note (photos / meters / contacts / bills)',
   ),
   's4-family-school': JourneyActContract(
     taskId: 's4-family-school',

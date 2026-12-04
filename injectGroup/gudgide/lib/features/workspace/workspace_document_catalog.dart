@@ -115,7 +115,7 @@ String? checklistIdForJourneyTask(String taskId) {
     's3-citizen-travel-pack': 'travel_itinerary',
     's3-religious-entry': 'visa_dossier',
     's3-visitors-border': 'visa_dossier',
-    's4-housing': 'housing_lease',
+    's3-housing-lease': 'housing_lease',
     's5-cv': 'cv',
   };
   return map[taskId];
@@ -297,7 +297,7 @@ abstract final class WorkspaceDocumentCatalog {
       hint:
           'Upload the full written agreement; the AI reviews it in chat when '
           'you say it is ready (assistive — not legal advice).',
-      journeyTaskIds: ['s4-housing', 's4-ng-dest-banking-housing'],
+      journeyTaskIds: ['s3-housing-lease', 's4-ng-dest-banking-housing'],
     ),
     WorkspaceDocCatalogItem(
       id: 'cv',

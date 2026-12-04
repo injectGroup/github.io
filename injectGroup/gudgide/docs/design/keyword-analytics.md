@@ -82,7 +82,7 @@ Each sub-category above lines up with Journey stages and catalogue tasks, so a c
 | Sub-category | Stages | Example tasks |
 | --- | --- | --- |
 | `problem.immigration` | 1–4, 6 | `s1-students-atas`, `s1-workers-dbs`, `s3-tb-test`, `s3-workers-cos`, `s4-digital-status` (eVisa, share code), `s6-ilr-tracker` |
-| `problem.housing` | 3–5 | `s3-scam-housing`, `s4-housing`, `s4-tenancy-rights`, `s4-council-tax`, `s4-utilities`, `s4-tv-licence` |
+| `problem.housing` | 3–5 | `s3-scam-housing`, `s3-housing-lease`, `s4-housing`, `s4-tenancy-rights`, `s4-council-tax`, `s4-utilities`, `s4-tv-licence` |
 | `problem.banking` | 2, 4–6 | `s4-financial-rails` (incl. no fixed address), `s5-credit`, `s5-tax-code`, `s5-payslip`, `s5-pension`, `s5-self-assessment`, `s6-remittance-comparison` |
 | `problem.employment` | 1–2, 5 | `s1-sponsorship-edge-profile`, `s2-workers-salary-threshold`, `s5-cv`, `s5-license` |
 | `problem.healthcare` | 1–7 | `s4-healthcare`, `s4-dentist` (mental health and Talking Therapies via `#mental-health`) |

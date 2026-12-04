@@ -116,13 +116,18 @@ const kChatTopicTaxonomy = <ChatTopic>[
     bucket: 'Housing & Accommodation',
     tag: 'housing',
     stages: [2, 3, 4, 5],
-    taskIds: ['s4-housing', 's2-citizen-tax-housing'],
+    taskIds: [
+      's3-scam-housing',
+      's3-housing-lease',
+      's4-housing',
+      's2-citizen-tax-housing',
+    ],
   ),
   ChatTopic(
     bucket: 'Housing & Accommodation',
     tag: 'lease-review',
-    stages: [4],
-    taskIds: ['s4-housing'],
+    stages: [3],
+    taskIds: ['s3-housing-lease'],
   ),
   ChatTopic(
     bucket: 'Housing & Accommodation',
