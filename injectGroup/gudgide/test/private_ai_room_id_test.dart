@@ -18,6 +18,11 @@ void main() {
         contains('This is your private chat with me — only you see it.'),
       );
       expect(kPrivateAiIntroText, contains('Community Lounge'));
+      expect(
+        kPrivateAiIntroText,
+        contains('everything you can do in Gudgide'),
+      );
+      expect(kPrivateAiIntroText, contains('Ask for anything'));
     });
 
     test('privateAiRoomInfo marks privateAi kind', () {

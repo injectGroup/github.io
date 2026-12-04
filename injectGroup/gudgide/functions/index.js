@@ -573,8 +573,10 @@ function isAllowedChatRoomId(roomId) {
 const PRIVATE_AI_INTRO_TEXT =
   "This is your private chat with me — only you see it. " +
   "Nothing here is posted to the Community Lounge. " +
-  "Ask about your Journey, UK or Nigeria moves, how gudgide works, " +
-  "or help sorting Workspace → Documents.";
+  "I can help with everything you can do in Gudgide — Journey steps, " +
+  "Discover, Workspace notes and documents, Profile and Preferences, " +
+  "membership, and more. Prefer documents for leases so Scam-free can run. " +
+  "Ask for anything you're trying to do in the app.";
 
 /** Free Community Lounge — Plus not required to write. */
 const LOUNGE_CHAT_ROOMS = new Set(["uk_general", "ng_general"]);
@@ -4136,8 +4138,10 @@ exports.ensureChatRooms = onCall(async (request) => {
 });
 
 /**
- * Ensure per-member Private AI room (`pai_{uid}`) and seed the stable intro once.
+ * Ensure per-member Private AI room (`pai_{uid}`) and upsert the stable intro.
  * Owner may open their own; staff/admin may open any member's thread.
+ * Why upsert: product copy can widen (full-app co-pilot) without leaving stale
+ * first messages in rooms that already had the older seed.
  */
 exports.ensurePrivateAiRoom = onCall(async (request) => {
   if (!request.auth?.uid) {
@@ -4183,36 +4187,55 @@ exports.ensurePrivateAiRoom = onCall(async (request) => {
   );
 
   const messagesRef = roomRef.collection("messages");
-  const existing = await messagesRef.limit(1).get();
-  if (existing.empty) {
-    const expireAt = Timestamp.fromDate(
-      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-    );
+  const introSnap = await messagesRef
+    .where("clientId", "==", "private-ai-intro")
+    .limit(1)
+    .get();
+  const expireAt = Timestamp.fromDate(
+    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+  );
+  const introFields = {
+    authorId: "gudgide_ai",
+    text: PRIVATE_AI_INTRO_TEXT,
+    expireAt,
+    status: "active",
+    clientId: "private-ai-intro",
+    corridor,
+    topic: "private_ai",
+    fromAi: true,
+    isSystem: false,
+    skipAiAudit: true,
+    helpfulCount: 0,
+    verifiedCount: 0,
+    citations: [],
+    appActions: [],
+    authorNametag: {
+      displayName: "gudgide AI",
+      level: 0,
+      tier: "member",
+      trustScore: 99,
+      topBadge: "Guide",
+      photoUrl: "",
+    },
+  };
+  if (introSnap.empty) {
     await messagesRef.add({
-      authorId: "gudgide_ai",
-      text: PRIVATE_AI_INTRO_TEXT,
+      ...introFields,
       createdAt: FieldValue.serverTimestamp(),
-      expireAt,
-      status: "active",
-      clientId: "private-ai-intro",
-      corridor,
-      topic: "private_ai",
-      fromAi: true,
-      isSystem: false,
-      skipAiAudit: true,
-      helpfulCount: 0,
-      verifiedCount: 0,
-      citations: [],
-      appActions: [],
-      authorNametag: {
-        displayName: "gudgide AI",
-        level: 0,
-        tier: "member",
-        trustScore: 99,
-        topBadge: "Guide",
-        photoUrl: "",
-      },
     });
+  } else {
+    const introDoc = introSnap.docs[0];
+    if (String(introDoc.data()?.text || "") !== PRIVATE_AI_INTRO_TEXT) {
+      await introDoc.ref.set(
+        {
+          text: PRIVATE_AI_INTRO_TEXT,
+          expireAt,
+          status: "active",
+          skipAiAudit: true,
+        },
+        { merge: true }
+      );
+    }
   }
 
   return { ok: true, roomId, ownerUid };

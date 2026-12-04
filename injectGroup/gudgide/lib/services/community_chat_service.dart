@@ -60,11 +60,14 @@ String? privateAiOwnerUid(String? roomId) {
 }
 
 /// Private AI welcome — wording is product-stable; do not rewrite casually.
+/// Keep in sync with [PRIVATE_AI_INTRO_TEXT] in Cloud Functions `index.js`.
 const kPrivateAiIntroText =
     'This is your private chat with me — only you see it. '
     'Nothing here is posted to the Community Lounge. '
-    'Ask about your Journey, UK or Nigeria moves, how gudgide works, '
-    'or help sorting Workspace → Documents.';
+    'I can help with everything you can do in Gudgide — Journey steps, '
+    'Discover, Workspace notes and documents, Profile and Preferences, '
+    'membership, and more. Prefer documents for leases so Scam-free can run. '
+    "Ask for anything you're trying to do in the app.";
 
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(
@@ -717,7 +720,7 @@ class CommunityChatService {
     }
   }
 
-  /// Creates `pai_{uid}` (owner or staff) and seeds the Private AI intro once.
+  /// Creates `pai_{uid}` (owner or staff) and upserts the Private AI intro.
   Future<String> ensurePrivateAiRoom({
     String? ownerUid,
     String corridor = 'UK',
