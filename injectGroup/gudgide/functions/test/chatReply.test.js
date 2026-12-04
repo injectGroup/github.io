@@ -62,14 +62,28 @@ test("skips missing or removed parents and automated replies", () => {
   );
 });
 
-test("notification names the replier, quotes the reply and is idempotent per message", () => {
-  const n = buildReplyNotification({ roomId: "uk_launchpad", messageId: "r9", reply });
+test("notification is WhatsApp-style (name title + body + actor) and idempotent", () => {
+  const n = buildReplyNotification({
+    roomId: "uk_launchpad",
+    messageId: "r9",
+    reply: {
+      ...reply,
+      authorNametag: {
+        displayName: "Bob",
+        photoUrl: "https://cdn.example.com/bob.jpg",
+      },
+    },
+  });
   assert.equal(n.type, "chat_reply");
-  assert.equal(n.title, "Bob replied to your message");
+  assert.equal(n.title, "Bob");
   assert.match(n.body, /approved clinic/);
   assert.equal(n.deepLink, "chat.home");
   assert.equal(n.sourceId, "chat_reply_uk_launchpad_r9");
   assert.deepEqual(n.target, { roomId: "uk_launchpad", messageId: "r9" });
+  assert.equal(n.actor.displayName, "Bob");
+  assert.equal(n.actor.photoUrl, "https://cdn.example.com/bob.jpg");
+  assert.equal(n.channelKind, "message");
+  assert.equal(n.imageUrl, "https://cdn.example.com/bob.jpg");
 });
 
 test("long replies are shortened and nameless authors fall back to 'A member'", () => {
@@ -79,5 +93,5 @@ test("long replies are shortened and nameless authors fall back to 'A member'", 
     messageId: "m",
     reply: { text: "hi" },
   });
-  assert.equal(n.title, "A member replied to your message");
+  assert.equal(n.title, "A member");
 });

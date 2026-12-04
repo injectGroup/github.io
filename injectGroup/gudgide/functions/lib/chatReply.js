@@ -4,6 +4,8 @@
  * and the rules (no self / AI / deleted alerts) are unit-testable.
  */
 
+const { buildPersonPresentation } = require("./notificationPresentation");
+
 const AI_AUTHOR_ID = "gudgide_ai";
 const SNIPPET_MAX = 90;
 const REPLY_NOTIFICATION_TYPE = "chat_reply";
@@ -57,19 +59,30 @@ function snippetOf(text) {
 
 /**
  * Notification fields for `createUserNotification`.
+ * Why: WhatsApp-style OS banner — title is the sender name, body is the reply
+ * text, actor carries the HTTPS avatar for FCM / inbox UI.
  * @param {{ roomId: string, messageId: string, reply: object }} args
  */
 function buildReplyNotification({ roomId, messageId, reply }) {
-  const name = String(reply?.authorNametag?.displayName || "").trim() || "A member";
-  const quoted = snippetOf(reply?.text);
+  const tag = reply?.authorNametag || {};
+  const presentation = buildPersonPresentation({
+    displayName: tag.displayName,
+    photoUrl: tag.photoUrl,
+    uid: reply?.authorId,
+    body: snippetOf(reply?.text),
+    kind: "reply",
+  });
   return {
     type: REPLY_NOTIFICATION_TYPE,
-    title: `${name} replied to your message`,
-    body: quoted ? `“${quoted}”` : "Open community chat to read the reply.",
+    title: presentation.title,
+    body: presentation.body,
     deepLink: REPLY_DEEP_LINK,
     sourceId: `chat_reply_${roomId}_${messageId}`,
     // Why: lets the alert open the room and scroll to this exact reply.
     target: { roomId, messageId },
+    actor: presentation.actor,
+    channelKind: presentation.channelKind,
+    imageUrl: presentation.imageUrl,
   };
 }
 

@@ -23,13 +23,33 @@ void main() {
   test('AppNotification.fromFirestore reads the chat message target', () {
     final n = AppNotification.fromFirestore('n3', {
       'type': 'chat_reply',
-      'title': 'Bob replied to your message',
-      'body': '“Use an approved clinic.”',
+      'title': 'Bob',
+      'body': 'Use an approved clinic.',
       'deepLink': 'chat.home',
       'target': {'roomId': 'uk_launchpad', 'messageId': 'r9'},
+      'actor': {
+        'uid': 'bob',
+        'displayName': 'Bob',
+        'photoUrl': 'https://cdn.example.com/bob.jpg',
+      },
     });
     expect(n.targetRoomId, 'uk_launchpad');
     expect(n.targetMessageId, 'r9');
+    expect(n.isPersonAlert, isTrue);
+    expect(n.actorUid, 'bob');
+    expect(n.actorDisplayName, 'Bob');
+    expect(n.actorPhotoUrl, 'https://cdn.example.com/bob.jpg');
+  });
+
+  test('AppNotification.fromFirestore tolerates missing actor', () {
+    final n = AppNotification.fromFirestore('n5', {
+      'type': 'journey_task',
+      'title': 'Verified',
+      'body': 'ok',
+    });
+    expect(n.isPersonAlert, isFalse);
+    expect(n.actorPhotoUrl, isNull);
+    expect(n.actorDisplayName, isNull);
   });
 
   test('AppNotification.fromFirestore has no target when none is stored', () {

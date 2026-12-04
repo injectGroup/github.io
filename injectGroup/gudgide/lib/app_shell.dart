@@ -283,6 +283,10 @@ class _AppShellState extends State<AppShell> {
       onProfileTab: onProfileTab,
       title: latest?.title,
       body: latest?.body,
+      personStyle: latest?.isPersonAlert ?? false,
+      personName: latest?.actorDisplayName ?? latest?.title,
+      personKey: latest?.actorUid,
+      personPhotoUrl: latest?.actorPhotoUrl,
       openTarget: openTarget,
     );
   }

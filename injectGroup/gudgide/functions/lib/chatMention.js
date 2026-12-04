@@ -4,6 +4,8 @@
  * `mentions: [uid]` plus the same createUserNotification path as replies.
  */
 
+const { buildPersonPresentation } = require("./notificationPresentation");
+
 const AI_AUTHOR_ID = "gudgide_ai";
 const SNIPPET_MAX = 90;
 const MENTION_NOTIFICATION_TYPE = "chat_mention";
@@ -58,20 +60,30 @@ function snippetOf(text) {
 
 /**
  * Notification fields for `createUserNotification` (one call per mentioned uid).
+ * Why: WhatsApp-style — sender name as title, message snippet as body, actor
+ * photo for closed-app FCM / inbox avatar.
  * @param {{ roomId: string, messageId: string, message: object, uid: string }} args
  */
 function buildMentionNotification({ roomId, messageId, message, uid }) {
-  const name =
-    String(message?.authorNametag?.displayName || "").trim() || "A member";
-  const quoted = snippetOf(message?.text);
+  const tag = message?.authorNametag || {};
+  const presentation = buildPersonPresentation({
+    displayName: tag.displayName,
+    photoUrl: tag.photoUrl,
+    uid: message?.authorId,
+    body: snippetOf(message?.text),
+    kind: "mention",
+  });
   return {
     type: MENTION_NOTIFICATION_TYPE,
-    title: `${name} mentioned you`,
-    body: quoted ? `“${quoted}”` : "Open community chat to read the message.",
+    title: presentation.title,
+    body: presentation.body,
     deepLink: MENTION_DEEP_LINK,
     // Why: per-recipient sourceId so the same message can alert multiple people.
     sourceId: `chat_mention_${roomId}_${messageId}_${uid}`,
     target: { roomId, messageId },
+    actor: presentation.actor,
+    channelKind: presentation.channelKind,
+    imageUrl: presentation.imageUrl,
   };
 }
 

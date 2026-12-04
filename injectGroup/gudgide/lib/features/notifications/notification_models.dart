@@ -13,6 +13,9 @@ class AppNotification {
     this.sourceId,
     this.targetRoomId,
     this.targetMessageId,
+    this.actorUid,
+    this.actorDisplayName,
+    this.actorPhotoUrl,
     this.schemaVersion = 1,
   });
 
@@ -28,14 +31,24 @@ class AppNotification {
   /// Exact item the alert points at (chat room + message), when the server set one.
   final String? targetRoomId;
   final String? targetMessageId;
+
+  /// Person-style sender (reply/mention) for inbox avatar + OS shade.
+  final String? actorUid;
+  final String? actorDisplayName;
+  final String? actorPhotoUrl;
   final int schemaVersion;
 
   bool get isUnread => readAt == null;
+
+  /// Reply/mention alerts use WhatsApp-style person presentation.
+  bool get isPersonAlert =>
+      type == 'chat_reply' || type == 'chat_mention';
 
   factory AppNotification.fromFirestore(
     String id,
     Map<String, dynamic> data,
   ) {
+    final actor = data['actor'];
     return AppNotification(
       id: id,
       type: '${data['type'] ?? ''}',
@@ -47,8 +60,17 @@ class AppNotification {
       sourceId: data['sourceId'] == null ? null : '${data['sourceId']}',
       targetRoomId: _targetField(data['target'], 'roomId'),
       targetMessageId: _targetField(data['target'], 'messageId'),
+      actorUid: _actorField(actor, 'uid'),
+      actorDisplayName: _actorField(actor, 'displayName'),
+      actorPhotoUrl: _actorField(actor, 'photoUrl'),
       schemaVersion: (data['schemaVersion'] as num?)?.toInt() ?? 1,
     );
+  }
+
+  static String? _actorField(Object? actor, String key) {
+    if (actor is! Map) return null;
+    final value = actor[key]?.toString().trim() ?? '';
+    return value.isEmpty ? null : value;
   }
 
   static String? _targetField(Object? target, String key) {

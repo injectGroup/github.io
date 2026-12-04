@@ -35,19 +35,27 @@ test("skips automated posts and empty mention lists", () => {
   );
 });
 
-test("notification names the author and is idempotent per recipient", () => {
+test("notification is WhatsApp-style (name title + body + actor) per recipient", () => {
   const n = buildMentionNotification({
     roomId: "uk_launchpad",
     messageId: "m9",
-    message,
+    message: {
+      ...message,
+      authorNametag: {
+        displayName: "Bob",
+        photoUrl: "https://cdn.example.com/bob.jpg",
+      },
+    },
     uid: "alice",
   });
   assert.equal(n.type, "chat_mention");
-  assert.equal(n.title, "Bob mentioned you");
+  assert.equal(n.title, "Bob");
   assert.match(n.body, /TB clinic/);
   assert.equal(n.deepLink, "chat.home");
   assert.equal(n.sourceId, "chat_mention_uk_launchpad_m9_alice");
   assert.deepEqual(n.target, { roomId: "uk_launchpad", messageId: "m9" });
+  assert.equal(n.actor.displayName, "Bob");
+  assert.equal(n.imageUrl, "https://cdn.example.com/bob.jpg");
 });
 
 test("long bodies are shortened", () => {

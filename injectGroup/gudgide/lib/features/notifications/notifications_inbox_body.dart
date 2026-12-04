@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
@@ -6,6 +6,7 @@ import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Shared unread inbox list for the gold dropdown and full-screen deep link.
@@ -310,6 +311,24 @@ class NotificationInboxTile extends StatelessWidget {
   final Future<bool> Function(DismissDirection direction) onConfirmSwipe;
   final bool goldSheet;
 
+  Widget? _inboxLeading({required ColorScheme scheme}) {
+    // Why: person alerts show the sender photo (WhatsApp-style); system keeps
+    // the bell glyph. Gold sheet still shows avatars so replies are scannable.
+    if (item.isPersonAlert) {
+      final photo = ProfilePhotoAvatar.httpUrl(item.actorPhotoUrl ?? '') ?? '';
+      return ProfilePhotoAvatar(photoUrl: photo, radius: goldSheet ? 22 : 20);
+    }
+    if (goldSheet) return null;
+    return CircleAvatar(
+      backgroundColor: scheme.primaryContainer,
+      child: AppIcon(
+        GudgideIcon.notifications,
+        size: 20,
+        color: scheme.onPrimaryContainer,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -347,16 +366,7 @@ class NotificationInboxTile extends StatelessWidget {
             horizontal: goldSheet ? 20 : 8,
             vertical: goldSheet ? 10 : 4,
           ),
-          leading: goldSheet
-              ? null
-              : CircleAvatar(
-                  backgroundColor: scheme.primaryContainer,
-                  child: AppIcon(
-                    GudgideIcon.notifications,
-                    size: 20,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
+          leading: _inboxLeading(scheme: scheme),
           title: Text(
             item.title,
             style: TextStyle(

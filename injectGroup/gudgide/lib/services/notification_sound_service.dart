@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -183,7 +185,43 @@ class NotificationSoundService {
     GudgideNotificationSound tone, {
     bool vibrationEnabled = true,
     int? badgeNumber,
+    Uint8List? personIconBytes,
+    String? personName,
+    String? personKey,
+    String? messageText,
   }) {
+    // Why: MessagingStyle + Person icon mirrors WhatsApp shade rows while the
+    // process is alive (FCM handles force-quit separately).
+    final hasPerson = personName != null && personName.trim().isNotEmpty;
+    final hasIcon = personIconBytes != null && personIconBytes.isNotEmpty;
+    final largeIcon =
+        hasIcon ? ByteArrayAndroidBitmap(personIconBytes) : null;
+    final personIcon =
+        hasIcon ? ByteArrayAndroidIcon(personIconBytes) : null;
+    final person = hasPerson
+        ? Person(
+            name: personName.trim(),
+            key: personKey,
+            icon: personIcon,
+            important: true,
+          )
+        : null;
+    final style = person == null
+        ? null
+        : MessagingStyleInformation(
+            person,
+            conversationTitle: null,
+            groupConversation: false,
+            messages: <Message>[
+              Message(
+                (messageText != null && messageText.trim().isNotEmpty)
+                    ? messageText.trim()
+                    : 'New message',
+                DateTime.now(),
+                person,
+              ),
+            ],
+          );
     return NotificationDetails(
       android: AndroidNotificationDetails(
         messageChannelId,
@@ -198,6 +236,8 @@ class NotificationSoundService {
         channelShowBadge: true,
         number: badgeNumber,
         category: AndroidNotificationCategory.message,
+        largeIcon: largeIcon,
+        styleInformation: style,
       ),
       iOS: DarwinNotificationDetails(
         sound: '${tone.platformFileName}.wav',

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -5,6 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
+import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:http/http.dart' as http;
 
 /// Stable OS id for the single replaceable chat-unread shade row.
 @visibleForTesting
@@ -283,6 +287,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     bool onProfileTab = false,
     String? title,
     String? body,
+    bool personStyle = false,
+    String? personName,
+    String? personKey,
+    String? personPhotoUrl,
     NotificationOpenTarget? openTarget,
   }) async {
     if (kIsWeb || !notificationsEnabled) {
@@ -324,22 +332,43 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     _postedInboxOsIds.add(osId);
     final target = openTarget ??
         const NotificationOpenTarget(deepLink: 'profile.notifications');
+    final resolvedTitle = (title != null && title.trim().isNotEmpty)
+        ? title.trim()
+        : 'gudgide';
+    final resolvedBody = (body != null && body.trim().isNotEmpty)
+        ? body.trim()
+        : (unreadCount == 1
+            ? 'You have 1 new alert'
+            : 'You have $unreadCount new alerts');
+    final usePerson = personStyle ||
+        (personName != null && personName.trim().isNotEmpty);
+    Uint8List? personIconBytes;
+    if (usePerson) {
+      personIconBytes = await _downloadPersonIcon(personPhotoUrl);
+    }
+    final details = usePerson
+        ? _sounds.detailsForMessage(
+            messageTone,
+            vibrationEnabled: vibrationEnabled,
+            badgeNumber: badgeTotal,
+            personIconBytes: personIconBytes,
+            personName: (personName != null && personName.trim().isNotEmpty)
+                ? personName.trim()
+                : resolvedTitle,
+            personKey: personKey,
+            messageText: resolvedBody,
+          )
+        : _sounds.detailsForSystem(
+            systemTone,
+            vibrationEnabled: vibrationEnabled,
+            badgeNumber: badgeTotal,
+          );
     try {
       await _plugin.show(
         id: osId,
-        title: (title != null && title.trim().isNotEmpty)
-            ? title.trim()
-            : 'gudgide',
-        body: (body != null && body.trim().isNotEmpty)
-            ? body.trim()
-            : (unreadCount == 1
-                ? 'You have 1 new alert'
-                : 'You have $unreadCount new alerts'),
-        notificationDetails: _sounds.detailsForSystem(
-          systemTone,
-          vibrationEnabled: vibrationEnabled,
-          badgeNumber: badgeTotal,
-        ),
+        title: resolvedTitle,
+        body: resolvedBody,
+        notificationDetails: details,
         payload: encodeOsNotificationPayload(target),
       );
       // Why: race if lifecycle flipped to resumed mid-await — drop the row
@@ -352,6 +381,30 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       debugPrint('device_os_inbox_show_failed: ${e.runtimeType}');
     }
     await syncBadge(badgeTotal);
+  }
+
+  /// Best-effort avatar bytes for Android MessagingStyle / largeIcon.
+  ///
+  /// Why: closed-app FCM already attaches `imageUrl`; process-alive shade needs
+  /// local bytes. Fail soft so a CDN blip never blocks the banner.
+  Future<Uint8List?> _downloadPersonIcon(String? photoUrl) async {
+    final url = ProfilePhotoAvatar.httpUrl(photoUrl ?? '');
+    if (url == null || !url.startsWith('https://')) return null;
+    try {
+      final response = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 3));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+      final bytes = response.bodyBytes;
+      // Why: keep shade payloads small — skip huge originals.
+      if (bytes.isEmpty || bytes.length > 512 * 1024) return null;
+      return bytes;
+    } catch (e) {
+      debugPrint('device_os_person_icon_failed: ${e.runtimeType}');
+      return null;
+    }
   }
 
   /// Keeps icon badge + shade rows aligned when unread drops (per-read countdown).

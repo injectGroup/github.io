@@ -1,11 +1,17 @@
 /**
  * In-app notification inbox helpers.
- * Why: durable member alerts live under users/{uid}/notifications; FCM deferred.
+ * Why: durable member alerts live under users/{uid}/notifications; closed-app
+ * OS banners go through the same create → sendInboxPush hub.
  */
 
 const { FieldValue } = require("firebase-admin/firestore");
 const { createHash } = require("crypto");
 const { sendInboxPush } = require("./fcmPush");
+const {
+  sanitizeNotificationActor,
+  sanitizeNotificationImageUrl,
+  resolvePushPresentation,
+} = require("./notificationPresentation");
 
 const SCHEMA_VERSION = 1;
 
@@ -43,6 +49,9 @@ function stableNotificationId(type, sourceId) {
  * @param {string} [opts.deepLink]
  * @param {string} [opts.sourceId]
  * @param {{ roomId: string, messageId: string }} [opts.target]
+ * @param {{ uid?: string, displayName?: string, photoUrl?: string }} [opts.actor]
+ * @param {string} [opts.imageUrl]
+ * @param {'message'|'system'} [opts.channelKind]
  * @returns {Promise<{ ok: boolean, skipped?: string, id?: string }>}
  */
 async function createUserNotification(db, opts) {
@@ -57,7 +66,17 @@ async function createUserNotification(db, opts) {
     ? String(opts.sourceId).trim().slice(0, 160)
     : null;
   const target = sanitizeNotificationTarget(opts?.target);
-  
+  const actor = sanitizeNotificationActor(opts?.actor);
+  const imageUrl =
+    sanitizeNotificationImageUrl(opts?.imageUrl) ||
+    actor?.photoUrl ||
+    null;
+  const pushPresentation = resolvePushPresentation({
+    type,
+    imageUrl,
+    channelKind: opts?.channelKind,
+  });
+
   if (!uid || !type || !title) {
     return { ok: false, skipped: "invalid_args" };
   }
@@ -83,7 +102,7 @@ async function createUserNotification(db, opts) {
   const metaRef = userRef.collection("notificationMeta").doc("state");
 
   const batch = db.batch();
-  batch.set(notifRef, {
+  const row = {
     type,
     title,
     body,
@@ -93,7 +112,10 @@ async function createUserNotification(db, opts) {
     sourceId,
     target,
     schemaVersion: SCHEMA_VERSION,
-  });
+  };
+  // Why: optional actor lets inbox UI + FCM share one person-style payload.
+  if (actor) row.actor = actor;
+  batch.set(notifRef, row);
   batch.set(
     metaRef,
     {
@@ -124,6 +146,9 @@ async function createUserNotification(db, opts) {
     type,
     badge,
     target,
+    imageUrl: pushPresentation.imageUrl,
+    channelKind: pushPresentation.channelKind,
+    senderName: actor?.displayName || "",
   }).catch((err) =>
     console.warn("fcm_inbox_push_failed", err?.message || String(err)),
   );
