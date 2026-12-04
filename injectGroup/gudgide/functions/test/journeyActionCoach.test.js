@@ -40,6 +40,7 @@ test("flights prompt keeps apply-with-you open when profile fields are filled", 
   assert.match(prompt, /do NOT close yet/);
   assert.match(prompt, /preferred/);
   assert.match(prompt, /default reminder datetime/);
+  assert.match(prompt, /stuck-help invite|get stuck/i);
   assert.doesNotMatch(
     prompt,
     /Interview for this task is COMPLETE — do not invent new questions\. Close the process/
@@ -61,6 +62,7 @@ test("TB learn prompt is act-mode and forbids close-on-link", () => {
   assert.match(prompt, /APPLY-WITH-YOU still applies/);
   assert.match(prompt, /preferred/);
   assert.match(prompt, /default reminder datetime/);
+  assert.match(prompt, /stuck-help invite|get stuck/i);
   assert.match(
     prompt,
     /Never set stageComplete=true merely because you shared a link/
@@ -87,6 +89,7 @@ test("VAC biometrics prompt requires full pack, TB when needed, and calendar", (
   assert.match(prompt, /add_event critical=true/);
   assert.match(prompt, /preferred/);
   assert.match(prompt, /remindAt|default reminder datetime/);
+  assert.match(prompt, /stuck-help invite|get stuck/i);
   assert.match(prompt, /YES — this step/);
 });
 
