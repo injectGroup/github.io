@@ -115,6 +115,7 @@ class UserProfile {
     this.notificationsEnabled = true,
     this.emailNotificationsEnabled = true,
     this.notificationVibrationEnabled = true,
+    this.aiAppAgencyEnabled = true,
     this.messageNotificationSoundId = 'tide',
     this.systemNotificationSoundId = 'haze',
     this.staffJobTitle = '',
@@ -210,6 +211,11 @@ class UserProfile {
 
   /// Built-in tone id for Journey / Workspace / inbox system alerts.
   String systemNotificationSoundId;
+
+  /// When true (default), every member AI persona may act across in-app
+  /// capabilities (Workspace, Profile fields, deep links). Off = advise +
+  /// deep-link only — no profile/Workspace mutations. Independent of AI consent.
+  bool aiAppAgencyEnabled;
 
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;
@@ -489,6 +495,7 @@ class UserProfile {
     'notificationVibrationEnabled': notificationVibrationEnabled,
     'messageNotificationSoundId': messageNotificationSoundId,
     'systemNotificationSoundId': systemNotificationSoundId,
+    'aiAppAgencyEnabled': aiAppAgencyEnabled,
     'staffJobTitle': staffJobTitle,
     'staffDepartment': staffDepartment,
     'staffDepartmentId': staffDepartmentId,
@@ -590,6 +597,8 @@ class UserProfile {
       // Why: older profiles keep phone vibration + haptics on by default.
       notificationVibrationEnabled:
           data['notificationVibrationEnabled'] != false,
+      // Why: missing field means full app agency stays on (product default).
+      aiAppAgencyEnabled: data['aiAppAgencyEnabled'] != false,
       messageNotificationSoundId:
           (data['messageNotificationSoundId'] as String?)?.trim().isNotEmpty ==
                   true
@@ -673,6 +682,7 @@ class UserProfile {
     bool? notificationsEnabled,
     bool? emailNotificationsEnabled,
     bool? notificationVibrationEnabled,
+    bool? aiAppAgencyEnabled,
     String? messageNotificationSoundId,
     String? systemNotificationSoundId,
     String? staffJobTitle,
@@ -728,6 +738,7 @@ class UserProfile {
           emailNotificationsEnabled ?? this.emailNotificationsEnabled,
       notificationVibrationEnabled: notificationVibrationEnabled ??
           this.notificationVibrationEnabled,
+      aiAppAgencyEnabled: aiAppAgencyEnabled ?? this.aiAppAgencyEnabled,
       messageNotificationSoundId:
           messageNotificationSoundId ?? this.messageNotificationSoundId,
       systemNotificationSoundId:

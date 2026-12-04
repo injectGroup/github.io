@@ -676,6 +676,16 @@ abstract final class AppNavCatalog {
       tabIndex: 4,
       open: AppNavOpen.settings,
     ),
+    AppNavEntry(
+      id: 'settings.ai_app_help',
+      menu: 'Settings',
+      title: 'AI app help',
+      whyItExists:
+          'Let every AI persona act for you in the app, or limit guides to advice and deep links.',
+      howToUse: 'Profile → Account → Settings → AI app help.',
+      tabIndex: 4,
+      open: AppNavOpen.settings,
+    ),
   ];
 
   static final Map<String, AppNavEntry> _byId = {

@@ -20,8 +20,9 @@ void main() {
       expect(kPrivateAiIntroText, contains('Community Lounge'));
       expect(
         kPrivateAiIntroText,
-        contains('everything you can do in Gudgide'),
+        contains('every gudgide AI guide'),
       );
+      expect(kPrivateAiIntroText, contains('AI app help'));
       expect(kPrivateAiIntroText, contains('Ask for anything'));
     });
 

@@ -573,10 +573,10 @@ function isAllowedChatRoomId(roomId) {
 const PRIVATE_AI_INTRO_TEXT =
   "This is your private chat with me — only you see it. " +
   "Nothing here is posted to the Community Lounge. " +
-  "I can help with everything you can do in Gudgide — Journey steps, " +
-  "Discover, Workspace notes and documents, Profile and Preferences, " +
-  "membership, and more. Prefer documents for leases so Scam-free can run. " +
-  "Ask for anything you're trying to do in the app.";
+  "Like every gudgide AI guide, I can help with everything you can do in " +
+  "the app — Journey, Discover, Workspace, Profile, membership, and more. " +
+  "Prefer documents for leases so Scam-free can run. Turn AI app help off " +
+  "in Settings any time. Ask for anything you are trying to do.";
 
 /** Free Community Lounge — Plus not required to write. */
 const LOUNGE_CHAT_ROOMS = new Set(["uk_general", "ng_general"]);
@@ -904,10 +904,14 @@ exports.ragChat = onCall(
     // Why: no AI call without the member's consent (Apple 5.1.2(i)). Checked
     // before the onboarding quota is spent or any Vertex cost is incurred.
     const consentUid = request.auth?.uid || null;
-    const storedConsent =
-      consentUid && !isOnboarding
-        ? (await db.collection("users").doc(consentUid).get()).data()?.aiConsent
-        : null;
+    let memberUserDoc = null;
+    if (consentUid && !isOnboarding) {
+      memberUserDoc =
+        (await db.collection("users").doc(consentUid).get()).data() || null;
+    }
+    const storedConsent = memberUserDoc?.aiConsent ?? null;
+    // Why: missing field defaults on — every persona may act until Settings off.
+    const allowAppAgency = memberUserDoc?.aiAppAgencyEnabled !== false;
     const aiConsent = decideAiConsent({
       surface,
       attestedVersion: request.data?.aiConsentVersion,
@@ -1411,6 +1415,14 @@ exports.ragChat = onCall(
         if (isOnboarding || !uid) {
           return { ok: false, error: "unavailable" };
         }
+        // Why: Settings → AI app help off = advise only (no Workspace mutations).
+        if (!isSetup && !allowAppAgency) {
+          return {
+            ok: false,
+            error: "ai_app_agency_off",
+            hint: "Member turned off AI app help in Settings — advise and deep-link only.",
+          };
+        }
         return proposeOrApplyWorkspaceAction(db, uid, args || {});
       },
     };
@@ -1418,7 +1430,10 @@ exports.ragChat = onCall(
     // Why: setup status is read once per turn and never contains stored values.
     let setupStatus = null;
     if (isSetup && uid) {
-      const userDoc = (await db.collection("users").doc(uid).get()).data() || {};
+      const userDoc =
+        memberUserDoc ||
+        (await db.collection("users").doc(uid).get()).data() ||
+        {};
       setupStatus = buildSetupStatus(userDoc, {
         emailVerified:
           request.auth?.token?.email_verified === true ||
@@ -1426,10 +1441,19 @@ exports.ragChat = onCall(
       });
     }
     const profileChanges = [];
+    // Why: setup always edits profile; other surfaces need AI app help on.
+    const allowProfileEdit = Boolean(
+      uid && (isSetup || (!isOnboarding && !isStaffOps && allowAppAgency))
+    );
     handlers.update_profile_field = async (args) => {
-      // Why: setup assistant + Private AI may edit profile; Lounge peers cannot.
-      if ((!isSetup && !isPrivateAiThread) || !uid) {
-        return { ok: false, error: "unavailable" };
+      if (!allowProfileEdit) {
+        return {
+          ok: false,
+          error: allowAppAgency ? "unavailable" : "ai_app_agency_off",
+          hint: allowAppAgency
+            ? null
+            : "Member turned off AI app help in Settings — advise and deep-link only.",
+        };
       }
       const result = await applyProfileEdit(db, uid, args || {});
       if (result.ok && result.applied) {
@@ -1460,13 +1484,17 @@ exports.ragChat = onCall(
           futureFamilySponsorship,
           locationContextNote,
           roomId,
-          allowProfileEdit: isSetup || isPrivateAiThread,
+          allowAppAgency: !isOnboarding && !isStaffOps && allowAppAgency,
+          allowProfileEdit,
           roomContext: roomId
             ? [
                 `room=${roomId}`,
                 isPrivateAiThread
-                  ? "PRIVATE AI — full app co-pilot (Journey, Discover, Profile, Workspace, Help); not Lounge peers"
+                  ? "PRIVATE AI thread (owner + staff) — same full-app agency as other personas when AI app help is on"
                   : null,
+                allowAppAgency
+                  ? "AI APP HELP ON — full in-app co-pilot for this member"
+                  : "AI APP HELP OFF — advise + deep-link only; no profile/Workspace mutations",
                 `phase=${roomMeta.macroPhase || roomMeta.topic || "unknown"}`,
                 `stages=${roomMeta.stageMin || "?"}-${roomMeta.stageMax || "?"}`,
                 roomMeta.educationOnly

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -430,6 +430,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _aiGuideOn ?? false,
                 onChanged: _aiGuideOn == null ? null : _onAiGuideSwitch,
               ),
+              SwitchListTile(
+                title: const Text('AI app help'),
+                subtitle: const Text(
+                  'Let every AI guide act for you in the app — Journey, '
+                  'Workspace, Profile, Discover, and more. Off means guides '
+                  'only advise and open screens.',
+                ),
+                value: session.profile.aiAppAgencyEnabled,
+                onChanged: (on) => _saveAiAppAgencySwitch(on),
+              ),
               if (session.canSeeAdminSwitch)
                 SwitchListTile(
                   title: const Text('Staff / admin dashboard'),
@@ -604,6 +614,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save your notification setting. Try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveAiAppAgencySwitch(bool enabled) async {
+    final previous = session.profile.aiAppAgencyEnabled;
+    session.setAiAppAgencyEnabled(enabled);
+    try {
+      await AuthService().persistAiAppAgency(session);
+    } catch (e) {
+      debugPrint('settings_ai_app_agency_save_failed: ${e.runtimeType}');
+      session.setAiAppAgencyEnabled(previous);
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save AI app help. Try again.'),
         ),
       );
     }

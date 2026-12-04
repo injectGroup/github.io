@@ -628,6 +628,11 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setAiAppAgencyEnabled(bool value) {
+    profile.aiAppAgencyEnabled = value;
+    notifyListeners();
+  }
+
   void setMessageNotificationSoundId(String soundId) {
     profile.messageNotificationSoundId = soundId.trim();
     notifyListeners();

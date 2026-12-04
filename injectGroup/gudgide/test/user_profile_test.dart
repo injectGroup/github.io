@@ -154,6 +154,21 @@ void main() {
     expect(loaded.addressCountry, AddressCountry.uk);
   });
 
+  group('AI app agency preference', () {
+    test('defaults on when field is missing', () {
+      final loaded = UserProfile.fromFirestore({});
+      expect(loaded.aiAppAgencyEnabled, isTrue);
+    });
+
+    test('stores and loads off', () {
+      final profile = UserProfile(aiAppAgencyEnabled: false);
+      final map = profile.toFirestore();
+      expect(map['aiAppAgencyEnabled'], isFalse);
+      final loaded = UserProfile.fromFirestore(Map<String, dynamic>.from(map));
+      expect(loaded.aiAppAgencyEnabled, isFalse);
+    });
+  });
+
   group('notification preferences', () {
     test('in-app and email default on for profiles saved before the split', () {
       final loaded = UserProfile.fromFirestore({'notificationsEnabled': true});

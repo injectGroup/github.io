@@ -732,6 +732,24 @@ class AuthService implements AccountAuthClient {
     }
   }
 
+  /// Saves [UserProfile.aiAppAgencyEnabled] without rewriting identity fields.
+  Future<void> persistAiAppAgency(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) {
+      throw StateError('not_signed_in');
+    }
+    _holdAiAppAgency(session);
+    try {
+      await _db.collection('users').doc(uid).set({
+        'aiAppAgencyEnabled': session.profile.aiAppAgencyEnabled,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      _clearAiAppAgencyHold();
+      rethrow;
+    }
+  }
+
   /// Brief window where live user-doc snapshots must not overwrite in-flight
   /// Settings notification choices (optimistic UI vs delayed snapshot apply).
   static DateTime? _notificationPrefsHoldUntil;
@@ -741,6 +759,10 @@ class AuthService implements AccountAuthClient {
   static bool? _heldNotificationVibrationEnabled;
   static String? _heldMessageNotificationSoundId;
   static String? _heldSystemNotificationSoundId;
+
+  static DateTime? _aiAppAgencyHoldUntil;
+  static SessionState? _aiAppAgencyHoldSession;
+  static bool? _heldAiAppAgencyEnabled;
 
   void _holdNotificationPrefs(SessionState session) {
     _notificationPrefsHoldSession = session;
@@ -764,6 +786,31 @@ class AuthService implements AccountAuthClient {
     _heldNotificationVibrationEnabled = null;
     _heldMessageNotificationSoundId = null;
     _heldSystemNotificationSoundId = null;
+  }
+
+  void _holdAiAppAgency(SessionState session) {
+    _aiAppAgencyHoldSession = session;
+    _aiAppAgencyHoldUntil = DateTime.now().add(const Duration(seconds: 3));
+    _heldAiAppAgencyEnabled = session.profile.aiAppAgencyEnabled;
+  }
+
+  void _clearAiAppAgencyHold() {
+    _aiAppAgencyHoldUntil = null;
+    _aiAppAgencyHoldSession = null;
+    _heldAiAppAgencyEnabled = null;
+  }
+
+  UserProfile _mergeHeldAiAppAgency(SessionState session, UserProfile loaded) {
+    final until = _aiAppAgencyHoldUntil;
+    if (until == null || DateTime.now().isAfter(until)) {
+      _clearAiAppAgencyHold();
+      return loaded;
+    }
+    if (!identical(_aiAppAgencyHoldSession, session)) return loaded;
+    return loaded.copyWith(
+      aiAppAgencyEnabled:
+          _heldAiAppAgencyEnabled ?? loaded.aiAppAgencyEnabled,
+    );
   }
 
   UserProfile _mergeHeldNotificationPrefs(
@@ -1039,6 +1086,7 @@ class AuthService implements AccountAuthClient {
     // Why: a delayed snapshot from before Settings saved must not snap the
     // notification switches / sound picks back while the narrow write is live.
     loaded = _mergeHeldNotificationPrefs(session, loaded);
+    loaded = _mergeHeldAiAppAgency(session, loaded);
     session.applyProfile(loaded);
     // Why: Auth is source of truth for emailVerified after restore.
     if (user.emailVerified && !session.profile.emailVerified) {

@@ -366,6 +366,14 @@ const SECTIONS = [
     whyItExists: "Turn the AI guide on or off; withdraws Vertex processing.",
     howToUse: "Profile → Account → Settings → AI guide.",
   },
+  {
+    id: "settings.ai_app_help",
+    menu: "Settings",
+    title: "AI app help",
+    whyItExists:
+      "Let every AI persona act for you in the app, or limit guides to advice and deep links.",
+    howToUse: "Profile → Account → Settings → AI app help.",
+  },
 ];
 
 const MENU_BY_TOPIC = {

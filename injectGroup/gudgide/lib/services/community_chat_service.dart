@@ -64,10 +64,10 @@ String? privateAiOwnerUid(String? roomId) {
 const kPrivateAiIntroText =
     'This is your private chat with me — only you see it. '
     'Nothing here is posted to the Community Lounge. '
-    'I can help with everything you can do in Gudgide — Journey steps, '
-    'Discover, Workspace notes and documents, Profile and Preferences, '
-    'membership, and more. Prefer documents for leases so Scam-free can run. '
-    "Ask for anything you're trying to do in the app.";
+    'Like every gudgide AI guide, I can help with everything you can do in '
+    'the app — Journey, Discover, Workspace, Profile, membership, and more. '
+    'Prefer documents for leases so Scam-free can run. Turn AI app help off '
+    'in Settings any time. Ask for anything you are trying to do.';
 
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(

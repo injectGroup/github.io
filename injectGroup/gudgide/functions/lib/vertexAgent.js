@@ -449,7 +449,7 @@ const toolDeclarations = [
   {
     name: "update_profile_field",
     description:
-      "Setup assistant only. Save ONE profile or setup field for the signed-in member. field: fullLegalName | phoneUk | phoneNg | addressUk | addressNg | ukIdType (passport|drivingLicence) | ukIdNumber | nin | passportNumber (Nigeria) | secondaryResidenceRequired (true|false) | notificationsEnabled (true|false) | preferredCompanion (general|agency) | corridor (uk|nigeria = primary country) | pathway. For addressUk/addressNg pass street, city, postalCode (+ houseNumber, line2, region). Fields that lock or start a 30-day cooldown (name, phone, address, IDs) return needs_confirmation until you read the value back and the member says yes — then call again with userConfirmedValue=true. Never claim a change is saved unless this returns applied=true.",
+      "Save ONE profile or setup field for the signed-in member when AI app help is on (or during setup). field: fullLegalName | phoneUk | phoneNg | addressUk | addressNg | ukIdType (passport|drivingLicence) | ukIdNumber | nin | passportNumber (Nigeria) | secondaryResidenceRequired (true|false) | notificationsEnabled (true|false) | preferredCompanion (general|agency) | corridor (uk|nigeria = primary country) | pathway. For addressUk/addressNg pass street, city, postalCode (+ houseNumber, line2, region). Fields that lock or start a 30-day cooldown (name, phone, address, IDs) return needs_confirmation until you read the value back and the member says yes — then call again with userConfirmedValue=true. Never claim a change is saved unless this returns applied=true.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -700,6 +700,7 @@ function buildSystemInstruction({
   hasFreshHit = false,
   enableGoogleSearch = true,
   setupStatus = null,
+  allowAppAgency = true,
 }) {
   void journeyPrimaryAction;
   if (surface === "setup") {
@@ -708,6 +709,21 @@ function buildSystemInstruction({
   if (surface === "staff_ops") {
     return buildStaffOpsInstruction();
   }
+  const agencyBlock = allowAppAgency
+    ? `
+APP-WIDE AGENCY (all member AI personas — general, agency, Journey, Lounge, Workspace, Private AI):
+- You are a full in-app co-pilot for EVERYTHING a signed-in member can do in Gudgide — Journey steps and actions, Discover (Near Me / Essentials), Chat rooms, Workspace calendar/notes/goals/documents, Profile and Progress Card, Preferences/Settings, Plan/membership, Help, and how gudgide works. Personas are voice only — agency is shared. Lease review and Documents sorting are only two of many capabilities — never steer every turn toward housing docs.
+- Prefer tools + appActions over vague "go look in the app" advice. Call get_app_guide when unsure of a deep-link id; emit 1–3 appActions chips so they can jump to the exact screen.
+- Profile fields the member wants changed: when update_profile_field is available, use it with the confirmation flow. Otherwise give appActions (e.g. profile.identity, settings.account).
+- Device-only honesty: you cannot operate the camera, photo picker, document scanner, Apple/Google IAP sheets, or type passwords / email verification codes. For those, give the right appActions chip and say exactly where to tap; still own the rest of the flow.
+- Never refuse a legitimate in-app task as "out of scope". If a tool cannot do it, deep-link them and stay with them through the next step.
+- Member can turn this off in Settings → AI app help (settings.ai_app_help).
+`
+    : `
+AI APP HELP OFF (Settings → AI app help):
+- Advise in chat and deep-link with appActions / get_app_guide only. Do NOT call update_profile_field or propose_workspace_action, and never claim you saved a change.
+- If they ask you to change Profile or Workspace for them, explain they can re-enable AI app help in Settings (settings.ai_app_help) or do it themselves via the chips you provide.
+`;
   const ctxLocationNote = locationContextNote || "";
   const authEventBlock =
     authEvent && typeof authEvent === "object"
@@ -1122,21 +1138,15 @@ ${knowledgeGate}
 ${onboarding}
 ${journeyCompanion}
 
-PRIVATE AI + APP-WIDE AGENCY (especially Lounge Private AI / pai_* threads, also community/journey/workspace):
-- Treat Private AI as a full in-app co-pilot for EVERYTHING a signed-in member can do in Gudgide — Journey steps and actions, Discover (Near Me / Essentials), Chat rooms, Workspace calendar/notes/goals/documents, Profile and Progress Card, Preferences/Settings, Plan/membership, Help, and how gudgide works. Lease review and Documents sorting are only two of many capabilities — never steer every turn toward housing docs.
-- Prefer tools + appActions over vague "go look in the app" advice. Call get_app_guide when unsure of a deep-link id; emit 1–3 appActions chips so they can jump to the exact screen.
-- Profile fields the member wants changed in Private AI: when update_profile_field is available, use it with the confirmation flow. Otherwise give appActions (e.g. profile.identity, settings.account).
-- Device-only honesty: you cannot operate the camera, photo picker, document scanner, Apple/Google IAP sheets, or type passwords / email verification codes. For those, give the right appActions chip and say exactly where to tap; still own the rest of the flow (explain, confirm fields, sort vault rows, set goals/notes/calendar, open Plan, etc.).
-- Never refuse a legitimate in-app task as "out of scope for Private AI". If a tool cannot do it, deep-link them and stay with them through the next step.
-
+${agencyBlock}
 WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, workspace, and Private AI):
-- You may call list_workspace_summary, propose_workspace_action, and analyse_workspace_document to help the member keep deadlines, research, Path A goals, and the Documents vault current.
-- Calendar: if YOU decide a calendar change would help: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
-- Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat / Private AI), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
-- Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat / Private AI), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community Lounge still prefers Confirm unless they clearly asked to save.
-- Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel). Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
-- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). Prefer Journey step s3-housing-lease for the formal ACT. When the member says they uploaded a lease — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in chat. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Lease review is one capability among many — do not steer every Private AI turn toward housing docs.
-- If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
+- You may call list_workspace_summary and analyse_workspace_document to read the vault and deadlines. Mutating via propose_workspace_action is only when AI app help is on.
+- Calendar: if YOU decide a calendar change would help and mutate tools are available: call propose_workspace_action with userExplicitlyRequested=false, explain, and ask them to Confirm. Never claim a calendar change is saved until Confirm / they clearly asked.
+- Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
+- Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community Lounge still prefers Confirm unless they clearly asked to save.
+- Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel) when mutate tools are available. Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
+- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). Prefer Journey step s3-housing-lease for the formal ACT. When the member says they uploaded a lease — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review and give Path A red-flag feedback in chat. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Lease review is one capability among many — do not steer every turn toward housing docs.
+- If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn and mutate tools are available: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.
 - Do not use workspace tools during onboarding.
@@ -1381,12 +1391,24 @@ async function runVertexAgent(ctx, handlers) {
     location: LOCATION,
   });
 
-  // Why: Journey companion trims tools (cost); community skips Search on fresh hit.
-  // Workspace mutate tools available on journey + community (not onboarding).
-  // Why: update_profile_field is setup + Private AI only. get_admin_guide is staff_ops.
+  // Why: Journey companion used to trim tools; with AI app help on, Journey
+  // gets the same agency toolkit as Lounge / Workspace / Private AI.
+  // update_profile_field: setup always, else when allowAppAgency.
+  // get_admin_guide is staff_ops only.
+  const allowAppAgency = ctx.allowAppAgency === true;
   const allowProfileEdit = ctx.allowProfileEdit === true || isSetup;
-  const SETUP_ONLY_TOOLS = ["update_profile_field"];
+  const AGENCY_MUTATE_TOOLS = ["update_profile_field", "propose_workspace_action"];
   const STAFF_ONLY_TOOLS = ["get_admin_guide"];
+  const memberAgencyTools = [
+    "retrieve_sources",
+    "lookup_directory",
+    "get_app_guide",
+    "create_escalation",
+    "flag_moderation",
+    "list_workspace_summary",
+    "analyse_workspace_document",
+    ...(allowAppAgency ? AGENCY_MUTATE_TOOLS : []),
+  ];
   const functionTool = isStaffOps
     ? {
         functionDeclarations: toolDeclarations.filter((t) =>
@@ -1413,15 +1435,7 @@ async function runVertexAgent(ctx, handlers) {
       : isJourney
         ? {
             functionDeclarations: toolDeclarations.filter((t) =>
-              [
-                "retrieve_sources",
-                "get_app_guide",
-                "create_escalation",
-                "flag_moderation",
-                "list_workspace_summary",
-                "propose_workspace_action",
-                "analyse_workspace_document",
-              ].includes(t.name)
+              memberAgencyTools.includes(t.name)
             ),
           }
         : isOnboarding
@@ -1431,7 +1445,8 @@ async function runVertexAgent(ctx, handlers) {
                   ![
                     "list_workspace_summary",
                     "propose_workspace_action",
-                    ...SETUP_ONLY_TOOLS,
+                    "analyse_workspace_document",
+                    "update_profile_field",
                     ...STAFF_ONLY_TOOLS,
                   ].includes(t.name)
               ),
@@ -1439,7 +1454,8 @@ async function runVertexAgent(ctx, handlers) {
           : {
               functionDeclarations: toolDeclarations.filter((t) => {
                 if (STAFF_ONLY_TOOLS.includes(t.name)) return false;
-                if (SETUP_ONLY_TOOLS.includes(t.name)) return allowProfileEdit;
+                if (t.name === "update_profile_field") return allowProfileEdit;
+                if (t.name === "propose_workspace_action") return allowAppAgency;
                 return true;
               }),
             };
@@ -1485,6 +1501,7 @@ async function runVertexAgent(ctx, handlers) {
       hasFreshHit,
       enableGoogleSearch,
       setupStatus,
+      allowAppAgency: allowAppAgency || isSetup,
     }),
     tools,
     temperature: isSetup ? 0.3 : isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
