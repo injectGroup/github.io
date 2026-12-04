@@ -30,7 +30,7 @@ test("person push uses message channel + image on Android/APNs/notification", ()
   assert.equal(msg.data.senderName, "Bob");
 });
 
-test("system push keeps system channel and drops image", () => {
+test("system push keeps system channel and drops peer image", () => {
   const msg = buildInboxPushMulticast({
     tokens: ["t1"],
     title: "Journey task verified",
@@ -42,4 +42,17 @@ test("system push keeps system channel and drops image", () => {
   assert.equal(msg.android.notification.channelId, "gudgide_system");
   assert.equal(msg.android.notification.imageUrl, undefined);
   assert.equal(msg.data.imageUrl, "");
+});
+
+test("news push keeps system channel but may attach a hero image", () => {
+  const msg = buildInboxPushMulticast({
+    tokens: ["t1"],
+    title: "Canada is live",
+    body: "Your waitlist destination is now available.",
+    type: "country_launch",
+    imageUrl: "https://cdn.example.com/canada.jpg",
+  });
+  assert.equal(msg.android.notification.channelId, "gudgide_system");
+  assert.equal(msg.notification.imageUrl, "https://cdn.example.com/canada.jpg");
+  assert.equal(msg.android.notification.imageUrl, "https://cdn.example.com/canada.jpg");
 });

@@ -1,5 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// How an inbox row / OS banner should read (not a chat bubble unless [person]).
+///
+/// Mirrors `resolveNotificationFamily` in Functions
+/// `notificationPresentation.js`.
+enum NotificationFamily {
+  person,
+  community,
+  guide,
+  news,
+  system,
+}
+
 /// One durable in-app notification inbox row.
 class AppNotification {
   const AppNotification({
@@ -41,8 +53,53 @@ class AppNotification {
   bool get isUnread => readAt == null;
 
   /// Reply/mention alerts use WhatsApp-style person presentation.
-  bool get isPersonAlert =>
-      type == 'chat_reply' || type == 'chat_mention';
+  bool get isPersonAlert => notificationFamily == NotificationFamily.person;
+
+  /// Presentation family for inbox glyph / OS chrome (mirrors Functions hub).
+  NotificationFamily get notificationFamily {
+    switch (type) {
+      case 'chat_reply':
+      case 'chat_mention':
+        return NotificationFamily.person;
+      case 'reputation':
+      case 'badge':
+        return NotificationFamily.community;
+      case 'hitl_status':
+        return NotificationFamily.guide;
+      case 'country_launch':
+        return NotificationFamily.news;
+      default:
+        return NotificationFamily.system;
+    }
+  }
+
+  /// Category glyph for non-person inbox rows.
+  GudgideNotificationGlyph get leadingGlyph {
+    switch (type) {
+      case 'journey_task':
+      case 'stage_complete':
+        return GudgideNotificationGlyph.journey;
+      case 'workspace_due':
+      case 'workspace_missed':
+      case 'falling_behind':
+        return GudgideNotificationGlyph.workspace;
+      case 'dossier_invite':
+        return GudgideNotificationGlyph.document;
+      case 'moderation':
+        return GudgideNotificationGlyph.shield;
+      case 'reputation':
+      case 'badge':
+        return GudgideNotificationGlyph.star;
+      case 'hitl_status':
+        return GudgideNotificationGlyph.guide;
+      case 'country_launch':
+        return GudgideNotificationGlyph.news;
+      case 'plan_expiring':
+        return GudgideNotificationGlyph.premium;
+      default:
+        return GudgideNotificationGlyph.system;
+    }
+  }
 
   factory AppNotification.fromFirestore(
     String id,
@@ -87,6 +144,19 @@ class AppNotification {
     }
     return null;
   }
+}
+
+/// Inbox leading glyph ids (mapped to [GudgideIcon] in the UI layer).
+enum GudgideNotificationGlyph {
+  journey,
+  workspace,
+  document,
+  shield,
+  star,
+  guide,
+  news,
+  premium,
+  system,
 }
 
 /// Aggregate unread counter for the Profile bell badge.

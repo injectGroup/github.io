@@ -311,21 +311,47 @@ class NotificationInboxTile extends StatelessWidget {
   final Future<bool> Function(DismissDirection direction) onConfirmSwipe;
   final bool goldSheet;
 
+  GudgideIcon _glyphIcon(GudgideNotificationGlyph glyph) {
+    switch (glyph) {
+      case GudgideNotificationGlyph.journey:
+        return GudgideIcon.navJourney;
+      case GudgideNotificationGlyph.workspace:
+        return GudgideIcon.navWorkspace;
+      case GudgideNotificationGlyph.document:
+        return GudgideIcon.document;
+      case GudgideNotificationGlyph.shield:
+        return GudgideIcon.shield;
+      case GudgideNotificationGlyph.star:
+        return GudgideIcon.star;
+      case GudgideNotificationGlyph.guide:
+        return GudgideIcon.aiSparkle;
+      case GudgideNotificationGlyph.news:
+        return GudgideIcon.info;
+      case GudgideNotificationGlyph.premium:
+        return GudgideIcon.premium;
+      case GudgideNotificationGlyph.system:
+        return GudgideIcon.notifications;
+    }
+  }
+
   Widget? _inboxLeading({required ColorScheme scheme}) {
-    // Why: person alerts show the sender photo (WhatsApp-style); system keeps
-    // the bell glyph. Gold sheet still shows avatars so replies are scannable.
+    // Why: person = peer photo; everything else = family/area glyph so likes,
+    // Journey, news, and Guide never look like a fake chat DM.
     if (item.isPersonAlert) {
       final photo = ProfilePhotoAvatar.httpUrl(item.actorPhotoUrl ?? '') ?? '';
       return ProfilePhotoAvatar(photoUrl: photo, radius: goldSheet ? 22 : 20);
     }
-    if (goldSheet) return null;
+    final icon = _glyphIcon(item.leadingGlyph);
+    final bg = goldSheet
+        ? GudGideColors.primaryBackground.withValues(alpha: 0.18)
+        : scheme.primaryContainer;
+    final fg = goldSheet
+        ? GudGideColors.primaryBackground
+        : scheme.onPrimaryContainer;
     return CircleAvatar(
-      backgroundColor: scheme.primaryContainer,
-      child: AppIcon(
-        GudgideIcon.notifications,
-        size: 20,
-        color: scheme.onPrimaryContainer,
-      ),
+      backgroundColor: bg,
+      radius: goldSheet ? 22 : 20,
+      child: AppIcon(icon, size: goldSheet ? 22 : 20, color: fg),
     );
   }
 

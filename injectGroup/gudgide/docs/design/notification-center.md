@@ -78,21 +78,27 @@ When `createUserNotification` writes an inbox row it also calls `sendInboxPush` 
 2. Functions send a **notification + data** multicast with APNs `badge` = current `notificationMeta.unreadCount`.
 3. iOS must have Push entitlement (`aps-environment`) + `UIBackgroundModes` → `remote-notification`, and Firebase Console must have an APNs auth key for the gudgide iOS app.
 
-### Person-style (WhatsApp-like)
+### Presentation families
 
-For `chat_reply` / `chat_mention`, presentation is centralized in `functions/lib/notificationPresentation.js`:
+All copy and OS chrome resolve through `functions/lib/notificationPresentation.js` so emitters do not invent lookalike chat banners.
 
-| Field | Value |
-| --- | --- |
-| Title | Sender display name |
-| Body | Message snippet |
-| Avatar | HTTPS `actor.photoUrl` → FCM `notification.imageUrl` + Android channel `gudgide_messages` |
-| Inbox | Optional `actor: { uid, displayName, photoUrl }` on the notification doc |
+| Family | Types (v1) | OS look | Inbox leading |
+| --- | --- | --- | --- |
+| **person** | `chat_reply`, `chat_mention` | WhatsApp-like: title = sender name, body = message, HTTPS avatar, channel `gudgide_messages`, Android MessagingStyle when process-alive | Peer photo (or initials) |
+| **community** | `reputation`, `badge` | Event notice: title = short outcome (“Community recognition”), body = what happened (peer/AI marked helpful, etc.). **Not** MessagingStyle; no peer-as-title | Star / verified glyph |
+| **guide** | `hitl_status` | Guide/product voice: title = support headline, body = what the Guide / adviser is telling you. Brand/AI sparkle — never a fake member avatar | AI sparkle glyph |
+| **news** | `country_launch` | Broadcast: title = headline, body = lede; optional HTTPS **hero** image on FCM; channel `gudgide_system` | Info / notifications glyph |
+| **system** | Journey, Workspace, dossier, moderation, plan expiry, … | Product event: title = area + outcome (“Journey task verified”), body = next step; channel `gudgide_system`; **no** image | Area glyph (Journey / Workspace / shield / document) |
 
-Process-alive shade uses Android **MessagingStyle** + downloaded largeIcon when the same actor fields are present. iOS lock-screen images need a Notification Service Extension (deferred); name + body still show.
+#### Copy rules (non-person)
 
-System types stay on `gudgide_system` with product title/body (no fake avatar).
+1. **Title** is an event headline — never a member display name pretending to be chat.
+2. **Body** is one plain sentence (what happened + what to open).
+3. **Do not** attach `actor` or peer photos for community/guide/system (likes stay event-shaped, not DMs).
+4. **News** may set `imageUrl` for a hero; person may set avatar; other families drop images at the hub.
+
+Unknown future types fall back to **system**.
 
 This is what fills the **native banner, sound, Notification Center, and icon badge while the app is force-quit**. Local `DeviceOsNotifications` only covers the process-alive case.
 
-**Verify:** real iPhone (Simulator often cannot receive APNs), force-quit gudgide, send `@mention` / reply from another account, confirm shade + badge (+ Android avatar when photo exists).
+**Verify:** real iPhone (Simulator often cannot receive APNs), force-quit gudgide, send `@mention` / reply from another account, confirm shade + badge (+ Android avatar when photo exists). Also check a Journey verify and a reputation alert look like system/community — not chat bubbles.

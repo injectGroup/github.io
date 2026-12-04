@@ -52,6 +52,41 @@ void main() {
     expect(n.actorDisplayName, isNull);
   });
 
+  test('notificationFamily maps types for system / news / guide / community', () {
+    expect(
+      AppNotification.fromFirestore('a', {
+        'type': 'reputation',
+        'title': 'Community recognition',
+        'body': 'Helpful',
+      }).notificationFamily,
+      NotificationFamily.community,
+    );
+    expect(
+      AppNotification.fromFirestore('b', {
+        'type': 'hitl_status',
+        'title': 'Support',
+        'body': 'Follow up',
+      }).notificationFamily,
+      NotificationFamily.guide,
+    );
+    expect(
+      AppNotification.fromFirestore('c', {
+        'type': 'country_launch',
+        'title': 'Canada is live',
+        'body': 'Open destinations',
+      }).notificationFamily,
+      NotificationFamily.news,
+    );
+    expect(
+      AppNotification.fromFirestore('d', {
+        'type': 'falling_behind',
+        'title': 'Workspace',
+        'body': 'Rescue',
+      }).leadingGlyph,
+      GudgideNotificationGlyph.workspace,
+    );
+  });
+
   test('AppNotification.fromFirestore has no target when none is stored', () {
     final n = AppNotification.fromFirestore('n4', {
       'type': 'reputation',
