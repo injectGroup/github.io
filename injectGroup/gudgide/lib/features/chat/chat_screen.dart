@@ -901,7 +901,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         roomMessages = sortRoomMessages(next);
       });
       unawaited(_syncLiveAuthorPhotos());
-      if (addedAi && widget.tabActive && wasAtNewest) {
+      // Why: while waiting on a guide reply, stick even if the thinking/user
+      // bubble briefly moved the viewport off the absolute bottom.
+      if (addedAi && widget.tabActive && (wasAtNewest || guideThinking)) {
         _scrollToBottom();
         _maybeMarkCurrentRoomRead();
       }
@@ -1184,7 +1186,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         roomMessages = sortRoomMessages(next);
       });
       unawaited(_syncLiveAuthorPhotos());
-      if (addedAi && widget.tabActive && wasAtNewest) {
+      // Why: while waiting on a guide reply, stick even if the thinking/user
+      // bubble briefly moved the viewport off the absolute bottom.
+      if (addedAi && widget.tabActive && (wasAtNewest || guideThinking)) {
         _scrollToBottom();
         _maybeMarkCurrentRoomRead();
       } else if (addedForeign && widget.tabActive && !wasAtNewest) {
@@ -1392,18 +1396,41 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _scrollToBottom() {
-    void jump() {
-      if (!mounted || !scrollController.hasClients) return;
-      scrollController.jumpTo(scrollController.position.maxScrollExtent);
-    }
+  /// Cancels an in-flight stick-to-bottom chain when a newer scroll is requested.
+  int _stickBottomEpoch = 0;
 
-    // Why: AiMessageText / citations often finish layout one frame after the
-    // list item mounts; a single jump leaves the reply below the fold.
+  /// Pins the thread to the newest messages across several layout frames.
+  ///
+  /// Why: AiMessageText / citations / keyboard inset grow [maxScrollExtent]
+  /// after the bubble mounts; two jumps left tall AI replies below the fold
+  /// and forced a manual swipe up.
+  void _scrollToBottom() {
+    final epoch = ++_stickBottomEpoch;
+    _stickToBottom(epoch: epoch);
+  }
+
+  void _stickToBottom({
+    required int epoch,
+    int attempt = 0,
+    double? lastExtent,
+  }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      jump();
-      WidgetsBinding.instance.addPostFrameCallback((_) => jump());
+      if (!mounted || epoch != _stickBottomEpoch) return;
+      if (!scrollController.hasClients) return;
+      final extent = scrollController.position.maxScrollExtent;
+      scrollController.jumpTo(extent);
+      const maxAttempts = 10;
+      final settled =
+          lastExtent != null && (extent - lastExtent).abs() < 0.5;
+      // Why: always give at least a few frames for lazy list item build.
+      if (attempt >= maxAttempts || (settled && attempt >= 2)) return;
+      _stickToBottom(
+        epoch: epoch,
+        attempt: attempt + 1,
+        lastExtent: extent,
+      );
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Future<void> _askGuideInRoom(String text) async {
@@ -1420,6 +1447,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final replyClientId = 'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
+    _scrollToBottom();
     try {
       final history = roomMessages
           .where((m) => m.text.trim().isNotEmpty)
