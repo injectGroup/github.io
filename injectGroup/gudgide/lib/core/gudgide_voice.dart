@@ -38,30 +38,57 @@ abstract final class GudgideVoiceChrome {
 /// Shell spotlight tour titles and bodies.
 ///
 /// Keep step ids / order in [coachTourSteps]; only the spoken voice lives here.
+/// Menu steps also expose short [features] lists so the coach card can
+/// highlight what matters inside each tab.
 abstract final class GudgideTourVoice {
   static const String welcomeTitle = 'Hey, welcome 👋';
   static const String welcomeBody =
-      'Quick look at the tabs below. Skip anytime if you already know your way.';
+      'Quick look at each tab and its main tools. Skip anytime if you already know your way.';
 
   static const String chatTitle = 'Chat 💬';
   static const String chatBody =
-      'Ask the team or the community. Type @gudgide when you want a guided answer.';
+      'Talk with members on your corridor, or call the guide when you need a clear answer.';
+  static const List<String> chatFeatures = [
+    'Community rooms by Journey stage',
+    '@gudgide for guided answers',
+    'Official links under AI replies',
+  ];
 
   static const String discoverTitle = 'Discover 🔎';
   static const String discoverBody =
-      'Find services, meetups, and listings that fit your corridor.';
+      'Browse what is near you and the national essentials for settling in.';
+  static const List<String> discoverFeatures = [
+    'Near Me amenities by address',
+    'Settlement Essentials directory',
+    'Category filters on Near Me',
+  ];
 
   static const String journeyTitle = 'Journey 🗺️';
   static const String journeyBody =
-      'Your step-by-step path. Stages, actions, and badges show where you are.';
+      'Your relocation path — work stage by stage, with help on every task.';
+  static const List<String> journeyFeatures = [
+    'Stages and tasks',
+    'Actions (pathway, target, dossier)',
+    'Badges for milestones',
+  ];
 
   static const String workspaceTitle = 'Workspace 📅';
   static const String workspaceBody =
-      'Your day lives here — calendar, notes, and quick rescue when you need it.';
+      'Keep deadlines, goals, notes, and papers in one place.';
+  static const List<String> workspaceFeatures = [
+    'Calendar and streak',
+    'Goals and check-ins',
+    'Notes and Documents vault',
+  ];
 
   static const String profileTitle = 'Profile 👤';
   static const String profileBody =
-      'Your identity, plan, and settings. Finish registration here if anything is still open.';
+      'Your identity hub — finish registration, pin wins, and open Account tools.';
+  static const List<String> profileFeatures = [
+    'Progress Card and badges',
+    'Identity and completion',
+    'Account → Settings and Help',
+  ];
 
   static const String composerTitle = 'Say hello ✍️';
   static const String composerBody =

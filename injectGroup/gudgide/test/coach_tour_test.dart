@@ -18,17 +18,51 @@ void main() {
     expect(steps.first.title, GudgideTourVoice.welcomeTitle);
     expect(steps.first.body, GudgideTourVoice.welcomeBody);
     expect(steps.first.targetId, isNull);
+    expect(steps.first.features, isEmpty);
     expect(steps[1].tabIndex, 0);
     expect(steps[1].title, GudgideTourVoice.chatTitle);
+    expect(steps[1].features, GudgideTourVoice.chatFeatures);
+    expect(steps[2].features, GudgideTourVoice.discoverFeatures);
+    expect(steps[3].features, GudgideTourVoice.journeyFeatures);
+    expect(steps[4].features, GudgideTourVoice.workspaceFeatures);
     expect(steps[5].tabIndex, 4);
+    expect(steps[5].features, GudgideTourVoice.profileFeatures);
     expect(steps[6].targetId, CoachTourStepId.chatComposer);
+    expect(steps[6].features, isEmpty);
     expect(steps.last.id, CoachTourStepId.profileHelp);
     expect(steps.last.title, GudgideTourVoice.helpTitle);
+    expect(steps.last.features, isEmpty);
+  });
+
+  test('menu tour steps highlight key features', () {
+    final menuSteps = coachTourSteps()
+        .where((s) => s.features.isNotEmpty)
+        .toList();
+    expect(menuSteps, hasLength(5));
+    for (final step in menuSteps) {
+      expect(step.features.length, greaterThanOrEqualTo(2));
+      expect(step.features.length, lessThanOrEqualTo(4));
+      for (final feature in step.features) {
+        expect(feature.trim(), isNotEmpty);
+        expect(feature.contains('gudgide shell'), isFalse);
+      }
+    }
+    expect(GudgideTourVoice.chatFeatures, contains('@gudgide for guided answers'));
+    expect(GudgideTourVoice.discoverFeatures, contains('Near Me amenities by address'));
+    expect(GudgideTourVoice.journeyFeatures, contains('Stages and tasks'));
+    expect(GudgideTourVoice.workspaceFeatures, contains('Notes and Documents vault'));
+    expect(
+      GudgideTourVoice.profileFeatures,
+      contains('Account → Settings and Help'),
+    );
   });
 
   test('tour voice stays friendly and non-robotic', () {
     final steps = coachTourSteps();
-    final joined = steps.map((s) => '${s.title} ${s.body}').join(' ').toLowerCase();
+    final joined = steps
+        .map((s) => '${s.title} ${s.body} ${s.features.join(' ')}')
+        .join(' ')
+        .toLowerCase();
     expect(joined.contains('gudgide shell'), isFalse);
     expect(joined.contains('tailored to your corridor'), isFalse);
     expect(joined.contains('directory listings'), isFalse);

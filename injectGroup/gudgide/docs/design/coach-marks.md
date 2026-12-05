@@ -6,6 +6,8 @@ Post-onboarding discovery overlay for the five main tabs (Chat · Discover · Jo
 
 Tour titles, bodies, and chrome labels come from [`lib/core/gudgide_voice.dart`](../../lib/core/gudgide_voice.dart) (`GudgideTourVoice` + `GudgideVoiceChrome`). Tone: friendly host, simple English, light emoji in titles when helpful — not robotic product copy.
 
+Each home-tab step also carries a short **key features** list (Chat · Discover · Journey · Workspace · Profile). The coach card renders those as gold-dot bullets under the body so members see what matters inside that menu — not only a vague one-liner.
+
 ## Behaviour
 
 - **Auto-start once** when the shell opens and `users/{uid}.shellTourComplete` is false.

@@ -70,6 +70,40 @@ class CoachTooltipCard extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            if (step.features.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ...step.features.map(
+                (feature) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: GudGideColors.goldBright,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: const SizedBox(width: 6, height: 6),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          feature,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [
