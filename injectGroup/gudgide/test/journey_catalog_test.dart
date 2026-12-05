@@ -549,7 +549,7 @@ void main() {
     final moveIn = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-housing-move-in',
     );
-    expect(moveIn.learnBody!.toLowerCase(), contains('after housing'));
+    expect(moveIn.learnBody!.toLowerCase(), contains('housing search'));
     expect(moveIn.learnBody!.toLowerCase(), contains('one or two days'));
     expect(moveIn.learnBody!.toLowerCase(), contains('written-terms'));
 
