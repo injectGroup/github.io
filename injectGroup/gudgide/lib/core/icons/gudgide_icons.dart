@@ -53,6 +53,8 @@ enum GudgideIcon {
   email,
   mail,
   heart,
+  /// Medical cross in circle — Discover Health (not favorites/likes).
+  health,
   star,
   send,
   info,
@@ -171,6 +173,7 @@ extension GudgideIconAsset on GudgideIcon {
         GudgideIcon.email => 'gg_email',
         GudgideIcon.mail => 'gg_mail',
         GudgideIcon.heart => 'gg_heart',
+        GudgideIcon.health => 'gg_health',
         GudgideIcon.star => 'gg_star',
         GudgideIcon.send => 'gg_send',
         GudgideIcon.info => 'gg_info',

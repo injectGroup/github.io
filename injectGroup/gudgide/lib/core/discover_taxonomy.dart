@@ -47,7 +47,7 @@ abstract final class DiscoverNearMeCategory {
         personalCare || 'Services' => GudgideIcon.handshake,
         community => GudgideIcon.forum,
         legal || 'Support' => GudgideIcon.supportAgent,
-        health => GudgideIcon.heart,
+        health => GudgideIcon.health,
         money => GudgideIcon.premium,
         education => GudgideIcon.description,
         'Travel' => GudgideIcon.flightTakeoff,
