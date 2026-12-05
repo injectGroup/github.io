@@ -26,6 +26,7 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/strike_policy.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -172,337 +173,410 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? 'Staff access enabled'
               : 'Invited — enable to open the Admin tab';
 
+          // Why: titled AppSectionCards match Profile/Journey shells so Settings
+          // is scannable by job (Guide · alerts · AI · security · account).
           return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              const ListTile(
-                title: Text('Guide'),
-                subtitle: Text(
-                  'Change anytime — nationality, residence, corridor, pathway, Journey pin, readiness, and AI companion',
+              AppSectionIntro(
+                title: 'Settings',
+                storageKey: 'settings_intro',
+                child: const Text(
+                  'Change anytime — Guide details, appearance, alerts, AI, '
+                  'and sign-in security.',
                 ),
               ),
-              if (session.needsPassportNationality)
-                ListTile(
-                  leading: AppIcon(
-                    GudgideIcon.info,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: const Text('Add nationalities'),
-                  subtitle: const Text(
-                    'Select every nationality you hold, then each passport you will travel with',
-                  ),
-                  trailing: const AppIcon(GudgideIcon.chevronRight),
-                  onTap: () => _addTravelPassport(context),
-                ),
-              ListTile(
-                title: const Text('Nationalities held'),
-                subtitle: Text(
-                  session.nationalities.isEmpty
-                      ? 'Not set'
-                      : session.nationalities
-                            .map(IsoCountries.labelFor)
-                            .join(', '),
-                ),
-                trailing: const AppIcon(GudgideIcon.add),
-                onTap: () => _addNationality(context),
-              ),
-              if (session.nationalities.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final code in session.nationalities)
-                        InputChip(
-                          label: Text(IsoCountries.labelFor(code)),
-                          deleteIcon: const AppIcon(
-                            GudgideIcon.close,
-                            size: 18,
-                          ),
-                          deleteButtonTooltipMessage:
-                              'Remove ${IsoCountries.labelFor(code)}',
-                          onDeleted: () => _removeNationality(context, code),
+              AppSectionCard(
+                title: 'Guide',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (session.needsPassportNationality)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: AppIcon(
+                          GudgideIcon.info,
+                          color: Theme.of(context).colorScheme.error,
                         ),
-                    ],
-                  ),
-                ),
-              ListTile(
-                title: const Text('Travel passports'),
-                subtitle: Text(
-                  session.travelPassports.isEmpty
-                      ? 'Not set'
-                      : session.travelPassports
-                            .map(IsoCountries.labelFor)
-                            .join(', '),
-                ),
-                trailing: const AppIcon(GudgideIcon.add),
-                onTap: () => _addTravelPassport(context),
-              ),
-              if (session.travelPassports.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final code in session.travelPassports)
-                        InputChip(
-                          label: Text(IsoCountries.labelFor(code)),
-                          deleteIcon: const AppIcon(
-                            GudgideIcon.close,
-                            size: 18,
-                          ),
-                          deleteButtonTooltipMessage:
-                              'Remove ${IsoCountries.labelFor(code)} passport',
-                          onDeleted: () => _removeTravelPassport(code),
+                        title: const Text('Add nationalities'),
+                        subtitle: const Text(
+                          'Select every nationality you hold, then each '
+                          'passport you will travel with',
                         ),
-                    ],
-                  ),
-                ),
-              ListTile(
-                title: const Text('Current residence'),
-                subtitle: Text(
-                  IsoCountries.labelFor(session.currentResidenceCountry),
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickCurrentResidence(context),
-              ),
-              ListTile(
-                title: const Text('Destination'),
-                subtitle: Text(
-                  _destinationSubtitle(session),
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickDestination(context),
-              ),
-              ListTile(
-                title: const Text('Household now'),
-                subtitle: Text(session.householdStatus?.label ?? 'Not set'),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickHousehold(context),
-              ),
-              if (session.householdStatus == HouseholdStatus.solo)
-                ListTile(
-                  title: const Text('Future family sponsorship'),
-                  subtitle: Text(
-                    session.futureFamilySponsorship?.label ?? 'Not set',
-                  ),
-                  trailing: const AppIcon(GudgideIcon.edit),
-                  onTap: () => _pickFutureFamily(context),
-                ),
-              ListTile(
-                title: const Text('Corridor (guide market)'),
-                subtitle: Text(
-                  session.corridor == Corridor.nigeria
-                      ? 'Nigeria'
-                      : 'United Kingdom',
-                ),
-                trailing: SegmentedButton<Corridor>(
-                  segments: const [
-                    ButtonSegment(value: Corridor.nigeria, label: Text('NG')),
-                    ButtonSegment(value: Corridor.uk, label: Text('UK')),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
+                        onTap: () => _addTravelPassport(context),
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Nationalities held'),
+                      subtitle: Text(
+                        session.nationalities.isEmpty
+                            ? 'Not set'
+                            : session.nationalities
+                                  .map(IsoCountries.labelFor)
+                                  .join(', '),
+                      ),
+                      trailing: const AppIcon(GudgideIcon.add),
+                      onTap: () => _addNationality(context),
+                    ),
+                    if (session.nationalities.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final code in session.nationalities)
+                              InputChip(
+                                label: Text(IsoCountries.labelFor(code)),
+                                deleteIcon: const AppIcon(
+                                  GudgideIcon.close,
+                                  size: 18,
+                                ),
+                                deleteButtonTooltipMessage:
+                                    'Remove ${IsoCountries.labelFor(code)}',
+                                onDeleted: () =>
+                                    _removeNationality(context, code),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Travel passports'),
+                      subtitle: Text(
+                        session.travelPassports.isEmpty
+                            ? 'Not set'
+                            : session.travelPassports
+                                  .map(IsoCountries.labelFor)
+                                  .join(', '),
+                      ),
+                      trailing: const AppIcon(GudgideIcon.add),
+                      onTap: () => _addTravelPassport(context),
+                    ),
+                    if (session.travelPassports.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final code in session.travelPassports)
+                              InputChip(
+                                label: Text(IsoCountries.labelFor(code)),
+                                deleteIcon: const AppIcon(
+                                  GudgideIcon.close,
+                                  size: 18,
+                                ),
+                                deleteButtonTooltipMessage:
+                                    'Remove ${IsoCountries.labelFor(code)} '
+                                    'passport',
+                                onDeleted: () => _removeTravelPassport(code),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Current residence'),
+                      subtitle: Text(
+                        IsoCountries.labelFor(session.currentResidenceCountry),
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickCurrentResidence(context),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Destination'),
+                      subtitle: Text(_destinationSubtitle(session)),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickDestination(context),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Household now'),
+                      subtitle: Text(
+                        session.householdStatus?.label ?? 'Not set',
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickHousehold(context),
+                    ),
+                    if (session.householdStatus == HouseholdStatus.solo)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Future family sponsorship'),
+                        subtitle: Text(
+                          session.futureFamilySponsorship?.label ?? 'Not set',
+                        ),
+                        trailing: const AppIcon(GudgideIcon.edit),
+                        onTap: () => _pickFutureFamily(context),
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Corridor (guide market)'),
+                      subtitle: Text(
+                        session.corridor == Corridor.nigeria
+                            ? 'Nigeria'
+                            : 'United Kingdom',
+                      ),
+                      trailing: SegmentedButton<Corridor>(
+                        segments: const [
+                          ButtonSegment(
+                            value: Corridor.nigeria,
+                            label: Text('NG'),
+                          ),
+                          ButtonSegment(
+                            value: Corridor.uk,
+                            label: Text('UK'),
+                          ),
+                        ],
+                        selected: {session.corridor},
+                        onSelectionChanged: (s) async {
+                          session.updateGuide(corridor: s.first);
+                          await _persistGuide();
+                        },
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Pathway'),
+                      subtitle: Text(
+                        session.pathway?.labelForDestination(
+                              session.destinationCountry,
+                            ) ??
+                            'Not set',
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickPathway(context),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Journey pin'),
+                      subtitle: Text(
+                        GuideOptions.labelForJourneyPin(
+                          session.journeyEntryStageId,
+                          destinationCountry: session.destinationCountry,
+                        ),
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickJourneyPin(context),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Readiness stage'),
+                      subtitle: Text(session.readinessStage ?? 'Not set'),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickReadiness(context),
+                    ),
                   ],
-                  selected: {session.corridor},
-                  onSelectionChanged: (s) async {
-                    session.updateGuide(corridor: s.first);
-                    await _persistGuide();
+                ),
+              ),
+              AppSectionCard(
+                title: 'Appearance',
+                child: ListenableBuilder(
+                  listenable: themeController,
+                  builder: (context, _) {
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: AppIcon(themeController.icon),
+                      title: const Text('Theme'),
+                      subtitle: Text(themeController.label),
+                      trailing: FilledButton.tonal(
+                        onPressed: themeController.cycle,
+                        child: Text(themeController.label),
+                      ),
+                    );
                   },
                 ),
               ),
-              ListTile(
-                title: const Text('Pathway'),
-                subtitle: Text(
-                  session.pathway?.labelForDestination(
-                        session.destinationCountry,
-                      ) ??
-                      'Not set',
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickPathway(context),
-              ),
-              ListTile(
-                title: const Text('Journey pin'),
-                subtitle: Text(
-                  GuideOptions.labelForJourneyPin(
-                    session.journeyEntryStageId,
-                    destinationCountry: session.destinationCountry,
-                  ),
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickJourneyPin(context),
-              ),
-              ListTile(
-                title: const Text('Readiness stage'),
-                subtitle: Text(session.readinessStage ?? 'Not set'),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickReadiness(context),
-              ),
-              const Divider(),
-              ListenableBuilder(
-                listenable: themeController,
-                builder: (context, _) {
-                  return ListTile(
-                    leading: AppIcon(themeController.icon),
-                    title: const Text('Appearance'),
-                    subtitle: Text('Theme: ${themeController.label}'),
-                    trailing: FilledButton.tonal(
-                      onPressed: themeController.cycle,
-                      child: Text(themeController.label),
+              AppSectionCard(
+                title: 'Notifications',
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('In-app notifications'),
+                      subtitle: const Text(
+                        'Inbox alerts (Profile bell) and Workspace reminders',
+                      ),
+                      value: session.profile.notificationsEnabled,
+                      onChanged: (on) => _saveNotificationSwitch(
+                        on,
+                        previous: session.profile.notificationsEnabled,
+                        apply: session.setNotificationsEnabled,
+                      ),
                     ),
-                  );
-                },
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Email notifications'),
+                      subtitle: const Text(
+                        'Updates by email. Sign-in codes and password resets '
+                        'are always sent.',
+                      ),
+                      value: session.profile.emailNotificationsEnabled,
+                      onChanged: (on) => _saveNotificationSwitch(
+                        on,
+                        previous: session.profile.emailNotificationsEnabled,
+                        apply: session.setEmailNotificationsEnabled,
+                      ),
+                    ),
+                    if (!kIsWeb)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Vibration & haptics'),
+                        subtitle: const Text(
+                          'Phone vibration for alerts, plus tactile feedback '
+                          'in the app',
+                        ),
+                        value: session.profile.notificationVibrationEnabled,
+                        onChanged: (on) => _saveVibrationSwitch(on),
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Chat message sound'),
+                      subtitle: Text(
+                        GudgideNotificationSound.fromId(
+                          session.profile.messageNotificationSoundId,
+                          fallback: GudgideNotificationSound.messageDefault,
+                        ).label,
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickNotificationSound(
+                        kind: _NotificationSoundKind.message,
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('System alert sound'),
+                      subtitle: Text(
+                        GudgideNotificationSound.fromId(
+                          session.profile.systemNotificationSoundId,
+                          fallback: GudgideNotificationSound.systemDefault,
+                        ).label,
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickNotificationSound(
+                        kind: _NotificationSoundKind.system,
+                      ),
+                    ),
+                    if (!kIsWeb)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Device notification settings'),
+                        subtitle: const Text(
+                          'Banners, badges, and channel sounds on this phone',
+                        ),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
+                        onTap: _openDeviceNotificationSettings,
+                      ),
+                  ],
+                ),
               ),
-              SwitchListTile(
-                title: const Text('In-app notifications'),
-                subtitle: const Text(
-                  'Inbox alerts (Profile bell) and Workspace reminders',
+              AppSectionCard(
+                title: 'AI companion',
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('AI guide'),
+                      subtitle: const Text(
+                        'Your messages go to Google Vertex AI so the gudgide '
+                        'companion AI can reply. Off means the guide stays '
+                        'silent.',
+                      ),
+                      value: _aiGuideOn ?? false,
+                      onChanged: _aiGuideOn == null ? null : _onAiGuideSwitch,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('AI app help'),
+                      subtitle: const Text(
+                        'Let every AI guide act for you in the app — Journey, '
+                        'Workspace, Profile, Discover, and more. Off means '
+                        'guides only advise and open screens.',
+                      ),
+                      value: session.profile.aiAppAgencyEnabled,
+                      onChanged: (on) => _saveAiAppAgencySwitch(on),
+                    ),
+                  ],
                 ),
-                value: session.profile.notificationsEnabled,
-                onChanged: (on) => _saveNotificationSwitch(
-                  on,
-                  previous: session.profile.notificationsEnabled,
-                  apply: session.setNotificationsEnabled,
-                ),
-              ),
-              SwitchListTile(
-                title: const Text('Email notifications'),
-                subtitle: const Text(
-                  'Updates by email. Sign-in codes and password resets are '
-                  'always sent.',
-                ),
-                value: session.profile.emailNotificationsEnabled,
-                onChanged: (on) => _saveNotificationSwitch(
-                  on,
-                  previous: session.profile.emailNotificationsEnabled,
-                  apply: session.setEmailNotificationsEnabled,
-                ),
-              ),
-              if (!kIsWeb)
-                SwitchListTile(
-                  title: const Text('Vibration & haptics'),
-                  subtitle: const Text(
-                    'Phone vibration for alerts, plus tactile feedback in the app',
-                  ),
-                  value: session.profile.notificationVibrationEnabled,
-                  onChanged: (on) => _saveVibrationSwitch(on),
-                ),
-              ListTile(
-                title: const Text('Chat message sound'),
-                subtitle: Text(
-                  GudgideNotificationSound.fromId(
-                    session.profile.messageNotificationSoundId,
-                    fallback: GudgideNotificationSound.messageDefault,
-                  ).label,
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickNotificationSound(
-                  kind: _NotificationSoundKind.message,
-                ),
-              ),
-              ListTile(
-                title: const Text('System alert sound'),
-                subtitle: Text(
-                  GudgideNotificationSound.fromId(
-                    session.profile.systemNotificationSoundId,
-                    fallback: GudgideNotificationSound.systemDefault,
-                  ).label,
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => _pickNotificationSound(
-                  kind: _NotificationSoundKind.system,
-                ),
-              ),
-              if (!kIsWeb)
-                ListTile(
-                  title: const Text('Device notification settings'),
-                  subtitle: const Text(
-                    'Banners, badges, and channel sounds on this phone',
-                  ),
-                  trailing: const AppIcon(GudgideIcon.chevronRight),
-                  onTap: _openDeviceNotificationSettings,
-                ),
-              SwitchListTile(
-                title: const Text('AI guide'),
-                subtitle: const Text(
-                  'Your messages go to Google Vertex AI so the gudgide companion '
-                  'AI can reply. Off means the guide stays silent.',
-                ),
-                value: _aiGuideOn ?? false,
-                onChanged: _aiGuideOn == null ? null : _onAiGuideSwitch,
-              ),
-              SwitchListTile(
-                title: const Text('AI app help'),
-                subtitle: const Text(
-                  'Let every AI guide act for you in the app — Journey, '
-                  'Workspace, Profile, Discover, and more. Off means guides '
-                  'only advise and open screens.',
-                ),
-                value: session.profile.aiAppAgencyEnabled,
-                onChanged: (on) => _saveAiAppAgencySwitch(on),
               ),
               if (session.canSeeAdminSwitch)
-                SwitchListTile(
-                  title: const Text('Staff / admin dashboard'),
-                  subtitle: Text(adminSubtitle),
-                  value: session.isAdmin,
-                  onChanged: _adminBusy ? null : _onAdminSwitch,
+                AppSectionCard(
+                  title: 'Staff access',
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Staff / admin dashboard'),
+                    subtitle: Text(adminSubtitle),
+                    value: session.isAdmin,
+                    onChanged: _adminBusy ? null : _onAdminSwitch,
+                  ),
                 ),
-              const Divider(),
-              const ListTile(
-                title: Text('Sign-in and security'),
-                subtitle: Text(
-                  'Email, password and which details can still change',
+              AppSectionCard(
+                title: 'Sign-in and security',
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Email'),
+                      subtitle: Text(
+                        session.profile.email.isEmpty
+                            ? 'Not registered yet'
+                            : '${session.profile.email} · '
+                                  '${session.profile.emailVerified ? 'verified' : 'not verified'}',
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () =>
+                          ChangeEmailScreen.open(context, session: session),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Password'),
+                      subtitle: const Text('Change your sign-in password'),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => ChangePasswordScreen.open(
+                        context,
+                        session: session,
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Full legal name'),
+                      subtitle: Text(_nameStatus()),
+                      trailing: const AppIcon(GudgideIcon.lock),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Forget this device'),
+                      subtitle: const Text(
+                        'Stop remembering this account here, so sign-in '
+                        'starts from scratch',
+                      ),
+                      trailing: _forgettingDevice
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : null,
+                      onTap: _forgettingDevice ? null : _forgetThisDevice,
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Community strikes'),
+                      subtitle: Text(
+                        session.banned
+                            ? 'Chat access removed after $kMaxStrikes strikes'
+                            : '${session.banStrikes}/$kMaxStrikes · '
+                                  'Trust Score ${session.profile.reputation.trustScore.round()}',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              ListTile(
-                title: const Text('Email'),
-                subtitle: Text(
-                  session.profile.email.isEmpty
-                      ? 'Not registered yet'
-                      : '${session.profile.email} · '
-                            '${session.profile.emailVerified ? 'verified' : 'not verified'}',
-                ),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () => ChangeEmailScreen.open(context, session: session),
-              ),
-              ListTile(
-                title: const Text('Password'),
-                subtitle: const Text('Change your sign-in password'),
-                trailing: const AppIcon(GudgideIcon.edit),
-                onTap: () =>
-                    ChangePasswordScreen.open(context, session: session),
-              ),
-              ListTile(
-                title: const Text('Full legal name'),
-                subtitle: Text(_nameStatus()),
-                trailing: const AppIcon(GudgideIcon.lock),
-              ),
-              ListTile(
-                title: const Text('Forget this device'),
-                subtitle: const Text(
-                  'Stop remembering this account here, so sign-in starts from scratch',
-                ),
-                trailing: _forgettingDevice
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : null,
-                onTap: _forgettingDevice ? null : _forgetThisDevice,
-              ),
-              ListTile(
-                title: const Text('Community strikes'),
-                subtitle: Text(
-                  session.banned
-                      ? 'Chat access removed after $kMaxStrikes strikes'
-                      : '${session.banStrikes}/$kMaxStrikes · '
-                            'Trust Score ${session.profile.reputation.trustScore.round()}',
-                ),
-              ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              AppSectionCard(
+                title: 'Account',
+                bottomPadding: 14,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -530,12 +604,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: const AppIcon(GudgideIcon.logout),
                               label: const Text('Sign out'),
                               style: FilledButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .error,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onError,
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.error,
+                                foregroundColor:
+                                    Theme.of(context).colorScheme.onError,
                                 minimumSize: const Size.fromHeight(48),
                               ),
                             ),

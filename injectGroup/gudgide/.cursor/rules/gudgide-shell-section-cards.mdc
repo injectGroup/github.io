@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Shell section cards (gudgide)
 
-When editing Profile, Journey, Discover, Workspace, or Admin tab bodies:
+When editing Profile, Journey, Discover, Workspace, Admin tab bodies, or Settings:
 
 1. Put **actionable** titled blocks in `AppSectionCard` from `lib/widgets/app_section_card.dart`.
 2. Put **non-actionable** overview/about copy in `AppSectionIntro` (page background — no card chrome). Examples: Discover About Near Me / Essentials. Default: hide after first open; use `hideAfterFirstOpen: false` only for live status (e.g. Journey Overview stage/target).
