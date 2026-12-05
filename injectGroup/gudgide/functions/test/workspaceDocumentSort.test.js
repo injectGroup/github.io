@@ -142,17 +142,34 @@ describe("listWorkspaceSummary documents", () => {
           checklistItemId: "housing_lease",
           sectionTags: ["shared"],
           status: "uploaded",
+          contentType: "application/pdf",
           downloadUrl: "https://example.com/lease.pdf",
           lastCheckSummary: "Deposit scheme missing.",
+        },
+        {
+          id: "d2",
+          title: "Meter clip",
+          checklistItemId: "custom_meter",
+          sectionTags: ["travel"],
+          status: "uploaded",
+          contentType: "video/mp4",
+          downloadUrl: "https://example.com/meter.mp4",
+          memberPurpose: "housing_inventory",
+          memberPurposeNote: "Gas meter at move-in",
         },
       ],
     });
     const out = await listWorkspaceSummary(db, "u1");
     assert.equal(out.ok, true);
-    assert.equal(out.documentCount, 1);
+    assert.equal(out.documentCount, 2);
     assert.equal(out.documents[0].checklistItemId, "housing_lease");
     assert.equal(out.documents[0].hasFile, true);
+    assert.equal(out.documents[0].contentType, "application/pdf");
     assert.match(out.documents[0].lastCheckSummary, /Deposit/);
+    const video = out.documents.find((d) => d.id === "d2");
+    assert.equal(video.memberPurpose, "housing_inventory");
+    assert.match(video.memberPurposeNote, /Gas meter/);
+    assert.equal(video.contentType, "video/mp4");
   });
 });
 

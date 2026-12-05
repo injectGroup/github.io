@@ -3712,8 +3712,9 @@ exports.uploadJourneyVaultFile = onCall(
 /** Documents vault upload — Storage under users/{uid}/workspaceDocs/. */
 exports.uploadWorkspaceDocument = onCall(
   {
-    timeoutSeconds: 60,
-    memory: "512MiB",
+    // Why: short inventory/evidence videos need a larger base64 budget + time.
+    timeoutSeconds: 120,
+    memory: "1GiB",
   },
   async (request) => {
     if (!request.auth?.uid) {
@@ -3738,7 +3739,8 @@ exports.uploadWorkspaceDocument = onCall(
     if (!base64) {
       throw new HttpsError("invalid-argument", "bytesBase64 required");
     }
-    if (base64.length > 5_500_000) {
+    // ~12MB decoded short clips / multi-page scans (client caps ~9MB).
+    if (base64.length > 16_000_000) {
       throw new HttpsError("invalid-argument", "File too large");
     }
     let buffer;
@@ -3787,6 +3789,8 @@ exports.uploadWorkspaceDocument = onCall(
         documentNumber: request.data?.documentNumber,
         expiresAt: request.data?.expiresAt,
         profileField: request.data?.profileField,
+        memberPurpose: request.data?.memberPurpose,
+        memberPurposeNote: request.data?.memberPurposeNote,
         replace: Boolean(request.data?.replaceDocId),
       });
       return { ok: true, downloadUrl, path, docId: row.docId };

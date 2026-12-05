@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
@@ -8,6 +8,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Full-screen document viewer with share, replace, and optional rename.
 class WorkspaceDocumentViewerScreen extends StatefulWidget {
@@ -15,6 +16,7 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
     super.key,
     required this.title,
     required this.imageUrl,
+    this.contentType,
     this.onReplace,
     this.onRename,
     this.onSetExpiresAt,
@@ -24,6 +26,7 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
 
   final String title;
   final String imageUrl;
+  final String? contentType;
   final String? subtitle;
   final DateTime? expiresAt;
   final VoidCallback? onReplace;
@@ -38,6 +41,7 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
     BuildContext context, {
     required String title,
     required String imageUrl,
+    String? contentType,
     String? subtitle,
     DateTime? expiresAt,
     VoidCallback? onReplace,
@@ -51,6 +55,7 @@ class WorkspaceDocumentViewerScreen extends StatefulWidget {
         builder: (_) => WorkspaceDocumentViewerScreen(
           title: title,
           imageUrl: imageUrl,
+          contentType: contentType,
           subtitle: subtitle,
           expiresAt: expiresAt,
           onReplace: onReplace,
@@ -90,11 +95,56 @@ class _WorkspaceDocumentViewerScreenState
   late String _title;
   DateTime? _expiresAt;
 
+  bool get _isVideo {
+    final ct = (widget.contentType ?? '').toLowerCase();
+    return ct.startsWith('video/');
+  }
+
+  bool get _isPdf {
+    final ct = (widget.contentType ?? '').toLowerCase();
+    return ct.contains('pdf');
+  }
+
+  bool get _isImagePreview {
+    final ct = (widget.contentType ?? '').toLowerCase();
+    if (ct.isEmpty) return true;
+    return ct.startsWith('image/');
+  }
+
+  String get _shareMime {
+    final ct = (widget.contentType ?? '').trim();
+    if (ct.isNotEmpty) return ct;
+    if (_isVideo) return 'video/mp4';
+    if (_isPdf) return 'application/pdf';
+    return 'image/jpeg';
+  }
+
+  String get _shareExt {
+    final mime = _shareMime.toLowerCase();
+    if (mime.contains('pdf')) return 'pdf';
+    if (mime.contains('png')) return 'png';
+    if (mime.contains('webp')) return 'webp';
+    if (mime.contains('quicktime') || mime.contains('mov')) return 'mov';
+    if (mime.startsWith('video/')) return 'mp4';
+    return 'jpg';
+  }
+
   @override
   void initState() {
     super.initState();
     _title = widget.title;
     _expiresAt = widget.expiresAt;
+  }
+
+  Future<void> _openExternally() async {
+    final uri = Uri.tryParse(widget.imageUrl);
+    if (uri == null) return;
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this file.')),
+      );
+    }
   }
 
   Future<void> _editExpiry() async {
@@ -173,13 +223,14 @@ class _WorkspaceDocumentViewerScreenState
         }
         final safe = _title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_');
         final name =
-            'gudgide_${safe.length > 40 ? safe.substring(0, 40) : safe}.jpg';
+            'gudgide_${safe.length > 40 ? safe.substring(0, 40) : safe}.'
+            '$_shareExt';
         await SharePlus.instance.share(
           ShareParams(
             files: [
               XFile.fromData(
                 res.bodyBytes,
-                mimeType: 'image/jpeg',
+                mimeType: _shareMime,
                 name: name,
               ),
             ],
@@ -314,33 +365,80 @@ class _WorkspaceDocumentViewerScreenState
         ],
       ),
       body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 5,
-          // Why: keep pan off at 1× so iOS edge-swipe / Android back aren't stolen.
-          panEnabled: true,
-          scaleEnabled: true,
-          child: Image.network(
-            widget.imageUrl,
-            fit: BoxFit.contain,
-            loadingBuilder: (context, child, progress) {
-              if (progress == null) return child;
-              return const SizedBox(
-                width: 48,
-                height: 48,
-                child: CircularProgressIndicator(color: Colors.white),
-              );
-            },
-            errorBuilder: (_, _, _) => Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Could not load this image.',
-                style: TextStyle(color: scheme.onInverseSurface),
-                textAlign: TextAlign.center,
+        child: _isImagePreview
+            ? InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 5,
+                // Why: keep pan off at 1× so iOS edge-swipe / Android back aren't stolen.
+                panEnabled: true,
+                scaleEnabled: true,
+                child: Image.network(
+                  widget.imageUrl,
+                  fit: BoxFit.contain,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return const SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: CircularProgressIndicator(color: Colors.white),
+                    );
+                  },
+                  errorBuilder: (_, _, _) => Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Could not load this image.',
+                      style: TextStyle(color: scheme.onInverseSurface),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AppIcon(
+                      _isVideo ? GudgideIcon.play : GudgideIcon.document,
+                      size: 56,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _isVideo
+                          ? 'Video saved in your Documents vault'
+                          : _isPdf
+                              ? 'PDF saved in your Documents vault'
+                              : 'File saved in your Documents vault',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _isVideo
+                          ? 'Open it in your device player, or share a copy.'
+                          : 'Open it with another app, or share a copy.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.75),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      onPressed: _openExternally,
+                      icon: AppIcon(
+                        _isVideo ? GudgideIcon.play : GudgideIcon.document,
+                        size: 18,
+                      ),
+                      label: Text(_isVideo ? 'Open video' : 'Open file'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

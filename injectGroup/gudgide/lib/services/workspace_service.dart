@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.d
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
+import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
@@ -568,10 +569,18 @@ class WorkspaceService {
     String? documentNumber,
     DateTime? expiresAt,
     String? replaceDocId,
+    String? memberPurpose,
+    String? memberPurposeNote,
     SessionState? session,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
+    if (bytes.length > kWorkspaceDocMaxUploadBytes) {
+      throw StateError('file_too_large');
+    }
+    final purpose = (memberPurpose ?? item.memberPurpose)?.trim();
+    final purposeNote =
+        (memberPurposeNote ?? item.memberPurposeNote)?.trim();
     var docId = replaceDocId;
     var replacing = replaceDocId != null && replaceDocId.isNotEmpty;
     if (docId == null || docId.isEmpty) {
@@ -602,6 +611,8 @@ class WorkspaceService {
         documentNumber: documentNumber,
         expiresAt: expiryUtc,
         profileField: item.profileLink?.name,
+        memberPurpose: purpose,
+        memberPurposeNote: purposeNote,
         createdAt: DateTime.now().toUtc(),
         updatedAt: DateTime.now().toUtc(),
       );
@@ -618,7 +629,7 @@ class WorkspaceService {
     }
     final callable = _functions.httpsCallable(
       'uploadWorkspaceDocument',
-      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
     );
     final result = await callable.call(<String, dynamic>{
       'docId': docId,
@@ -631,6 +642,9 @@ class WorkspaceService {
       'holderName': ?holderName,
       'dateOfBirth': ?dateOfBirth,
       'documentNumber': ?documentNumber,
+      if (purpose != null && purpose.isNotEmpty) 'memberPurpose': purpose,
+      if (purposeNote != null && purposeNote.isNotEmpty)
+        'memberPurposeNote': purposeNote,
       if (expiryUtc != null) 'expiresAt': expiryUtc.toIso8601String(),
       if (item.profileLink != null) 'profileField': item.profileLink!.name,
       if (replacing) 'replaceDocId': docId,
@@ -654,6 +668,8 @@ class WorkspaceService {
         dateOfBirth: dateOfBirth,
         documentNumber: documentNumber,
         expiresAt: expiryUtc,
+        memberPurpose: purpose,
+        memberPurposeNote: purposeNote,
       );
     }
     if (session != null && doc.expiresAt != null) {

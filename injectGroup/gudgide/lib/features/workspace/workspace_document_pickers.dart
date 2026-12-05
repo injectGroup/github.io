@@ -4,6 +4,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
+import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:uuid/uuid.dart';
@@ -62,7 +63,8 @@ abstract final class WorkspaceDocumentPickers {
             title: Text('Upload document'),
             subtitle: Text(
               'Scan finds the page and auto-captures; photo is separate; '
-              'gallery/files lets you pick Images or PDF.',
+              'record a short video for inventory or evidence; '
+              'gallery/files lets you pick Images, PDF, or Video.',
             ),
           ),
           ListTile(
@@ -82,10 +84,20 @@ abstract final class WorkspaceDocumentPickers {
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
           ListTile(
+            leading: const AppIcon(GudgideIcon.play, size: 22),
+            title: const Text('Record video'),
+            subtitle: Text(
+              'Short clip up to '
+              '${kWorkspaceDocMaxVideoDuration.inSeconds} seconds '
+              '(keep under ~9 MB)',
+            ),
+            onTap: () => Navigator.pop(ctx, 'video'),
+          ),
+          ListTile(
             leading: const AppIcon(GudgideIcon.image, size: 22),
             title: const Text('Choose from gallery'),
             subtitle: const Text(
-              'Images or PDF — pick a media type, then continue',
+              'Images, PDF, or Video — pick a media type, then continue',
             ),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
@@ -260,7 +272,9 @@ class WorkspaceCustomDocumentSheet extends StatefulWidget {
 class _WorkspaceCustomDocumentSheetState
     extends State<WorkspaceCustomDocumentSheet> {
   late final TextEditingController _title;
+  late final TextEditingController _purposeNote;
   late WorkspaceDocSection _category;
+  WorkspaceDocMemberPurpose? _purpose;
   String? _error;
 
   static const _categories = [
@@ -274,6 +288,7 @@ class _WorkspaceCustomDocumentSheetState
   void initState() {
     super.initState();
     _title = TextEditingController();
+    _purposeNote = TextEditingController();
     _category = widget.initialCategory == WorkspaceDocSection.all
         ? WorkspaceDocSection.shared
         : widget.initialCategory;
@@ -282,6 +297,7 @@ class _WorkspaceCustomDocumentSheetState
   @override
   void dispose() {
     _title.dispose();
+    _purposeNote.dispose();
     super.dispose();
   }
 
@@ -291,6 +307,12 @@ class _WorkspaceCustomDocumentSheetState
       setState(() => _error = 'Enter a name for this document.');
       return;
     }
+    if (_purpose == null) {
+      setState(() => _error = 'Choose what this is for.');
+      return;
+    }
+    final note = _purposeNote.text.trim();
+    final purposeHint = _purpose!.label;
     final id = 'custom_${const Uuid().v4()}';
     Navigator.pop(
       context,
@@ -298,7 +320,11 @@ class _WorkspaceCustomDocumentSheetState
         id: id,
         title: label,
         sectionTags: [_category],
-        hint: 'Custom document you labelled',
+        hint: note.isEmpty
+            ? 'Custom · $purposeHint · ${_category.label}'
+            : 'Custom · $purposeHint · ${_category.label}: $note',
+        memberPurpose: _purpose!.id,
+        memberPurposeNote: note.isEmpty ? null : note,
       ),
     );
   }
@@ -321,8 +347,9 @@ class _WorkspaceCustomDocumentSheetState
             children: [
               Text(
                 'Checklist papers are listed on the previous screen. Use this '
-                'for anything else — give it a label and choose where it should '
-                'appear.',
+                'for anything else — name it, pick the section it belongs in, '
+                'and say what it is for so Documents and the guide know where '
+                'it goes.',
                 style: GudGideChromeText.description(context),
               ),
               const SizedBox(height: 20),
@@ -339,11 +366,10 @@ class _WorkspaceCustomDocumentSheetState
                 onChanged: (_) {
                   if (_error != null) setState(() => _error = null);
                 },
-                onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 20),
               Text(
-                'Save under',
+                'Save under (section)',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -361,10 +387,53 @@ class _WorkspaceCustomDocumentSheetState
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 'It will show in All and in the ${_category.label} segment.',
                 style: GudGideChromeText.description(context),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'What is this for?',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in WorkspaceDocMemberPurpose.values)
+                    ChoiceChip(
+                      label: Text(p.label),
+                      selected: _purpose == p,
+                      onSelected: (_) => setState(() {
+                        _purpose = p;
+                        if (_error != null) _error = null;
+                      }),
+                    ),
+                ],
+              ),
+              if (_purpose != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _purpose!.hint,
+                  style: GudGideChromeText.description(context),
+                ),
+              ],
+              const SizedBox(height: 20),
+              TextField(
+                controller: _purposeNote,
+                textCapitalization: TextCapitalization.sentences,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'What should we remember about it? (optional)',
+                  hintText:
+                      'e.g. Move-in inventory for flat 2B — gas meter reading',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
               ),
             ],
           ),

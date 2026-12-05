@@ -115,10 +115,15 @@ Owner-only under `users/{uid}`:
   status: uploaded | needs_recheck,
   storagePath, downloadUrl, contentType,
   journeyTaskId?, profileField?,
+  memberPurpose?, memberPurposeNote?,
   expiresAt?, lastCheckAt?, lastCheckSummary?,
   createdAt, updatedAt, schemaVersion
 }
 ```
+
+**Media:** Images, PDF, and short video (record ≤45s or gallery pick; ~9 MB client / ~12 MB decoded server budget). Video opens/shares via the device player — no in-app video_player dependency in v1. OCR / `analyseWorkspaceDocument` remains image/PDF only; for video the companion uses `memberPurpose` / `memberPurposeNote` from `list_workspace_summary`.
+
+**Add other:** typed name + Shared/Student/Work/Travel section + required purpose chips (`application_evidence` | `housing_inventory` | `identity_status` | `study` | `work` | `travel_prep` | `other`) + optional what-for note. Purpose lands on the vault row so Documents and AI know what the custom file is for.
 
 **Missing** is computed: catalog item with no doc and no satisfied Profile link.
 
@@ -162,7 +167,7 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 
 | Tool | Behaviour |
 | --- | --- |
-| `list_workspace_summary` | Read-only month events + recent notes + goals + **Documents vault rows** (checklist / section tags / hasFile / lastCheckSummary) |
+| `list_workspace_summary` | Read-only month events + recent notes + goals + **Documents vault rows** (checklist / section tags / hasFile / contentType / memberPurpose / memberPurposeNote / lastCheckSummary) |
 | `analyse_workspace_document` | Path A `read_fields` or `understand` (open read; prefer); `lease_review` = housing_lease alias; Plus + AI consent + allowance |
 | `propose_workspace_action` | Default **propose** (Confirm UI). Ops: calendar events, `add_note` / `update_note` / `delete_note`, `add_goal` (Path A savings/life targets → `workspaceGoals` + plan), and `update_document` (retag checklist / sectionTags). `userExplicitlyRequested=true` when the member clearly asked this turn, or on Journey for durable research notes / co-created goals — then apply immediately. Never route savings goals through `add_note` |
 

@@ -277,6 +277,8 @@ class WorkspaceDocument {
     this.expiresAt,
     this.lastCheckAt,
     this.lastCheckSummary,
+    this.memberPurpose,
+    this.memberPurposeNote,
     this.createdAt,
     this.updatedAt,
     this.schemaVersion = 1,
@@ -298,6 +300,12 @@ class WorkspaceDocument {
   final DateTime? expiresAt;
   final DateTime? lastCheckAt;
   final String? lastCheckSummary;
+
+  /// Add-other purpose id for AI / vault context (`application_evidence`, …).
+  final String? memberPurpose;
+
+  /// Free-text "what this is for" from Add other.
+  final String? memberPurposeNote;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final int schemaVersion;
@@ -305,6 +313,11 @@ class WorkspaceDocument {
   bool get hasFile =>
       (downloadUrl != null && downloadUrl!.trim().isNotEmpty) ||
       (storagePath != null && storagePath!.startsWith('local://'));
+
+  bool get isVideo {
+    final ct = (contentType ?? '').toLowerCase();
+    return ct.startsWith('video/');
+  }
 
   Map<String, dynamic> toFirestore() => {
         'checklistItemId': checklistItemId,
@@ -325,6 +338,10 @@ class WorkspaceDocument {
         if (lastCheckAt != null)
           'lastCheckAt': lastCheckAt!.toUtc().toIso8601String(),
         if (lastCheckSummary != null) 'lastCheckSummary': lastCheckSummary,
+        if (memberPurpose != null && memberPurpose!.trim().isNotEmpty)
+          'memberPurpose': memberPurpose!.trim(),
+        if (memberPurposeNote != null && memberPurposeNote!.trim().isNotEmpty)
+          'memberPurposeNote': memberPurposeNote!.trim(),
         'schemaVersion': schemaVersion,
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
         'createdAt':
@@ -353,6 +370,12 @@ class WorkspaceDocument {
       expiresAt: _parseTime(data['expiresAt']),
       lastCheckAt: _parseTime(data['lastCheckAt']),
       lastCheckSummary: data['lastCheckSummary'] as String?,
+      memberPurpose: data['memberPurpose'] == null
+          ? null
+          : '${data['memberPurpose']}'.trim(),
+      memberPurposeNote: data['memberPurposeNote'] == null
+          ? null
+          : '${data['memberPurposeNote']}'.trim(),
       createdAt: _parseTime(data['createdAt']),
       updatedAt: _parseTime(data['updatedAt']),
       schemaVersion: (data['schemaVersion'] as num?)?.toInt() ?? 1,

@@ -569,6 +569,15 @@ async function listWorkspaceSummary(db, uid) {
           : [],
         status: row.status || null,
         hasFile: Boolean(url),
+        contentType: row.contentType
+          ? String(row.contentType).slice(0, 80)
+          : null,
+        memberPurpose: row.memberPurpose
+          ? String(row.memberPurpose).slice(0, 60)
+          : null,
+        memberPurposeNote: row.memberPurposeNote
+          ? String(row.memberPurposeNote).slice(0, 240)
+          : null,
         lastCheckSummary: row.lastCheckSummary
           ? String(row.lastCheckSummary).slice(0, 200)
           : null,
@@ -1377,12 +1386,21 @@ async function writeWorkspaceDocumentRow(db, uid, payload) {
     documentNumber: payload.documentNumber
       ? String(payload.documentNumber).slice(0, 80)
       : null,
+    // Why: Add-other purpose tells companion what a custom vault file is for.
+    memberPurpose: payload.memberPurpose
+      ? String(payload.memberPurpose).trim().slice(0, 60)
+      : null,
+    memberPurposeNote: payload.memberPurposeNote
+      ? String(payload.memberPurposeNote).trim().slice(0, 240)
+      : null,
     schemaVersion: 1,
     updatedAt: now,
     createdAt: existing.exists
       ? existing.data()?.createdAt || now
       : now,
   };
+  if (!row.memberPurpose) delete row.memberPurpose;
+  if (!row.memberPurposeNote) delete row.memberPurposeNote;
   // Why: vault expiry drives Calendar mirror + daily local reminders (no FCM).
   if (payload.expiresAt != null && String(payload.expiresAt).trim() !== "") {
     const parsed = new Date(String(payload.expiresAt).trim());
@@ -1901,10 +1919,20 @@ async function analyseWorkspaceDocument(
   const isPdf =
     contentType === "application/pdf" || contentType.includes("pdf");
   if (!isImage && !isPdf) {
+    // Why: video stays in the vault for evidence; OCR/understand is image/PDF only.
+    // Companion should use memberPurpose / memberPurposeNote from list_workspace_summary.
     return {
       ok: false,
-      error: "unsupported_content_type",
+      error: contentType.startsWith("video/")
+        ? "video_not_analysable"
+        : "unsupported_content_type",
       disclaimer: DOC_ANALYSIS_DISCLAIMER,
+      memberPurpose: data.memberPurpose
+        ? String(data.memberPurpose).slice(0, 60)
+        : null,
+      memberPurposeNote: data.memberPurposeNote
+        ? String(data.memberPurposeNote).slice(0, 240)
+        : null,
     };
   }
 

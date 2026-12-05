@@ -2,10 +2,11 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture_scan.dart'
     if (dart.library.html) 'workspace_document_capture_scan_stub.dart';
+import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// How the member captured a document image or file.
-enum WorkspaceDocCaptureKind { scan, camera, gallery }
+enum WorkspaceDocCaptureKind { scan, camera, gallery, video }
 
 /// Result of a capture step before refine / upload.
 class WorkspaceDocCaptureResult {
@@ -25,6 +26,12 @@ class WorkspaceDocCaptureResult {
   bool get isPdf =>
       contentType.toLowerCase().contains('pdf') ||
       fileName.toLowerCase().endsWith('.pdf');
+  bool get isVideo =>
+      contentType.toLowerCase().startsWith('video/') ||
+      fileName.toLowerCase().endsWith('.mp4') ||
+      fileName.toLowerCase().endsWith('.mov') ||
+      fileName.toLowerCase().endsWith('.webm') ||
+      fileName.toLowerCase().endsWith('.m4v');
 }
 
 /// Guess MIME from a file name when the platform omits [XFile.mimeType].
@@ -41,6 +48,9 @@ String guessDocumentContentType(String fileName, {String? mimeType}) {
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
     return 'image/jpeg';
   }
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  if (lower.endsWith('.webm')) return 'video/webm';
   return 'application/octet-stream';
 }
 
@@ -49,8 +59,9 @@ String guessDocumentContentType(String fileName, {String? mimeType}) {
 /// **Scan document** (iOS/Android): native live scanner — edge detect, auto
 /// capture, multi-page (VisionKit / ML Kit). Not the plain system camera.
 /// **Take photo**: ImagePicker camera, then in-app refine.
-/// **Choose from gallery**: [file_selector] with Images + PDF media types so
-/// the OS shows a type filter (photos alone cannot attach lease PDFs).
+/// **Record video**: short clip (≤ [kWorkspaceDocMaxVideoDuration]).
+/// **Choose from gallery**: [file_selector] with Images + PDF + Video so the
+/// OS shows a type filter (photos alone cannot attach lease PDFs or clips).
 /// Web: Scan is unavailable natively; callers may offer camera + refine.
 abstract final class WorkspaceDocumentCapture {
   /// Native Drive-style scanner (VisionKit iOS / ML Kit Android).
@@ -99,10 +110,33 @@ abstract final class WorkspaceDocumentCapture {
     );
   }
 
-  /// Gallery / Files with media-type groups (Images + PDF).
+  /// Short camera video (inventory / evidence clips the guide may ask for).
+  static Future<WorkspaceDocCaptureResult?> pickVideo({
+    ImageSource source = ImageSource.camera,
+  }) async {
+    final picked = await ImagePicker().pickVideo(
+      source: source,
+      maxDuration: kWorkspaceDocMaxVideoDuration,
+    );
+    if (picked == null) return null;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) return null;
+    return WorkspaceDocCaptureResult(
+      bytes: bytes,
+      fileName: picked.name,
+      kind: WorkspaceDocCaptureKind.video,
+      contentType: guessDocumentContentType(
+        picked.name,
+        mimeType: picked.mimeType,
+      ),
+    );
+  }
+
+  /// Gallery / Files with media-type groups (Images + PDF + Video).
   ///
   /// Why: [ImagePicker.pickImage] is photos-only and never offers PDF or a
-  /// type filter — leases are often PDFs from Files / Downloads.
+  /// type filter — leases are often PDFs from Files / Downloads; inventory
+  /// evidence may be a short phone video.
   static Future<WorkspaceDocCaptureResult?> pickGalleryOrDocument() async {
     const images = XTypeGroup(
       label: 'Images',
@@ -118,20 +152,40 @@ abstract final class WorkspaceDocumentCapture {
       uniformTypeIdentifiers: <String>['com.adobe.pdf'],
       webWildCards: <String>['.pdf'],
     );
+    const videos = XTypeGroup(
+      label: 'Video',
+      extensions: <String>['mp4', 'mov', 'm4v', 'webm'],
+      mimeTypes: <String>[
+        'video/mp4',
+        'video/quicktime',
+        'video/x-m4v',
+        'video/webm',
+      ],
+      uniformTypeIdentifiers: <String>['public.movie'],
+      webWildCards: <String>['video/*'],
+    );
     final picked = await openFile(
-      acceptedTypeGroups: <XTypeGroup>[images, pdfs],
+      acceptedTypeGroups: <XTypeGroup>[images, pdfs, videos],
     );
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
     if (bytes.isEmpty) return null;
+    final contentType = guessDocumentContentType(
+      picked.name,
+      mimeType: picked.mimeType,
+    );
+    final isVideo = contentType.toLowerCase().startsWith('video/') ||
+        picked.name.toLowerCase().endsWith('.mp4') ||
+        picked.name.toLowerCase().endsWith('.mov') ||
+        picked.name.toLowerCase().endsWith('.webm') ||
+        picked.name.toLowerCase().endsWith('.m4v');
     return WorkspaceDocCaptureResult(
       bytes: bytes,
       fileName: picked.name,
-      kind: WorkspaceDocCaptureKind.gallery,
-      contentType: guessDocumentContentType(
-        picked.name,
-        mimeType: picked.mimeType,
-      ),
+      kind: isVideo
+          ? WorkspaceDocCaptureKind.video
+          : WorkspaceDocCaptureKind.gallery,
+      contentType: contentType,
     );
   }
 }

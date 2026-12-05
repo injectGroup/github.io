@@ -99,6 +99,7 @@ abstract final class JourneyChatDocumentAttach {
     final kind = switch (captureKind) {
       'scan' => WorkspaceDocCaptureKind.scan,
       'camera' => WorkspaceDocCaptureKind.camera,
+      'video' => WorkspaceDocCaptureKind.video,
       _ => WorkspaceDocCaptureKind.gallery,
     };
 
@@ -116,6 +117,8 @@ abstract final class JourneyChatDocumentAttach {
       bytes: captured.bytes,
       fileName: captured.fileName,
       contentType: captured.contentType,
+      memberPurpose: item.memberPurpose,
+      memberPurposeNote: item.memberPurposeNote,
       session: session,
     );
     return JourneyChatAttachResult(document: doc, item: item);

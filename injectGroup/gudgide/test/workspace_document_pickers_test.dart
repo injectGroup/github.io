@@ -15,10 +15,13 @@ void main() {
     expect(source.contains('Add other'), isTrue);
     expect(source.contains('Continue to upload'), isTrue);
     expect(source.contains('Upload document'), isTrue);
+    expect(source.contains('Record video'), isTrue);
+    expect(source.contains('What is this for?'), isTrue);
+    expect(source.contains('memberPurpose'), isTrue);
     expect(
-      source.contains('Images or PDF'),
+      source.contains('Images, PDF, or Video'),
       isTrue,
-      reason: 'Gallery row must advertise media types',
+      reason: 'Gallery row must advertise media types including video',
     );
     expect(
       source.contains('Suggested for this step'),

@@ -133,7 +133,13 @@ abstract final class WorkspaceDocumentScanFlow {
       return [captured];
     }
 
-    // Gallery: file_selector with Images + PDF media types.
+    if (kind == WorkspaceDocCaptureKind.video) {
+      final captured = await WorkspaceDocumentCapture.pickVideo();
+      if (captured == null) return null;
+      return [captured];
+    }
+
+    // Gallery: file_selector with Images + PDF + Video media types.
     final captured = await WorkspaceDocumentCapture.pickGalleryOrDocument();
     if (captured == null) return null;
     return [captured];

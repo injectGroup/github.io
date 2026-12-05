@@ -15,6 +15,7 @@ import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
@@ -144,6 +145,13 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         continue;
       }
       if (!d.hasFile) continue;
+      final purpose =
+          parseWorkspaceDocMemberPurpose(d.memberPurpose)?.label;
+      final purposeBits = <String>[
+        if (purpose != null) purpose,
+        if ((d.memberPurposeNote ?? '').trim().isNotEmpty)
+          d.memberPurposeNote!.trim(),
+      ];
       rows.add(
         WorkspaceChecklistRow(
           item: WorkspaceDocCatalogItem(
@@ -157,7 +165,11 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                   ),
                 )
                 .toList(),
-            hint: 'Saved from another part of the app into this vault.',
+            hint: purposeBits.isEmpty
+                ? 'Saved from another part of the app into this vault.'
+                : purposeBits.join(' · '),
+            memberPurpose: d.memberPurpose,
+            memberPurposeNote: d.memberPurposeNote,
           ),
           status: d.status == WorkspaceDocumentStatus.needsRecheck
               ? WorkspaceChecklistStatus.needsRecheck
@@ -195,11 +207,20 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
     final title = doc?.title.trim().isNotEmpty == true
         ? doc!.title
         : row.item.title;
+    final purposeLabel =
+        parseWorkspaceDocMemberPurpose(doc?.memberPurpose)?.label;
+    final subtitleParts = <String>[
+      ...row.item.sectionTags.map((e) => e.label),
+      if (purposeLabel != null) purposeLabel,
+      if ((doc?.memberPurposeNote ?? '').trim().isNotEmpty)
+        doc!.memberPurposeNote!.trim(),
+    ];
     await WorkspaceDocumentViewerScreen.open(
       context,
       title: title,
       imageUrl: url,
-      subtitle: row.item.sectionTags.map((e) => e.label).join(' · '),
+      contentType: doc?.contentType,
+      subtitle: subtitleParts.join(' · '),
       expiresAt: doc?.expiresAt,
       onReplace: () => _addDocument(preferred: row.item),
       onRename: doc == null
@@ -449,6 +470,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       final kind = switch (captureKind) {
         'scan' => WorkspaceDocCaptureKind.scan,
         'camera' => WorkspaceDocCaptureKind.camera,
+        'video' => WorkspaceDocCaptureKind.video,
         _ => WorkspaceDocCaptureKind.gallery,
       };
       // Why: multi-page Scan from one checklist row fills that row then the
@@ -504,12 +526,14 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
           bytes: a.bytes,
           fileName: fileName,
           contentType: contentType,
+          memberPurpose: catalog.memberPurpose,
+          memberPurposeNote: catalog.memberPurposeNote,
           session: session,
         );
       }
       if (!mounted) return;
       setState(() => _uploading = false);
-      if (lastUploaded != null) {
+      if (lastUploaded != null && !lastUploaded.isVideo) {
         await _offerAnalysisAfterUpload(lastUploaded);
       }
       if (!mounted) return;
@@ -538,8 +562,16 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
       debugPrint('workspace_doc_upload: $e');
       if (mounted) {
         setState(() => _uploading = false);
+        final tooLarge = '$e'.contains('file_too_large');
         messenger.showSnackBar(
-          const SnackBar(content: Text('Upload failed. Try again.')),
+          SnackBar(
+            content: Text(
+              tooLarge
+                  ? 'That file is too large. Use a shorter clip or a smaller '
+                      'photo/PDF (about 9 MB max).'
+                  : 'Upload failed. Try again.',
+            ),
+          ),
         );
       }
     }

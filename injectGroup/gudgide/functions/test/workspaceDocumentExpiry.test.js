@@ -67,4 +67,21 @@ describe("writeWorkspaceDocumentRow expiresAt", () => {
     assert.equal(row.expiresAt, undefined);
     assert.equal(store.get("u1/d2").expiresAt, undefined);
   });
+
+  it("persists Add-other purpose metadata", async () => {
+    const store = new Map();
+    const db = fakeDb(store);
+    const row = await writeWorkspaceDocumentRow(db, "u1", {
+      docId: "d3",
+      checklistItemId: "custom_1",
+      title: "Inventory clip",
+      sectionTags: ["travel"],
+      contentType: "video/mp4",
+      memberPurpose: "housing_inventory",
+      memberPurposeNote: "Living room condition",
+    });
+    assert.equal(row.memberPurpose, "housing_inventory");
+    assert.equal(row.memberPurposeNote, "Living room condition");
+    assert.equal(store.get("u1/d3").memberPurpose, "housing_inventory");
+  });
 });

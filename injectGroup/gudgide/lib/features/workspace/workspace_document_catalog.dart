@@ -42,6 +42,10 @@ class WorkspaceDocCatalogItem {
     this.appliesToDestinations,
     this.profileLink,
     this.journeyTaskIds = const [],
+    /// Add-other purpose id (`application_evidence`, …) — vault + AI context.
+    this.memberPurpose,
+    /// Short free-text "what this is for" from Add other.
+    this.memberPurposeNote,
   });
 
   final String id;
@@ -53,6 +57,8 @@ class WorkspaceDocCatalogItem {
   final List<String>? appliesToDestinations;
   final WorkspaceDocProfileLink? profileLink;
   final List<String> journeyTaskIds;
+  final String? memberPurpose;
+  final String? memberPurposeNote;
 
   bool matchesPathway(MigrationPathway? pathway) {
     if (appliesToPathways == null || appliesToPathways!.isEmpty) return true;
