@@ -151,19 +151,21 @@ const kJourneyActContracts = <String, JourneyActContract>{
         'Documents → Housing lease / tenancy without leaving chat (Documents '
         'section still works). When uploaded — or list_workspace_summary shows '
         'housing_lease with a file — call analyse_workspace_document '
-        'mode=lease_review. Read isWrittenTerms / documentKind: if the file is '
-        'an application or other non-terms paperwork, name what it is, give '
-        'brief Path A advice on that form, and still ask for the real written '
-        'terms; only run a full lease red-flag read when isWrittenTerms=true '
-        '(not legal advice; never say sign / do not sign). Halls/hostel with no '
-        'private lease: confirm that instead. Do NOT pitch paid advisers. Only '
-        'if they clearly ask for a human check or sound stuck getting someone '
-        'to look: point once to Lounge → Private AI for Path A support (not '
-        'legal sign-off). Then note concerns in Draft.',
+        'mode=understand (open Gemini-style read; housing_lease is a filing '
+        'slot only — never assume the file is a lease from the slot). Use '
+        'reading / isWrittenTerms / documentKind: if the file is an application '
+        'or other non-terms paperwork, name what it is, give brief Path A '
+        'advice on that form, still ask for the real written terms, and do NOT '
+        'stageComplete; only run a full written-terms red-flag read when '
+        'isWrittenTerms=true (not legal advice; never say sign / do not sign). '
+        'Halls/hostel with no private lease: confirm that instead. Do NOT pitch '
+        'paid advisers. Only if they clearly ask for a human check or sound '
+        'stuck getting someone to look: point once to Lounge → Private AI for '
+        'Path A support (not legal sign-off). Then note concerns in Draft.',
     proofHint:
-        'real written terms in Documents (attach from chat or Documents) + '
-        'conversational red-flag review (wrong-type files named then still ask '
-        'for terms), or halls/hostel — no private lease',
+        'real written terms open-read + conversational red-flag review (not '
+        'application-only; wrong-type named then still ask for terms), or '
+        'halls/hostel — no private lease',
   ),
   's3-fx-transfer': JourneyActContract(
     taskId: 's3-fx-transfer',

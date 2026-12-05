@@ -3874,7 +3874,7 @@ exports.analyseWorkspaceDocument = onCall(
       if (result?.ok === false && result.error === "invalid_mode") {
         throw new HttpsError(
           "invalid-argument",
-          "mode must be read_fields or lease_review",
+          "mode must be read_fields, understand, or lease_review",
         );
       }
       if (result?.ok === false && result.error === "not_found") {

@@ -156,14 +156,14 @@ Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetReloca
 | `applyWorkspaceAction` | Confirm or discard a pending AI Workspace proposal |
 | `uploadWorkspaceDocument` | Store bytes under `users/{uid}/workspaceDocs/{docId}/…`; upsert Firestore row |
 | `checkWorkspaceDocumentConsistency` | Plus-gated Flash: name/DOB/ID diffs only — never “approved” |
-| `analyseWorkspaceDocument` | Plus-gated + AI consent: `read_fields` (OCR suggest holder/expiry) or `lease_review` (`housing_lease` only). Confirm-before-write on the client. Path A — never authenticity / “approved” / “you should sign” |
+| `analyseWorkspaceDocument` | Plus-gated + AI consent: `read_fields` (OCR suggest holder/expiry) or `understand` (open Gemini-style read of any vault PDF/image; checklist slot ≠ kind). `lease_review` is a `housing_lease`-slot alias. Confirm-before-write on the client. Path A — never authenticity / “approved” / “you should sign” |
 
 ### Chat / Journey companion tools
 
 | Tool | Behaviour |
 | --- | --- |
 | `list_workspace_summary` | Read-only month events + recent notes + goals + **Documents vault rows** (checklist / section tags / hasFile / lastCheckSummary) |
-| `analyse_workspace_document` | Path A `read_fields` or `lease_review` (housing_lease only); Plus + AI consent + allowance |
+| `analyse_workspace_document` | Path A `read_fields` or `understand` (open read; prefer); `lease_review` = housing_lease alias; Plus + AI consent + allowance |
 | `propose_workspace_action` | Default **propose** (Confirm UI). Ops: calendar events, `add_note` / `update_note` / `delete_note`, `add_goal` (Path A savings/life targets → `workspaceGoals` + plan), and `update_document` (retag checklist / sectionTags). `userExplicitlyRequested=true` when the member clearly asked this turn, or on Journey for durable research notes / co-created goals — then apply immediately. Never route savings goals through `add_note` |
 
 Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner read). Flutter: `WorkspaceActionCard`.
@@ -189,7 +189,7 @@ Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Doc
 - After upload (Plus + AI consent): callable `analyseWorkspaceDocument` mode `read_fields` reads the image/PDF and **suggests** holder name, DOB, document number, and `expiresAt`
 - Member sees **Confirm extracted details** (Accept / Edit / Skip) — nothing is written until Accept
 - Manual expiry dialog remains the fallback when OCR finds nothing or the member is not Plus
-- **Housing lease / tenancy** (`housing_lease`, Journey `s3-housing-lease` **Get written terms for AI red-flag check**): **conversation-only**. Overseas advance-fee search safety is `s3-scam-housing`. Stage 4 `s4-housing` is **Move-in day pack** (not lease review). There is no Review lease button and no client auto-review. Prefer **attach from Reply here** (paperclip) so the file lands in Documents without leaving chat; Documents section still works. When the member says they uploaded — after `[JOURNEY_DOCUMENT_ATTACHED]` — or `list_workspace_summary` shows `housing_lease` with a file — the guide calls `analyse_workspace_document` mode `lease_review`, which **classifies content first** (`documentKind` / `isWrittenTerms`). Application / interest forms get named + brief Path A advice and a continued ask for the real draft AST/tenancy/offer/holding-deposit terms; only written terms get a full red-flag framing. Ask-only Private AI / staff support pointer (not legal sign-off). Documents vault keeps OCR confirm only. Persists `lastCheckSummary`
+- **Housing lease / tenancy** (`housing_lease`, Journey `s3-housing-lease` **Get written terms for AI red-flag check**): **conversation-only**. Overseas advance-fee search safety is `s3-scam-housing`. Stage 4 `s4-housing` is **Move-in day pack** (not lease review). There is no Review lease button and no client auto-review. Prefer **attach from Reply here** (paperclip) so the file lands in Documents without leaving chat; Documents section still works. **Freedom + coaching:** checklist id is a filing slot only. When the member says they uploaded — after `[JOURNEY_DOCUMENT_ATTACHED]` — or `list_workspace_summary` shows a vault file — the guide calls `analyse_workspace_document` mode `understand` (open multimodal read of the bytes, same freedom as Gemini chat). Returns `reading` plus `documentKind` / `isWrittenTerms` / `neededDocument`. Coach then names wrong-type paperwork, advises on that form, still asks for real draft AST/tenancy/offer/holding-deposit terms, and does **not** complete the ACT on application-only; only written terms get a full red-flag framing. Ask-only Private AI / staff support pointer (not legal sign-off). Documents vault keeps OCR confirm only. Persists `lastCheckSummary` / `lastDocumentKind` / `lastIsWrittenTerms`
 - Never claims authenticity, legal approval, or that the member should/should not sign
 - Human advisor lease checkpoint stays behind `FeatureFlags.advisors` (off for App Store Path A; tracked as `[After Apple gate] Human lease / tenancy support`)
 

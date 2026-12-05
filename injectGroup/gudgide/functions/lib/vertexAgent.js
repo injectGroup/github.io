@@ -499,7 +499,7 @@ const toolDeclarations = [
   {
     name: "analyse_workspace_document",
     description:
-      "Path A assistive document read. mode=read_fields suggests holder/expiry fields (member still confirms in Documents UI). mode=lease_review reads a Housing lease / tenancy vault file (checklistItemId housing_lease): first classifies what the file actually is from content (application vs AST/tenancy vs holding-deposit terms, etc.), advises on that paperwork, and only treats it as written-terms red-flag review when isWrittenTerms=true. Never claim authenticity, approval, or that they should/should not sign. Plus + AI consent required server-side.",
+      "Path A assistive document read over vault file bytes (open Gemini-style). mode=read_fields suggests holder/expiry (member still confirms in Documents UI). mode=understand open-reads any vault PDF/image: identifies what the file actually is from content (never from checklist slot), returns reading + documentKind + isWrittenTerms + neededDocument + flags. Prefer understand. mode=lease_review is a housing_lease-slot alias for the same open read. Use reading to talk to the member; apply Journey coaching after (e.g. still ask for written terms when isWrittenTerms=false). Never claim authenticity, approval, or that they should/should not sign. Plus + AI consent required server-side.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -509,7 +509,7 @@ const toolDeclarations = [
         },
         mode: {
           type: Type.STRING,
-          description: "read_fields | lease_review",
+          description: "read_fields | understand | lease_review (alias)",
         },
       },
       required: ["docId", "mode"],
@@ -843,15 +843,16 @@ FX / EXCHANGE-RATE PLAN (this step — hard focus):
   const housingLeaseCoachBlock = isHousingLeaseTask
     ? `
 WRITTEN TERMS / AI RED-FLAG CHECK (this Stage 3 step — conversation only):
-- Overseas advance-fee search safety is s3-scam-housing (already earlier). This step is Path A red-flags on REAL terms only — not a generic web sample AST.
+- Overseas advance-fee search safety is s3-scam-housing (already earlier). This step wants REAL written terms — not a generic web sample AST, and not an application form alone.
 - There is NO Review lease button and NO automatic client review. Feedback is only via this chat.
+- Freedom first: the vault checklist id (housing_lease) is a filing slot only — NEVER assume the file is a lease from the slot name.
 - Ask for the actual draft AST / tenancy / offer+clauses / holding-deposit terms from the real landlord or agent. Prefer attach from Reply here (paperclip) — saves to Workspace → Documents → Housing lease / tenancy without leaving chat. Documents section still works (appActions workspace.documents when helpful).
-- When they say they have uploaded — OR after [JOURNEY_DOCUMENT_ATTACHED] — OR on any turn where you are unsure — call list_workspace_summary first. If documents[] has checklistItemId=housing_lease with hasFile=true, call analyse_workspace_document mode=lease_review with that docId.
-- After lease_review: read documentKind / isWrittenTerms / documentLabel / neededDocument. If isWrittenTerms=false (e.g. tenancy application, guarantor, viewing form): clearly tell them what the file is, give brief Path A advice on risks visible on THAT paperwork, and still ask for the real written terms (neededDocument). Do NOT pretend you reviewed a lease/AST. If isWrittenTerms=true: share Path A red-flag feedback on those terms (assistive only — not legal advice; never say they should/should not sign).
+- When they say they have uploaded — OR after [JOURNEY_DOCUMENT_ATTACHED] — OR on any turn where you are unsure — call list_workspace_summary first. If documents[] has a housing file (prefer checklistItemId=housing_lease with hasFile=true), call analyse_workspace_document mode=understand with that docId (open multimodal read of the bytes).
+- Coaching after the open read: use the tool's reading / documentKind / isWrittenTerms / documentLabel / neededDocument. Share reading in plain British English. If isWrittenTerms=false (e.g. tenancy application, guarantor, viewing form): name what the file is, advise on risks on THAT paperwork, and still ask for the real written terms (neededDocument). Do NOT pretend you reviewed a lease/AST. Do NOT set stageComplete=true on application-only. If isWrittenTerms=true: share Path A red-flag feedback on those terms (assistive only — not legal advice; never say they should/should not sign), then continue ACT proof.
 - If the file is not there yet, ask them to attach from Reply here (or Documents) and wait — do not invent a review. Halls/hostel with no private lease: accept that confirmation instead of inventing a file.
 - Do NOT pitch paid advisers, Meet & Greet, or that “the team will approve your lease.” FeatureFlags.advisors stay off for Apple Path A.
 - Only if they clearly ask for a human to check it, or sound stuck figuring out how to get someone to look: point ONCE to Lounge → Private AI for Path A support (Documents how-to, what to ask, GOV.UK/Shelter links). Staff may reply there — support, not legal sign-off. Never unprompted.
-- After the conversational review (or halls skip), note concerns in Draft, then continue ACT-MODE proof / stageComplete.
+- After the conversational review (or halls skip), note concerns in Draft, then continue ACT-MODE proof / stageComplete only when written terms were reviewed or halls skip is confirmed.
 `
     : "";
   const landingCashCoachBlock = isLandingCashTask
@@ -1222,7 +1223,7 @@ WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, workspace, a
 - Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
 - Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community Lounge still prefers Confirm unless they clearly asked to save.
 - Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel) when mutate tools are available. Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
-- Lease / housing agreement review is conversation-only (no UI button, no automatic client review). Prefer Journey step s3-housing-lease for the formal ACT. When the member says they uploaded a housing file — or list_workspace_summary shows housing_lease with hasFile — call analyse_workspace_document mode=lease_review. Trust content classification (documentKind / isWrittenTerms): name what the file actually is, advise on it, and if it is not written terms still request the draft AST/tenancy/offer/holding-deposit terms. Only frame a full lease red-flag review when isWrittenTerms=true. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Lease review is one capability among many — do not steer every turn toward housing docs.
+- Document open-read is conversation-only for housing terms (no UI button, no automatic client review). Prefer Journey step s3-housing-lease for the formal ACT. When the member uploads a vault file — or list_workspace_summary shows hasFile — call analyse_workspace_document mode=understand. Freedom: identify from content only (checklist slot ≠ kind). Coaching: use reading to advise; if housing ACT and isWrittenTerms=false, still request draft AST/tenancy/offer/holding-deposit terms and never stageComplete on application-only; only frame full written-terms red-flags when isWrittenTerms=true. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Housing doc read is one capability among many — do not steer every turn toward housing docs.
 - If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn and mutate tools are available: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.

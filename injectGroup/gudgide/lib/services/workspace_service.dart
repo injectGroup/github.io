@@ -882,7 +882,7 @@ class WorkspaceService {
     return Map<String, dynamic>.from(result.data as Map? ?? {});
   }
 
-  /// Path A OCR / lease review for one vault doc (`read_fields` | `lease_review`).
+  /// Path A OCR / open document read (`read_fields` | `understand` | `lease_review` alias).
   Future<Map<String, dynamic>> analyseWorkspaceDocument({
     required String docId,
     required String mode,

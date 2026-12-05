@@ -1581,32 +1581,43 @@ const LEASE_DOC_KINDS = Object.freeze([
   "unreadable",
 ]);
 
-const LEASE_REVIEW_PROMPT =
-  "You are reading a file the member stored under Housing lease / tenancy. " +
-  "Do NOT assume it is a lease. First identify what the document actually is from its content " +
-  "(title, headings, fields, purpose) — same open reading you would do in a general Gemini chat. " +
-  "Written terms we want for this step: draft AST / tenancy agreement, offer letter with clauses, " +
-  "or holding-deposit terms they are being asked to accept. " +
-  "NOT written terms: tenancy application / registration of interest / enquiry forms, guarantor-only forms, " +
-  "viewing request forms, property marketing particulars, or generic web samples. " +
-  "If it is NOT written terms: still give brief Path A assistive advice about risks visible on THIS document " +
-  "(e.g. asking for CVV, holding deposit before offer, personal Gmail as only contact), " +
-  "clearly name what it is, set isWrittenTerms=false, and set neededDocument to the real written terms still required. " +
-  "If it IS written terms: review for common scam and unfair-risk patterns for newcomers " +
-  "(deposit before viewing, cash-only, no deposit protection scheme, pressure to sign, odd fees, missing landlord identity) " +
-  "and set isWrittenTerms=true with neededDocument=null. " +
+/**
+ * Open multimodal read — Gemini-chat freedom over the file bytes.
+ * Why: checklist / vault slot is a filing label only; never treat it as document kind.
+ * Path A coaching (written-terms ACT, no sign advice) is applied by the chat guide after this read.
+ */
+const OPEN_DOCUMENT_PROMPT =
+  "You are reading a document the member uploaded — same open freedom as a general Gemini chat. " +
+  "Ignore any folder name, checklist id, or catalog label. Identify the document ONLY from its content " +
+  "(title, headings, fields, stamps, purpose). " +
+  "First: name what it actually is. " +
+  "Second: give brief Path A assistive advice about risks or next steps visible on THIS document " +
+  "(e.g. CVV on a form, deposit before viewing, cash-only, personal Gmail as only contact, pressure tactics). " +
+  "Third — housing paperwork only: say whether it is the written terms they would accept " +
+  "(draft AST / tenancy agreement, offer letter with clauses, or holding-deposit terms) " +
+  "OR only an application / registration of interest / enquiry / guarantor / viewing / marketing form / sample. " +
+  "If NOT written terms: isWrittenTerms=false and neededDocument = the real written terms still required. " +
+  "If it IS written terms: isWrittenTerms=true, neededDocument=null, and list common scam / unfair-risk patterns for newcomers. " +
+  "If it is not housing paperwork: pick the closest documentKind (other_housing_paperwork or unreadable), " +
+  "isWrittenTerms=false, neededDocument=null, and still advise on what you see. " +
   "Return JSON only: " +
   '{"documentKind":"ast_or_tenancy_agreement"|"holding_deposit_terms"|"offer_letter_with_clauses"|' +
   '"tenancy_application"|"guarantor_form"|"viewing_or_interest_form"|"marketing_particulars"|' +
   '"other_housing_paperwork"|"unreadable",' +
   '"isWrittenTerms":boolean,"documentLabel":string,"neededDocument":string|null,' +
-  '"summary":string,"flags":[{"title":string,"detail":string,"severity":"info"|"warn"|"high"}],' +
+  '"reading":string,"summary":string,' +
+  '"flags":[{"title":string,"detail":string,"severity":"info"|"warn"|"high"}],' +
   '"citations":[{"title":string,"url":string}]}. ' +
-  "documentLabel is a short plain-English name of what you see (e.g. Tenancy application form). " +
+  "reading is 2–4 short plain-English paragraphs the chat guide can share almost as-is " +
+  "(what the file is, advice on it, and if needed what written terms are still missing). " +
+  "documentLabel is a short name (e.g. Tenancy application form). summary is one tight sentence. " +
   "Use only well-known published guidance URLs (e.g. GOV.UK tenancy / deposit protection / Tenant Fees Act) when citing. " +
   "Path A information-only: do NOT say the member should or should not sign; " +
-  "do NOT say verified, approved, authentic, or that the lease is legal. " +
+  "do NOT say verified, approved, authentic, or that any document is legal. " +
   "If text is unreadable, documentKind=unreadable, isWrittenTerms=false, and one info flag saying so.";
+
+/** @deprecated Prefer OPEN_DOCUMENT_PROMPT / mode=understand; kept as alias for tests and older callers. */
+const LEASE_REVIEW_PROMPT = OPEN_DOCUMENT_PROMPT;
 
 function parseJsonObjectLoose(text) {
   const raw = String(text || "");
@@ -1776,13 +1787,26 @@ function parseLeaseReviewResponse(text) {
       `This appears to be a ${documentLabel}, not the written tenancy terms ` +
       `yet. ${summary}`.slice(0, 500);
   }
+  let reading = String(parsed.reading || "")
+    .trim()
+    .slice(0, 2000);
+  if (!reading) {
+    // Why: chat agent needs open prose even when the model omits `reading`.
+    reading = isWrittenTerms
+      ? `${documentLabel}. ${summary}`
+      : `This looks like a ${documentLabel}, not the written tenancy terms yet. ${summary}${
+          neededDocument ? ` ${neededDocument}` : ""
+        }`;
+    reading = reading.slice(0, 2000);
+  }
   return {
     ok: true,
-    mode: "lease_review",
+    mode: "understand",
     documentKind,
     isWrittenTerms,
     documentLabel,
     neededDocument,
+    reading,
     summary,
     flags,
     citations,
@@ -1790,10 +1814,16 @@ function parseLeaseReviewResponse(text) {
   };
 }
 
+/** Alias — same open parse; mode stamp applied by analyseWorkspaceDocument. */
+function parseUnderstandResponse(text) {
+  return parseLeaseReviewResponse(text);
+}
+
 function docAnalysisPrompts() {
   return {
     readFields: READ_FIELDS_PROMPT,
-    leaseReview: LEASE_REVIEW_PROMPT,
+    understand: OPEN_DOCUMENT_PROMPT,
+    leaseReview: OPEN_DOCUMENT_PROMPT,
     disclaimer: DOC_ANALYSIS_DISCLAIMER,
   };
 }
@@ -1822,8 +1852,9 @@ async function loadWorkspaceDocumentBytes(storagePath, downloadUrl, { maxBytes, 
 }
 
 /**
- * Multimodal Path A document assist: OCR field suggestions or lease red-flag review.
- * Why: confirm-before-write on the client; never claims authenticity or legal approval.
+ * Multimodal Path A document assist: OCR field suggestions or open document understand.
+ * Why: open Gemini-style read of file bytes; chat coach applies Path A ACT rules after.
+ * Never claims authenticity or legal approval. Catalog slot ≠ document kind.
  *
  * @param {object} [deps] inject generateContent / loadBytes for tests
  */
@@ -1838,7 +1869,8 @@ async function analyseWorkspaceDocument(
     return { ok: false, error: "docId_required" };
   }
   const modeKey = String(mode || "read_fields").trim();
-  if (modeKey !== "read_fields" && modeKey !== "lease_review") {
+  const isOpenRead = modeKey === "understand" || modeKey === "lease_review";
+  if (modeKey !== "read_fields" && !isOpenRead) {
     return { ok: false, error: "invalid_mode" };
   }
 
@@ -1853,6 +1885,7 @@ async function analyseWorkspaceDocument(
   }
   const data = snap.data() || {};
   const checklistItemId = String(data.checklistItemId || "");
+  // Why: lease_review remains the housing-slot alias for older clients; understand is free on any vault file.
   if (modeKey === "lease_review" && checklistItemId !== "housing_lease") {
     return {
       ok: false,
@@ -1899,8 +1932,7 @@ async function analyseWorkspaceDocument(
     };
   }
 
-  const prompt =
-    modeKey === "lease_review" ? LEASE_REVIEW_PROMPT : READ_FIELDS_PROMPT;
+  const prompt = isOpenRead ? OPEN_DOCUMENT_PROMPT : READ_FIELDS_PROMPT;
   const mime = isPdf ? "application/pdf" : contentType;
   const b64 = bytes.toString("base64");
 
@@ -1951,7 +1983,9 @@ async function analyseWorkspaceDocument(
     return parseReadFieldsResponse(modelText);
   }
 
-  const review = parseLeaseReviewResponse(modelText);
+  const review = parseUnderstandResponse(modelText);
+  // Why: preserve lease_review mode stamp for older callers/tests; payload is the open read.
+  review.mode = modeKey === "lease_review" ? "lease_review" : "understand";
   const now = new Date().toISOString();
   const summaryForVault = review.isWrittenTerms
     ? review.summary.slice(0, 400)
@@ -1963,6 +1997,8 @@ async function analyseWorkspaceDocument(
     {
       lastCheckAt: now,
       lastCheckSummary: summaryForVault,
+      lastDocumentKind: review.documentKind,
+      lastIsWrittenTerms: review.isWrittenTerms,
       updatedAt: now,
     },
     { merge: true },
@@ -1983,8 +2019,10 @@ module.exports = {
   analyseWorkspaceDocument,
   parseReadFieldsResponse,
   parseLeaseReviewResponse,
+  parseUnderstandResponse,
   docAnalysisPrompts,
   DOC_ANALYSIS_DISCLAIMER,
+  OPEN_DOCUMENT_PROMPT,
   maskPii,
   monthIdFor,
   normalizeGoalType,
