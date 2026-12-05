@@ -396,6 +396,15 @@ String scrubJourneyAiAuditFeedback(String feedback) {
   ).hasMatch(raw)) {
     return '';
   }
+  // Why: old audit freeze said “Automation is paused” with no resubmit path —
+  // rewrite so members never feel stuck when a prior response is still cached.
+  if (RegExp(
+    r'personalised immigration advice|Automation is paused',
+    caseSensitive: false,
+  ).hasMatch(raw)) {
+    return 'Rewrite your answer as what you completed for this step '
+        '(not a personal case question), then Submit for a check again.';
+  }
   return scrubJourneyDisclaimerFooterText(raw);
 }
 

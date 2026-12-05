@@ -357,6 +357,7 @@ const {
   classifyPathAIntent,
   buildPathAGateResponse,
 } = require("./lib/pathAIntentGate");
+const { evaluateJourneyTaskAudit } = require("./lib/journeyTaskAudit");
 
 async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) {
   const safeExtra =
@@ -3548,29 +3549,36 @@ exports.auditJourneyTask = onCall(
     const kind = String(request.data?.kind || "").trim();
     const submissionText = String(request.data?.submissionText || "").trim();
     const attachedFileUrl = String(request.data?.attachedFileUrl || "").trim();
-    const pathway = String(request.data?.pathway || "").trim();
-    const corridor = String(request.data?.corridor || "").trim();
-
-    // Why: never use a bare "guarantee" token — credit drafts say
-    // "guarantee on-time payment" and must not freeze as immigration advice.
-    // Reuse Path A intent gate (same boundary as chat).
-    const personalised =
-      classifyPathAIntent(submissionText).kind === "personalised_advice";
+    const taskId = String(request.data?.taskId || "").trim();
     const taskKey =
-      String(request.data?.taskId || title || "task")
+      String(taskId || title || "task")
         .trim()
         .replace(/[^a-zA-Z0-9_-]/g, "_")
         .slice(0, 80) || "task";
-    if (personalised) {
+
+    // Why: Stages 4–7 (credit/tax/CV/…) never immigration-freeze; visa-stage
+    // freezes keep an actionable resubmit path — see journeyTaskAudit.js.
+    const audit = evaluateJourneyTaskAudit({
+      taskId,
+      title,
+      kind,
+      submissionText,
+      attachedFileUrl,
+      advisorsEnabled: ADVISORS_ENABLED,
+    });
+
+    if (audit.freeze) {
       await createUserNotification(db, {
         uid: request.auth.uid,
         type: "journey_task",
         title: ADVISORS_ENABLED
           ? "Journey task needs an adviser"
           : "Journey task needs a regulated adviser",
-        body: ADVISORS_ENABLED
-          ? "Automation paused on personalised immigration advice. Open Help or Plan to book a checkpoint."
-          : "Automation paused on personalised immigration advice. Use an adviser regulated by the Immigration Advice Authority for your own case.",
+        body:
+          "Rewrite this step as what you completed, then submit again. " +
+          (ADVISORS_ENABLED
+            ? "Personal case questions: book an advisor checkpoint or use Help."
+            : "Personal case questions: use an Immigration Advice Authority–registered adviser."),
         deepLink: ADVISORS_ENABLED ? "plan.advisor" : "help.home",
         sourceId: `journey_freeze_${taskKey}`,
       }).catch((err) =>
@@ -3579,21 +3587,11 @@ exports.auditJourneyTask = onCall(
       return {
         verified: false,
         freeze: true,
-        feedback:
-          "This looks like a request for personalised immigration advice. " +
-          (ADVISORS_ENABLED
-            ? "Automation is paused — book an advisor checkpoint or ask for human support. "
-            : "Automation is paused — use an adviser regulated by the Immigration Advice Authority for your own case. ") +
-          "General GOV.UK facts remain available in Chat.",
+        feedback: audit.feedback,
       };
     }
 
-    const thin =
-      kind !== "calculator" &&
-      kind !== "learn" &&
-      submissionText.length < 12 &&
-      !attachedFileUrl;
-    if (thin) {
+    if (!audit.verified) {
       await createUserNotification(db, {
         uid: request.auth.uid,
         type: "journey_task",
@@ -3608,17 +3606,13 @@ exports.auditJourneyTask = onCall(
       );
       return {
         verified: false,
-        feedback:
-          "Add more detail or an attachment, then submit again for verification.",
+        freeze: false,
+        feedback: audit.feedback,
       };
     }
 
     // Why: keep verify feedback short — no Path A GOV.UK / payment disclaimer
     // chrome on the Journey sheet (Progress → companion only).
-    const feedback = attachedFileUrl
-      ? "Verified. Attachment recorded in your Relocation vault."
-      : "Verified.";
-
     await createUserNotification(db, {
       uid: request.auth.uid,
       type: "journey_task",
@@ -3631,7 +3625,7 @@ exports.auditJourneyTask = onCall(
       console.warn("notif_journey_verified_failed", err?.message || String(err))
     );
 
-    return { verified: true, freeze: false, feedback };
+    return { verified: true, freeze: false, feedback: audit.feedback };
   },
 );
 

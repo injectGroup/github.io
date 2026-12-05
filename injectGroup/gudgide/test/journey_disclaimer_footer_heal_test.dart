@@ -43,6 +43,15 @@ void main() {
     expect(scrubJourneyAiAuditFeedback(raw), isEmpty);
     expect(scrubJourneyAiAuditFeedback('Briefing acknowledged.'),
         'Briefing acknowledged.');
+    // Why: legacy freeze copy stranded members — rewrite to a resubmit path.
+    expect(
+      scrubJourneyAiAuditFeedback(
+        'This looks like a request for personalised immigration advice. '
+        'Automation is paused — use an adviser regulated by the Immigration '
+        'Advice Authority for your own case.',
+      ),
+      contains('Submit for a check again'),
+    );
   });
 
   test('heals model turns in companion history', () {
