@@ -114,9 +114,9 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
           title: const Text('Badges of honour'),
           content: SingleChildScrollView(
             child: Text(
-              'Badges of honour are 3D medals you earn on your Journey and '
-              'for helping others. Stage medals show the stage number on the '
-              'medal itself.\n\n'
+              'Badges of honour are distinct 3D medals you earn on your Journey '
+              'and for helping others. Each achievement has its own shape and '
+              'motif; stage medals also show the stage number.\n\n'
               'Your full collection is visible on your Progress Card and to '
               'anyone who opens your member card — nothing to pin.',
               style: textTheme.bodyMedium?.copyWith(height: 1.4),
