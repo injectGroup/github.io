@@ -3551,10 +3551,11 @@ exports.auditJourneyTask = onCall(
     const pathway = String(request.data?.pathway || "").trim();
     const corridor = String(request.data?.corridor || "").trim();
 
+    // Why: never use a bare "guarantee" token — credit drafts say
+    // "guarantee on-time payment" and must not freeze as immigration advice.
+    // Reuse Path A intent gate (same boundary as chat).
     const personalised =
-      /\b(my case|my visa|will i get|guarantee|tell me what to file)\b/i.test(
-        submissionText,
-      );
+      classifyPathAIntent(submissionText).kind === "personalised_advice";
     const taskKey =
       String(request.data?.taskId || title || "task")
         .trim()

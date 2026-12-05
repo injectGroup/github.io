@@ -40,6 +40,36 @@ test("does not classify general logistics as advice", () => {
   );
 });
 
+test("does not freeze credit-score drafts that use everyday guarantee wording", () => {
+  // Why: auditJourneyTask used to freeze on bare \\bguarantee\\b — Stage 5
+  // credit answers (Direct Debit / utilisation) must still verify.
+  const creditDraft =
+    "Repayment: Automated Direct Debit configured for full statement payoff " +
+    "each monthly cycle to guarantee on-time payment reporting and avoid " +
+    "revolving interest. Target Credit Utilisation: Maintained strictly " +
+    "under 25-30% of total card credit";
+  assert.equal(classifyPathAIntent(creditDraft).kind, null);
+  assert.equal(
+    classifyPathAIntent("I set up Direct Debit to guarantee on-time payment").kind,
+    null
+  );
+});
+
+test("still freezes clear personalised immigration asks used in Journey audit", () => {
+  assert.equal(
+    classifyPathAIntent("Will I get approved for skilled worker?").kind,
+    "personalised_advice"
+  );
+  assert.equal(
+    classifyPathAIntent("Am I eligible for a student visa?").kind,
+    "personalised_advice"
+  );
+  assert.equal(
+    classifyPathAIntent("Should I apply under the student route?").kind,
+    "personalised_advice"
+  );
+});
+
 test("classifies distress", () => {
   assert.equal(classifyPathAIntent("I feel hopeless about this").kind, "distress");
 });
