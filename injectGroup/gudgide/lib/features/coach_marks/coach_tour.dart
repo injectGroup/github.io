@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/coach_marks/coach_spotlight.dart';
 import 'package:gudgide/features/coach_marks/coach_tooltip_card.dart';
@@ -329,35 +329,13 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
 
     final reduce = MediaQuery.disableAnimationsOf(context);
     final media = MediaQuery.of(context);
-    final size = media.size;
-    final pad = media.padding;
     final hole = tour.hole;
-    // Why: do not clamp to a min wider than the viewport (narrow / test sizes).
-    final cardWidth = (size.width - 32).clamp(0.0, 420.0);
-
-    // Prefer card below the hole; flip above when near the bottom (nav bar).
-    // Fallback: vertically centered so Skip/Next stay reachable if geometry
-    // is wrong (e.g. full-screen Impeller key before the measure fix).
-    double cardTop;
-    if (hole == null) {
-      cardTop = size.height * 0.28;
-    } else {
-      final below = hole.bottom + 16;
-      const cardH = 168.0;
-      if (below + cardH > size.height - pad.bottom - 12) {
-        final above = hole.top - cardH - 16;
-        cardTop = above < pad.top + 12 ? size.height * 0.28 : above;
-      } else {
-        cardTop = below;
-      }
-    }
-    final maxTop = (size.height - 200).clamp(0.0, size.height).toDouble();
-    cardTop = cardTop.clamp(pad.top + 8.0, maxTop).toDouble();
-    final rawLeft = (size.width - cardWidth) / 2;
-    final maxLeft = math.max(8.0, size.width - cardWidth - 8);
-    final cardLeft = rawLeft.isFinite
-        ? rawLeft.clamp(8.0, maxLeft).toDouble()
-        : 8.0;
+    final placement = resolveCoachCardPlacement(
+      size: media.size,
+      padding: media.padding,
+      hole: hole,
+      step: tour.currentStep,
+    );
 
     return SizedBox.expand(
       child: Material(
@@ -377,17 +355,20 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
               },
             ),
             Positioned(
-              left: cardLeft,
-              top: cardTop,
-              width: cardWidth,
-              child: CoachTooltipCard(
-                key: ValueKey(tour.currentStep.id),
-                step: tour.currentStep,
-                stepIndex: tour.stepIndex,
-                stepCount: tour.stepCount,
-                onBack: tour.stepIndex > 0 ? tour.back : null,
-                onNext: tour.next,
-                onSkip: tour.skip,
+              left: placement.left,
+              top: placement.top,
+              width: placement.width,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: placement.maxHeight),
+                child: CoachTooltipCard(
+                  key: ValueKey(tour.currentStep.id),
+                  step: tour.currentStep,
+                  stepIndex: tour.stepIndex,
+                  stepCount: tour.stepCount,
+                  onBack: tour.stepIndex > 0 ? tour.back : null,
+                  onNext: tour.next,
+                  onSkip: tour.skip,
+                ),
               ),
             ),
           ],
@@ -395,6 +376,82 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
       ),
     );
   }
+}
+
+/// Safe-area box for the floating coach card (left / top / width / maxHeight).
+class CoachCardPlacement {
+  const CoachCardPlacement({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.maxHeight,
+  });
+
+  final double left;
+  final double top;
+  final double width;
+
+  /// Remaining viewport height under [top] — card must not paint past this.
+  final double maxHeight;
+}
+
+/// Rough height so flip/clamp runs before the first layout measure.
+///
+/// Feature bullets made the old fixed 168px estimate too short, which pushed
+/// Next below the home indicator.
+@visibleForTesting
+double estimateCoachCardHeight(CoachTourStep step) {
+  const base = 168.0;
+  const featureLine = 30.0;
+  final bodyExtra = step.body.length > 90 ? 22.0 : 0.0;
+  return base + bodyExtra + step.features.length * featureLine;
+}
+
+/// Centers the card in the safe viewport and keeps it fully on-screen.
+@visibleForTesting
+CoachCardPlacement resolveCoachCardPlacement({
+  required Size size,
+  required EdgeInsets padding,
+  required Rect? hole,
+  required CoachTourStep step,
+  double edge = 12,
+}) {
+  final leftInset = padding.left + edge;
+  final rightInset = padding.right + edge;
+  final topInset = padding.top + edge;
+  final bottomInset = padding.bottom + edge;
+
+  final availW = math.max(0.0, size.width - leftInset - rightInset);
+  final availH = math.max(0.0, size.height - topInset - bottomInset);
+  final width = availW.clamp(0.0, 420.0);
+  final left = leftInset + math.max(0.0, (availW - width) / 2);
+
+  final estimated = estimateCoachCardHeight(step);
+  final cardH = math.min(estimated, availH);
+
+  double top;
+  if (hole == null) {
+    top = topInset + availH * 0.28;
+  } else {
+    final below = hole.bottom + 16;
+    if (below + cardH <= size.height - bottomInset) {
+      top = below;
+    } else {
+      final above = hole.top - cardH - 16;
+      top = above >= topInset ? above : topInset + (availH - cardH) / 2;
+    }
+  }
+
+  final maxTop = math.max(topInset, size.height - bottomInset - cardH);
+  top = top.clamp(topInset, maxTop).toDouble();
+  final maxHeight = math.max(0.0, size.height - bottomInset - top);
+
+  return CoachCardPlacement(
+    left: left,
+    top: top,
+    width: width,
+    maxHeight: maxHeight,
+  );
 }
 
 /// Starts (or force-replays) the tour after the current route is popped.

@@ -57,6 +57,37 @@ void main() {
     );
   });
 
+  test('coach card placement stays inside the safe viewport', () {
+    const size = Size(390, 844);
+    const padding = EdgeInsets.fromLTRB(0, 47, 0, 34);
+    // Nav-tab hole near the bottom — same region that clipped Next before.
+    const hole = Rect.fromLTWH(12, 760, 70, 56);
+    final chat = coachTourSteps()
+        .firstWhere((s) => s.id == CoachTourStepId.navChat);
+    final placement = resolveCoachCardPlacement(
+      size: size,
+      padding: padding,
+      hole: hole,
+      step: chat,
+    );
+
+    expect(placement.left, greaterThanOrEqualTo(padding.left + 12 - 0.01));
+    expect(
+      placement.left + placement.width,
+      lessThanOrEqualTo(size.width - padding.right - 12 + 0.01),
+    );
+    expect(placement.top, greaterThanOrEqualTo(padding.top + 12 - 0.01));
+    expect(
+      placement.top + placement.maxHeight,
+      lessThanOrEqualTo(size.height - padding.bottom - 12 + 0.01),
+    );
+    expect(
+      estimateCoachCardHeight(chat),
+      greaterThan(168),
+      reason: 'feature bullets need a taller estimate than the old fixed card',
+    );
+  });
+
   test('tour voice stays friendly and non-robotic', () {
     final steps = coachTourSteps();
     final joined = steps

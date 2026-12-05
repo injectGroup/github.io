@@ -8,6 +8,8 @@ Tour titles, bodies, and chrome labels come from [`lib/core/gudgide_voice.dart`]
 
 Each home-tab step also carries a short **key features** list (Chat · Discover · Journey · Workspace · Profile). The coach card renders those as gold-dot bullets under the body so members see what matters inside that menu — not only a vague one-liner.
 
+**Viewport:** `resolveCoachCardPlacement` keeps the card inside safe insets (flip above the hole when needed, clamp top/left, `maxHeight` so Next cannot paint under the home indicator). Body/features scroll inside the card when height is capped.
+
 ## Behaviour
 
 - **Auto-start once** when the shell opens and `users/{uid}.shellTourComplete` is false.
