@@ -396,12 +396,12 @@ void main() {
       lessThan(stage3.indexOf('s3-workers-housing-search')),
     );
     expect(
-      stage3.indexOf('s3-housing-search'),
-      lessThan(stage3.indexOf('s3-scam-housing')),
+      stage3.indexOf('s3-scam-housing'),
+      lessThan(stage3.indexOf('s3-housing-search')),
     );
     expect(
-      stage3.indexOf('s3-students-housing-search'),
-      lessThan(stage3.indexOf('s3-scam-housing')),
+      stage3.indexOf('s3-scam-housing'),
+      lessThan(stage3.indexOf('s3-students-housing-search')),
     );
     expect(
       stage3.indexOf('s3-scam-housing'),
@@ -409,14 +409,14 @@ void main() {
     );
     expect(
       stage3.indexOf('s3-housing-lease'),
-      lessThan(stage3.indexOf('s3-deposit-protection')),
-    );
-    expect(
-      stage3.indexOf('s3-deposit-protection'),
       lessThan(stage3.indexOf('s3-fx-transfer')),
     );
     expect(
       stage3.indexOf('s3-fx-transfer'),
+      lessThan(stage3.indexOf('s3-deposit-protection')),
+    );
+    expect(
+      stage3.indexOf('s3-deposit-protection'),
       lessThan(stage3.indexOf('s3-landing-cash')),
     );
     expect(
@@ -476,6 +476,8 @@ void main() {
     expect(writtenTerms.title.toLowerCase(), contains('written terms'));
     expect(writtenTerms.learnBody!.toLowerCase(), contains('sample'));
     expect(writtenTerms.learnBody!.toLowerCase(), contains('private ai'));
+    expect(writtenTerms.learnBody!.toLowerCase(), contains('right-to-rent'));
+    expect(writtenTerms.learnBody!.toLowerCase(), contains('share code'));
 
     final depositProtection = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-deposit-protection',
@@ -505,6 +507,44 @@ void main() {
     expect(moveInPack.title.toLowerCase(), contains('move-in'));
     expect(moveInPack.title.toLowerCase(), isNot(contains('tenancy agreement')));
     expect(moveInPack.kind, JourneyTaskKind.submitText);
+
+    // Stage 4 day-one cluster before GP/bank and optional settle.
+    final stage4 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-4')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage4.indexOf('s4-mobile-phone'),
+      lessThan(stage4.indexOf('s4-housing')),
+    );
+    expect(
+      stage4.indexOf('s4-housing'),
+      lessThan(stage4.indexOf('s4-utilities')),
+    );
+    expect(
+      stage4.indexOf('s4-utilities'),
+      lessThan(stage4.indexOf('s4-tenancy-rights')),
+    );
+    expect(
+      stage4.indexOf('s4-tenancy-rights'),
+      lessThan(stage4.indexOf('s4-healthcare')),
+    );
+    expect(
+      stage4.indexOf('s4-scam-housing-job'),
+      lessThan(stage4.indexOf('s4-healthcare')),
+    );
+    expect(
+      stage4.indexOf('s4-students-campus-first'),
+      lessThan(stage4.indexOf('s4-mobile-phone')),
+    );
+    expect(
+      stage4.indexOf('s4-tenancy-rights'),
+      lessThan(stage4.indexOf('s4-tv-licence')),
+    );
+    expect(
+      stage4.indexOf('s4-dentist'),
+      lessThan(stage4.indexOf('s4-scam-remittance')),
+    );
 
     final moveIn = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's3-housing-move-in',

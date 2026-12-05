@@ -1113,6 +1113,31 @@ class JourneyCatalog {
           'What settle steps remain before travel — and what are your start dates?',
       collectFields: ['timelineNote', 'otherNote'],
     ),
+    // Why: advance-fee fraud hits during search — gate the checklist BEFORE
+    // pathway housing-search so members are briefed before deposit pressure.
+    const JourneyTaskDef(
+      id: 's3-scam-housing',
+      stageId: 'stage-3',
+      title: 'Safe housing search from abroad',
+      kind: JourneyTaskKind.learn,
+      badgeOnVerify: 'Housing scam checklist done',
+      learnBody:
+          'Before you start hunting rooms — and before any holding deposit, '
+          'rent, or “reservation” fee: never pay until you or a trusted person '
+          'in the UK has verified the property (university, employer, '
+          'friend/relative, or a confirmed viewing / verified video tour with a '
+          'real agent). Prefer halls or known hostels for first nights when '
+          'unsure. Refuse Western Union / money-transfer receipts, crypto, and '
+          'urgent “send now or lose it” pressure. Ask for the tenancy agreement '
+          'and safety certificates; check the agent is genuine (redress scheme / '
+          'official site) before money moves. Point to Action Fraud / Shelter '
+          'student renting-scam guidance and current GOV.UK deposit rules — '
+          'never invent fee caps. This is logistics safety — not a housing '
+          'marketplace or legal advice.',
+      openingAsk:
+          'Has anyone asked you to pay a deposit or reservation fee before a '
+          'verified viewing — and who will check the property if you are abroad?',
+    ),
     const JourneyTaskDef(
       id: 's3-students-housing-search',
       stageId: 'stage-3',
@@ -1121,16 +1146,16 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       learnBody:
-          'Only after visa decision and school pre-travel requirements: help '
-          'them search for university halls, a known hostel, or a first private '
-          'place that matches enrolment dates and budget. Prefer halls or '
-          'verified hostels for the first nights when unsure. Never pay a '
-          'deposit before a verified viewing or a written offer from a real '
-          'landlord / agent — and never before a granted decision unless they '
-          'explicitly accept that risk. Watch for advance-fee housing scams and '
-          '“guaranteed rooms” from strangers. Shortlist options, note lead '
-          'times, and only then move toward a written available-from date on '
-          'the next step. No Meet & Greet or partner listings in this build.',
+          'Only after visa decision, school pre-travel requirements, and the '
+          'overseas housing-scam checklist: help them search for university '
+          'halls, a known hostel, or a first private place that matches '
+          'enrolment dates and budget. Prefer halls or verified hostels for the '
+          'first nights when unsure. Never pay a deposit before a verified '
+          'viewing or a written offer from a real landlord / agent — and never '
+          'before a granted decision unless they explicitly accept that risk. '
+          'Shortlist options, note lead times, and only then move toward a '
+          'written available-from date on the next step. No Meet & Greet or '
+          'partner listings in this build.',
       openingAsk:
           'Where are you looking for first housing — halls, hostel, or private '
           '— and what is still not confirmed?',
@@ -1144,16 +1169,15 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Housing search underway',
       learnBody:
-          'Only after visa decision and employer pre-travel requirements: help '
-          'them search for a hostel or first private place that matches the job '
-          'start date, commute, and budget. Short temporary housing until first '
-          'pay is fine when needed. Never pay a deposit before a verified '
-          'viewing or a written offer from a real landlord / agent — and never '
-          'before a granted decision unless they explicitly accept that risk. '
-          'Watch for advance-fee housing scams and “guaranteed rooms” from '
-          'strangers. Shortlist options, note lead times, and only then move '
-          'toward a written available-from date on the next step. No Meet & '
-          'Greet or partner listings in this build.',
+          'Only after visa decision, employer pre-travel requirements, and the '
+          'overseas housing-scam checklist: help them search for a hostel or '
+          'first private place that matches the job start date, commute, and '
+          'budget. Short temporary housing until first pay is fine when needed. '
+          'Never pay a deposit before a verified viewing or a written offer '
+          'from a real landlord / agent — and never before a granted decision '
+          'unless they explicitly accept that risk. Shortlist options, note '
+          'lead times, and only then move toward a written available-from date '
+          'on the next step. No Meet & Greet or partner listings in this build.',
       openingAsk:
           'Where are you looking for first housing near work — hostel or '
           'private — and what is still not confirmed?',
@@ -1167,45 +1191,20 @@ class JourneyCatalog {
       badgeOnVerify: 'Housing search underway',
       excludedPathways: ['students', 'workers'],
       learnBody:
-          'Only after visa decision and pre-travel requirements: help them '
-          'search for a hostel or first private place that matches their start '
-          'dates and budget. Never pay a deposit before a verified viewing or a '
-          'written offer from a real landlord / agent — and never before a '
-          'granted decision unless they explicitly accept that risk. Watch for '
-          'advance-fee housing scams and “guaranteed rooms” from strangers. '
-          'Shortlist options, note lead times, and only then move toward a '
-          'written available-from date on the next step. No Meet & Greet or '
-          'partner listings in this build.',
+          'Only after visa decision, pre-travel requirements, and the overseas '
+          'housing-scam checklist: help them search for a hostel or first '
+          'private place that matches their start dates and budget. Never pay a '
+          'deposit before a verified viewing or a written offer from a real '
+          'landlord / agent — and never before a granted decision unless they '
+          'explicitly accept that risk. Shortlist options, note lead times, and '
+          'only then move toward a written available-from date on the next '
+          'step. No Meet & Greet or partner listings in this build.',
       openingAsk:
           'Where are you looking for first housing — hostel or private — and '
           'what is still not confirmed?',
       collectFields: ['fundingSource', 'timelineNote', 'otherNote'],
     ),
-    // Why: advance-fee rental fraud usually hits while searching from overseas
-    // (Action Fraud) — before FX/deposit lock and long before Stage 4 arrival.
-    const JourneyTaskDef(
-      id: 's3-scam-housing',
-      stageId: 'stage-3',
-      title: 'Safe housing search from abroad',
-      kind: JourneyTaskKind.learn,
-      badgeOnVerify: 'Housing scam checklist done',
-      learnBody:
-          'Before any holding deposit, rent, or “reservation” fee: never pay '
-          'until you or a trusted person in the UK has verified the property '
-          '(university, employer, friend/relative, or a confirmed viewing / '
-          'verified video tour with a real agent). Prefer halls or known hostels '
-          'for first nights when unsure. Refuse Western Union / money-transfer '
-          'receipts, crypto, and urgent “send now or lose it” pressure. Ask for '
-          'the tenancy agreement and safety certificates; check the agent is '
-          'genuine (redress scheme / official site) before money moves. Point to '
-          'Action Fraud / Shelter student renting-scam guidance and current '
-          'GOV.UK deposit rules — never invent fee caps. This is logistics safety '
-          '— not a housing marketplace or legal advice.',
-      openingAsk:
-          'Has anyone asked you to pay a deposit or reservation fee before a '
-          'verified viewing — and who will check the property if you are abroad?',
-    ),
-    // Why: AI red-flags must run on the real draft/terms before FX/deposit and
+    // Why: AI red-flags + right-to-rent readiness before FX/deposit and
     // move-in lock — Stage 4 is too late for overseas signers (id is s3-*).
     const JourneyTaskDef(
       id: 's3-housing-lease',
@@ -1225,44 +1224,27 @@ class JourneyCatalog {
           'paperwork and still ask for the agreement (no stageComplete on '
           'application-only), or give Path A red-flag feedback when '
           'isWrittenTerms=true (assistive only — not legal advice; never say '
-          'they should or should not sign; no review button). Halls / '
-          'hostel with no private tenancy: confirm that in Draft instead of '
-          'inventing a file. Do NOT pitch paid advisers or that “the team will '
-          'approve your lease.” If they clearly ask for a human check or sound '
-          'stuck getting someone to look at it, point once to Lounge → Private AI '
-          'for Path A support (how Documents work, what to ask, official GOV.UK / '
-          'Shelter links) — staff may reply there; that is support, not legal '
-          'sign-off. Then note concerns in Draft.',
+          'they should or should not sign; no review button). Also cover '
+          'right-to-rent before they sign or pay: landlords may ask for a share '
+          'code / eVisa evidence or passport — point to current GOV.UK '
+          'right-to-rent and view-and-prove pages; Stage 4 digital-status '
+          'confirms setup after arrival. Halls / hostel with no private '
+          'tenancy: confirm that in Draft instead of inventing a file. Do NOT '
+          'pitch paid advisers or that “the team will approve your lease.” If '
+          'they clearly ask for a human check or sound stuck getting someone to '
+          'look at it, point once to Lounge → Private AI for Path A support '
+          '(how Documents work, what to ask, official GOV.UK / Shelter links) — '
+          'staff may reply there; that is support, not legal sign-off. Then '
+          'note concerns in Draft.',
       openingAsk:
           'Do you have the real written terms you are being asked to sign or '
-          'pay against — or are you in halls/hostel with no private lease?',
+          'pay against — and can you produce right-to-rent evidence (share code '
+          '/ passport) if asked — or are you in halls/hostel with no private '
+          'lease?',
       collectFields: ['otherNote'],
     ),
-    // Why: members must know approved schemes / prescribed info BEFORE paying
-    // holding deposit or first rent — Stage 4 confirmation is too late to learn.
-    const JourneyTaskDef(
-      id: 's3-deposit-protection',
-      stageId: 'stage-3',
-      title: 'Know deposit protection before you pay',
-      kind: JourneyTaskKind.learn,
-      badgeOnVerify: 'Deposit protection briefed',
-      learnBody:
-          'Before any holding deposit, tenancy deposit, or first rent payment: '
-          'learn that UK AST deposits must go into an approved protection '
-          'scheme and you must get the scheme details (prescribed information). '
-          'Ask the landlord/agent which scheme they use and when you will get '
-          'the paperwork — refuse pressure to pay cash with no scheme named. '
-          'Halls / hostel / no private deposit: confirm that so protection does '
-          'not apply. Point to current GOV.UK tenancy-deposit-protection pages '
-          '— never invent scheme names as a recommendation list or fee caps. '
-          'This is know-before-you-pay logistics — not a second lease red-flag '
-          'review (that was the previous step). Stage 4 only confirms you '
-          'actually received scheme details after money moved.',
-      openingAsk:
-          'Before you pay any deposit or first rent — do you know which '
-          'approved protection scheme will hold it, or are you in halls / with '
-          'no private deposit?',
-    ),
+    // Why: FX buffer before any large GBP send (deposit/rent) — before the
+    // deposit-protection brief and landing-cash budget.
     const JourneyTaskDef(
       id: 's3-fx-transfer',
       stageId: 'stage-3',
@@ -1278,11 +1260,36 @@ class JourneyCatalog {
           '(4) fees vs rate, and avoiding unregulated “best rate” touts; '
           '(5) what stays in home currency until nearer travel. Use THEIR '
           'numbers; never invent official thresholds. Point to comparing '
-          'regulated providers — do not pick a brand for them. Link this plan '
-          'to the next cash-budget step.',
+          'regulated providers — do not pick a brand for them. Next: deposit '
+          'protection know-how, then the cash-budget step.',
       openingAsk:
           'How will you handle exchange-rate risk if the wait runs for months — buffer, earlier transfer, or both?',
       collectFields: ['fundingSource', 'otherNote'],
+    ),
+    // Why: members must know approved schemes / prescribed info BEFORE paying
+    // holding deposit or first rent — Stage 4 confirmation is too late to learn.
+    const JourneyTaskDef(
+      id: 's3-deposit-protection',
+      stageId: 'stage-3',
+      title: 'Know deposit protection before you pay',
+      kind: JourneyTaskKind.learn,
+      badgeOnVerify: 'Deposit protection briefed',
+      learnBody:
+          'After your FX plan and before any holding deposit, tenancy deposit, '
+          'or first rent payment: learn that UK AST deposits must go into an '
+          'approved protection scheme and you must get the scheme details '
+          '(prescribed information). Ask the landlord/agent which scheme they '
+          'use and when you will get the paperwork — refuse pressure to pay '
+          'cash with no scheme named. Halls / hostel / no private deposit: '
+          'confirm that so protection does not apply. Point to current GOV.UK '
+          'tenancy-deposit-protection pages — never invent scheme names as a '
+          'recommendation list or fee caps. This is know-before-you-pay '
+          'logistics — not a second lease red-flag review. Stage 4 only '
+          'confirms you actually received scheme details after money moved.',
+      openingAsk:
+          'Before you pay any deposit or first rent — do you know which '
+          'approved protection scheme will hold it, or are you in halls / with '
+          'no private deposit?',
     ),
     const JourneyTaskDef(
       id: 's3-landing-cash',
@@ -1292,15 +1299,16 @@ class JourneyCatalog {
       badgeOnVerify: 'Landing cash planned',
       learnBody:
           'Build a first-90-days cash plan (Draft) that already includes the FX '
-          'buffer or transfer plan from the previous step. Cover cash lines — '
-          'rent/deposit or first housing, food, SIM, toiletries, emergency '
-          'float, one temporary night if keys slip, and the FX contingency so a '
-          'weaker rate does not leave them short. Match extras to THEIR pathway '
-          '(e.g. orientation / campus card on Student; first-week commute on '
-          'Worker) without pitching another pathway. Watch-fors — deposit '
-          'before verified viewing. Airport→housing routing comes later '
-          '(Citymapper / Tube). Do NOT re-list TB/VAC/visa appointments that are '
-          'already booked or done. No Meet & Greet / partner products.',
+          'buffer or transfer plan and deposit-protection know-how from the '
+          'previous steps. Cover cash lines — rent/deposit or first housing, '
+          'food, SIM, toiletries, emergency float, one temporary night if keys '
+          'slip, and the FX contingency so a weaker rate does not leave them '
+          'short. Match extras to THEIR pathway (e.g. orientation / campus card '
+          'on Student; first-week commute on Worker) without pitching another '
+          'pathway. Watch-fors — deposit before verified viewing. '
+          'Airport→housing routing comes later (Citymapper / Tube). Do NOT '
+          're-list TB/VAC/visa appointments that are already booked or done. No '
+          'Meet & Greet / partner products.',
       openingAsk:
           'With your FX plan in mind, how are you sizing the first weeks of cash — rent, food, SIM, emergency float, and rate buffer?',
     ),
@@ -1311,7 +1319,7 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Move-in date set',
       learnBody:
-          'Only after housing search, the overseas scam checklist, written-terms '
+          'Only after the overseas scam checklist, housing search, written-terms '
           'AI check (or halls skip), and cash/FX are realistic: get the house, '
           'halls, or hostel available-from / move-in (or check-in) date in '
           'writing. Prefer landing about one or two days after that date so keys '
@@ -1399,6 +1407,8 @@ class JourneyCatalog {
   ];
 
   // —— Stage 4 (shared) ——
+  // Day-one cluster first (mobile → move-in → utilities → council tax →
+  // tenancy confirm → in-UK scam), then GP/bank, then optional settle.
   static final _stage4 = <JourneyTaskDef>[
     const JourneyTaskDef(
       id: 's4-learn-arrival',
@@ -1406,11 +1416,12 @@ class JourneyCatalog {
       title: 'First 90 days briefing',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'You marked arrived at the end of Stage 3. Now complete digital '
-          'status, GP, bank and tax ID, and your move-in day pack (overseas '
-          'housing safety and written-terms AI check were Stage 3). Check '
-          'high-stakes documents against official guidance. If landlords or the '
-          'NHS delay you, move calendar dates.',
+          'You marked arrived at the end of Stage 3. Day-one first: UK number, '
+          'move-in pack (inventory/meters), utilities, Council Tax, and deposit '
+          'scheme confirmation — then digital status confirm, GP, and bank. '
+          'Overseas housing safety, written-terms AI, and deposit know-how were '
+          'Stage 3. Check high-stakes documents against official guidance. If '
+          'landlords or the NHS delay you, move calendar dates.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -1420,11 +1431,10 @@ class JourneyCatalog {
       title: 'Citizen first 90 days briefing',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'You marked arrived at the end of Stage 3. Reclaim or confirm your '
-          'National Insurance number, register with a GP, open a UK bank '
-          'account, and complete your move-in day pack (overseas housing safety '
-          'and written-terms AI check were Stage 3). Check high-stakes contracts '
-          'against official guidance.',
+          'You marked arrived at the end of Stage 3. Day-one first: UK number, '
+          'move-in pack, utilities, Council Tax, then NI, GP, and bank. '
+          'Overseas housing safety and written-terms AI were Stage 3. Check '
+          'high-stakes contracts against official guidance.',
     ),
     const JourneyTaskDef(
       id: 's4-arrival-track',
@@ -1435,12 +1445,47 @@ class JourneyCatalog {
       setsTrackValue: 'solo',
     ),
     const JourneyTaskDef(
+      id: 's4-students-campus-first',
+      stageId: 'stage-4',
+      pathwayScope: 'students',
+      title: 'Campus settle and first-week essentials',
+      kind: JourneyTaskKind.learn,
+      // Why: first-week campus logistics — early Stage 4, not after optional settle.
+      learnBody:
+          'Stage 3 already covered housing search, overseas scam safety, and '
+          'written-terms AI. Now that you have arrived: confirm which campus '
+          'building or address is your base this week, then list first-week '
+          'essentials (student ID / campus card, bank intro letter, GP, UK '
+          'number). Point new in-UK offer scams to the scam-refresh step; '
+          'deposit know-how was Stage 3 — scheme confirmation is tenancy-rights. '
+          'Check current housing rights on GOV.UK. Logistics help only — not a '
+          'housing marketplace or lease review.',
+      openingAsk:
+          'Which campus building or address is your base this week — and do you '
+          'have student ID, bank intro letter, and GP next steps listed?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-mobile-phone',
+      stageId: 'stage-4',
+      title: 'Get a UK mobile number',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Get a UK number early — banking OTP, GP texts, landlords, and job '
+          'apps need it in week one. Compare pay-as-you-go and contract options '
+          'and start with the one you can set up fastest.',
+      openingAsk:
+          'Do you have a UK number yet?',
+    ),
+    const JourneyTaskDef(
       id: 's4-digital-status',
       stageId: 'stage-4',
       title: 'Digital status and ID setup',
       kind: JourneyTaskKind.submitText,
       excludedPathways: ['britishCitizen'],
-      learnBody: 'Cover eVisa and share code setup.',
+      learnBody:
+          'Confirm eVisa / view-and-prove and that you can generate a share code. '
+          'Stage 3 lease already covered right-to-rent readiness before signing — '
+          'this step confirms post-arrival digital status works.',
     ),
     const JourneyTaskDef(
       id: 's4-citizen-ni-id',
@@ -1449,6 +1494,91 @@ class JourneyCatalog {
       title: 'National Insurance and citizen ID setup',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover reclaiming or applying for NI.',
+    ),
+    // Why: formal written-terms AI review moved to Stage 3 `s3-housing-lease`.
+    // Day-of-keys pack leads settle — before GP/bank apps that can wait hours.
+    const JourneyTaskDef(
+      id: 's4-housing',
+      stageId: 'stage-4',
+      title: 'Move-in day pack',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Move-in pack ready',
+      learnBody:
+          'Written-terms AI review already happened on Stage 3. Now that you '
+          'have keys (or halls check-in): urge them to capture dated inventory '
+          'photos (and short video if useful) and meter shots now. Prefer '
+          'attach from Reply here (paperclip) into Documents so you can verify; '
+          'if they decline upload, accept a clear confirmation. Confirm who '
+          'holds keys and the landlord/agent contact, and which bills start '
+          'today. Next steps cover utilities and deposit-scheme confirmation. '
+          'Path A logistics only — not legal advice. Draft is a short summary '
+          'helper after attach or confirm.',
+      openingAsk:
+          'Can you capture inventory photos or a short video and meter shots '
+          'now — attach from Reply here if you can, or confirm clearly here?',
+      collectFields: ['otherNote'],
+    ),
+    const JourneyTaskDef(
+      id: 's4-utilities',
+      stageId: 'stage-4',
+      title: 'Check utilities and broadband',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Right after move-in: take meter readings on day one when meters are '
+          'your responsibility. Find out which suppliers serve your address, '
+          'and open or transfer each account you need — or confirm which bills '
+          '(and broadband) are already included in rent or halls.',
+      openingAsk:
+          'Which utilities are included in your rent or halls, and which do you '
+          'still need to open?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-council-tax',
+      stageId: 'stage-4',
+      title: 'Check Council Tax for your address',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Confirm whether you must register for Council Tax at this address, '
+          'or whether a full-time student exemption applies, or whether your '
+          'landlord, halls, or all-inclusive rent already covers it. Check the '
+          'current rule on GOV.UK — do not invent fees or exemptions.',
+      openingAsk:
+          'For this address, do you need to register for Council Tax, claim a '
+          'student exemption, or does landlord/halls already cover it?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-tenancy-rights',
+      stageId: 'stage-4',
+      title: 'Confirm deposit scheme and tenancy rights',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Stage 3 already covered written-terms AI, right-to-rent readiness, '
+          'and deposit-protection know-how before pay. Now — soon after keys — '
+          'confirm you received the scheme details (prescribed information) '
+          'after the deposit moved — or confirm halls / no deposit / no private '
+          'tenancy so protection does not apply. Also cover notice rules and '
+          'where to get help. Check the current rule on GOV.UK — this is '
+          'confirmation + rights, not the first time they learn about deposit '
+          'protection or right-to-rent, and not a second lease red-flag review.',
+      openingAsk:
+          'Have you received your deposit-scheme details, or are you in halls / '
+          'with no deposit / no private tenancy?',
+    ),
+    const JourneyTaskDef(
+      id: 's4-scam-housing-job',
+      stageId: 'stage-4',
+      title: 'Avoid housing and job scams after arrival',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'You already covered overseas search safety on Stage 3. Week one in '
+          'the UK: for any new housing or job offer, never pay a deposit or send '
+          'ID before you have seen a property in person or on a verified video '
+          'call with a real agent/landlord. Treat work-from-home offers that '
+          'ask for money or your passport as scams, and report them. Point to '
+          'Action Fraud / GOV.UK where useful — never invent fees.',
+      openingAsk:
+          'Has anyone in the UK asked you to pay before a viewing, or sent a job '
+          'offer that felt odd?',
     ),
     const JourneyTaskDef(
       id: 's4-healthcare',
@@ -1463,9 +1593,10 @@ class JourneyCatalog {
       title: 'Financial rails: bank account and tax ID',
       kind: JourneyTaskKind.submitText,
       learnBody:
-          'Cover bank and tax ID progress. If you have no fixed address yet, ask '
-          'about accounts that accept an introduction letter from your university '
-          'or employer with your passport and eVisa details.',
+          'Cover bank and tax ID progress. A UK number helps with OTP. If you '
+          'have no fixed address yet, ask about accounts that accept an '
+          'introduction letter from your university or employer with your '
+          'passport and eVisa details.',
     ),
     const JourneyTaskDef(
       id: 's4-citizen-electoral-roll',
@@ -1474,31 +1605,6 @@ class JourneyCatalog {
       title: 'Electoral roll and proof-of-address pack',
       kind: JourneyTaskKind.submitText,
       learnBody: 'Cover electoral roll and proof of address.',
-    ),
-    // Why: formal written-terms AI review moved to Stage 3 `s3-housing-lease`.
-    // This id stays on Stage 4 as post-arrival settlement (prefix rule + progress).
-    const JourneyTaskDef(
-      id: 's4-housing',
-      stageId: 'stage-4',
-      title: 'Move-in day pack',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Move-in pack ready',
-      learnBody:
-          'Written-terms AI review already happened on Stage 3. Now that you '
-          'have keys (or halls check-in): urge them to capture dated inventory '
-          'photos (and short video if useful) and meter shots now. Prefer '
-          'attach from Reply here (paperclip) into Documents so you can verify; '
-          'if they decline upload, accept a clear confirmation. Confirm who '
-          'holds keys and the landlord/agent contact, and which bills start '
-          'today. Deposit-protection know-how already happened on Stage 3 '
-          '`s3-deposit-protection` — point only to tenancy-rights to confirm '
-          'scheme details arrived (or halls / N/A). Path A logistics only — '
-          'not legal advice. Draft is a short summary helper after attach or '
-          'confirm.',
-      openingAsk:
-          'Can you capture inventory photos or a short video and meter shots '
-          'now — attach from Reply here if you can, or confirm clearly here?',
-      collectFields: ['otherNote'],
     ),
     const JourneyTaskDef(
       id: 's4-family-school',
@@ -1519,20 +1625,6 @@ class JourneyCatalog {
       stageId: 'stage-4',
       title: 'Advisor checkpoint: lease or job contract review',
       kind: JourneyTaskKind.advisorCheckpoint,
-    ),
-    const JourneyTaskDef(
-      id: 's4-council-tax',
-      stageId: 'stage-4',
-      title: 'Check Council Tax for your address',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Confirm whether you must register for Council Tax at this address, '
-          'or whether a full-time student exemption applies, or whether your '
-          'landlord, halls, or all-inclusive rent already covers it. Check the '
-          'current rule on GOV.UK — do not invent fees or exemptions.',
-      openingAsk:
-          'For this address, do you need to register for Council Tax, claim a '
-          'student exemption, or does landlord/halls already cover it?',
     ),
     const JourneyTaskDef(
       id: 's4-tv-licence',
@@ -1570,64 +1662,6 @@ class JourneyCatalog {
           'Have you found an NHS dentist, deferred for now, or already have cover?',
     ),
     const JourneyTaskDef(
-      id: 's4-utilities',
-      stageId: 'stage-4',
-      title: 'Check utilities and broadband',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Take meter readings on day one when meters are your responsibility. '
-          'Find out which suppliers serve your address, and open or transfer '
-          'each account you need — or confirm which bills (and broadband) are '
-          'already included in rent or halls.',
-      openingAsk:
-          'Which utilities are included in your rent or halls, and which do you '
-          'still need to open?',
-    ),
-    const JourneyTaskDef(
-      id: 's4-tenancy-rights',
-      stageId: 'stage-4',
-      title: 'Confirm deposit scheme and tenancy rights',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Stage 3 already covered written-terms AI and deposit-protection '
-          'know-how before pay. Now confirm you received the scheme details '
-          '(prescribed information) after the deposit moved — or confirm halls / '
-          'no deposit / no private tenancy so protection does not apply. Also '
-          'cover right-to-rent checks, notice rules, and where to get help. '
-          'Check the current rule on GOV.UK — this is confirmation + rights, '
-          'not the first time they learn about deposit protection, and not a '
-          'second lease red-flag review.',
-      openingAsk:
-          'Have you received your deposit-scheme details, or are you in halls / '
-          'with no deposit / no private tenancy?',
-    ),
-    const JourneyTaskDef(
-      id: 's4-mobile-phone',
-      stageId: 'stage-4',
-      title: 'Get a UK mobile number',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Compare pay-as-you-go and contract options and start with the one you can set up fastest. Keep the number for banking, the NHS and job applications.',
-      openingAsk:
-          'Do you have a UK number yet?',
-    ),
-    const JourneyTaskDef(
-      id: 's4-scam-housing-job',
-      stageId: 'stage-4',
-      title: 'Avoid housing and job scams after arrival',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'You already covered overseas search safety on Stage 3. Now, for any '
-          'new in-UK housing or job offer: never pay a deposit or send ID before '
-          'you have seen a property in person or on a verified video call with a '
-          'real agent/landlord. Treat work-from-home offers that ask for money '
-          'or your passport as scams, and report them. Point to Action Fraud / '
-          'GOV.UK where useful — never invent fees.',
-      openingAsk:
-          'Has anyone in the UK asked you to pay before a viewing, or sent a job '
-          'offer that felt odd?',
-    ),
-    const JourneyTaskDef(
       id: 's4-scam-remittance',
       stageId: 'stage-4',
       title: 'Avoid money transfer and investment scams',
@@ -1636,27 +1670,6 @@ class JourneyCatalog {
           'Use regulated providers and compare fees. Be wary of crypto offers, off-book exchange rates and urgent loans, and report them.',
       openingAsk:
           'Have you been offered a way to send or grow money that sounded too good?',
-    ),
-    const JourneyTaskDef(
-      id: 's4-students-campus-first',
-      stageId: 'stage-4',
-      pathwayScope: 'students',
-      title: 'Campus settle and first-week essentials',
-      kind: JourneyTaskKind.learn,
-      // Why: Stage 3 already owned housing search, overseas scam checklist, and
-      // written-terms AI — this step is post-arrival campus logistics only.
-      learnBody:
-          'Stage 3 already covered housing search, overseas scam safety, and '
-          'written-terms AI. Now that you have arrived: confirm which campus '
-          'building or address is your base this week, then list first-week '
-          'essentials (student ID / campus card, bank intro letter, GP). Point '
-          'new in-UK offer scams to the scam-refresh step; deposit know-how was '
-          'Stage 3 — scheme confirmation is tenancy-rights. Check current '
-          'housing rights on GOV.UK. Logistics help only — not a housing '
-          'marketplace or lease review.',
-      openingAsk:
-          'Which campus building or address is your base this week — and do you '
-          'have student ID, bank intro letter, and GP next steps listed?',
     ),
   ];
 
