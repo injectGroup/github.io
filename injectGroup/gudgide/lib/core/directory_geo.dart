@@ -1,7 +1,11 @@
 import 'dart:math' as math;
 
 /// Discover Near Me radius presets (miles). `null` means UK-wide / no cap.
+/// Why: community-first rings (2 / 5) before town/city (10+) so sparse hubs
+/// can start local, then widen when thin.
 enum DiscoverRadius {
+  mi2(2),
+  mi5(5),
   mi10(10),
   mi25(25),
   mi50(50),
@@ -11,6 +15,8 @@ enum DiscoverRadius {
   final double? miles;
 
   String get label => switch (this) {
+        DiscoverRadius.mi2 => '2 miles',
+        DiscoverRadius.mi5 => '5 miles',
         DiscoverRadius.mi10 => '10 miles',
         DiscoverRadius.mi25 => '25 miles',
         DiscoverRadius.mi50 => '50 miles',
@@ -18,6 +24,8 @@ enum DiscoverRadius {
       };
 
   DiscoverRadius get nextWider => switch (this) {
+        DiscoverRadius.mi2 => DiscoverRadius.mi5,
+        DiscoverRadius.mi5 => DiscoverRadius.mi10,
         DiscoverRadius.mi10 => DiscoverRadius.mi25,
         DiscoverRadius.mi25 => DiscoverRadius.mi50,
         DiscoverRadius.mi50 => DiscoverRadius.ukWide,

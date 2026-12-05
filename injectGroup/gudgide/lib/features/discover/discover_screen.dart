@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/adaptive/adaptive.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
@@ -65,7 +65,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   late String _selectedCategoryId;
   bool _userPickedCategory = false;
   _DiscoverSegment _segment = _DiscoverSegment.nearMe;
-  DiscoverRadius _radius = DiscoverRadius.mi10;
+  DiscoverRadius _radius = DiscoverRadius.mi5;
   double? _overrideLat;
   double? _overrideLng;
   String? _overrideLabel;

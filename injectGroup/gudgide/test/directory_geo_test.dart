@@ -22,6 +22,15 @@ void main() {
     expect(m, lessThan(130));
   });
 
+  test('DiscoverRadius community-first ladder widens in order', () {
+    expect(DiscoverRadius.mi2.label, '2 miles');
+    expect(DiscoverRadius.mi5.label, '5 miles');
+    expect(DiscoverRadius.mi2.nextWider, DiscoverRadius.mi5);
+    expect(DiscoverRadius.mi5.nextWider, DiscoverRadius.mi10);
+    expect(DiscoverRadius.mi10.nextWider, DiscoverRadius.mi25);
+    expect(DiscoverRadius.mi50.nextWider, DiscoverRadius.ukWide);
+  });
+
   test('filterNearMe respects radius and category', () {
     final all = DirectoryService.ukFallback;
     final near = DirectoryService.filterNearMe(
@@ -36,6 +45,31 @@ void main() {
       near.every((l) => l.categoryNormalized == DiscoverNearMeCategory.faith),
       isTrue,
     );
+  });
+
+  test('Stainforth anchor finds local listings inside 2 miles', () {
+    final all = DirectoryService.ukFallback;
+    final near = DirectoryService.filterNearMe(
+      all: all,
+      categoryId: DiscoverNearMeCategory.money,
+      anchorLat: 53.5956,
+      anchorLng: -1.0250,
+      radius: DiscoverRadius.mi2,
+    );
+    expect(near.map((l) => l.id), contains('local-stainforth-library'));
+    expect(near.map((l) => l.id), isNot(contains('local-doncaster-library')));
+  });
+
+  test('Stainforth anchor reaches Doncaster civic within 10 miles', () {
+    final all = DirectoryService.ukFallback;
+    final near = DirectoryService.filterNearMe(
+      all: all,
+      categoryId: DiscoverNearMeCategory.community,
+      anchorLat: 53.5956,
+      anchorLng: -1.0250,
+      radius: DiscoverRadius.mi10,
+    );
+    expect(near.map((l) => l.id), contains('local-doncaster-civic'));
   });
 
   test('filterEssentials returns essentials layer only', () {
