@@ -86,14 +86,15 @@ Until the secret is set, Upgrade fails closed with:
 
 ---
 
-## C. Smoke test (Sandbox / TestFlight)
+## C. On-device test (TestFlight)
 
-1. Install a build that includes Plus IAP (dev or TestFlight)
-2. Sign into gudgide, open **Plan** → tick cooling-off → **Upgrade**
-3. Complete purchase with the **Sandbox** Apple ID (no real charge)
-4. Confirm profile shows Plus (`planTier: plus`) and AI allowance resets
+1. Wait until build **1.0.0 (69)** (or newer) shows **Ready to Test** in App Store Connect → TestFlight
+2. On your iPhone: open the **TestFlight** app → **gudgide** → **Update** / Install
+3. Open gudgide → sign in → **Plan** → tick the cooling-off box → **Upgrade**
+4. Confirm the Apple purchase sheet (TestFlight does **not** charge your real card)
+5. You should see Plus active on your account
 
-External TestFlight uses the same Sandbox IAP path — no live card charge.
+If Apple asks for an Apple ID during purchase and your normal ID fails, create one Sandbox tester under Users and Access → Sandbox → Testers and use that when prompted. Most TestFlight installs never need that step.
 
 ## Review notes
 
