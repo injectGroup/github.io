@@ -371,9 +371,10 @@ class _JourneyScreenState extends State<JourneyScreen>
                           title: const Text('Badges of honour'),
                           content: SingleChildScrollView(
                             child: Text(
-                              'Badges of honour are 3D medals for Journey '
-                              'stages and community help. Stage medals show '
-                              'the stage number on the medal.\n\n'
+                              'Badges of honour are 3D medals grouped by '
+                              'Stage medals, Lifetime Journey, and Community '
+                              'trust. Stage medals show the stage number on '
+                              'the medal.\n\n'
                               'Your collection is on the Progress Card and '
                               'visible to anyone who opens your member card.',
                               style: textTheme.bodyMedium?.copyWith(

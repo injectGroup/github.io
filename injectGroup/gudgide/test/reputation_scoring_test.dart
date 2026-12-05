@@ -147,6 +147,46 @@ void main() {
     expect(badges.last.label, 'Housing Sage');
   });
 
+  test('groupHonourBadges sorts into Stage / Lifetime / Community', () {
+    final badges = dualAxisBadges(
+      journeyBadges: [
+        'Visa Veteran',
+        'Stage 3 complete',
+        'Trailblazer',
+        'Stage 1 complete',
+      ],
+      reputationBadgeIds: ['nmc_exam_guide', 'housing_sage'],
+    );
+    final groups = groupHonourBadges(badges);
+    expect(groups.map((g) => g.category).toList(), [
+      HonourBadgeCategory.stage,
+      HonourBadgeCategory.lifetime,
+      HonourBadgeCategory.community,
+    ]);
+    expect(groups[0].badges.map((b) => b.id).toList(), [
+      'Stage 1 complete',
+      'Stage 3 complete',
+    ]);
+    expect(groups[1].badges.map((b) => b.id).toList(), [
+      'Trailblazer',
+      'Visa Veteran',
+    ]);
+    expect(groups[2].badges.map((b) => b.id).toList(), [
+      'housing_sage',
+      'nmc_exam_guide',
+    ]);
+    expect(groups.every((g) => g.badges.isNotEmpty), isTrue);
+  });
+
+  test('groupHonourBadges omits empty categories', () {
+    final groups = groupHonourBadges([
+      journeyBadgeDefinition('Stage 2 complete'),
+    ]);
+    expect(groups.length, 1);
+    expect(groups.single.category, HonourBadgeCategory.stage);
+    expect(groups.single.label, 'Stage medals');
+  });
+
   test('honour badge faces use numbers and short marks', () {
     expect(honourBadgeFace('Stage 3 complete').mark, '3');
     expect(honourBadgeFace('Stage 3 complete').semanticLabel, 'Stage 3 complete');

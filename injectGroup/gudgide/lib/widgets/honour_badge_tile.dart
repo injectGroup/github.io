@@ -145,6 +145,9 @@ class HonourBadgeCard extends StatelessWidget {
 }
 
 /// Grid of honour medal cards for Progress Card / member card.
+///
+/// Medals are grouped into Stage / Lifetime / Community shelves so mixed
+/// collections stay scannable (see [groupHonourBadges]).
 class HonourBadgesCollection extends StatelessWidget {
   const HonourBadgesCollection({
     super.key,
@@ -172,28 +175,49 @@ class HonourBadgesCollection extends StatelessWidget {
       );
     }
 
+    final groups = groupHonourBadges(badges);
+    // One mixed category: skip redundant section chrome.
+    final showSectionLabels = groups.length > 1;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
         // Two columns when wide enough; one column on very narrow panes.
         final columns = maxW >= 280 ? 2 : 1;
         const gap = 12.0;
-        final cardW = columns == 1
-            ? maxW
-            : (maxW - gap) / 2;
+        final cardW = columns == 1 ? maxW : (maxW - gap) / 2;
 
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final b in badges)
-              SizedBox(
-                width: cardW,
-                child: HonourBadgeCard(
-                  badge: b,
-                  artSize: tileSize,
+            for (var i = 0; i < groups.length; i++) ...[
+              if (i > 0) const SizedBox(height: 16),
+              if (showSectionLabels) ...[
+                Text(
+                  groups[i].label,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
                 ),
+                const SizedBox(height: 10),
+              ],
+              Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final b in groups[i].badges)
+                    SizedBox(
+                      width: cardW,
+                      child: HonourBadgeCard(
+                        badge: b,
+                        artSize: tileSize,
+                      ),
+                    ),
+                ],
               ),
+            ],
           ],
         );
       },

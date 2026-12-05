@@ -182,8 +182,8 @@ Each shelf icon **MUST** be recognisable at ~88dp tile and ~168dp hero. Prefer s
 
 | Surface | What shows | Notes |
 | --- | --- | --- |
-| Player Card · Badges of honour | Shelf medals in **labelled cards** (motif + name + Earned) | 2-column card grid; collection, not a 3-pin shelf |
-| Progress Card | Same shelf filter | Deep-linked from stage congrats |
+| Player Card · Badges of honour | Shelf medals in **labelled cards** (motif + name + Earned), grouped by category | Sections: **Stage medals** · **Lifetime Journey** · **Community trust** (`groupHonourBadges`); empty sections omitted; single-category collections skip section chrome |
+| Progress Card / Journey Badges | Same shelf filter + category grouping | Deep-linked from stage congrats |
 | Stage congrats sheet | Hero unlock of the new stage medal | `BadgeUnlockCelebration` |
 | Journey stage UI | Task stickers / verify chips | Not shelf art |
 | Chat nametag | Trust % / tier | Not full medal grid |
@@ -196,9 +196,10 @@ Each shelf icon **MUST** be recognisable at ~88dp tile and ~168dp hero. Prefer s
 | Concern | Location |
 | --- | --- |
 | Shelf eligibility | `isJourneyShelfMedal`, `kLifetimeJourneyShelfMedals` — `reputation_scoring.dart` |
+| Shelf categories | `HonourBadgeCategory`, `groupHonourBadges` — Stage / Lifetime / Community |
 | Face marks | `honourBadgeFace` |
 | Visual kits | `honourBadgeVisual` / `HonourBadgeArt` — `honour_badge_visual.dart` |
-| Shelf tiles | `honour_badge_tile.dart` |
+| Shelf tiles | `honour_badge_tile.dart` (`HonourBadgesCollection` renders category sections) |
 | Unlock celebration | `badge_unlock_celebration.dart` |
 | Stage congrats | `stage_congrats_sheet.dart` |
 | Player Card | `player_card_sheet.dart` |
@@ -238,6 +239,7 @@ Each shelf icon **MUST** be recognisable at ~88dp tile and ~168dp hero. Prefer s
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | 2026-12-05 | Honour collections group Stage / Lifetime / Community (`groupHonourBadges`) |
 | 1.0 | 2026-12-05 | Niche A locked; approved mapping + conditions; brand asset ids for remaps |
 
 **Verdict:** Approve Niche A — Relocation toolkit — with uniqueness, privacy, and Stage 2/4/6/7 / VV / First 90 / 1 Year conditions above.

@@ -22,6 +22,42 @@ enum BadgeAxis {
   reputation,
 }
 
+/// Shelf display category for Badges of honour collections.
+///
+/// Why: stage / lifetime / community medals share one dual-axis list but must
+/// read as separate shelves so members can scan credibility vs help-others.
+enum HonourBadgeCategory {
+  stage,
+  lifetime,
+  community,
+}
+
+extension HonourBadgeCategoryLabel on HonourBadgeCategory {
+  String get label {
+    switch (this) {
+      case HonourBadgeCategory.stage:
+        return 'Stage medals';
+      case HonourBadgeCategory.lifetime:
+        return 'Lifetime Journey';
+      case HonourBadgeCategory.community:
+        return 'Community trust';
+    }
+  }
+}
+
+/// One non-empty shelf section for Progress Card / Journey Badges.
+class HonourBadgeGroup {
+  const HonourBadgeGroup({
+    required this.category,
+    required this.badges,
+  });
+
+  final HonourBadgeCategory category;
+  final List<BadgeDefinition> badges;
+
+  String get label => category.label;
+}
+
 /// Catalog entry for a displayable badge.
 class BadgeDefinition {
   const BadgeDefinition({
@@ -490,6 +526,82 @@ List<BadgeDefinition> dualAxisBadges({
     if (seen.add(def.id)) out.add(def);
   }
   return out;
+}
+
+/// Resolve which honour shelf section a badge belongs in.
+HonourBadgeCategory honourBadgeCategory(BadgeDefinition badge) {
+  if (badge.axis == BadgeAxis.reputation) {
+    return HonourBadgeCategory.community;
+  }
+  final id = badge.id.trim();
+  if (_stageCompleteMedal.hasMatch(id)) {
+    return HonourBadgeCategory.stage;
+  }
+  return HonourBadgeCategory.lifetime;
+}
+
+int _stageMedalSortKey(String id) {
+  final match = _stageCompleteCapture.firstMatch(id.trim());
+  if (match == null) return 999;
+  return int.tryParse(match.group(1) ?? '') ?? 999;
+}
+
+int _lifetimeMedalSortKey(String id) {
+  final idx = kLifetimeJourneyShelfMedals.toList().indexOf(id.trim());
+  return idx < 0 ? 999 : idx;
+}
+
+int _communityMedalSortKey(String id) {
+  final idx = reputationBadgeCatalog.indexWhere((b) => b.id == id.trim());
+  return idx < 0 ? 999 : idx;
+}
+
+/// Group dual-axis shelf medals into Stage / Lifetime / Community sections.
+///
+/// Empty categories are omitted. Order inside each section is stable and
+/// product-canonical (stage number, lifetime registry, reputation catalog).
+List<HonourBadgeGroup> groupHonourBadges(Iterable<BadgeDefinition> badges) {
+  final stage = <BadgeDefinition>[];
+  final lifetime = <BadgeDefinition>[];
+  final community = <BadgeDefinition>[];
+
+  for (final badge in badges) {
+    switch (honourBadgeCategory(badge)) {
+      case HonourBadgeCategory.stage:
+        stage.add(badge);
+      case HonourBadgeCategory.lifetime:
+        lifetime.add(badge);
+      case HonourBadgeCategory.community:
+        community.add(badge);
+    }
+  }
+
+  stage.sort(
+    (a, b) => _stageMedalSortKey(a.id).compareTo(_stageMedalSortKey(b.id)),
+  );
+  lifetime.sort(
+    (a, b) =>
+        _lifetimeMedalSortKey(a.id).compareTo(_lifetimeMedalSortKey(b.id)),
+  );
+  community.sort(
+    (a, b) =>
+        _communityMedalSortKey(a.id).compareTo(_communityMedalSortKey(b.id)),
+  );
+
+  return [
+    if (stage.isNotEmpty)
+      HonourBadgeGroup(category: HonourBadgeCategory.stage, badges: stage),
+    if (lifetime.isNotEmpty)
+      HonourBadgeGroup(
+        category: HonourBadgeCategory.lifetime,
+        badges: lifetime,
+      ),
+    if (community.isNotEmpty)
+      HonourBadgeGroup(
+        category: HonourBadgeCategory.community,
+        badges: community,
+      ),
+  ];
 }
 
 /// Journey medals for Progress Card / Journey Badges section.
