@@ -22,21 +22,21 @@ Screenshots ready in:
 - [x] Universal spare `asc_media/universal_5244x2950.png` (16:9, not required once dedicated assets placed)
 
 ## App Information
-- [x] Subtitle: `UK diaspora AI companion` (saved)
-- [ ] Primary category: **Lifestyle** (still placeholder in ASC — set manually)
-- [ ] Secondary category: **Education** (still placeholder — set manually)
-- [ ] Privacy Policy URL: `https://gudgide.web.app/privacy` (App Privacy / compliance — set manually)
+- [x] Subtitle: `UK diaspora AI companion` (saved via ASC API 2026-12-05)
+- [x] Primary category: **Lifestyle** (ASC API)
+- [x] Secondary category: **Education** (ASC API)
+- [x] Privacy Policy URL: `https://gudgide.web.app/privacy` (ASC API)
 - Also: `/terms`, `/protection`, `/community-rules`; Play Data Safety: `PLAY_DATA_SAFETY.md`
 - **Terms of Use (subscriptions):** `https://gudgide.web.app/terms` — also openable in-app from Plan (Privacy Policy + Terms of Use). Put the Terms URL in App Description or Custom EULA field if ASC asks.
 - Privacy Manifest: `ios/Runner/PrivacyInfo.xcprivacy` (Required Reason APIs)
 - **Binary gates (code, 2026-12-05):** Plus-for-all **off** (real Free → Upgrade IAP); Plan has Privacy + Terms + Restore; unused background `fetch` removed from Info.plist.
 
 ## Age Rating
-- [ ] Set Up Age Rating → answer for social/chat + location; no unrestricted web, no gambling.
-- Product is **18+** in-app; UGC chat → expect **17+** on the questionnaire unless Apple’s form maps lower. Prefer accurate answers over a lower rating.
+- [x] Age Rating declaration filled via ASC API (UGC + messaging + shared location + social; no gambling / unrestricted web). Product remains **18+** in-app.
+- Glance in ASC UI before Submit — confirm the displayed rating looks right for a chat app.
 
 ## Content Rights
-- [ ] Does not contain third-party content / or has rights as applicable.
+- [x] `USES_THIRD_PARTY_CONTENT` (curated Discover / directory listings; we have rights to show them)
 
 ## Version 1.0 — English (U.S.) — filled & saved 2026-11-29
 From `listing_copy.json` (keywords trimmed to ≤100 chars):
@@ -57,10 +57,10 @@ From `listing_copy.json` (keywords trimmed to ≤100 chars):
 4. **iPhone Duo** — outer `01–05` (1398×2034) + inner `01–05` (2007×2853) from `asc_media/iphone_duo_outer/` + `iphone_duo_inner/` (flatten alpha if ASC rejects).
 5. Up to 10 screenshots per device size.
 
-## App Review — filled & saved 2026-11-29
-- [x] Contact: Abdulkadir Mohammed / `team@gudgide.com` / phone `+447911123456`
-- [x] Sign-in required: leave **unchecked** (reviewers create their own account)
-- [x] Notes: `reviewNotes` from `listing_copy.json` (full walkthrough also in `APP_REVIEW_NOTES.md`)
+## App Review — updated via ASC API 2026-12-05
+- [x] Contact: Abdulkadir Mohammed / `team@gudgide.com` / phone `+442080405010` (confirm this rings)
+- [x] Demo account required: **false** (reviewers create their own account)
+- [x] Notes: updated `listing_copy.json` text including **Plus is not gifted**
 - VPN / Private Relay: onboarding offers **Continue for App Store review** after a hard lock
 - UGC (guideline 1.2): identity 100% unlocks Lounge; test ID + any photo; Report / Block
 - AI consent (guideline 5.1.2(i)): AI guide asks permission before Vertex AI
