@@ -47,6 +47,8 @@ void main() {
       expect(msg, contains('checklistItemId=housing_lease'));
       expect(msg, contains('Housing lease / tenancy'));
       expect(msg, contains('list_workspace_summary'));
+      expect(msg, contains('isWrittenTerms'));
+      expect(msg, contains('classify'));
       expect(msg.toLowerCase(), contains('do not tell them to leave chat'));
     });
   });

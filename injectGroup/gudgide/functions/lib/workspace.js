@@ -1569,17 +1569,44 @@ const READ_FIELDS_PROMPT =
   "Use null when a field is missing or unclear — never invent. " +
   "Do NOT say verified, approved, authentic, or that the document is valid.";
 
+const LEASE_DOC_KINDS = Object.freeze([
+  "ast_or_tenancy_agreement",
+  "holding_deposit_terms",
+  "offer_letter_with_clauses",
+  "tenancy_application",
+  "guarantor_form",
+  "viewing_or_interest_form",
+  "marketing_particulars",
+  "other_housing_paperwork",
+  "unreadable",
+]);
+
 const LEASE_REVIEW_PROMPT =
-  "Review this housing lease / tenancy agreement for common scam and unfair-risk patterns " +
-  "relevant to newcomers (deposit before viewing, cash-only, no deposit protection scheme, " +
-  "pressure to sign, odd fees, missing landlord identity). " +
+  "You are reading a file the member stored under Housing lease / tenancy. " +
+  "Do NOT assume it is a lease. First identify what the document actually is from its content " +
+  "(title, headings, fields, purpose) — same open reading you would do in a general Gemini chat. " +
+  "Written terms we want for this step: draft AST / tenancy agreement, offer letter with clauses, " +
+  "or holding-deposit terms they are being asked to accept. " +
+  "NOT written terms: tenancy application / registration of interest / enquiry forms, guarantor-only forms, " +
+  "viewing request forms, property marketing particulars, or generic web samples. " +
+  "If it is NOT written terms: still give brief Path A assistive advice about risks visible on THIS document " +
+  "(e.g. asking for CVV, holding deposit before offer, personal Gmail as only contact), " +
+  "clearly name what it is, set isWrittenTerms=false, and set neededDocument to the real written terms still required. " +
+  "If it IS written terms: review for common scam and unfair-risk patterns for newcomers " +
+  "(deposit before viewing, cash-only, no deposit protection scheme, pressure to sign, odd fees, missing landlord identity) " +
+  "and set isWrittenTerms=true with neededDocument=null. " +
   "Return JSON only: " +
-  '{"summary":string,"flags":[{"title":string,"detail":string,"severity":"info"|"warn"|"high"}],' +
+  '{"documentKind":"ast_or_tenancy_agreement"|"holding_deposit_terms"|"offer_letter_with_clauses"|' +
+  '"tenancy_application"|"guarantor_form"|"viewing_or_interest_form"|"marketing_particulars"|' +
+  '"other_housing_paperwork"|"unreadable",' +
+  '"isWrittenTerms":boolean,"documentLabel":string,"neededDocument":string|null,' +
+  '"summary":string,"flags":[{"title":string,"detail":string,"severity":"info"|"warn"|"high"}],' +
   '"citations":[{"title":string,"url":string}]}. ' +
-  "Use only well-known published guidance URLs (e.g. GOV.UK tenancy / deposit protection) when citing. " +
+  "documentLabel is a short plain-English name of what you see (e.g. Tenancy application form). " +
+  "Use only well-known published guidance URLs (e.g. GOV.UK tenancy / deposit protection / Tenant Fees Act) when citing. " +
   "Path A information-only: do NOT say the member should or should not sign; " +
   "do NOT say verified, approved, authentic, or that the lease is legal. " +
-  "If text is unreadable, return a short summary and one info flag saying so.";
+  "If text is unreadable, documentKind=unreadable, isWrittenTerms=false, and one info flag saying so.";
 
 function parseJsonObjectLoose(text) {
   const raw = String(text || "");
@@ -1631,8 +1658,74 @@ function parseReadFieldsResponse(text) {
   };
 }
 
+function normalizeLeaseDocumentKind(value) {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (LEASE_DOC_KINDS.includes(raw)) return raw;
+  // Why: models may paraphrase; map common labels onto stable kinds.
+  if (/application|register(ing)? interest|enquiry/.test(raw)) {
+    return "tenancy_application";
+  }
+  if (/guarantor/.test(raw)) return "guarantor_form";
+  if (/viewing|interest form/.test(raw)) return "viewing_or_interest_form";
+  if (/particulars|brochure|listing/.test(raw)) {
+    return "marketing_particulars";
+  }
+  if (/holding.?deposit/.test(raw)) return "holding_deposit_terms";
+  if (/offer/.test(raw)) return "offer_letter_with_clauses";
+  if (/ast|tenancy.?agreement|lease.?agreement|written.?terms/.test(raw)) {
+    return "ast_or_tenancy_agreement";
+  }
+  if (/unreadable|illegible|blank/.test(raw)) return "unreadable";
+  return "other_housing_paperwork";
+}
+
 function parseLeaseReviewResponse(text) {
   const parsed = parseJsonObjectLoose(text) || {};
+  const documentKind = normalizeLeaseDocumentKind(parsed.documentKind);
+  const writtenKinds = new Set([
+    "ast_or_tenancy_agreement",
+    "holding_deposit_terms",
+    "offer_letter_with_clauses",
+  ]);
+  let isWrittenTerms =
+    typeof parsed.isWrittenTerms === "boolean"
+      ? parsed.isWrittenTerms
+      : writtenKinds.has(documentKind);
+  if (
+    documentKind === "tenancy_application" ||
+    documentKind === "guarantor_form" ||
+    documentKind === "viewing_or_interest_form" ||
+    documentKind === "marketing_particulars" ||
+    documentKind === "unreadable"
+  ) {
+    // Why: never treat application/enquiry paperwork as the ACT written terms.
+    isWrittenTerms = false;
+  }
+  const documentLabel = String(
+    parsed.documentLabel ||
+      (documentKind === "tenancy_application"
+        ? "Tenancy application form"
+        : documentKind === "ast_or_tenancy_agreement"
+          ? "Tenancy / AST agreement"
+          : documentKind.replace(/_/g, " ")),
+  )
+    .trim()
+    .slice(0, 120);
+  const defaultNeeded =
+    "Please upload the real draft AST / tenancy agreement, offer letter with " +
+    "clauses, or holding-deposit terms you are being asked to accept — not an " +
+    "application or interest form.";
+  let neededDocument = parsed.neededDocument;
+  if (neededDocument == null || neededDocument === "") {
+    neededDocument = isWrittenTerms ? null : defaultNeeded;
+  } else {
+    neededDocument = String(neededDocument).trim().slice(0, 280) || null;
+  }
+  if (isWrittenTerms) neededDocument = null;
+
   const flags = Array.isArray(parsed.flags)
     ? parsed.flags.slice(0, 12).map((f) => {
         const severityRaw = String(f?.severity || "info").toLowerCase();
@@ -1646,6 +1739,23 @@ function parseLeaseReviewResponse(text) {
         };
       })
     : [];
+  if (!isWrittenTerms) {
+    const already = flags.some((f) =>
+      /not (a |the )?(lease|tenancy agreement|written terms)|wrong document|application form/i.test(
+        `${f.title} ${f.detail}`,
+      ),
+    );
+    if (!already) {
+      flags.unshift({
+        title: "Not the written terms yet",
+        detail:
+          `This looks like a ${documentLabel}, not the draft AST / tenancy ` +
+          "agreement (or offer / holding-deposit terms) needed for this step. " +
+          "Please attach that document when you have it.",
+        severity: "info",
+      });
+    }
+  }
   const citations = Array.isArray(parsed.citations)
     ? parsed.citations
         .slice(0, 6)
@@ -1655,15 +1765,24 @@ function parseLeaseReviewResponse(text) {
         }))
         .filter((c) => /^https?:\/\//i.test(c.url))
     : [];
-  const summary = String(
+  let summary = String(
     parsed.summary ||
       (flags.length
         ? `Found ${flags.length} item${flags.length === 1 ? "" : "s"} to review.`
         : "No clear red flags from the text we could read."),
   ).slice(0, 500);
+  if (!isWrittenTerms && !/not (a |the )?(lease|tenancy agreement)/i.test(summary)) {
+    summary =
+      `This appears to be a ${documentLabel}, not the written tenancy terms ` +
+      `yet. ${summary}`.slice(0, 500);
+  }
   return {
     ok: true,
     mode: "lease_review",
+    documentKind,
+    isWrittenTerms,
+    documentLabel,
+    neededDocument,
     summary,
     flags,
     citations,
@@ -1834,10 +1953,16 @@ async function analyseWorkspaceDocument(
 
   const review = parseLeaseReviewResponse(modelText);
   const now = new Date().toISOString();
+  const summaryForVault = review.isWrittenTerms
+    ? review.summary.slice(0, 400)
+    : `${review.documentLabel}: not written terms yet. ${review.summary}`.slice(
+        0,
+        400,
+      );
   await ref.set(
     {
       lastCheckAt: now,
-      lastCheckSummary: review.summary.slice(0, 400),
+      lastCheckSummary: summaryForVault,
       updatedAt: now,
     },
     { merge: true },

@@ -16,8 +16,12 @@ String journeyDocumentAttachedMessage({
   return '[JOURNEY_DOCUMENT_ATTACHED] The member uploaded a file from Reply here '
       'into Workspace Documents (checklistItemId=$checklistItemId, title=$title). '
       'Call list_workspace_summary. If checklistItemId=housing_lease and hasFile, '
-      'offer or run lease_review when they say they are ready — never invent a '
-      'review without the vault file. Do not tell them to leave chat for Documents.';
+      'run analyse_workspace_document mode=lease_review — classify what the file '
+      'actually is from content (application vs AST/tenancy vs holding-deposit '
+      'terms). If isWrittenTerms=false, name the document, advise on it, and still '
+      'ask for the real written terms; if true, share Path A red-flag feedback. '
+      'Never invent a review without the vault file. Do not tell them to leave '
+      'chat for Documents.';
 }
 
 /// Result of a successful attach-from-chat upload into the Documents vault.

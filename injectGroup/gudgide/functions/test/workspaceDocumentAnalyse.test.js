@@ -17,6 +17,14 @@ describe("docAnalysisPrompts Path A", () => {
     }
     assert.equal(p.disclaimer, DOC_ANALYSIS_DISCLAIMER);
   });
+
+  it("lease review classifies content before assuming a lease", () => {
+    const p = docAnalysisPrompts();
+    assert.match(p.leaseReview, /Do NOT assume it is a lease/i);
+    assert.match(p.leaseReview, /tenancy_application/);
+    assert.match(p.leaseReview, /isWrittenTerms/);
+    assert.match(p.leaseReview, /neededDocument/);
+  });
 });
 
 describe("parseReadFieldsResponse", () => {
@@ -43,9 +51,13 @@ describe("parseReadFieldsResponse", () => {
 });
 
 describe("parseLeaseReviewResponse", () => {
-  it("keeps https citations and severity", () => {
+  it("keeps https citations and severity for written terms", () => {
     const out = parseLeaseReviewResponse(
       JSON.stringify({
+        documentKind: "ast_or_tenancy_agreement",
+        isWrittenTerms: true,
+        documentLabel: "Draft AST",
+        neededDocument: null,
         summary: "Cash deposit risk.",
         flags: [
           {
@@ -65,10 +77,57 @@ describe("parseLeaseReviewResponse", () => {
     );
     assert.equal(out.ok, true);
     assert.equal(out.mode, "lease_review");
+    assert.equal(out.isWrittenTerms, true);
+    assert.equal(out.documentKind, "ast_or_tenancy_agreement");
+    assert.equal(out.neededDocument, null);
     assert.equal(out.flags.length, 1);
     assert.equal(out.flags[0].severity, "high");
     assert.equal(out.citations.length, 1);
     assert.match(out.citations[0].url, /^https:\/\//);
+  });
+
+  it("classifies tenancy application as not written terms and still asks for agreement", () => {
+    const out = parseLeaseReviewResponse(
+      JSON.stringify({
+        documentKind: "tenancy_application",
+        isWrittenTerms: false,
+        documentLabel: "Tenancy application form",
+        neededDocument:
+          "Please upload the draft AST or tenancy agreement you are asked to accept.",
+        summary:
+          "Asks for a holding deposit and full card CVV before any offer.",
+        flags: [
+          {
+            title: "CVV on a form",
+            detail: "Requests card security code on written paperwork.",
+            severity: "high",
+          },
+        ],
+        citations: [],
+      }),
+    );
+    assert.equal(out.isWrittenTerms, false);
+    assert.equal(out.documentKind, "tenancy_application");
+    assert.match(out.documentLabel, /application/i);
+    assert.match(out.neededDocument || "", /AST|tenancy agreement/i);
+    assert.match(out.summary, /not the written tenancy terms/i);
+    assert.ok(
+      out.flags.some((f) => /not the written terms/i.test(f.title)),
+    );
+  });
+
+  it("forces isWrittenTerms false for application even if model sets true", () => {
+    const out = parseLeaseReviewResponse(
+      JSON.stringify({
+        documentKind: "tenancy_application",
+        isWrittenTerms: true,
+        summary: "Looks fine.",
+        flags: [],
+        citations: [],
+      }),
+    );
+    assert.equal(out.isWrittenTerms, false);
+    assert.ok(out.neededDocument);
   });
 });
 
@@ -173,6 +232,10 @@ describe("analyseWorkspaceDocument", () => {
         loadBytes: async () => Buffer.from("%PDF"),
         generateContent: async () =>
           JSON.stringify({
+            documentKind: "ast_or_tenancy_agreement",
+            isWrittenTerms: true,
+            documentLabel: "Draft AST",
+            neededDocument: null,
             summary: "Deposit scheme missing.",
             flags: [
               {
@@ -186,7 +249,37 @@ describe("analyseWorkspaceDocument", () => {
       },
     );
     assert.equal(result.ok, true);
+    assert.equal(result.isWrittenTerms, true);
     assert.equal(result.summary, "Deposit scheme missing.");
     assert.equal(db.store.get("u1/d1").lastCheckSummary, "Deposit scheme missing.");
+  });
+
+  it("lease_review wrong-type persists labelled summary", async () => {
+    const db = fakeDocDb({
+      checklistItemId: "housing_lease",
+      contentType: "application/pdf",
+      storagePath: "users/u1/workspaceDocs/d1/app.pdf",
+    });
+    const result = await analyseWorkspaceDocument(
+      db,
+      "u1",
+      { docId: "d1", mode: "lease_review" },
+      {
+        loadBytes: async () => Buffer.from("%PDF"),
+        generateContent: async () =>
+          JSON.stringify({
+            documentKind: "tenancy_application",
+            isWrittenTerms: false,
+            documentLabel: "Tenancy application form",
+            neededDocument: "Upload the draft AST / tenancy agreement.",
+            summary: "Requests CVV on the form.",
+            flags: [],
+            citations: [],
+          }),
+      },
+    );
+    assert.equal(result.ok, true);
+    assert.equal(result.isWrittenTerms, false);
+    assert.match(db.store.get("u1/d1").lastCheckSummary, /not written terms/i);
   });
 });
