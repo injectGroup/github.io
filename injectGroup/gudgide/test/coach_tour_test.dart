@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/core/gudgide_voice.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/coach_marks/coach_tooltip_card.dart';
 import 'package:gudgide/features/coach_marks/coach_tour_steps.dart';
@@ -14,11 +15,25 @@ void main() {
     final steps = coachTourSteps();
     expect(steps, hasLength(8));
     expect(steps.first.id, CoachTourStepId.welcome);
+    expect(steps.first.title, GudgideTourVoice.welcomeTitle);
+    expect(steps.first.body, GudgideTourVoice.welcomeBody);
     expect(steps.first.targetId, isNull);
     expect(steps[1].tabIndex, 0);
+    expect(steps[1].title, GudgideTourVoice.chatTitle);
     expect(steps[5].tabIndex, 4);
     expect(steps[6].targetId, CoachTourStepId.chatComposer);
     expect(steps.last.id, CoachTourStepId.profileHelp);
+    expect(steps.last.title, GudgideTourVoice.helpTitle);
+  });
+
+  test('tour voice stays friendly and non-robotic', () {
+    final steps = coachTourSteps();
+    final joined = steps.map((s) => '${s.title} ${s.body}').join(' ').toLowerCase();
+    expect(joined.contains('gudgide shell'), isFalse);
+    expect(joined.contains('tailored to your corridor'), isFalse);
+    expect(joined.contains('directory listings'), isFalse);
+    expect(GudgideTourVoice.welcomeTitle.contains('👋'), isTrue);
+    expect(GudgideVoiceChrome.done, 'Got it');
   });
 
   test('shellTourComplete round-trips through Firestore map', () {
@@ -102,17 +117,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Welcome home'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
-    expect(find.text('Next'), findsOneWidget);
+    expect(find.text(GudgideTourVoice.welcomeTitle), findsOneWidget);
+    expect(find.text(GudgideVoiceChrome.skip), findsOneWidget);
+    expect(find.text(GudgideVoiceChrome.next), findsOneWidget);
 
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text(GudgideVoiceChrome.skip));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(tour.isActive, isFalse);
     expect(session.shellTourComplete, isTrue);
-    expect(find.text('Welcome home'), findsNothing);
+    expect(find.text(GudgideTourVoice.welcomeTitle), findsNothing);
     // Why: scrim must not linger after Skip (post-onboarding stuck overlay).
     expect(find.byType(CoachTooltipCard), findsNothing);
     expect(find.text('shell'), findsOneWidget);
@@ -155,14 +170,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Welcome home'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
-    await tester.ensureVisible(find.text('Skip'));
-    await tester.tap(find.text('Skip'));
+    expect(find.text(GudgideTourVoice.welcomeTitle), findsOneWidget);
+    expect(find.text(GudgideVoiceChrome.skip), findsOneWidget);
+    await tester.ensureVisible(find.text(GudgideVoiceChrome.skip));
+    await tester.tap(find.text(GudgideVoiceChrome.skip));
     await tester.pumpAndSettle();
 
     expect(tour.isActive, isFalse);
-    expect(find.text('Welcome home'), findsNothing);
+    expect(find.text(GudgideTourVoice.welcomeTitle), findsNothing);
   });
 
   testWidgets('reduced motion still shows Next without throwing', (tester) async {
@@ -231,10 +246,10 @@ void main() {
 
     tour.start(force: true);
     await tester.pump();
-    expect(find.text('Welcome home'), findsOneWidget);
-    await tester.tap(find.text('Next'));
+    expect(find.text(GudgideTourVoice.welcomeTitle), findsOneWidget);
+    await tester.tap(find.text(GudgideVoiceChrome.next));
     await tester.pump();
-    expect(find.text('Chat'), findsWidgets);
+    expect(find.text(GudgideTourVoice.chatTitle), findsOneWidget);
     expect(tour.stepIndex, 1);
   });
 }

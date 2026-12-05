@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:gudgide/core/gudgide_voice.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/coach_marks/coach_tour_steps.dart';
 
@@ -57,7 +58,7 @@ class CoachTooltipCard extends StatelessWidget {
                     foregroundColor: GudGideChromeText.color(context),
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('Skip'),
+                  child: const Text(GudgideVoiceChrome.skip),
                 ),
               ],
             ),
@@ -82,12 +83,14 @@ class CoachTooltipCard extends StatelessWidget {
                 if (onBack != null)
                   TextButton(
                     onPressed: onBack,
-                    child: const Text('Back'),
+                    child: const Text(GudgideVoiceChrome.back),
                   ),
                 const SizedBox(width: 4),
                 FilledButton(
                   onPressed: onNext,
-                  child: Text(_isLast ? 'Done' : 'Next'),
+                  child: Text(
+                    _isLast ? GudgideVoiceChrome.done : GudgideVoiceChrome.next,
+                  ),
                 ),
               ],
             ),

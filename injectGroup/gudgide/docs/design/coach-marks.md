@@ -2,22 +2,27 @@
 
 Post-onboarding discovery overlay for the five main tabs (Chat · Discover · Journey · Workspace · Profile). Admin is excluded.
 
+## Voice
+
+Tour titles, bodies, and chrome labels come from [`lib/core/gudgide_voice.dart`](../../lib/core/gudgide_voice.dart) (`GudgideTourVoice` + `GudgideVoiceChrome`). Tone: friendly host, simple English, light emoji in titles when helpful — not robotic product copy.
+
 ## Behaviour
 
 - **Auto-start once** when the shell opens and `users/{uid}.shellTourComplete` is false.
-- **Skip / Done** sets `shellTourComplete` and persists via `AuthService.persistProfile`.
+- **Skip / Got it** sets `shellTourComplete` and persists via `AuthService.persistProfile`.
 - **Replay:** Help & Support → Getting started → **Take a tour** (`force: true`).
 
 ## Visual
 
 - Scrim with rounded hole-punch + gold accent ring (`GudGideColors.goldBright`).
-- Coach card: `surfaceContainerHigh`, 16px corners, progress dots, Back / Skip / Next|Done.
+- Coach card: `surfaceContainerHigh`, 16px corners, progress dots, Back / Skip / Next|Got it.
 - Respect `MediaQuery.disableAnimationsOf` (no pulse / instant card move).
 
 ## Code
 
 | Path | Role |
 | --- | --- |
+| `lib/core/gudgide_voice.dart` | Tone principles + tour copy + chrome labels |
 | `lib/features/coach_marks/` | Controller, steps, spotlight, tooltip, overlay |
 | `lib/app_shell.dart` | Host, nav bar key, auto-start |
 | `CoachTourTargets.chatComposer` / `profileHelp` | In-tab anchors |

@@ -1,3 +1,5 @@
+import 'package:gudgide/core/gudgide_voice.dart';
+
 /// Stable ids and copy for the shell spotlight tour.
 enum CoachTourStepId {
   welcome,
@@ -35,73 +37,66 @@ class CoachTourStep {
 }
 
 /// Ordered shell tour — five nav tabs, then Chat composer + Profile Help.
+///
+/// Spoken voice lives in [GudgideTourVoice]; this list owns order and targets.
 List<CoachTourStep> coachTourSteps() => const [
       CoachTourStep(
         id: CoachTourStepId.welcome,
-        title: 'Welcome home',
-        body:
-            'This is your gudgide shell. A short tour shows what each tab is for — skip anytime.',
+        title: GudgideTourVoice.welcomeTitle,
+        body: GudgideTourVoice.welcomeBody,
       ),
       CoachTourStep(
         id: CoachTourStepId.navChat,
-        title: 'Chat',
-        body:
-            'Talk with the AI team and community. Ask questions or @gudgide for guided answers.',
+        title: GudgideTourVoice.chatTitle,
+        body: GudgideTourVoice.chatBody,
         tabIndex: 0,
         targetId: CoachTourStepId.navChat,
         holePadding: 14,
       ),
       CoachTourStep(
         id: CoachTourStepId.navDiscover,
-        title: 'Discover',
-        body:
-            'Browse services, meetups, and directory listings tailored to your corridor.',
+        title: GudgideTourVoice.discoverTitle,
+        body: GudgideTourVoice.discoverBody,
         tabIndex: 1,
         targetId: CoachTourStepId.navDiscover,
         holePadding: 14,
       ),
       CoachTourStep(
         id: CoachTourStepId.navJourney,
-        title: 'Journey',
-        body:
-            'Follow stages, actions, and badges that track your migration and settlement path.',
+        title: GudgideTourVoice.journeyTitle,
+        body: GudgideTourVoice.journeyBody,
         tabIndex: 2,
         targetId: CoachTourStepId.navJourney,
         holePadding: 14,
       ),
       CoachTourStep(
         id: CoachTourStepId.navWorkspace,
-        title: 'Workspace',
-        body:
-            'Plan your day on the calendar — notes and rescue sit alongside your agenda.',
+        title: GudgideTourVoice.workspaceTitle,
+        body: GudgideTourVoice.workspaceBody,
         tabIndex: 3,
         targetId: CoachTourStepId.navWorkspace,
         holePadding: 14,
       ),
       CoachTourStep(
         id: CoachTourStepId.navProfile,
-        title: 'Profile',
-        body:
-            'Identity, plan, settings, and shortcuts — finish registration here when needed.',
+        title: GudgideTourVoice.profileTitle,
+        body: GudgideTourVoice.profileBody,
         tabIndex: 4,
         targetId: CoachTourStepId.navProfile,
         holePadding: 14,
       ),
       CoachTourStep(
         id: CoachTourStepId.chatComposer,
-        title: 'Say hello',
-        body:
-            'Type in the composer to message the community or call the guide with @gudgide.',
+        title: GudgideTourVoice.composerTitle,
+        body: GudgideTourVoice.composerBody,
         tabIndex: 0,
         targetId: CoachTourStepId.chatComposer,
         holePadding: 12,
       ),
       CoachTourStep(
         id: CoachTourStepId.profileHelp,
-        title: 'Replay anytime',
-        body:
-            'Open Help from Profile → Account whenever you want this tour again — '
-            'Take a tour is there.',
+        title: GudgideTourVoice.helpTitle,
+        body: GudgideTourVoice.helpBody,
         tabIndex: 4,
         targetId: CoachTourStepId.profileHelp,
         holePadding: 12,
