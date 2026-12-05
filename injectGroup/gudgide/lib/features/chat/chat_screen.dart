@@ -3,6 +3,7 @@ import 'package:gudgide/widgets/validated_text_field.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
@@ -662,9 +663,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         userInitiated: false,
       );
     } catch (e) {
-      if (mounted) {
-        TopNoticeMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Chat room unavailable: $e')));
+      // Why: raw `[cloud_firestore/…]` reads as "Cloudflare" in TestFlight;
+      // recover identity lag / Free→Journey denials before any snackbar.
+      final recovered = await _recoverBootstrapFailure(e);
+      if (!recovered && mounted) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_chatOpenErrorMessage(e))),
+        );
       }
     } finally {
       _bootstrapping = false;
@@ -672,6 +677,92 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // Why: a reply alert may have asked for a room while bootstrap was running.
       unawaited(_consumeChatFocus());
     }
+  }
+
+  /// Firestore / callable code from FlutterFire exceptions (never dump HTML).
+  String? _firebaseErrorCode(Object e) {
+    if (e is FirebaseException) return e.code;
+    if (e is FirebaseFunctionsException) return e.code;
+    final text = e.toString();
+    if (text.contains('permission-denied')) return 'permission-denied';
+    if (text.contains('unauthenticated')) return 'unauthenticated';
+    if (text.contains('unavailable')) return 'unavailable';
+    if (text.contains('deadline-exceeded')) return 'deadline-exceeded';
+    return null;
+  }
+
+  /// Short copy for Chat open failures — no raw `cloud_firestore` strings.
+  String _chatOpenErrorMessage(Object e) {
+    final code = _firebaseErrorCode(e);
+    if (code == 'permission-denied' || code == 'unauthenticated') {
+      if (widget.session.identityLevel < 100) {
+        return 'Finish Profile to 100% to open Community Lounge.';
+      }
+      if (!_isPlus) {
+        return 'Community Lounge is free. Journey rooms need gudgide Plus.';
+      }
+      return 'Chat could not open. Open Profile, save once, then try Chat again.';
+    }
+    if (code == 'unavailable' || code == 'deadline-exceeded') {
+      return 'Chat is offline right now. Check your connection and try again.';
+    }
+    return 'Chat room unavailable. Try again in a moment.';
+  }
+
+  String _privateAiOpenErrorMessage(Object e) {
+    final code = _firebaseErrorCode(e);
+    if (code == 'permission-denied' || code == 'unauthenticated') {
+      if (widget.session.identityLevel < 100) {
+        return 'Finish Profile to 100% to open Private AI.';
+      }
+      return 'Private AI could not open. Save Profile once, then try again.';
+    }
+    if (code == 'unavailable' || code == 'deadline-exceeded') {
+      return 'Private AI is offline right now. Check your connection and try again.';
+    }
+    return 'Private AI unavailable. Try again in a moment.';
+  }
+
+  /// Soft-recover common App Store / TestFlight denials before surfacing copy.
+  Future<bool> _recoverBootstrapFailure(Object e) async {
+    if (!mounted) return false;
+    final code = _firebaseErrorCode(e);
+    if (code != 'permission-denied') return false;
+
+    // Why: Free members must not stay on a Journey room after Plus-for-all off.
+    if (!_isPlus) {
+      final lounge = chat.defaultRoomIdFor(
+        widget.session.corridor,
+        stageNumber: _userStageNumber,
+        isPlus: false,
+      );
+      if (roomId != lounge) {
+        try {
+          await _switchRoom(lounge, userInitiated: false);
+          return true;
+        } catch (_) {
+          // Fall through to identity persist / snackbar.
+        }
+      }
+    }
+
+    // Why: local identity can hit 100% before users/{uid}.identityLevel is written.
+    if (widget.session.identityLevel >= 100) {
+      try {
+        await AuthService().persistProfile(widget.session);
+        await chat.ensureRooms();
+        final home = chat.defaultRoomIdFor(
+          widget.session.corridor,
+          stageNumber: _userStageNumber,
+          isPlus: _isPlus,
+        );
+        await _switchRoom(home, userInitiated: false);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
   }
 
   void _onChatFocusRequested() => unawaited(_consumeChatFocus());
@@ -1110,7 +1201,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } catch (e) {
       if (mounted) {
         TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Private AI unavailable: $e')),
+          SnackBar(content: Text(_privateAiOpenErrorMessage(e))),
         );
       }
       return;
