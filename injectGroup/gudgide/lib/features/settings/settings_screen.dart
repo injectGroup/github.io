@@ -558,7 +558,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : null,
+                          : const AppIcon(GudgideIcon.chevronRight),
                       onTap: _forgettingDevice ? null : _forgetThisDevice,
                     ),
                     ListTile(
