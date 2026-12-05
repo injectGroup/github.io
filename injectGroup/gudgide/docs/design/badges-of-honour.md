@@ -182,7 +182,7 @@ Each shelf icon **MUST** be recognisable at ~88dp tile and ~168dp hero. Prefer s
 
 | Surface | What shows | Notes |
 | --- | --- | --- |
-| Player Card · Badges of honour | Shelf medals as 3D tiles + marks | Collection, not a 3-pin shelf |
+| Player Card · Badges of honour | Shelf medals in **labelled cards** (motif + name + Earned) | 2-column card grid; collection, not a 3-pin shelf |
 | Progress Card | Same shelf filter | Deep-linked from stage congrats |
 | Stage congrats sheet | Hero unlock of the new stage medal | `BadgeUnlockCelebration` |
 | Journey stage UI | Task stickers / verify chips | Not shelf art |
