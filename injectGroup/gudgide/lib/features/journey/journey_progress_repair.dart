@@ -87,8 +87,11 @@ bool repairJourneyStageStatuses(
     if (stage.comingSoon || stage.number >= 4) return false;
     final status = progress.statusFor(stage.id);
     if (status == JourneyStageUiStatus.skippedUnverified) return false;
-    if (status == JourneyStageUiStatus.completed &&
-        allTasksVerified(stage.id)) {
+    // Why: sticky Active with all checks is not real incomplete work — heal
+    // restores Completed; do not clear arrivedAt for that alone.
+    if (allTasksVerified(stage.id) &&
+        (status == JourneyStageUiStatus.completed ||
+            status == JourneyStageUiStatus.active)) {
       return false;
     }
     return true;
@@ -111,6 +114,39 @@ bool repairJourneyStageStatuses(
     progress.arrivedAt = null;
     mutated = true;
   }
+
+  // Why: catalogue demote (or upstream impact) can leave a stage Active while
+  // every *visible* task is already verified — members see "In progress" with
+  // only checkmarks and no open process. Heal Completed on every load/repair
+  // (including pre-arrival — do not gate on arrivedAt).
+  void healStickyActiveStages() {
+    for (final stage in JourneyCatalog.stages) {
+      if (stage.comingSoon) continue;
+      if (progress.statusFor(stage.id) != JourneyStageUiStatus.active) continue;
+      if (!allTasksVerified(stage.id)) continue;
+
+      progress.stageStatus[stage.id] = JourneyStageUiStatus.completed;
+      mutated = true;
+
+      JourneyStageDef? next;
+      for (final s in JourneyCatalog.stages) {
+        if (s.number == stage.number + 1) {
+          next = s;
+          break;
+        }
+      }
+      if (next == null || next.comingSoon) continue;
+      if (progress.statusFor(next.id) != JourneyStageUiStatus.locked) continue;
+      progress.stageStatus[next.id] = JourneyStageUiStatus.active;
+      if (JourneyCatalog.stageById(progress.activeStageId).number <
+          next.number) {
+        progress.activeStageId = next.id;
+      }
+      reopenLockedTasks(next.id);
+    }
+  }
+
+  healStickyActiveStages();
 
   if (progress.arrivedAt == null) return mutated;
 
@@ -150,6 +186,9 @@ bool repairJourneyStageStatuses(
     reopenLockedTasks('stage-4');
     mutated = true;
   }
+
+  // Why: arrival catch-up may demote again — re-heal sticky Active after that.
+  healStickyActiveStages();
 
   return mutated;
 }

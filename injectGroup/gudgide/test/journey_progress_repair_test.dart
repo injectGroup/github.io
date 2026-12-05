@@ -258,4 +258,55 @@ void main() {
     );
     expect(progress.statusFor('stage-4'), JourneyStageUiStatus.active);
   });
+
+  test('heals sticky Active stages when every visible task is verified', () {
+    // Why: after a catalogue demote, load can leave Stage 1–2 Active with only
+    // checkmarks — members report In progress with no unchecked process.
+    final stage1Defs = JourneyCatalog.tasksFor(pathway: null)
+        .where((t) => t.stageId == 'stage-1')
+        .toList();
+    final stage2Defs = JourneyCatalog.tasksFor(pathway: null)
+        .where((t) => t.stageId == 'stage-2')
+        .take(2)
+        .toList();
+    final stage3Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-3');
+
+    final progress = JourneyProgress(
+      activeStageId: 'stage-3',
+      entryStageId: 'stage-1',
+      stageStatus: {
+        'stage-1': JourneyStageUiStatus.active,
+        'stage-2': JourneyStageUiStatus.active,
+        'stage-3': JourneyStageUiStatus.active,
+      },
+      tasks: [
+        for (final def in stage1Defs)
+          JourneyTaskState(
+            id: def.id,
+            def: def,
+            status: JourneyTaskStatus.verified,
+          ),
+        for (final def in stage2Defs)
+          JourneyTaskState(
+            id: def.id,
+            def: def,
+            status: JourneyTaskStatus.verified,
+          ),
+        JourneyTaskState(
+          id: stage3Def.id,
+          def: stage3Def,
+          status: JourneyTaskStatus.available,
+        ),
+      ],
+    );
+
+    final mutated = repairJourneyStageStatuses(progress, isPlus: true);
+
+    expect(mutated, isTrue);
+    expect(progress.statusFor('stage-1'), JourneyStageUiStatus.completed);
+    expect(progress.statusFor('stage-2'), JourneyStageUiStatus.completed);
+    expect(progress.statusFor('stage-3'), JourneyStageUiStatus.active);
+    expect(progress.activeStageId, 'stage-3');
+  });
 }

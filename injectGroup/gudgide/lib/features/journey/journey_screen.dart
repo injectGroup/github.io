@@ -637,6 +637,12 @@ class _JourneyScreenState extends State<JourneyScreen>
           break;
         }
       }
+      // Why: sticky Active with only checkmarks — do not block later stages
+      // with "Finish Stage N" when there is no open process (repair heals on load).
+      if (firstOpen == null &&
+          progress.tasksForStage(stage.id).isNotEmpty) {
+        continue;
+      }
       return (stage, firstOpen);
     }
 
