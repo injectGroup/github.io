@@ -147,6 +147,27 @@ test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt
   assert.match(prompt, /Never unlock paid human advisors/);
 });
 
+test("move-in pack coach urges capture now and chat attach proof", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s4-housing",
+    journeyTaskTitle: "Move-in day pack",
+    journeyTaskKind: "submitText",
+    journeyCollectFields: ["otherNote"],
+  });
+  assert.match(prompt, /MOVE-IN DAY PACK/);
+  assert.match(prompt, /Urge ACTION now/i);
+  assert.match(prompt, /Reply here \(paperclip\)/i);
+  assert.match(prompt, /confirm you did it|verify the action/i);
+  assert.match(prompt, /MEDIA \/ FILE PROOF/i);
+  assert.match(prompt, /Do NOT treat a vague “done”|Do NOT treat a vague "done"/i);
+  assert.match(
+    prompt,
+    /Go capture your move-in evidence now|chat-attached inventory/i
+  );
+});
+
 test("landing-cash coach skips closed TB/VAC and stays on cash", () => {
   const prompt = buildSystemInstruction({
     ...BASE,

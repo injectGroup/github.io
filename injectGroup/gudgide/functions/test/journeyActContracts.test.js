@@ -91,6 +91,18 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
     "move_in_pack"
   );
   assert.equal(journeyActContractFor("s4-housing")?.proofMode, "completion");
+  assert.match(
+    journeyActContractFor("s4-housing")?.command || "",
+    /Reply here \(paperclip\)/i
+  );
+  assert.match(
+    journeyActContractFor("s4-housing")?.command || "",
+    /capture your move-in evidence now/i
+  );
+  assert.match(
+    journeyActContractFor("s4-housing")?.proofHint || "",
+    /chat-attached inventory/i
+  );
   assert.equal(
     journeyActContractFor("s5-students-work-rules")?.milestoneKey,
     "student_work_rules"

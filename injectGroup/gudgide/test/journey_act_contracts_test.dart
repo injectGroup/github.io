@@ -110,6 +110,18 @@ void main() {
       JourneyActProofMode.completion,
     );
     expect(
+      journeyActContractFor('s4-housing')?.command,
+      contains('Reply here (paperclip)'),
+    );
+    expect(
+      journeyActContractFor('s4-housing')?.command,
+      contains('capture your move-in evidence now'),
+    );
+    expect(
+      journeyActContractFor('s4-housing')?.proofHint,
+      contains('chat-attached inventory'),
+    );
+    expect(
       journeyActContractFor('s4-scam-housing-job')?.milestoneKey,
       'scam_housing_job',
     );

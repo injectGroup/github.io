@@ -1455,14 +1455,17 @@ class JourneyCatalog {
       badgeOnVerify: 'Move-in pack ready',
       learnBody:
           'Written-terms AI review already happened on Stage 3. Now that you '
-          'have keys (or halls check-in): take dated photos of the place, note '
-          'gas/electric/water meter readings, confirm who holds keys and the '
-          'landlord/agent contact, and know which bills start today. Point to '
+          'have keys (or halls check-in): urge them to capture dated inventory '
+          'photos (and short video if useful) and meter shots now, then attach '
+          'from Reply here (paperclip) into Documents so you can verify the '
+          'action — Documents section still works. Confirm who holds keys and '
+          'the landlord/agent contact, and which bills start today. Point to '
           'deposit-protection follow-up on the tenancy-rights step. Path A '
-          'logistics only — not legal advice. Draft a short move-in pack note.',
+          'logistics only — not legal advice. Draft is a short summary after '
+          'the media is attached — not the sole proof.',
       openingAsk:
-          'Have you captured inventory photos, meter readings, and key contacts '
-          'for your first night?',
+          'Can you capture inventory photos or a short video and meter shots '
+          'now, then attach them from Reply here so I can confirm you did it?',
       collectFields: ['otherNote'],
     ),
     const JourneyTaskDef(

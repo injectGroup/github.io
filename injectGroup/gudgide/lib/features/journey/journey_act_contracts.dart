@@ -356,11 +356,17 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'move_in_pack',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Build a move-in day pack: dated inventory photos, meter readings, '
-        'key holders, landlord/agent contact, and which bills start today; '
-        'reply here with that pack in Draft (written-terms AI review was '
-        'Stage 3 s3-housing-lease).',
-    proofHint: 'move-in pack note (photos / meters / contacts / bills)',
+        'Go capture your move-in evidence now: dated inventory photos (and a '
+        'short video if useful), gas/electric/water meter shots, who holds '
+        'keys, landlord/agent contact, and which bills start today. Then '
+        'attach those photos/video/files from Reply here (paperclip) — Save '
+        'to Documents (checklist or Add other with purpose housing_inventory) '
+        'so I can see them and confirm you did it (Documents section still '
+        'works). Put a short contacts/bills/meters summary in Draft after. '
+        'Written-terms AI review was Stage 3 s3-housing-lease.',
+    proofHint:
+        'chat-attached inventory photos/video + meters/contacts/bills '
+        '(Draft note after attach)',
   ),
   's4-family-school': JourneyActContract(
     taskId: 's4-family-school',
