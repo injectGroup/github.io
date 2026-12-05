@@ -127,10 +127,11 @@ These are separate from the forms above:
 
 ## Quick “am I finished?” checklist
 
-- [ ] Categories = Lifestyle + Education, saved  
-- [ ] Privacy URL = `https://gudgide.web.app/privacy`, saved  
-- [ ] Age Rating completed (not blank)  
-- [ ] Content Rights completed  
-- [ ] Review Notes pasted (includes “Plus is not gifted”)  
-- [ ] Phone is a real number you answer  
+- [x] Categories = Lifestyle + Education *(ASC API 2026-12-05)*  
+- [x] Privacy URL = `https://gudgide.web.app/privacy` *(ASC API)*  
+- [x] Age Rating declaration filled *(ASC API — glance in UI before Submit)*  
+- [x] Content Rights = uses third-party content with rights *(ASC API)*  
+- [x] Review Notes include “Plus is not gifted” *(ASC API)*  
+- [ ] Phone `+442080405010` — call/text it once so you know Apple can reach you  
 - [ ] New build on TestFlight + Sandbox purchase smoke (before Submit)  
+ 
