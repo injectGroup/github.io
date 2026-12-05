@@ -1536,7 +1536,11 @@ class JourneyCatalog {
       title: 'Know your tenancy rights and deposit protection',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Check that your deposit is placed in an approved protection scheme and that you receive the details. Understand right-to-rent checks and notice rules, and know where to get help. Check the current rule on GOV.UK.',
+          'Stage 3 already ran Path A written-terms AI on the draft. Now confirm '
+          'your deposit is in an approved protection scheme and you received the '
+          'scheme details. Understand right-to-rent checks and notice rules, and '
+          'know where to get help. Check the current rule on GOV.UK — this is not '
+          'a second lease red-flag review.',
       openingAsk:
           'Has your landlord told you which scheme protects your deposit?',
     ),
@@ -1580,13 +1584,21 @@ class JourneyCatalog {
       id: 's4-students-campus-first',
       stageId: 'stage-4',
       pathwayScope: 'students',
-      title: 'Campus settle and scam-safe housing week',
+      title: 'Campus settle and first-week essentials',
       kind: JourneyTaskKind.learn,
+      // Why: Stage 3 already owned housing search, overseas scam checklist, and
+      // written-terms AI — this step is post-arrival campus logistics only.
       learnBody:
-          'Confirm halls or a scam-safe private place, never pay a deposit before a verified viewing, and list campus essentials '
-          '(ID, bank intro letter, GP). Check current housing rights on GOV.UK. This is logistics help — not a housing marketplace.',
+          'Stage 3 already covered housing search, overseas scam safety, and '
+          'written-terms AI. Now that you have arrived: confirm which campus '
+          'building or address is your base this week, then list first-week '
+          'essentials (student ID / campus card, bank intro letter, GP). Point '
+          'new in-UK offer scams to the scam-refresh step and deposit-scheme '
+          'follow-up to tenancy rights. Check current housing rights on GOV.UK. '
+          'Logistics help only — not a housing marketplace or lease review.',
       openingAsk:
-          'Where are you sleeping this week, and have you paid any deposit yet?',
+          'Which campus building or address is your base this week — and do you '
+          'have student ID, bank intro letter, and GP next steps listed?',
     ),
   ];
 
@@ -2447,10 +2459,12 @@ class JourneyCatalog {
       kind: JourneyTaskKind.learn,
       learnBody:
           'Compare bank account requirements on official bank pages. For '
-          'housing, prefer written agreements and avoid large cash deposits '
-          'without receipts. Verify any agent claims independently.',
+          'housing basics: keep a written agreement when you can, keep '
+          'receipts, and verify agent claims independently — this is settlement '
+          'education, not the UK Stage 3 written-terms AI ACT.',
       openingAsk:
-          'Will you open a local account first, or lock housing first?',
+          'Will you open a local account first, or confirm written housing '
+          'basics first?',
       badgeOnVerify: 'Banking & housing brief',
     ),
     const JourneyTaskDef(

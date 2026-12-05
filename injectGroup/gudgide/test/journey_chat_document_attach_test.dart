@@ -38,18 +38,33 @@ void main() {
   });
 
   group('journeyDocumentAttachedMessage', () {
-    test('tags checklist id for the host and steers away from leaving chat', () {
+    test('on written-terms ACT includes isWrittenTerms coaching', () {
       final msg = journeyDocumentAttachedMessage(
         checklistItemId: 'housing_lease',
         title: 'Housing lease / tenancy',
+        journeyTaskId: 's3-housing-lease',
       );
       expect(msg, contains('[JOURNEY_DOCUMENT_ATTACHED]'));
       expect(msg, contains('checklistItemId=housing_lease'));
+      expect(msg, contains('journeyTaskId=s3-housing-lease'));
       expect(msg, contains('Housing lease / tenancy'));
       expect(msg, contains('list_workspace_summary'));
       expect(msg, contains('mode=understand'));
       expect(msg, contains('isWrittenTerms'));
       expect(msg, contains('filing slot'));
+      expect(msg.toLowerCase(), contains('do not tell them to leave chat'));
+    });
+
+    test('on Move-in day pack forbids lease red-flag re-coach', () {
+      final msg = journeyDocumentAttachedMessage(
+        checklistItemId: 'housing_lease',
+        title: 'Housing lease / tenancy',
+        journeyTaskId: 's4-housing',
+      );
+      expect(msg, contains('journeyTaskId=s4-housing'));
+      expect(msg, contains('Move-in day pack'));
+      expect(msg, contains('do NOT reopen lease red-flag'));
+      expect(msg, isNot(contains('still ask for the real draft')));
       expect(msg.toLowerCase(), contains('do not tell them to leave chat'));
     });
   });

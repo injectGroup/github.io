@@ -66,8 +66,9 @@ const kPrivateAiIntroText =
     'Nothing here is posted to the Community Lounge. '
     'Like every gudgide AI guide, I can help with everything you can do in '
     'the app — Journey, Discover, Workspace, Profile, membership, and more. '
-    'Prefer documents for leases so Scam-free can run. Turn AI app help off '
-    'in Settings any time. Ask for anything you are trying to do.';
+    'Prefer documents for leases so Stage 3 written-terms AI can review them '
+    'in Journey chat. Turn AI app help off in Settings any time. Ask for '
+    'anything you are trying to do.';
 
 const kDefaultChatRooms = <ChatRoomInfo>[
   ChatRoomInfo(

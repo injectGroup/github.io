@@ -89,7 +89,7 @@ Each sub-category above lines up with Journey stages and catalogue tasks, so a c
 | `problem.family` | 1–4, 6 | `s4-family-school`, `s6-child-benefit`, `s6-school-transition`, `s6-family-sponsor` |
 | `opportunity.service_gap` | 1–4 | `s2-translations`, `s2-citizen-shipping`, `s4-mobile-phone`, `s4-driving-licence` |
 | `opportunity.lifecycle` | 5–7 | `s7-wealth-plan`, `s7-home-invest`, `s7-trade` |
-| `safety.scam_*` | 1–7 | `s1-scam-visa-fraud`, `s3-scam-documents`, `s4-scam-housing-job`, `s4-scam-remittance`, `s6-scam-investment` |
+| `safety.scam_*` | 1–7 | `s1-scam-visa-fraud`, `s3-scam-documents`, `s3-scam-housing`, `s4-scam-housing-job`, `s4-scam-remittance`, `s6-scam-investment` |
 | `health.harassment` | 1–7 | `#community-safety` → `s4-learn-arrival` |
 
 ---

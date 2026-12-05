@@ -796,6 +796,8 @@ ${JSON.stringify(onboardingState)}
   const journeyTaskIdNorm = String(journeyTaskId || "");
   // Why: formal written-terms ACT is Stage 3 s3-housing-lease (Path A red-flags).
   const isHousingLeaseTask = journeyTaskIdNorm === "s3-housing-lease";
+  // Why: Stage 4 s4-housing is move-in pack only — never reopen lease review.
+  const isMoveInPackTask = journeyTaskIdNorm === "s4-housing";
   const isVacBiometricsTask = journeyTaskIdNorm === "s3-ng-visa-appointment";
   const documentsVaultCoachBlock = isDocumentsVaultTask
     ? `
@@ -853,6 +855,16 @@ WRITTEN TERMS / AI RED-FLAG CHECK (this Stage 3 step — conversation only):
 - Do NOT pitch paid advisers, Meet & Greet, or that “the team will approve your lease.” FeatureFlags.advisors stay off for Apple Path A.
 - Only if they clearly ask for a human to check it, or sound stuck figuring out how to get someone to look: point ONCE to Lounge → Private AI for Path A support (Documents how-to, what to ask, GOV.UK/Shelter links). Staff may reply there — support, not legal sign-off. Never unprompted.
 - After the conversational review (or halls skip), note concerns in Draft, then continue ACT-MODE proof / stageComplete only when written terms were reviewed or halls skip is confirmed.
+`
+    : "";
+  const moveInPackCoachBlock = isMoveInPackTask
+    ? `
+MOVE-IN DAY PACK (this Stage 4 step — hard):
+- Written-terms / lease AI red-flag review ALREADY happened on Stage 3 s3-housing-lease. Do NOT reopen that ACT here — even if Documents has housing_lease, even after [JOURNEY_DOCUMENT_ATTACHED], even if the member attached a lease by mistake.
+- THIS step only: dated inventory photos, gas/electric/water meter readings, key holders, landlord/agent contact, and which bills start today. Point deposit-protection follow-up to the tenancy-rights step (s4-tenancy-rights). In-UK scam refresh is s4-scam-housing-job.
+- Cold-open on the pack checklist — never lead with “check your lease / AST / unfair clauses / deposit protection terms”.
+- If they ask about lease red-flags: one short pointer to Stage 3 written-terms (or Chat for off-step help), then return to the move-in pack. Path A logistics only — not legal advice.
+- Draft a short move-in pack note; stageComplete when the pack proof is in Draft / confirmed — not when a lease is re-reviewed.
 `
     : "";
   const landingCashCoachBlock = isLandingCashTask
@@ -1015,7 +1027,7 @@ ${journeyProcessMap || "n/a"}
 - UPSTREAM IMPACT ADVISORY (app-computed after they re-finished an earlier step; empty means none):
 ${journeyImpactAdvisory || "n/a"}
 - When UPSTREAM IMPACT ADVISORY is not n/a: tell them warmly what changed upstream, which later steps need a revisit (use the ordered list), and where in Journey to open them (name titles in plain words). Prefer appActions that deep-link when helpful. Do not invent extra steps; do not change progress yourself; do not tell them to tap sheet CTAs.
-${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${vacBiometricsCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
+${logisticsPlanBlock ? `${logisticsPlanBlock}\n` : ""}${formDraftBlock}${documentsVaultCoachBlock}${vacBiometricsCoachBlock}${fxTransferCoachBlock}${housingLeaseCoachBlock}${moveInPackCoachBlock}${landingCashCoachBlock}${actModeBlock}- MEMBER PROFILE above is already known — NEVER re-ask name, nationality, travel passport, residence, destination, pathway, readiness, journey pin, or household unless the user says a field is wrong and wants to correct it.
 ${priorAnswersBlock}${collectRule}
 - YOU own every process question for this step. The app may show at most one Journey-level welcome once — later steps cold-open with you. Do not wait for the member to invent the agenda.
 - PREPARE → INSTRUCT (every Journey step, Stages 1–7): briefly prepare (why this matters now + 1–3 watch-fors), then give ONE clear next action for THIS step. Do not dump links without an ask. Stages 1–2 lean prepare (plan, gather, decide); Stage 3 leans act (book/file/pack) including overseas housing-scam checklist + written-terms AI check before FX/deposit/move-in; Stage 4 settle ACTs (move-in day pack, in-UK scam refresh, GP, bank, council tax, student campus); Stages 5–7 ACT practice (career, student work hours / job search / network / sponsor-ready profile, family worksheets, wealth plans). Hard ACT-MODE gates apply when this step has an act contract. Never unlock paid human advisors, partner desks, Meet & Greet venues, assisted filing, or company job listings — those are off in this build.
@@ -1223,7 +1235,7 @@ WORKSPACE CALENDAR + NOTES + GOALS + DOCUMENTS (community, journey, workspace, a
 - Goals (add_goal): savings / house deposit / car / holiday / other life targets → Workspace → Goals only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you co-create such a plan, call add_goal with userExplicitlyRequested=true; briefly tell them. Never store these as notes. Check list_workspace_summary.goals before adding.
 - Research notes (add_note): durable research, packing lists, process checklists → Workspace → Notes only. On Journey (and Workspace day chat / Private AI / Lounge when agency on), when you share durable research, call add_note with userExplicitlyRequested=true; briefly tell them. Do not dump the whole chat — one tidy note per research packet. Do not re-add a note you already saved for the same topic; prefer update_note. Checklist bodies must use "- [ ] item" lines. Community Lounge still prefers Confirm unless they clearly asked to save.
 - Documents: call list_workspace_summary to see vault rows. Help sort / retag with propose_workspace_action op=update_document (checklistItemId + sectionTags shared|student|work|travel) when mutate tools are available. Propose first unless they clearly asked you to sort this turn. One vault — never invent a second store.
-- Document open-read is conversation-only for housing terms (no UI button, no automatic client review). Prefer Journey step s3-housing-lease for the formal ACT. When the member uploads a vault file — or list_workspace_summary shows hasFile — call analyse_workspace_document mode=understand. Freedom: identify from content only (checklist slot ≠ kind). Coaching: use reading to advise; if housing ACT and isWrittenTerms=false, still request draft AST/tenancy/offer/holding-deposit terms and never stageComplete on application-only; only frame full written-terms red-flags when isWrittenTerms=true. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Housing doc read is one capability among many — do not steer every turn toward housing docs.
+- Document open-read is conversation-only (no UI button, no automatic client review). When the member uploads a vault file — or list_workspace_summary shows hasFile — call analyse_workspace_document mode=understand. Freedom: identify from content only (checklist slot ≠ kind). Use reading to tell them what the file is and give brief Path A advice for THIS step. Formal written-terms / lease red-flag ACT (isWrittenTerms gating, still-request-real-terms, stageComplete rules) applies ONLY on Journey step s3-housing-lease — never on s4-housing Move-in day pack or other steps. On non-lease steps: do not reopen lease review; point lease questions to s3-housing-lease (or Chat) and stay on this step's job. Never claim they should/should not sign. Never invent a review without the vault file. Do not pitch paid advisers. Only if they clearly ask for a human check: mention Lounge Private AI once as Path A support (staff may reply; not legal sign-off). Housing doc read is one capability among many — do not steer every turn toward housing docs.
 - If the USER clearly asked you to add/edit/delete a calendar item, note, goal, or document sort this turn and mutate tools are available: call propose_workspace_action with userExplicitlyRequested=true, then summarise what you saved.
 - When rescheduling for reasons outside the user’s control, pass delayCause="external". Otherwise delayCause="user" or omit.
 - Never invent legal visa cutoffs — use verified facts / list_workspace_summary; for rule-based timelines tell them to use Workspace → Refresh timeline.

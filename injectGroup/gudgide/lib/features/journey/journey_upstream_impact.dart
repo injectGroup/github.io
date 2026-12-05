@@ -36,6 +36,7 @@ const kJourneyImpactEdges = <String, Set<String>>{
     's3-students-housing-search',
     's3-workers-housing-search',
     's3-housing-search',
+    's3-scam-housing',
     's3-housing-lease',
     's3-fx-transfer',
     's3-landing-cash',
@@ -57,16 +58,19 @@ const kJourneyImpactEdges = <String, Set<String>>{
     's3-flights-book',
   },
   's3-housing-search': {
+    's3-scam-housing',
     's3-housing-lease',
     's3-housing-move-in',
     's3-flights-book',
   },
   's3-students-housing-search': {
+    's3-scam-housing',
     's3-housing-lease',
     's3-housing-move-in',
     's3-flights-book',
   },
   's3-workers-housing-search': {
+    's3-scam-housing',
     's3-housing-lease',
     's3-housing-move-in',
     's3-flights-book',

@@ -68,7 +68,13 @@ Every refresh archives the prior brief to `knowledgeVersions` (reason `research_
 
 ## Keeping the topic list in sync
 
-`functions/lib/data/chatTopics.json` mirrors `kChatTopicTaxonomy`; `test/chat_topic_taxonomy_test.dart` fails if they drift.
+`functions/lib/data/chatTopics.json` mirrors `kChatTopicTaxonomy`; `test/chat_topic_taxonomy_test.dart` fails if they drift. After editing the Dart taxonomy, regenerate JSON with:
+
+```bash
+dart run tool/export_chat_topics.dart
+```
+
+Housing ownership: `#lease-review` → Stage 3 `s3-housing-lease` (never Stage 4 Move-in day pack). `#housing-scam` includes both `s3-scam-housing` and `s4-scam-housing-job`.
 
 ## Operating it
 

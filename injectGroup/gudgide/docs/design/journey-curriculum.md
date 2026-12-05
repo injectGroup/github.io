@@ -142,7 +142,7 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **Landing cash (`s3-landing-cash`):** Draft = first-90-days cash including the FX buffer from `s3-fx-transfer`. Housing search, move-in, transit, and mark-arrived live on their own steps. Booked/done TB/VAC/visa/flight are CLOSED and must not reappear as todos here.
 
-**Student ACT pack (Apple-safe):** `s4-students-campus-first`, `s5-students-work-rules`, `s5-students-land-job-search`, `s5-students-network-compete`, `s5-students-sponsor-ready`. No in-app job board or company listings — member researches the official sponsor register and applies themselves.
+**Student ACT pack (Apple-safe):** `s4-students-campus-first` (campus settle / first-week essentials after Stage 3 housing ownership), `s5-students-work-rules`, `s5-students-land-job-search`, `s5-students-network-compete`, `s5-students-sponsor-ready`. No in-app job board or company listings — member researches the official sponsor register and applies themselves.
 
 **Apple App Store v1:** Keep `FeatureFlags.advisors`, `companyListings`, and `organization` false. No paid human advisors, partner desks, Meet & Greet venues, assisted filing products, or Path B personalised immigration advice in Journey companion copy.
 

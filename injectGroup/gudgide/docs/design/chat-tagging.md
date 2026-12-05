@@ -22,6 +22,8 @@
 - Ranking: topics for the member's current stage first, then every other topic for their corridor, so typing still finds `#visa` in stage 4.
 - Corridor filter: Nigeria-only topics (`#nin-passport`, `#certificates`, `#biometrics`) are hidden for UK-corridor members.
 - Task ids are checked against `JourneyCatalog` in `test/chat_topic_taxonomy_test.dart`, so a renamed task fails the build instead of silently orphaning a topic.
+- Functions research reads `functions/lib/data/chatTopics.json` — regenerate with `dart run tool/export_chat_topics.dart` after taxonomy edits (same test catches drift).
+- Housing jobs: `#lease-review` is Stage 3 written-terms only; Stage 4 `s4-housing` is Move-in day pack (inventory / meters / contacts), not lease review.
 - Keyword-analytics buckets with no tag by design: spam and PII are moderation signals, not topics a member would tag.
 
 Buckets covered: Immigration & Legal, Housing & Accommodation, Banking & Finance, Employment & Career, Healthcare & Wellbeing, Family & Education, Service requests, Lifecycle transitions, Fraud / Scams & Safety, Journey phases.

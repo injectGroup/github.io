@@ -295,10 +295,13 @@ abstract final class WorkspaceDocumentCatalog {
       title: 'Housing lease / tenancy',
       sectionTags: [WorkspaceDocSection.shared, WorkspaceDocSection.travel],
       hint:
-          'Upload the full written agreement (Reply here paperclip or Documents); '
-          'the AI reviews it in chat when you say it is ready (assistive — not '
-          'legal advice).',
-      journeyTaskIds: ['s3-housing-lease', 's4-ng-dest-banking-housing'],
+          'Upload the full written agreement on Journey → Get written terms '
+          '(Stage 3) via Reply here paperclip or Documents; the AI reviews it '
+          'in that step’s chat when you say it is ready (assistive — not legal '
+          'advice). Move-in day pack is a different step.',
+      // Why: suggested chip / Journey mapping is Stage 3 written-terms ACT only —
+      // NG banking-housing is education, not the UK lease-review ACT.
+      journeyTaskIds: ['s3-housing-lease'],
     ),
     WorkspaceDocCatalogItem(
       id: 'cv',

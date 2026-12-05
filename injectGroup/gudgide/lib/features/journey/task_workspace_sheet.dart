@@ -1414,6 +1414,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         journeyDocumentAttachedMessage(
           checklistItemId: result.item.id,
           title: result.item.title,
+          journeyTaskId: widget.task.id,
         ),
         context: _journeyAskContext(),
       );

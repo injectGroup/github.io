@@ -517,8 +517,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'campus_settle',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm halls/housing and campus essentials this week; reply with housing status and one scam check you ran.',
-    proofHint: 'housing status + scam check',
+        'Confirm your campus base this week and list first-week essentials '
+        '(student ID / campus card, bank intro letter, GP); reply with that '
+        'list (Stage 3 already owned housing search / scam / written-terms).',
+    proofHint: 'campus base + first-week essentials list',
   ),
 
   // —— Stage 5 ——
