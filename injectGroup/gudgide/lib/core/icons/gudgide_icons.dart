@@ -308,6 +308,22 @@ enum GudgideBrandIcon {
   aiSparkle,
   badgeMedal,
   streakFire,
+  /// Shelf medal — Visa Veteran (passport book).
+  badgePassport,
+  /// Shelf medal — Stage 2 credentials (diploma scroll).
+  badgeCertificate,
+  /// Shelf medal — First 90 Days lifetime (calendar 90).
+  badgeCalendar90,
+  /// Shelf medal — Stage 6 family / cross-border.
+  badgeFamily,
+  /// Shelf medal — 1 Year on Journey (sapling).
+  badgeSapling,
+  /// Shelf medal — Stage 7 diaspora wealth (coin + plant).
+  badgeWealthGrowth,
+  /// Shelf medal — Housing Sage (key; distinct from Stage 4 house).
+  badgeHousingKey,
+  /// Shelf medal — NMC Exam Guide (exam booklet).
+  badgeExam,
   church,
   temple,
   mosque,
@@ -331,6 +347,14 @@ extension GudgideBrandIconAsset on GudgideBrandIcon {
         GudgideBrandIcon.aiSparkle => 'gg_ai_sparkle',
         GudgideBrandIcon.badgeMedal => 'gg_badge_medal',
         GudgideBrandIcon.streakFire => 'gg_streak_fire',
+        GudgideBrandIcon.badgePassport => 'gg_badge_passport',
+        GudgideBrandIcon.badgeCertificate => 'gg_badge_certificate',
+        GudgideBrandIcon.badgeCalendar90 => 'gg_badge_calendar_90',
+        GudgideBrandIcon.badgeFamily => 'gg_badge_family',
+        GudgideBrandIcon.badgeSapling => 'gg_badge_sapling',
+        GudgideBrandIcon.badgeWealthGrowth => 'gg_badge_wealth_growth',
+        GudgideBrandIcon.badgeHousingKey => 'gg_badge_housing_key',
+        GudgideBrandIcon.badgeExam => 'gg_badge_exam',
         GudgideBrandIcon.church => 'gg_church',
         GudgideBrandIcon.temple => 'gg_temple',
         GudgideBrandIcon.mosque => 'gg_mosque',

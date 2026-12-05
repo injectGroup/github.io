@@ -8,7 +8,7 @@
 | **Owner** | Product & Trust Engineering |
 | **Audience** | Product, design, mobile, backend, data, community operations |
 | **HLD (mechanics)** | [community-trust-gamification.md](./community-trust-gamification.md) |
-| **Companions** | [workspace.md](./workspace.md) · [moderation-strikes.md](./moderation-strikes.md) · [notification-center.md](./notification-center.md) · [public-profile.md](./public-profile.md) |
+| **Companions** | [badges-of-honour.md](./badges-of-honour.md) (GDS-BADGE-001 visual niche) · [workspace.md](./workspace.md) · [moderation-strikes.md](./moderation-strikes.md) · [notification-center.md](./notification-center.md) · [public-profile.md](./public-profile.md) |
 
 **How to read this doc:** GDS-001 is the **policy / freeze** layer (MUST / MUST NOT, metrics, anti-patterns). The HLD remains the implementation sketch (schema, phased slices, scoring helpers). When they conflict, **update the HLD to match GDS-001** — do not invent a third model.
 
@@ -90,6 +90,8 @@ These inform intent. Treat cited outcomes as **design analogies**, not audited e
 | Lifetime medal | Trailblazer, Visa Veteran, First 90 Days, 1 Year on Journey | Player Card shelf | Long-horizon identity. |
 
 Shelf filtering MUST use `isJourneyShelfMedal`, `shelfJourneyBadgeLabels`, and `honourBadgeIds` in `lib/services/reputation_scoring.dart` as the single source of truth.
+
+**Visual niche:** shelf medals use **Relocation toolkit** clay icons (not generic trophies). Unique motif per shelf id — see [badges-of-honour.md](./badges-of-honour.md).
 
 **Celebration:** stage completion MUST open a congrats sheet with Progress Card deep link (optional share). MUST NOT use a snackbar as the hero celebration.
 

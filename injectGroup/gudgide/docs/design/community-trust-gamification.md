@@ -4,6 +4,7 @@
 **Status:** Implemented (MVP) — Tier 1 rooms + reactions + AI audit + Player Card + tier unlocks shipped; BigQuery archive / corpus watcher remain separate board items  
 **HLD parent:** [../architecture.md](../architecture.md)  
 **Governing standard (policy):** [gudgide-gamification-standard.md](./gudgide-gamification-standard.md) (GDS-001) — MUST / MUST NOT, metrics, as-built vs remaining  
+**Badge visual niche:** [badges-of-honour.md](./badges-of-honour.md) (GDS-BADGE-001) — Relocation toolkit clay icons; unique shelf motifs  
 **Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [ai-verification-cache.md](./ai-verification-cache.md) · [journey-curriculum.md](./journey-curriculum.md) · [moderation-strikes.md](./moderation-strikes.md)
 
 ## Goal
@@ -209,7 +210,7 @@ Opened from Profile avatar / nametag tap.
 | --- | --- |
 | Progress ring | Points toward next tier (Silver → Gold → Sovereign) |
 | Impact metrics | Helped N members; estimated hours saved; AI-verified accuracy % |
-| Badges of honour | Auto collection of stage/lifetime Journey + reputation medals as **3D medal tiles with marks** (stage number / glyph). Visible to owner and visitors. No pin UX. |
+| Badges of honour | Auto collection of stage/lifetime Journey + reputation medals as **distinct 3D relocation-toolkit sticker kits** (shape + motif + mark). Visible to owner and visitors. No pin UX. See [badges-of-honour.md](./badges-of-honour.md). |
 | Tier label | Silver Contributor / Gold Guide / Sovereign Advisor |
 
 Honour ids (compat field): `users/{uid}.pinnedBadgeIds: string[≤24]` — full collection synced from Journey shelf medals (not a 3-pin shelf).

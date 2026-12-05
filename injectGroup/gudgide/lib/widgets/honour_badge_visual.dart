@@ -91,7 +91,7 @@ HonourBadgeVisual honourBadgeVisual(String badgeId) {
         rim: Color(0xFFF6E0BB),
         accent: GudGideColors.goldBright,
         motif: HonourBadgeMotif.passport,
-        brandIcon: GudgideBrandIcon.phaseTravel,
+        brandIcon: GudgideBrandIcon.badgePassport,
         restTiltDegrees: 5,
       );
     case 'First 90 Days':
@@ -102,7 +102,7 @@ HonourBadgeVisual honourBadgeVisual(String badgeId) {
         rim: Color(0xFFF6E0BB),
         accent: Color(0xFFFCBF49),
         motif: HonourBadgeMotif.calendar,
-        brandIcon: GudgideBrandIcon.phaseSettle,
+        brandIcon: GudgideBrandIcon.badgeCalendar90,
         restTiltDegrees: -4,
       );
     case '1 Year on Journey':
@@ -113,7 +113,7 @@ HonourBadgeVisual honourBadgeVisual(String badgeId) {
         rim: Color(0xFFFFF6E8),
         accent: Color(0xFFC45C26),
         motif: HonourBadgeMotif.trophy,
-        brandIcon: GudgideBrandIcon.streakFire,
+        brandIcon: GudgideBrandIcon.badgeSapling,
         restTiltDegrees: 7,
       );
     case 'housing_sage':
@@ -124,7 +124,7 @@ HonourBadgeVisual honourBadgeVisual(String badgeId) {
         rim: Color(0xFFF6E0BB),
         accent: GudGideColors.goldBright,
         motif: HonourBadgeMotif.house,
-        brandIcon: GudgideBrandIcon.phaseSettle,
+        brandIcon: GudgideBrandIcon.badgeHousingKey,
         restTiltDegrees: -5,
       );
     case 'nmc_exam_guide':
@@ -135,7 +135,7 @@ HonourBadgeVisual honourBadgeVisual(String badgeId) {
         rim: Color(0xFFF6E0BB),
         accent: Color(0xFFE8B86D),
         motif: HonourBadgeMotif.exam,
-        brandIcon: GudgideBrandIcon.phasePrepare,
+        brandIcon: GudgideBrandIcon.badgeExam,
         restTiltDegrees: 6,
       );
     case 'top_5_contributor':
@@ -194,7 +194,7 @@ HonourBadgeVisual _stageVisual(int n) {
         rim: Color(0xFFFFF6E8),
         accent: Color(0xFFC45C26),
         motif: HonourBadgeMotif.mark,
-        brandIcon: GudgideBrandIcon.macroWealth,
+        brandIcon: GudgideBrandIcon.badgeCertificate,
         restTiltDegrees: 8,
       );
     case 3:
@@ -238,19 +238,19 @@ HonourBadgeVisual _stageVisual(int n) {
         rim: Color(0xFFFFF6E8),
         accent: Color(0xFF2F6F4E),
         motif: HonourBadgeMotif.mark,
-        brandIcon: GudgideBrandIcon.discoverSupport,
+        brandIcon: GudgideBrandIcon.badgeFamily,
         restTiltDegrees: 5,
       );
     case 7:
     default:
-      return HonourBadgeVisual(
+      return const HonourBadgeVisual(
         shape: HonourBadgeShape.diamond,
-        fillTop: const Color(0xFFF0D78C),
+        fillTop: Color(0xFFF0D78C),
         fillBottom: GudGideColors.primary,
-        rim: const Color(0xFFFFF6E8),
-        accent: const Color(0xFFC45C26),
+        rim: Color(0xFFFFF6E8),
+        accent: Color(0xFFC45C26),
         motif: HonourBadgeMotif.mark,
-        brandIcon: GudgideBrandIcon.macroWealth,
+        brandIcon: GudgideBrandIcon.badgeWealthGrowth,
         restTiltDegrees: -8,
       );
   }
