@@ -271,6 +271,6 @@ await functions.httpsCallable('partnerUpsertRule')({
 - ISO 27001 / 42001 certification programme
 - IAA-regulated adviser partnership contracts (after the Apple App Store gate)
 - B2B offering (after the Apple App Store gate)
-- Live checkout (Paystack, Stripe, Play Billing, iOS IAP) and App Check
+- Live checkout (Paystack, Stripe, Play Billing) and App Check — iOS Plus IAP already live
 - University recruitment referral agreements
 - Companies House SIC adds: 85609, 78109, 78300

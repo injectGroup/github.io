@@ -12,7 +12,7 @@
   "primaryCategory": "Lifestyle",
   "secondaryCategory": "Education",
   "whatsNew": "Welcome to gudgide 1.0 \u2014 AI companion, community chat, Journey milestones, Discover directory, and Workspace for your UK diaspora path.",
-  "reviewNotes": "No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile \u2192 UK/NG details \u2192 test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default; Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly \u2014 use Sandbox Apple ID, tick the cooling-off box, Upgrade; Restore purchases and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.",
+  "reviewNotes": "No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile \u2192 UK/NG details \u2192 test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default (Plus is not gifted); Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly \u2014 Sandbox Apple ID, tick cooling-off, Upgrade; Privacy Policy, Terms of Use, Restore purchases, and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.",
   "screenshotCaptions": [
     {
       "id": "01_launch",

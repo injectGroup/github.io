@@ -1,6 +1,6 @@
 # Pricing and billing — free tier, AI metering, Plus
 
-**Status:** v1 foundation shipped (metering, caps, server-owned plan tier). **iOS Plus IAP** is wired (`com.gudgide.gudgide.plus.monthly` + `confirmApplePurchase`). Web Paystack/Stripe and Play Billing remain follow-ups — see [Not in this pass](#not-in-this-pass). Setup: [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md).
+**Status:** v1 foundation shipped (metering, caps, server-owned plan tier). **iOS Plus IAP** is live (`com.gudgide.gudgide.plus.monthly` + `confirmApplePurchase`). **`plusForAllUntilPayments` is false** — Free is default; Plus requires Apple purchase (or staff grant). Web Paystack/Stripe and Play Billing remain follow-ups — see [Not in this pass](#not-in-this-pass). Setup: [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md).
 **Stack:** Flutter + Cloud Firestore + Cloud Functions + Vertex Gemini
 **Related:** [legal-and-subscriptions.md](./legal-and-subscriptions.md) · [assisted-applications.md](./assisted-applications.md) · [architecture.md](../architecture.md) · [operations.md](../operations.md)
 
@@ -58,7 +58,7 @@ Docs carry `expireAt`; add a Firestore TTL policy on `onboardingThrottle` and `o
 
 - `firestore.rules` rejects client writes to both on update, and requires a new profile to start `free` (or absent).
 - The Flutter client no longer writes `planTier`.
-- Until payments ship, staff grant or revoke with `node functions/scripts/grantPlan.js <uid> plus [days]` / `... free`.
+- Staff can still grant or revoke with `node functions/scripts/grantPlan.js <uid> plus [days]` / `... free` (or Admin → Ops tools) for support / corridors without store billing yet.
 - Rules tests: `test/firestore_rules/profile_protection.test.js`.
 
 ## Payment rails (design only)
@@ -82,7 +82,7 @@ Refunds: web payments follow [legal-and-subscriptions.md](./legal-and-subscripti
 
 Tracked as Yuzu tasks: web Paystack/Stripe, Play Billing, App Check. iOS IAP client + receipt confirm are in tree; ASC product + Secret Manager `APPLE_IAP_SHARED_SECRET` (see [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md)) must be live before Sandbox purchases succeed.
 
-Plan shows CCR-style start-now acknowledgement before Upgrade; Manage subscription opens Apple’s subscription page. DMCCA renewal reminders and web rails remain open.
+Plan shows CCR-style start-now acknowledgement before Upgrade; Privacy Policy + Terms of Use; Restore purchases; Manage subscription opens Apple’s subscription page. DMCCA renewal reminders and web rails remain open.
 
 ## Hidden until the Apple gate is passed
 

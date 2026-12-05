@@ -55,10 +55,8 @@ void main() {
         DateTime.now().subtract(const Duration(days: 2)),
       ),
     }, uid: 'u1');
-    // Why: while every member is Plus, the profile ignores the stored expiry.
-    expect(
-      profile.planTier,
-      FeatureFlags.plusForAllUntilPayments ? PlanTier.plus : PlanTier.free,
-    );
+    // Why: Plus-for-all is off — expired prepaid passes fall back to Free.
+    expect(profile.planTier, PlanTier.free);
+    expect(FeatureFlags.plusForAllUntilPayments, isFalse);
   });
 }

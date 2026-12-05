@@ -50,14 +50,12 @@ service cloud.firestore {
     // Why: Plus entitlement. An open-ended grant (no planExpiresAt) stays Plus;
     // a prepaid pass counts only until planExpiresAt. Mirrors effectiveTier() in
     // functions/lib/aiQuota.js so rules, server and client agree on expiry.
-    // Why: until full subscription checkout ships for every corridor/platform,
-    // every member counts as Plus. Keep in step with
-    // PLUS_FOR_ALL_UNTIL_PAYMENTS (functions/lib/featureFlags.js) and
-    // FeatureFlags.plusForAllUntilPayments (lib/core/feature_flags.dart).
-    // Why true: iOS IAP alone is not enough — turn off with the other two
-    // switches when paid entitlement is the only path.
+    // Why: keep in step with PLUS_FOR_ALL_UNTIL_PAYMENTS
+    // (functions/lib/featureFlags.js) and FeatureFlags.plusForAllUntilPayments
+    // (lib/core/feature_flags.dart). Why false: Apple Plus IAP is live; paid
+    // entitlement is the only Plus path for App Review.
     function plusForAllUntilPayments() {
-      return true;
+      return false;
     }
 
     function isPlusMember() {

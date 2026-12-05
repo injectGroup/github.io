@@ -27,11 +27,13 @@ Screenshots ready in:
 - [ ] Secondary category: **Education** (still placeholder — set manually)
 - [ ] Privacy Policy URL: `https://gudgide.web.app/privacy` (App Privacy / compliance — set manually)
 - Also: `/terms`, `/protection`, `/community-rules`; Play Data Safety: `PLAY_DATA_SAFETY.md`
+- **Terms of Use (subscriptions):** `https://gudgide.web.app/terms` — also openable in-app from Plan (Privacy Policy + Terms of Use). Put the Terms URL in App Description or Custom EULA field if ASC asks.
 - Privacy Manifest: `ios/Runner/PrivacyInfo.xcprivacy` (Required Reason APIs)
+- **Binary gates (code, 2026-12-05):** Plus-for-all **off** (real Free → Upgrade IAP); Plan has Privacy + Terms + Restore; unused background `fetch` removed from Info.plist.
 
 ## Age Rating
 - [ ] Set Up Age Rating → answer for social/chat + location; no unrestricted web, no gambling.
-- Typical: **12+** or **17+** if unrestricted user-generated chat; prefer accurate questionnaire.
+- Product is **18+** in-app; UGC chat → expect **17+** on the questionnaire unless Apple’s form maps lower. Prefer accurate answers over a lower rating.
 
 ## Content Rights
 - [ ] Does not contain third-party content / or has rights as applicable.

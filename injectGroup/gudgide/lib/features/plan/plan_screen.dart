@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/iap_products.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
+import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/iap_service.dart';
@@ -279,22 +280,40 @@ class _PlanScreenState extends State<PlanScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _busy ? null : _restore,
-                    child: const Text('Restore purchases'),
-                  ),
-                ),
               ],
-              if (_iosStore && isPlus)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _openManageSubscriptions,
-                    child: const Text('Manage subscription'),
+              // Why: Guideline 3.1.2 — Privacy + Terms must be reachable from
+              // the subscription surface before / after purchase.
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 0,
+                children: [
+                  TextButton(
+                    onPressed: () => LegalDocumentScreen.open(
+                      context,
+                      LegalDocKind.privacy,
+                    ),
+                    child: const Text('Privacy Policy'),
                   ),
-                ),
+                  TextButton(
+                    onPressed: () => LegalDocumentScreen.open(
+                      context,
+                      LegalDocKind.terms,
+                    ),
+                    child: const Text('Terms of Use'),
+                  ),
+                  if (_iosStore)
+                    TextButton(
+                      onPressed: _busy ? null : _restore,
+                      child: const Text('Restore purchases'),
+                    ),
+                  if (_iosStore && isPlus)
+                    TextButton(
+                      onPressed: _openManageSubscriptions,
+                      child: const Text('Manage subscription'),
+                    ),
+                ],
+              ),
               if (_statusLine != null) ...[
                 const SizedBox(height: 8),
                 Text(

@@ -65,15 +65,13 @@ void main() {
   });
 
   test('isPlusMember reads the profile tier (and Plus-for-all switch)', () {
-    // Why: while every member is Plus, a Free-stored profile still counts.
-    expect(
-      isPlusMember(UserProfile(uid: 'u1')),
-      FeatureFlags.plusForAllUntilPayments,
-    );
+    // Why: with Plus-for-all off, Free-stored profiles stay Free until IAP.
+    expect(isPlusMember(UserProfile(uid: 'u1')), isFalse);
     expect(
       isPlusMember(UserProfile(uid: 'u1', planTier: PlanTier.plus)),
       isTrue,
     );
+    expect(FeatureFlags.plusForAllUntilPayments, isFalse);
   });
 
   test('journeyNeedsMarkArrived when Stage 3 done and Stage 4 locked', () {

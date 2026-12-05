@@ -83,11 +83,11 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- Why: FCM → APNs delivery while backgrounded / force-quit. -->
+	<!-- Why: FCM → APNs only. Do not declare background fetch — unused and
+	     Guideline 2.5.4 rejects undeclared/unnecessary background modes. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
-		<string>fetch</string>
 	</array>
 	<!-- Why: standard HTTPS/Firebase only — declare so App Store Connect skips the encryption questionnaire. -->
 	<key>ITSAppUsesNonExemptEncryption</key>

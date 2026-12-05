@@ -13,7 +13,7 @@ gudgide is a community and AI guide for people moving between Nigeria and the UK
 3. **Unlock Community Lounge (Guideline 1.2):** After account creation, open **Profile → UK details or NG details**. Complete phone, address, any test ID number (e.g. `ASC-REVIEW-0001`), and any photo — we do **not** check government databases. When identity shows **100%**, open **Chat** → Community Lounge.
 4. Community chat: on another member's message, tap **Report** (or press and hold). The sheet has reasons, a note, and **Block this member**. AI replies have **Report this reply**.
 5. AI guide: ask any question. Before the first answer, reply **"I agree"** (or **"I don't agree"** to keep the guide silent). Settings → **AI guide** toggles this.
-6. **Plan / IAP:** Profile or nav → **Plan**. Free is default. Tick the cooling-off acknowledgement, then **Upgrade** for Plus (Sandbox). **Restore purchases** and **Manage subscription** are on the same screen.
+6. **Plan / IAP:** Profile or nav → **Plan**. Free is default (Plus is not gifted). Tick the cooling-off acknowledgement, then **Upgrade** for Plus (Sandbox Apple ID). **Privacy Policy**, **Terms of Use**, **Restore purchases**, and **Manage subscription** (after purchase) are on the same screen. Product id: `com.gudgide.gudgide.plus.monthly`.
 7. Discover (after identity 100%): Near Me radius/categories; Settlement Essentials → **Find an immigration adviser (OISC)**.
 8. Community Rules (section 6) cover reporting/blocking. Privacy Policy (section 4) covers the AI processor.
 
