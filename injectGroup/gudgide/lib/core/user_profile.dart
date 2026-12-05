@@ -116,6 +116,7 @@ class UserProfile {
     this.emailNotificationsEnabled = true,
     this.notificationVibrationEnabled = true,
     this.aiAppAgencyEnabled = true,
+    this.emailLoginOtpEnabled = false,
     this.messageNotificationSoundId = 'tide',
     this.systemNotificationSoundId = 'haze',
     this.staffJobTitle = '',
@@ -216,6 +217,11 @@ class UserProfile {
   /// capabilities (Workspace, Profile fields, deep links). Off = advise +
   /// deep-link only — no profile/Workspace mutations. Independent of AI consent.
   bool aiAppAgencyEnabled;
+
+  /// When true, password sign-in also requires a 6-digit email confirmation
+  /// code (Settings → Sign-in and security). Opt-in; registration OTP stays
+  /// mandatory either way. Transactional — ignores [emailNotificationsEnabled].
+  bool emailLoginOtpEnabled;
 
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;
@@ -496,6 +502,7 @@ class UserProfile {
     'messageNotificationSoundId': messageNotificationSoundId,
     'systemNotificationSoundId': systemNotificationSoundId,
     'aiAppAgencyEnabled': aiAppAgencyEnabled,
+    'emailLoginOtpEnabled': emailLoginOtpEnabled,
     'staffJobTitle': staffJobTitle,
     'staffDepartment': staffDepartment,
     'staffDepartmentId': staffDepartmentId,
@@ -599,6 +606,8 @@ class UserProfile {
           data['notificationVibrationEnabled'] != false,
       // Why: missing field means full app agency stays on (product default).
       aiAppAgencyEnabled: data['aiAppAgencyEnabled'] != false,
+      // Why: missing field = opt-out so existing members are not surprised.
+      emailLoginOtpEnabled: data['emailLoginOtpEnabled'] == true,
       messageNotificationSoundId:
           (data['messageNotificationSoundId'] as String?)?.trim().isNotEmpty ==
                   true
@@ -683,6 +692,7 @@ class UserProfile {
     bool? emailNotificationsEnabled,
     bool? notificationVibrationEnabled,
     bool? aiAppAgencyEnabled,
+    bool? emailLoginOtpEnabled,
     String? messageNotificationSoundId,
     String? systemNotificationSoundId,
     String? staffJobTitle,
@@ -739,6 +749,7 @@ class UserProfile {
       notificationVibrationEnabled: notificationVibrationEnabled ??
           this.notificationVibrationEnabled,
       aiAppAgencyEnabled: aiAppAgencyEnabled ?? this.aiAppAgencyEnabled,
+      emailLoginOtpEnabled: emailLoginOtpEnabled ?? this.emailLoginOtpEnabled,
       messageNotificationSoundId:
           messageNotificationSoundId ?? this.messageNotificationSoundId,
       systemNotificationSoundId:

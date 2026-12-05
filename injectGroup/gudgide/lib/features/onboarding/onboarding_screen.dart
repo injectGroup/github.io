@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
@@ -243,6 +243,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   /// True after Firebase Auth holds the account (register or sign-in).
   bool _accountCreated = false;
+
+  /// True when awaitOtp is a login email confirmation (not registration verify).
+  bool _awaitingLoginOtp = false;
 
   /// Password / existing-account stages are secret inputs; this switches the
   /// composer to plain chat so the user can ask for a change.
@@ -1746,7 +1749,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _resendOtp(String aiText) async {
-    final debugCode = await _auth.sendRegistrationOtp(widget.session);
+    final debugCode = _awaitingLoginOtp
+        ? await _auth.sendLoginOtp(widget.session)
+        : await _auth.sendRegistrationOtp(widget.session);
     if (!mounted) return;
     final base = aiText.isNotEmpty
         ? aiText
@@ -2409,6 +2414,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _afterSignedInExistingAccount() async {
     final email = widget.session.profile.email;
     final verified = widget.session.profile.emailVerified;
+    final loginOtpRequired = widget.session.loginOtpPending ||
+        (verified && widget.session.profile.emailLoginOtpEnabled);
     if (widget.session.deletionCancelledThisSession && mounted) {
       widget.session.deletionCancelledThisSession = false;
       TopNoticeMessenger.of(context).showSnackBar(
@@ -2421,30 +2428,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     final text = await _narrateAuth(
       stage: 'accountAuth',
-      guidanceMessage: verified
-          ? 'User signed in successfully to an existing verified account. '
-              'Tell them they are signed in and we continue onboarding.'
-          : 'User signed in successfully but email is not verified yet. '
-              'Tell them they are signed in and must enter the email confirmation number.',
+      guidanceMessage: !verified
+          ? 'User signed in successfully but email is not verified yet. '
+              'Tell them they are signed in and must enter the email confirmation number.'
+          : loginOtpRequired
+              ? 'User signed in with password; they enabled email sign-in codes. '
+                  'Tell them to enter the confirmation number we email next.'
+              : 'User signed in successfully to an existing verified account. '
+                  'Tell them they are signed in and we continue onboarding.',
       authEvent: {
         'outcome': 'signed_in',
         'email': email,
         'emailVerified': verified ? 'true' : 'false',
+        if (loginOtpRequired) 'loginOtp': 'required',
       },
-      fallback: verified
-          ? 'Welcome back — you’re signed in. Let’s keep going with your guide.'
-          : 'Welcome back — you’re signed in. Enter the confirmation number from your email next.',
+      fallback: !verified
+          ? 'Welcome back — you’re signed in. Enter the confirmation number from your email next.'
+          : loginOtpRequired
+              ? 'Welcome back — password accepted. We emailed a sign-in confirmation '
+                  'number to $email. Type or paste it here to finish signing in.'
+              : 'Welcome back — you’re signed in. Let’s keep going with your guide.',
     );
     if (!mounted) return;
 
-    if (verified) {
+    if (verified && !loginOtpRequired) {
       _resumeAfterAuth(lead: text);
+      return;
+    }
+
+    if (loginOtpRequired && verified) {
+      if (!widget.session.loginOtpPending) {
+        widget.session.beginLoginOtpChallenge();
+      }
+      final debugCode = await _auth.sendLoginOtp(widget.session);
+      if (!mounted) return;
+      setState(() {
+        _awaitingLoginOtp = true;
+        _accountCreated = true;
+        _chatMode = false;
+        _gateStage = _AccessGateStage.awaitOtp;
+      });
+      _unlockAccountComposer();
+      _pushAi(
+        debugCode == null
+            ? text
+            : '$text (Dev preview code: $debugCode)',
+      );
       return;
     }
 
     final debugCode = await _auth.sendRegistrationOtp(widget.session);
     if (!mounted) return;
     setState(() {
+      _awaitingLoginOtp = false;
       _accountCreated = true;
       _chatMode = false;
       _gateStage = _AccessGateStage.awaitOtp;
@@ -2466,10 +2502,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    final ok = await _auth.verifyRegistrationOtp(
-      session: widget.session,
-      code: normalized,
-    );
+    final ok = _awaitingLoginOtp
+        ? await _auth.verifyLoginOtp(
+            session: widget.session,
+            code: normalized,
+          )
+        : await _auth.verifyRegistrationOtp(
+            session: widget.session,
+            code: normalized,
+          );
     if (!ok) {
       final text = await _narrateAuth(
         stage: 'awaitOtp',
@@ -2485,6 +2526,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (!mounted) return;
       _pushAi(text);
+      return;
+    }
+    if (_awaitingLoginOtp) {
+      setState(() => _awaitingLoginOtp = false);
+      // Why: verifyLoginOtp already restored the shell for finished accounts.
+      if (widget.session.onboardingComplete) return;
+      final text = await _narrateAuth(
+        stage: 'accountAuth',
+        guidanceMessage:
+            'Sign-in confirmation succeeded. Congratulate them and continue.',
+        authEvent: {
+          'outcome': 'otp_verified',
+          'email': widget.session.profile.email,
+          'loginOtp': 'ok',
+        },
+        fallback: 'Sign-in confirmed — that code matched. You’re in.',
+      );
+      if (!mounted) return;
+      _resumeAfterAuth(lead: text);
       return;
     }
     if (_returning != null) {

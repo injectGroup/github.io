@@ -383,8 +383,122 @@ function buildRegistrationConfirmationEmail(opts) {
   };
 }
 
+/**
+ * Sign-in confirmation (login email OTP) — same branded shell, different copy.
+ *
+ * @param {{
+ *   code: string,
+ *   email?: string,
+ *   firstName?: string,
+ *   expiresMinutes?: number,
+ * }} opts
+ */
+function buildLoginConfirmationEmail(opts) {
+  const code = String(opts.code || "").replace(/\D/g, "").slice(0, 6);
+  const grouped = formatCodeGroups(code);
+  const safeCode = escapeHtml(code);
+  const safeGrouped = escapeHtml(grouped);
+  const expiresMinutes = Number(opts.expiresMinutes || 15);
+  const name = String(opts.firstName || "").trim();
+  const helloText = name ? `Hi ${name}` : "Sign-in confirmation";
+  const helloHtml = name ? `Hi ${escapeHtml(name)}` : "Sign-in confirmation";
+  const emailLine = opts.email
+    ? `Sent to ${escapeHtml(String(opts.email).trim().toLowerCase())}`
+    : "Your sign-in confirmation";
+
+  const subject = `gudgide sign-in code: ${code}`;
+
+  const text = [
+    helloText,
+    "",
+    "Someone is signing in to your gudgide account. Confirm with this number:",
+    "",
+    `Your confirmation number: ${code}`,
+    `(Tip: select the digits and copy — it expires in ${expiresMinutes} minutes.)`,
+    "",
+    "If this was not you, change your password in Settings and contact support.",
+    "",
+    `Open the app: ${APP_URL}`,
+    `Need help? ${SUPPORT_EMAIL}`,
+    "",
+    "—",
+    "gudgide · AI and community powered support for the diaspora",
+    SITE_URL,
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:${GOLD.cream};color:${GOLD.ink};font-family:Georgia,'Times New Roman',serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+    Your gudgide sign-in code is ${safeCode}. It expires in ${expiresMinutes} minutes.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GOLD.cream};padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid ${GOLD.wash};">
+          <tr>
+            <td style="padding:28px 28px 8px 28px;text-align:center;background:linear-gradient(180deg,${GOLD.creamDeep} 0%,#ffffff 100%);">
+              <img src="cid:${CID.logo}" width="56" height="56" alt="gudgide" style="display:inline-block;border:0;border-radius:14px;">
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:${GOLD.primary};font-weight:700;">gudgide</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 20px 0 20px;">
+              <img src="cid:${CID.hero}" width="560" alt="gudgide guardian shapes protecting your account" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;">
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 8px 28px;text-align:center;">
+              <h1 style="margin:0;font-size:36px;line-height:1.1;letter-spacing:-0.03em;color:${GOLD.ink};font-weight:700;">
+                ${helloHtml}
+              </h1>
+              <p style="margin:16px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.45;color:${GOLD.muted};">
+                Enter this number in the app to finish signing in.
+              </p>
+              <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">
+                ${emailLine}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 28px 28px 28px;" align="center">
+              <div style="display:inline-block;background:${GOLD.primary};color:#ffffff;border-radius:16px;padding:20px 28px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:36px;letter-spacing:0.28em;font-weight:700;user-select:all;-webkit-user-select:all;">
+                ${safeGrouped}
+              </div>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#807667;">
+                Expires in ${expiresMinutes} minutes · Digits only: ${safeCode}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 28px 28px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#807667;text-align:center;">
+              If you did not try to sign in, change your password and contact ${SUPPORT_EMAIL}.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return {
+    subject,
+    text,
+    html,
+    attachments: emailAttachments(),
+  };
+}
+
 module.exports = {
   buildRegistrationConfirmationEmail,
+  buildLoginConfirmationEmail,
   emailAttachments,
   resolvePathwayCopy,
   PATHWAY_COPY,

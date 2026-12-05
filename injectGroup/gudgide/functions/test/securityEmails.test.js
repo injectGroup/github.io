@@ -9,6 +9,7 @@ const {
 } = require("../lib/brandedEmail");
 const {
   buildRegistrationConfirmationEmail,
+  buildLoginConfirmationEmail,
 } = require("../lib/registrationEmailHtml");
 const {
   RESET_LIMITS,
@@ -75,12 +76,21 @@ test("security emails use the warrior hero, other emails keep the bots hero", ()
       verifyUrl: "https://x.test/v",
     }),
     buildRegistrationConfirmationEmail({ code: "123456", email: "a@b.co" }),
+    buildLoginConfirmationEmail({ code: "654321", email: "a@b.co" }),
   ];
   for (const mail of security) {
     assert.ok(heroFiles(mail).includes(WARRIORS), mail.subject);
     assert.ok(!heroFiles(mail).includes(BOTS), mail.subject);
     assert.match(mail.html, /gudgide-warriors-hero@cid/);
   }
+  const loginMail = buildLoginConfirmationEmail({
+    code: "654321",
+    email: "ada@example.com",
+    firstName: "Ada",
+  });
+  assert.match(loginMail.subject, /654321/);
+  assert.match(loginMail.text, /Sign-in confirmation|Hi Ada/i);
+  assert.match(loginMail.html, /654321|654 321/);
   const welcome = buildSignupWelcomeEmail({ firstName: "Ada" });
   assert.ok(heroFiles(welcome).includes(BOTS));
   assert.ok(!heroFiles(welcome).includes(WARRIORS));

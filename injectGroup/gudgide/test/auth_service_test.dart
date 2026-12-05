@@ -178,6 +178,61 @@ void main() {
     expect(session.onboardingBlocker, OnboardingBlocker.location);
   });
 
+  test(
+      'FakeAccountAuth login OTP pref blocks shell until code matches',
+      () async {
+    final auth = FakeAccountAuth()
+      ..seedAccount(
+        email: 'ada@example.com',
+        password: 'password123',
+        emailLoginOtpEnabled: true,
+      );
+    final session = SessionState();
+
+    await auth.signInWithEmailPassword(
+      session: session,
+      email: 'ada@example.com',
+      password: 'password123',
+    );
+
+    expect(session.profile.emailLoginOtpEnabled, isTrue);
+    expect(session.loginOtpPending, isTrue);
+    expect(session.onboardingComplete, isFalse);
+
+    await auth.sendLoginOtp(session);
+    final ok = await auth.verifyLoginOtp(
+      session: session,
+      code: '123 456',
+    );
+
+    expect(ok, isTrue);
+    expect(session.loginOtpPending, isFalse);
+    expect(session.onboardingComplete, isTrue);
+  });
+
+  test('FakeAccountAuth persists email login OTP preference', () async {
+    final auth = FakeAccountAuth()
+      ..seedAccount(email: 'ada@example.com', password: 'password123');
+    final session = SessionState();
+    await auth.signInWithEmailPassword(
+      session: session,
+      email: 'ada@example.com',
+      password: 'password123',
+    );
+
+    session.setEmailLoginOtpEnabled(true);
+    await auth.persistEmailLoginOtpPref(session);
+
+    final again = SessionState();
+    await auth.signInWithEmailPassword(
+      session: again,
+      email: 'ada@example.com',
+      password: 'password123',
+    );
+    expect(again.profile.emailLoginOtpEnabled, isTrue);
+    expect(again.loginOtpPending, isTrue);
+  });
+
   group('password reset', () {
     test('records a reset for a known account', () async {
       final auth = FakeAccountAuth()

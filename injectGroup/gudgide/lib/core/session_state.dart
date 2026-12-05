@@ -125,6 +125,10 @@ class SessionState extends ChangeNotifier {
   /// Pending OTP shown only when Cloud Function returns a debug code.
   String? pendingDebugOtp;
 
+  /// True after password sign-in when [UserProfile.emailLoginOtpEnabled] and
+  /// the emailed login code has not been confirmed yet. Blocks the shell.
+  bool loginOtpPending = false;
+
   bool get canJoinCommunityChat =>
       identityLevel >= 100 && !banned && !vpnLocked;
 
@@ -305,9 +309,28 @@ class SessionState extends ChangeNotifier {
     registrationFlowStarted = false;
     profileRegistrationNudgeShown = false;
     pendingDebugOtp = null;
+    loginOtpPending = false;
     accountStatus = null;
     deletionCancelledThisSession = false;
     notifyListeners();
+  }
+
+  /// Hold the shell after password auth until [clearLoginOtpChallenge].
+  void beginLoginOtpChallenge() {
+    loginOtpPending = true;
+    onboardingComplete = false;
+    notifyListeners();
+  }
+
+  /// Login email code matched — restore shell access for finished accounts.
+  void clearLoginOtpChallenge({required bool restoreShell}) {
+    loginOtpPending = false;
+    pendingDebugOtp = null;
+    if (restoreShell) {
+      restoreCompletedOnboarding();
+    } else {
+      notifyListeners();
+    }
   }
 
   void markProfileRegistrationNudgeShown() {
@@ -630,6 +653,11 @@ class SessionState extends ChangeNotifier {
 
   void setAiAppAgencyEnabled(bool value) {
     profile.aiAppAgencyEnabled = value;
+    notifyListeners();
+  }
+
+  void setEmailLoginOtpEnabled(bool value) {
+    profile.emailLoginOtpEnabled = value;
     notifyListeners();
   }
 

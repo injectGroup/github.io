@@ -135,6 +135,7 @@ const {
 } = require("./lib/mail");
 const {
   buildRegistrationConfirmationEmail,
+  buildLoginConfirmationEmail,
 } = require("./lib/registrationEmailHtml");
 const {
   buildSignupWelcomeEmail,
@@ -2446,6 +2447,7 @@ exports.sendRegistrationOtp = onCall(
     await db.collection("emailOtps").doc(uid).set({
       hash: hashOtp(code),
       email,
+      purpose: "registration",
       pathway,
       corridor,
       expiresAt,
@@ -2548,6 +2550,11 @@ exports.verifyRegistrationOtp = onCall(
       return { verified: false };
     }
     const data = snap.data();
+    // Why: login OTPs share the doc id; reject so a sign-in code cannot
+    // mark emailVerified via the registration callable.
+    if (data?.purpose === "login") {
+      return { verified: false, reason: "wrong_purpose" };
+    }
     if (!data || data.expiresAt < Date.now()) {
       return { verified: false, reason: "expired" };
     }
@@ -2653,6 +2660,132 @@ exports.verifyRegistrationOtp = onCall(
     return { verified: true, reportingEmail: REPORTING_EMAIL };
   }
 );
+
+/**
+ * Emails a 6-digit sign-in confirmation when the member enabled login OTP.
+ * Reuses emailOtps/{uid} with purpose=login (separate from registration).
+ */
+exports.sendLoginOtp = onCall(
+  {
+    secrets: [mailPass],
+    timeoutSeconds: 30,
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    const uid = request.auth.uid;
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userData = userSnap.exists ? userSnap.data() || {} : {};
+    if (userData.emailLoginOtpEnabled !== true) {
+      throw new HttpsError(
+        "failed-precondition",
+        "login_otp_not_enabled"
+      );
+    }
+    const email = String(
+      request.data?.email || request.auth.token.email || ""
+    )
+      .trim()
+      .toLowerCase();
+    if (!email) {
+      throw new HttpsError("invalid-argument", "email required");
+    }
+
+    const code = generateOtp();
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    const firstName = String(request.data?.firstName || "")
+      .trim()
+      .split(/\s+/)[0];
+    await db.collection("emailOtps").doc(uid).set({
+      hash: hashOtp(code),
+      email,
+      purpose: "login",
+      expiresAt,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    let emailed = false;
+    let mailMeta = null;
+    let mailError = null;
+    try {
+      const pass = mailPass.value();
+      const branded = buildLoginConfirmationEmail({
+        code,
+        email,
+        firstName,
+        expiresMinutes: 15,
+      });
+      mailMeta = await sendMail({
+        mailPass: pass,
+        to: email,
+        subject: branded.subject,
+        text: branded.text,
+        html: branded.html,
+        attachments: branded.attachments,
+        bccReporting: false,
+      });
+      emailed = true;
+    } catch (err) {
+      mailError = err?.message || String(err);
+      console.error("sendLoginOtp_mail_failed", mailError);
+    }
+
+    try {
+      await createAdminNotification(db, {
+        type: "otp_sent",
+        title: "Login OTP sent",
+        body: `${email} · sign-in confirmation awaiting entry`,
+        deepLink: `admin.customer.${uid}`,
+        sourceId: `login_otp_${uid}`,
+        priority: "normal",
+      });
+    } catch (e) {
+      console.warn("admin_notif_login_otp_failed", e?.message || String(e));
+    }
+
+    const returnCode =
+      process.env.OTP_RETURN_CODE === "true" && emailed === false;
+    return {
+      sent: true,
+      emailed,
+      ...(mailMeta ? { messageId: mailMeta.messageId } : {}),
+      ...(mailError && !emailed ? { mailError: "delivery_failed" } : {}),
+      ...(returnCode ? { debugCode: code } : {}),
+    };
+  }
+);
+
+exports.verifyLoginOtp = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  const rawCode = String(request.data?.code || "").trim();
+  const digitsOnly = rawCode.replace(/\D/g, "");
+  const matched =
+    digitsOnly.length === 6 ? digitsOnly : (rawCode.match(/\d{6}/) || [])[0];
+  const code = matched || "";
+  if (!/^\d{6}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "code must be 6 digits");
+  }
+  const snap = await db.collection("emailOtps").doc(uid).get();
+  if (!snap.exists) {
+    return { verified: false };
+  }
+  const data = snap.data();
+  if (!data || data.purpose !== "login") {
+    return { verified: false, reason: "wrong_purpose" };
+  }
+  if (data.expiresAt < Date.now()) {
+    return { verified: false, reason: "expired" };
+  }
+  if (data.hash !== hashOtp(code)) {
+    return { verified: false, reason: "mismatch" };
+  }
+  await db.collection("emailOtps").doc(uid).delete();
+  return { verified: true };
+});
 
 /**
  * Branded password-reset email (replaces Firebase's default template).

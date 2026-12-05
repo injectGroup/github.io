@@ -54,6 +54,7 @@ Firebase Auth's default templates are **not used**: Functions mint the action li
 | Password reset | Branded reset link (`sendPasswordResetEmail`, public callable, security hero) | — (the link is a credential, never BCC'd) |
 | Sign-in email change | Branded verify link to the new address (`sendEmailChangeVerification`, needs re-auth within 10 min, security hero) | — |
 | Registration OTP | Branded confirmation (`sendRegistrationOtp`, security hero) | Separate `[otp-sent]` ops report (no code, no customer replica) |
+| Login email OTP (opt-in) | Branded sign-in code (`sendLoginOtp` / `verifyLoginOtp`, purpose=`login` on `emailOtps`) when `users.emailLoginOtpEnabled` | Admin Inbox `otp_sent` notice; no customer BCC |
 | Signup verified | Welcome after `verifyRegistrationOtp` | Separate `[signup]` ops report |
 | Payment / Plus / advisor | Branded receipt via `reportPaymentEvent` | Separate `[payment]` ops report |
 | HITL escalation / distress | — | Branded `[alert:escalation]` |

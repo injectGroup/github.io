@@ -67,6 +67,15 @@ abstract class AccountAuthClient {
     required String code,
   });
 
+  /// Emails a sign-in confirmation number when login email OTP is enabled.
+  Future<String?> sendLoginOtp(SessionState session);
+
+  /// Confirms the login email code and clears [SessionState.loginOtpPending].
+  Future<bool> verifyLoginOtp({
+    required SessionState session,
+    required String code,
+  });
+
   /// Removes a just-created, still-unconfirmed account so the user can sign up
   /// again with a corrected email. Refuses once the email is verified.
   Future<void> discardUnverifiedAccount(SessionState session);
@@ -104,6 +113,9 @@ class FakeAccountAuth implements AccountAuthClient {
   /// email → whether Start exploring finished (not merely email verified).
   final Map<String, bool> _onboardingComplete = {};
 
+  /// email → optional login email OTP preference.
+  final Map<String, bool> _emailLoginOtpEnabled = {};
+
   /// email → persisted access-gate progress for incomplete resumes.
   final Map<String, ({bool location, bool age, bool vpn})> _accessGate = {};
 
@@ -117,6 +129,7 @@ class FakeAccountAuth implements AccountAuthClient {
     required String password,
     bool emailVerified = true,
     bool? onboardingComplete,
+    bool emailLoginOtpEnabled = false,
     bool locationGranted = false,
     bool legalAgeConfirmed = false,
     bool vpnAttestedClear = false,
@@ -128,6 +141,7 @@ class FakeAccountAuth implements AccountAuthClient {
     _uids[key] = uid;
     final finished = onboardingComplete ?? emailVerified;
     _onboardingComplete[key] = finished;
+    _emailLoginOtpEnabled[key] = emailLoginOtpEnabled;
     _accessGate[key] = (
       location: finished || locationGranted,
       age: finished || legalAgeConfirmed,
@@ -185,20 +199,32 @@ class FakeAccountAuth implements AccountAuthClient {
     }
     final uid = _uids[key] ?? 'fake-uid';
     final verified = _emailVerified[key] ?? false;
+    final loginOtpOn = _emailLoginOtpEnabled[key] == true;
     final existingName = session.profile.fullLegalName.trim();
     session.applyProfile(
       session.profile.copyWith(
         uid: uid,
         email: key,
         emailVerified: verified,
+        emailLoginOtpEnabled: loginOtpOn,
         fullLegalName: existingName.isNotEmpty ? existingName : 'Returning User',
       ),
     );
     // Why: mirrors AuthService.loadProfileInto — only finished intake enters
     // the shell; verified-but-stuck accounts resume the access gate.
-    if (SessionState.shouldEnterShellFromProfile(
+    final finished = SessionState.shouldEnterShellFromProfile(
       storedOnboardingComplete: _onboardingComplete[key] == true,
-    )) {
+    );
+    if (finished && verified && loginOtpOn) {
+      // Why: password alone is not enough when the member opted into email codes.
+      session.beginLoginOtpChallenge();
+      final gate = _accessGate[key];
+      session.applyAccessGateFromProfile(
+        locationGranted: gate?.location ?? true,
+        legalAgeConfirmed: gate?.age ?? true,
+        vpnAttestedClear: gate?.vpn ?? true,
+      );
+    } else if (finished) {
       session.restoreCompletedOnboarding();
     } else {
       final gate = _accessGate[key];
@@ -264,6 +290,32 @@ class FakeAccountAuth implements AccountAuthClient {
     }
     session.setPendingDebugOtp(null);
     return true;
+  }
+
+  @override
+  Future<String?> sendLoginOtp(SessionState session) async {
+    session.setPendingDebugOtp(debugOtp);
+    return debugOtp;
+  }
+
+  @override
+  Future<bool> verifyLoginOtp({
+    required SessionState session,
+    required String code,
+  }) async {
+    final normalized = normalizeRegistrationOtp(code);
+    if (normalized == null || normalized != debugOtp) return false;
+    final email = session.profile.email.trim().toLowerCase();
+    final restoreShell = _onboardingComplete[email] == true;
+    session.clearLoginOtpChallenge(restoreShell: restoreShell);
+    return true;
+  }
+
+  /// Persist login-OTP preference for Fake tests / offline Settings.
+  Future<void> persistEmailLoginOtpPref(SessionState session) async {
+    final key = session.profile.email.trim().toLowerCase();
+    if (key.isEmpty) throw StateError('not_signed_in');
+    _emailLoginOtpEnabled[key] = session.profile.emailLoginOtpEnabled;
   }
 
   @override
@@ -446,6 +498,14 @@ class AuthService implements AccountAuthClient {
     if (session.isScheduledForDeletion) {
       await cancelAccountDeletion(session);
     }
+
+    // Why: opt-in login email OTP — password succeeded but shell waits on code.
+    // Cold-start restore skips this (trusted session); only password sign-in.
+    if (session.profile.emailLoginOtpEnabled &&
+        session.profile.emailVerified &&
+        session.onboardingComplete) {
+      session.beginLoginOtpChallenge();
+    }
   }
 
   /// Re-authenticate, then schedule soft-delete via Cloud Function.
@@ -593,6 +653,97 @@ class AuthService implements AccountAuthClient {
       }
       return false;
     }
+  }
+
+  /// Requests a sign-in confirmation number (login email OTP preference).
+  @override
+  Future<String?> sendLoginOtp(SessionState session) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('not_signed_in');
+    }
+    try {
+      final callable = _functions.httpsCallable('sendLoginOtp');
+      final fullName = session.profile.fullLegalName.trim();
+      final firstName = fullName.isEmpty
+          ? ''
+          : fullName.split(RegExp(r'\s+')).first;
+      final result = await callable.call(<String, dynamic>{
+        'email': session.profile.email,
+        if (firstName.isNotEmpty) 'firstName': firstName,
+      });
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final debugCode = kDebugMode ? data['debugCode'] as String? : null;
+      session.setPendingDebugOtp(debugCode);
+      return debugCode;
+    } on FirebaseFunctionsException catch (e) {
+      if (kDebugMode) {
+        final code = _localOtpFallback();
+        session.setPendingDebugOtp(code);
+        return code;
+      }
+      if (e.code == 'unavailable' || e.code == 'not-found') {
+        debugPrint('login_otp_unavailable: ${e.code} ${e.message}');
+        return null;
+      }
+      rethrow;
+    } catch (_) {
+      if (kDebugMode) {
+        final code = _localOtpFallback();
+        session.setPendingDebugOtp(code);
+        return code;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> verifyLoginOtp({
+    required SessionState session,
+    required String code,
+  }) async {
+    final trimmed = normalizeRegistrationOtp(code);
+    if (trimmed == null) return false;
+
+    final user = _auth.currentUser;
+
+    // Why: beginLoginOtpChallenge only runs when onboarding was already
+    // complete, so a matched code always restores the shell.
+    void accept() => session.clearLoginOtpChallenge(restoreShell: true);
+
+    if (session.pendingDebugOtp != null && session.pendingDebugOtp == trimmed) {
+      accept();
+      return true;
+    }
+
+    if (user == null) return false;
+
+    try {
+      final callable = _functions.httpsCallable('verifyLoginOtp');
+      final result = await callable.call(<String, dynamic>{'code': trimmed});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final ok = data['verified'] == true;
+      if (ok) accept();
+      return ok;
+    } on FirebaseFunctionsException catch (_) {
+      if (session.pendingDebugOtp == trimmed) {
+        accept();
+        return true;
+      }
+      return false;
+    }
+  }
+
+  /// Saves [UserProfile.emailLoginOtpEnabled] without rewriting identity fields.
+  Future<void> persistEmailLoginOtpPref(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) {
+      throw StateError('not_signed_in');
+    }
+    await _db.collection('users').doc(uid).set({
+      'emailLoginOtpEnabled': session.profile.emailLoginOtpEnabled,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   @override

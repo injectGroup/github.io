@@ -530,6 +530,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () =>
                           ChangeEmailScreen.open(context, session: session),
                     ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Email sign-in confirmation'),
+                      subtitle: Text(
+                        session.profile.emailVerified
+                            ? 'Require a 6-digit code emailed to you after '
+                                'your password'
+                            : 'Verify your email first to turn this on',
+                      ),
+                      value: session.profile.emailLoginOtpEnabled,
+                      onChanged: !session.profile.emailVerified
+                          ? null
+                          : (on) => _saveEmailLoginOtpSwitch(on),
+                    ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Password'),
@@ -711,6 +725,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save AI app help. Try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveEmailLoginOtpSwitch(bool enabled) async {
+    if (!session.profile.emailVerified) return;
+    final previous = session.profile.emailLoginOtpEnabled;
+    session.setEmailLoginOtpEnabled(enabled);
+    try {
+      await AuthService().persistEmailLoginOtpPref(session);
+    } catch (e) {
+      debugPrint('settings_email_login_otp_save_failed: ${e.runtimeType}');
+      session.setEmailLoginOtpEnabled(previous);
+      if (!mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save email sign-in confirmation. Try again.',
+          ),
         ),
       );
     }
