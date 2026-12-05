@@ -198,4 +198,75 @@ void main() {
     expect(loaded.tier, ReputationTier.silver);
     expect(loaded.topBadgeId, 'Visa Veteran');
   });
+
+  test('communityTrustPercentLabel stays Building until evidence', () {
+    expect(
+      communityTrustPercentLabel(
+        trustScore: 40,
+        helpfulCount: 0,
+        aiVerifiedCount: 0,
+      ),
+      'Building',
+    );
+    expect(
+      communityTrustPercentLabel(
+        trustScore: 12.5,
+        helpfulCount: 5,
+        aiVerifiedCount: 0,
+      ),
+      '12.5%',
+    );
+    expect(
+      communityTrustPercentLabel(
+        trustScore: 20,
+        helpfulCount: 0,
+        aiVerifiedCount: 2,
+      ),
+      '20%',
+    );
+  });
+
+  test('Silver accent and Sovereign listing clamps match GDS unlocks', () {
+    expect(
+      normalizeProfileAccent(
+        tier: ReputationTier.member,
+        accent: 'goldWash',
+      ),
+      'standard',
+    );
+    expect(
+      normalizeProfileAccent(
+        tier: ReputationTier.silver,
+        accent: 'goldWash',
+      ),
+      'goldWash',
+    );
+    expect(
+      normalizeProfileAccent(
+        tier: ReputationTier.gold,
+        accent: 'not-a-theme',
+      ),
+      'standard',
+    );
+    expect(
+      normalizeMentorshipListingActive(
+        tier: ReputationTier.gold,
+        active: true,
+      ),
+      isFalse,
+    );
+    expect(
+      normalizeMentorshipListingActive(
+        tier: ReputationTier.sovereign,
+        active: true,
+      ),
+      isTrue,
+    );
+    expect(reputationTierAllowsProfileAccent(ReputationTier.member), isFalse);
+    expect(reputationTierAllowsProfileAccent(ReputationTier.silver), isTrue);
+    expect(
+      reputationTierAllowsMentorshipListing(ReputationTier.sovereign),
+      isTrue,
+    );
+  });
 }

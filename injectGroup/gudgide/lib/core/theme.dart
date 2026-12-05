@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/typography.dart';
 
 /// Soft chrome copy — page titles, section labels, guideline intros.
@@ -85,6 +85,37 @@ abstract final class GudGideColors {
   static const tertiaryContainerLight = Color(0xFFD7E3D1);
   /// Raised sage panel for dark tertiary containers.
   static const tertiaryContainerDark = Color(0xFF354632);
+
+  /// Silver+ Profile hero wash (goldWash) — light.
+  static const profileAccentGoldWashLight = Color(0x33C9A227);
+  /// Silver+ Profile hero wash (goldWash) — dark.
+  static const profileAccentGoldWashDark = Color(0x33B48307);
+  /// Silver+ Profile hero wash (sage) — light.
+  static const profileAccentSageWashLight = Color(0x33D7E3D1);
+  /// Silver+ Profile hero wash (sage) — dark.
+  static const profileAccentSageWashDark = Color(0x33354632);
+}
+
+/// Soft Profile hero wash for a Silver+ [profileAccent] id.
+///
+/// Returns null for `standard` so the scaffold background stays unchanged.
+Color? profileAccentWashColor(
+  String accent, {
+  required Brightness brightness,
+}) {
+  final dark = brightness == Brightness.dark;
+  switch (accent.trim()) {
+    case 'goldWash':
+      return dark
+          ? GudGideColors.profileAccentGoldWashDark
+          : GudGideColors.profileAccentGoldWashLight;
+    case 'sage':
+      return dark
+          ? GudGideColors.profileAccentSageWashDark
+          : GudGideColors.profileAccentSageWashLight;
+    default:
+      return null;
+  }
 }
 
 /// Phone-first type / touch scale (~iOS 17pt body, comfortable inputs).

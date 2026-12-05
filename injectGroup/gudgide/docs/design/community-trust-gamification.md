@@ -283,11 +283,13 @@ Policy-level **as-built vs remaining** matrix: [GDS-001 §10](./gudgide-gamifica
 | 0 | This design + architecture index | Done |
 | 1 | Dual-axis model + scoring helpers + user reputation fields | **As-built** |
 | 2 | Player Card UI (Journey badges + empty reputation) | **As-built** |
-| 3 | Tier 1 multi-user chat | Existing board — **required** |
-| 4 | Two-speed AI verification | Existing board — **required** |
-| 5 | Nametag + peer reactions | After 3 |
-| 6 | AI audit loop | After 3 + 4 |
-| 7 | Live tier unlocks + Sovereign listing | After reputation accrues; payouts later |
+| 3 | Tier 1 multi-user chat | **As-built** |
+| 4 | Two-speed AI verification | **As-built** (keep hardening) |
+| 5 | Nametag + peer reactions | **As-built** |
+| 6 | AI audit loop | **As-built** |
+| 7 | Live tier unlocks + Sovereign listing | **As-built (gated)** — advisors flag; payouts deferred |
+
+Policy matrix: [GDS-001 §10](./gudgide-gamification-standard.md#10-as-built-vs-remaining-rollout).
 
 ---
 

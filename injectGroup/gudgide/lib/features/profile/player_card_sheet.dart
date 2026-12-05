@@ -148,14 +148,11 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
         final toNext = pointsToNextTier(rep.points);
         final tierLabel = reputationTierLabel(rep.tier);
         final honour = _honourBadges;
-        final trustRaw = formatTrustDisplay(
+        final trustDisplay = communityTrustPercentLabel(
           trustScore: rep.trustScore,
           helpfulCount: rep.helpfulCount,
           aiVerifiedCount: rep.aiVerifiedCount,
         );
-        final trustDisplay = trustDisplayIsBuilding(trustRaw)
-            ? 'Building'
-            : '$trustRaw%';
 
         return Material(
           color: scheme.surface,
@@ -290,7 +287,10 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                         trailing: rep.tier == ReputationTier.member
                             ? null
                             : DropdownButton<String>(
-                                value: profile.profileAccent,
+                                value: normalizeProfileAccent(
+                                  tier: rep.tier,
+                                  accent: profile.profileAccent,
+                                ),
                                 underline: const SizedBox.shrink(),
                                 items: const [
                                   DropdownMenuItem(
@@ -308,8 +308,18 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                                 ],
                                 onChanged: (v) async {
                                   if (v == null) return;
+                                  if (!reputationTierAllowsProfileAccent(
+                                    rep.tier,
+                                  )) {
+                                    return;
+                                  }
+                                  final next = normalizeProfileAccent(
+                                    tier: rep.tier,
+                                    accent: v,
+                                  );
                                   widget.session.patchProfile(
-                                    (cur) => cur.copyWith(profileAccent: v),
+                                    (cur) =>
+                                        cur.copyWith(profileAccent: next),
                                   );
                                   await AuthService().persistProfile(
                                     widget.session,
@@ -333,16 +343,27 @@ class _PlayerCardSheetState extends State<PlayerCardSheet> {
                               : 'Reach 250 points for direct advisor support.',
                         ),
                         _UnlockCard(
-                          locked: rep.tier != ReputationTier.sovereign,
+                          locked: !reputationTierAllowsMentorshipListing(
+                            rep.tier,
+                          ),
                           title: 'Sovereign · Verified Partner listing',
-                          body: rep.tier == ReputationTier.sovereign
+                          body: reputationTierAllowsMentorshipListing(rep.tier)
                               ? 'List paid 1:1 mentorship (Gudgide 10% platform cut when payouts go live).'
                               : 'Reach 1,000 points for Verified Partner status.',
-                          trailing: rep.tier != ReputationTier.sovereign
+                          trailing: !reputationTierAllowsMentorshipListing(
+                                  rep.tier)
                               ? null
                               : Switch(
-                                  value: profile.mentorshipListingActive,
+                                  value: normalizeMentorshipListingActive(
+                                    tier: rep.tier,
+                                    active: profile.mentorshipListingActive,
+                                  ),
                                   onChanged: (v) async {
+                                    if (!reputationTierAllowsMentorshipListing(
+                                      rep.tier,
+                                    )) {
+                                      return;
+                                    }
                                     widget.session.patchProfile(
                                       (cur) => cur.copyWith(
                                         mentorshipListingActive: v,
@@ -504,12 +525,11 @@ class _MemberCardSheetState extends State<MemberCardSheet> {
     required int helpfulCount,
     required int aiVerifiedCount,
   }) {
-    final raw = formatTrustDisplay(
+    return communityTrustPercentLabel(
       trustScore: trust,
       helpfulCount: helpfulCount,
       aiVerifiedCount: aiVerifiedCount,
     );
-    return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
   }
 
   @override

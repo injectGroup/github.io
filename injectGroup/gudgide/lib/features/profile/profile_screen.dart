@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
@@ -106,14 +106,15 @@ class ProfileScreen extends StatelessWidget {
               photoBytes: session.profilePhotoBytes,
               identityPercent: session.identityLevel,
               level: p.reputation.level,
-              trustLabel: () {
-                final raw = formatTrustDisplay(
-                  trustScore: p.reputation.trustScore,
-                  helpfulCount: p.reputation.helpfulCount,
-                  aiVerifiedCount: p.reputation.aiVerifiedCount,
-                );
-                return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
-              }(),
+              trustLabel: communityTrustPercentLabel(
+                trustScore: p.reputation.trustScore,
+                helpfulCount: p.reputation.helpfulCount,
+                aiVerifiedCount: p.reputation.aiVerifiedCount,
+              ),
+              profileAccent: normalizeProfileAccent(
+                tier: p.reputation.tier,
+                accent: p.profileAccent,
+              ),
               onFeedback: () =>
                   showMenuFeedback(context, session, 'Profile'),
               onOpenPlayerCard: () => PlayerCardSheet.open(
@@ -815,6 +816,7 @@ class _ProfileHero extends StatelessWidget {
     required this.identityPercent,
     required this.level,
     required this.trustLabel,
+    required this.profileAccent,
     required this.onFeedback,
     required this.onOpenPlayerCard,
     required this.onEditName,
@@ -833,6 +835,8 @@ class _ProfileHero extends StatelessWidget {
   final int level;
   /// "Building" or "N%" — never a fake 50% floor.
   final String trustLabel;
+  /// Silver+ accent id (`standard` | `goldWash` | `sage`).
+  final String profileAccent;
   final VoidCallback onFeedback;
   final VoidCallback onOpenPlayerCard;
   final VoidCallback onEditName;
@@ -846,6 +850,13 @@ class _ProfileHero extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // Why: flush with scaffold — no page title; avatar/name carry identity.
     final pageBg = Theme.of(context).scaffoldBackgroundColor;
+    final accentWash = profileAccentWashColor(
+      profileAccent,
+      brightness: Theme.of(context).brightness,
+    );
+    final headerFill = accentWash == null
+        ? pageBg
+        : Color.alphaBlend(accentWash, pageBg);
 
     return Column(
       children: [
@@ -859,7 +870,7 @@ class _ProfileHero extends StatelessWidget {
               ClipPath(
                 clipper: const _ProfileHeaderWaveClipper(),
                 child: ColoredBox(
-                  color: pageBg,
+                  color: headerFill,
                   child: SizedBox(
                     width: double.infinity,
                     height: 120,

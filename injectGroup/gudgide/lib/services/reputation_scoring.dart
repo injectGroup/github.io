@@ -296,6 +296,58 @@ String formatTrustDisplay({
 /// Whether [formatTrustDisplay] returned the Building label (not a number).
 bool trustDisplayIsBuilding(String display) => display == 'Building';
 
+/// Community Trust UI: "Building" or "N%" / "N.N%" (same rule as Player Card).
+///
+/// Why: Settings and Profile must not show a raw trustScore before evidence —
+/// that looks like a fake floor and breaks GDS-001.
+String communityTrustPercentLabel({
+  required double trustScore,
+  required int helpfulCount,
+  required int aiVerifiedCount,
+}) {
+  final raw = formatTrustDisplay(
+    trustScore: trustScore,
+    helpfulCount: helpfulCount,
+    aiVerifiedCount: aiVerifiedCount,
+  );
+  return trustDisplayIsBuilding(raw) ? 'Building' : '$raw%';
+}
+
+/// Silver+ custom profile accents (Player Card unlock).
+const Set<String> kProfileAccentIds = {
+  'standard',
+  'goldWash',
+  'sage',
+};
+
+/// Silver Contributor and above may pick a non-standard [profileAccent].
+bool reputationTierAllowsProfileAccent(ReputationTier tier) =>
+    tier != ReputationTier.member;
+
+/// Sovereign Advisor may advertise a mentorship listing (payments deferred).
+bool reputationTierAllowsMentorshipListing(ReputationTier tier) =>
+    tier == ReputationTier.sovereign;
+
+/// Clamp accent to standard when Member or when the id is unknown.
+String normalizeProfileAccent({
+  required ReputationTier tier,
+  required String accent,
+}) {
+  if (!reputationTierAllowsProfileAccent(tier)) return 'standard';
+  final id = accent.trim();
+  if (id.isEmpty || !kProfileAccentIds.contains(id)) return 'standard';
+  return id;
+}
+
+/// Mentorship listing only sticks for Sovereign; otherwise force off.
+bool normalizeMentorshipListingActive({
+  required ReputationTier tier,
+  required bool active,
+}) {
+  if (!reputationTierAllowsMentorshipListing(tier)) return false;
+  return active;
+}
+
 /// Peer Helpful / Verified reaction — always +1, never negative.
 int pointsForPeerReaction() => ReputationThresholds.peerReactionPoints;
 

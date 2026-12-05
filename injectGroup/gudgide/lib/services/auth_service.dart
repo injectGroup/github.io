@@ -16,6 +16,7 @@ import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 
 /// Pull a 6-digit confirmation code from free-text (paste / spaces / punctuation).
 ///
@@ -669,6 +670,27 @@ class AuthService implements AccountAuthClient {
   }) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
+    // Why: Silver themes + Sovereign listing are client-persisted fields;
+    // clamp here so a Member cannot keep unlocks after a rules/UI miss
+    // (server reputation.tier remains Functions-owned).
+    final tier = session.profile.reputation.tier;
+    final accent = normalizeProfileAccent(
+      tier: tier,
+      accent: session.profile.profileAccent,
+    );
+    final listing = normalizeMentorshipListingActive(
+      tier: tier,
+      active: session.profile.mentorshipListingActive,
+    );
+    if (accent != session.profile.profileAccent ||
+        listing != session.profile.mentorshipListingActive) {
+      session.patchProfile(
+        (cur) => cur.copyWith(
+          profileAccent: accent,
+          mentorshipListingActive: listing,
+        ),
+      );
+    }
     final stamps = stampFields.toSet();
     await _db.collection('users').doc(uid).set({
       ...session.profile.toFirestore(),

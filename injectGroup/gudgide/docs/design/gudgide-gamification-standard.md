@@ -250,12 +250,18 @@ Do **not** treat Phases 1–2 as greenfield. Reconcile board work against this m
 | Workspace streak + external pause + falling-behind rescue | **As-built** | See [workspace.md](./workspace.md) |
 | Reminder one-shots + Journey next-action gating | **As-built** | Local OS + ACT contracts |
 | Congrats sheet + Progress Card deep link | **As-built / enforce** | Keep snackbar-as-hero rejected |
-| Tier 1 multi-user rooms | **Dependency** | Required before live peer reactions |
-| Nametag trust + peer Helpful/Verified | **Remaining** | After real multi-author rooms |
-| AI audit loop (+5 / +0) | **Remaining** | After two-speed verification gate |
-| Meaningful Gold / Sovereign unlocks driven by accrued points | **Remaining** | After reputation accrues |
+| Tier 1 multi-user rooms | **As-built** | `CommunityChatService` + room chips |
+| Nametag trust + peer Helpful/Verified | **As-built** | `reactToMessage`; Building/Trust copy on nametag + Settings |
+| AI audit loop (+5 / +0) | **As-built** | Async audit + rate-limited notes; keep endorsement spam limits |
+| Silver unlock (themes + question priority) | **As-built** | Accent wash on Profile hero; priority on room questions; clamp on persist |
+| Gold HITL ping / Sovereign listing UI | **As-built (gated)** | Behind `FeatureFlags.advisors` until Apple gate; listing interest only |
+| GDS §9 success metrics instrumentation | **Backlog** | Board: `[BACKLOG] GDS-001 success metrics instrumentation` |
+| Topic / Top 1% density badges | **Deferred** | Gate until corridor N≥100 |
+| Threshold retune (50 / 250 / 1000) | **Deferred** | After telemetry |
 | Opt-in time-boxed contribution challenges | **Optional later** | No permanent global helper leaderboard |
-| Sovereign Partner listing + payments | **Deferred** | Listing/interest first; money when T&S ready |
+| Sovereign Partner payouts | **Deferred** | Listing/interest first; money when T&S ready |
+
+**Rules follow-up (escalation):** client clamp of `profileAccent` / `mentorshipListingActive` is in place; Firestore rules that refuse Member writes of unlock fields still need human approval if tightened.
 
 ---
 

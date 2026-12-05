@@ -25,6 +25,7 @@ import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
@@ -567,8 +568,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(
                         session.banned
                             ? 'Chat access removed after $kMaxStrikes strikes'
-                            : '${session.banStrikes}/$kMaxStrikes · '
-                                  'Trust Score ${session.profile.reputation.trustScore.round()}',
+                            : '${session.banStrikes}/$kMaxStrikes · Trust '
+                                  '${communityTrustPercentLabel(
+                                    trustScore:
+                                        session.profile.reputation.trustScore,
+                                    helpfulCount: session
+                                        .profile.reputation.helpfulCount,
+                                    aiVerifiedCount: session
+                                        .profile.reputation.aiVerifiedCount,
+                                  )}',
                       ),
                     ),
                   ],
