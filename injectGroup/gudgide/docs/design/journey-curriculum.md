@@ -130,6 +130,8 @@ Task workspace opens lean: the Journey is **welcomed once** (overview `openingWe
 
 **ACT proof policy (guided freedom):** On every action ask, urge the real-world step. Prefer chat attach when media helps; if they decline, accept clear Reply here confirmation. Appointments: ask date/ref → calendar + preferred remind. Do not invent a mandatory upload gate — guide the LLM; do not script-lock it. Canonical coach copy: `ACT PROOF POLICY` in `functions/lib/vertexAgent.js`.
 
+**Conditional settle/career completion:** Many Stage 2–6 steps (Council Tax, utilities, tenancy deposit, dentist, driving, translations, licence conversion, pension/payslip/tax code, Self Assessment title, family sponsor, ILR tracker, family school) complete via **do the action** *or* a clear **not applicable / included / not needed / not planning** confirmation — same pattern as TV Licence and TB not-required. Keep tasks visible; do not hide by rent type. Titles and act `proofHint`s must stay in sync across `journey_catalog.dart` and Dart/JS act contracts.
+
 **Pathway purity:** Student titles and companion scripts stay study/enrolment framed through Stages 1–4. Worker employment framing stays on Worker tasks. Intentional Student career steps live in Stage 5 (`s5-students-work-rules`, `s5-students-land-job-search`, …) — not mixed into Stage 3 slash titles.
 
 **Pathway depth (Stage 1–3 audit):** Journey-complete = Student, Worker, Family, British citizen, Nigerian citizen. Chat-assisted = Asylum, Visitor, Temporary/Religious, Innovator, Ancestry/YMS, Other (`s1-chat-assisted-pathway` + Overview banner). See `journey_pathway_completeness.dart`.

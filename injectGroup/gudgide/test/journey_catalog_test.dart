@@ -555,4 +555,42 @@ void main() {
     expect(citizen, contains('s3-landing-cash'));
     expect(citizen, isNot(contains('s3-tb-test')));
   });
+
+  test('Conditional settle/career steps use check wording and N/A openingAsks', () {
+    JourneyTaskDef byId(String id) =>
+        JourneyCatalog.allTasks.firstWhere((t) => t.id == id);
+
+    expect(byId('s4-council-tax').title, contains('Check Council Tax'));
+    expect(
+      byId('s4-council-tax').openingAsk!.toLowerCase(),
+      isNot(contains('have you registered')),
+    );
+    expect(
+      byId('s4-council-tax').openingAsk!.toLowerCase(),
+      contains('exemption'),
+    );
+
+    expect(byId('s4-utilities').title, contains('Check utilities'));
+    expect(byId('s4-dentist').title, contains('Check dentist'));
+    expect(byId('s4-driving-licence').title, contains('Check driving'));
+    expect(byId('s2-translations').title, contains('Check if you need'));
+    expect(
+      byId('s2-translations').openingAsk!.toLowerCase(),
+      contains('already in english'),
+    );
+    expect(byId('s5-license').title, contains('Check if you need'));
+    expect(byId('s5-self-assessment').title, contains('Check if you need'));
+    expect(byId('s5-pension').title.toLowerCase(), contains('when employed'));
+    expect(byId('s5-payslip').title.toLowerCase(), contains('when you have'));
+    expect(byId('s5-tax-code').title.toLowerCase(), contains('when employed'));
+    expect(byId('s6-family-sponsor').title, contains('Check family sponsorship'));
+    expect(
+      byId('s6-citizen-sponsor-family').title,
+      contains('Check sponsoring family'),
+    );
+    expect(
+      byId('s4-tenancy-rights').openingAsk!.toLowerCase(),
+      contains('halls'),
+    );
+  });
 }

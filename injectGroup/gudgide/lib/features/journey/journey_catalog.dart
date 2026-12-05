@@ -727,13 +727,18 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's2-translations',
       stageId: 'stage-2',
-      title: 'Get certified translations',
+      title: 'Check if you need certified translations',
       kind: JourneyTaskKind.learn,
       excludedPathways: ['britishCitizen'],
       learnBody:
-          'List documents that are not in English, such as certificates, bank statements and civil records. Check the current rule on GOV.UK. Use a translator who can certify their work.',
+          'List any documents that are not in English (certificates, bank '
+          'statements, civil records). If everything you will submit is already '
+          'in English, confirm that — you do not need translations. Check the '
+          'current rule on GOV.UK. Use a translator who can certify their work '
+          'when you do need one.',
       openingAsk:
-          'Which of your documents are not in English?',
+          'Do any of your key documents need an English translation, or are '
+          'they already in English?',
     ),
     const JourneyTaskDef(
       id: 's2-workers-salary-threshold',
@@ -1475,7 +1480,12 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       trackKey: 'arrival_track',
       trackId: 'family',
-      learnBody: 'Cover school and childcare.',
+      learnBody:
+          'Cover school and childcare when you have school-age children or need '
+          'childcare. If nobody needs a school place or childcare yet, confirm '
+          'that clearly so this step can complete.',
+      openingAsk:
+          'Do you need a school place or childcare, or is that not needed yet?',
     ),
     const JourneyTaskDef(
       id: 's4-advisor-lease',
@@ -1486,12 +1496,16 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's4-council-tax',
       stageId: 'stage-4',
-      title: 'Register for Council Tax',
+      title: 'Check Council Tax for your address',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Contact your local council when you move in to register. Ask about discounts or exemptions, for example for full-time students. Check the current rule on GOV.UK.',
+          'Confirm whether you must register for Council Tax at this address, '
+          'or whether a full-time student exemption applies, or whether your '
+          'landlord, halls, or all-inclusive rent already covers it. Check the '
+          'current rule on GOV.UK — do not invent fees or exemptions.',
       openingAsk:
-          'Have you registered with your local council yet?',
+          'For this address, do you need to register for Council Tax, claim a '
+          'student exemption, or does landlord/halls already cover it?',
     ),
     const JourneyTaskDef(
       id: 's4-tv-licence',
@@ -1506,32 +1520,41 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's4-driving-licence',
       stageId: 'stage-4',
-      title: 'Use or exchange your driving licence',
+      title: 'Check driving licence rules',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Check the rules for your licence: whether you can exchange it, how long you can drive on it, and when you must take UK tests. Check the current rule on GOV.UK.',
+          'Check the rules for your licence: whether you can exchange it, how '
+          'long you can drive on it, and when you must take UK tests — or '
+          'confirm you will not drive yet. Check the current rule on GOV.UK.',
       openingAsk:
-          'Which country issued your licence, and when did you arrive?',
+          'Will you drive in the UK soon, and which country issued your licence?',
     ),
     const JourneyTaskDef(
       id: 's4-dentist',
       stageId: 'stage-4',
-      title: 'Register with a dentist',
+      title: 'Check dentist registration',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Search for NHS practices taking new patients and call several. Ask about waiting times and costs, and about urgent care in the meantime.',
+          'Search for NHS practices taking new patients and call several, or '
+          'confirm you already have cover / will use private care / are '
+          'deferring for now. Ask about waiting times and costs, and about '
+          'urgent care in the meantime.',
       openingAsk:
-          'Have you looked for an NHS dentist near you?',
+          'Have you found an NHS dentist, deferred for now, or already have cover?',
     ),
     const JourneyTaskDef(
       id: 's4-utilities',
       stageId: 'stage-4',
-      title: 'Set up utilities and broadband',
+      title: 'Check utilities and broadband',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Take meter readings on day one, find out which suppliers serve your address, and open or transfer each account. Check whether any bills are included in your rent.',
+          'Take meter readings on day one when meters are your responsibility. '
+          'Find out which suppliers serve your address, and open or transfer '
+          'each account you need — or confirm which bills (and broadband) are '
+          'already included in rent or halls.',
       openingAsk:
-          'Which utilities are included in your rent and which do you need to open?',
+          'Which utilities are included in your rent or halls, and which do you '
+          'still need to open?',
     ),
     const JourneyTaskDef(
       id: 's4-tenancy-rights',
@@ -1541,11 +1564,13 @@ class JourneyCatalog {
       learnBody:
           'Stage 3 already ran Path A written-terms AI on the draft. Now confirm '
           'your deposit is in an approved protection scheme and you received the '
-          'scheme details. Understand right-to-rent checks and notice rules, and '
-          'know where to get help. Check the current rule on GOV.UK — this is not '
-          'a second lease red-flag review.',
+          'scheme details — or confirm halls / no deposit / no private tenancy '
+          'so deposit protection does not apply. Understand right-to-rent checks '
+          'and notice rules, and know where to get help. Check the current rule '
+          'on GOV.UK — this is not a second lease red-flag review.',
       openingAsk:
-          'Has your landlord told you which scheme protects your deposit?',
+          'Is your deposit in a protection scheme, or are you in halls / with '
+          'no deposit / no private tenancy?',
     ),
     const JourneyTaskDef(
       id: 's4-mobile-phone',
@@ -1648,9 +1673,14 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's5-license',
       stageId: 'stage-5',
-      title: 'License conversion and onboarding plan',
+      title: 'Check if you need licence conversion',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover licence conversion steps and dates.',
+      learnBody:
+          'Map licence conversion or onboarding steps with dates when your role '
+          'needs a UK licence or registration. If your role does not need '
+          'conversion, confirm that clearly.',
+      openingAsk:
+          'Does your target role need a UK licence conversion, or not for your role?',
     ),
     const JourneyTaskDef(
       id: 's5-credit',
@@ -1662,9 +1692,14 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's5-tax-code',
       stageId: 'stage-5',
-      title: 'Workplace rights and tax code audit',
+      title: 'Workplace rights and tax code (when employed)',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover your tax code and payslips.',
+      learnBody:
+          'Cover your tax code and workplace rights on a payslip or offer when '
+          'you are on UK payroll. If you are not employed in the UK yet, confirm '
+          'that and revisit when you start.',
+      openingAsk:
+          'Do you have a UK tax code on a payslip or offer yet, or not on payroll?',
     ),
     const JourneyTaskDef(
       id: 's5-students-work-rules',
@@ -1753,35 +1788,45 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's5-pension',
       stageId: 'stage-5',
-      title: 'Understand workplace pension enrolment',
+      title: 'Understand workplace pension (when employed)',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Find out whether your employer enrols you automatically, what comes out of your pay, and what happens if you opt out. Check the current rule on GOV.UK.',
+          'When you have a UK employer, find out whether they enrol you '
+          'automatically, what comes out of your pay, and what happens if you '
+          'opt out. If you have no UK employer yet, confirm that. Check the '
+          'current rule on GOV.UK.',
       openingAsk:
-          'Has your employer told you about a workplace pension?',
+          'Has an employer told you about a workplace pension, or do you have '
+          'no UK employer yet?',
     ),
     const JourneyTaskDef(
       id: 's5-payslip',
       stageId: 'stage-5',
-      title: 'Read your payslip deductions',
+      title: 'Read your payslip deductions (when you have one)',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Go through each line of your payslip and note what each deduction is for. Query anything you do not recognise with payroll.',
+          'When you have a UK payslip, go through each line and note what each '
+          'deduction is for. Query anything you do not recognise with payroll. '
+          'If you are not on UK payroll yet, confirm that.',
       openingAsk:
-          'Which lines on your payslip are you unsure about?',
+          'Do you have a UK payslip to review, or are you not on payroll yet?',
     ),
     const JourneyTaskDef(
       id: 's5-self-assessment',
       stageId: 'stage-5',
-      title: 'Register for Self Assessment',
+      title: 'Check if you need Self Assessment',
       kind: JourneyTaskKind.learn,
       trackKey: 'career_track',
       trackId: 'side_hustle',
       excludedPathways: ['britishCitizen'],
       learnBody:
-          'Check when you must register with HMRC and file a return, and what records to keep. Check the current rule on GOV.UK. If you are on a visa, confirm self-employment is allowed first.',
+          'Check whether you must register with HMRC and file a return, and what '
+          'records to keep — or confirm Self Assessment is not required yet. '
+          'Check the current rule on GOV.UK. If you are on a visa, confirm '
+          'self-employment is allowed first.',
       openingAsk:
-          'When did you start earning outside payroll?',
+          'Do you earn outside payroll in a way that needs Self Assessment, or '
+          'is it not required yet?',
     ),
   ];
 
@@ -1800,9 +1845,14 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's6-family-sponsor',
       stageId: 'stage-6',
-      title: 'Family sponsorship threshold worksheet',
+      title: 'Check family sponsorship planning',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover current salary and dependents.',
+      learnBody:
+          'If you plan to sponsor family, cover current salary and dependents '
+          'against official thresholds. If you are not planning to sponsor now, '
+          'confirm that — you can revisit later. Check the current rule on GOV.UK.',
+      openingAsk:
+          'Are you planning to sponsor family now, or not planning to sponsor yet?',
     ),
     const JourneyTaskDef(
       id: 's6-ilr-tracker',
@@ -1811,16 +1861,25 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Settlement tracker started',
       excludedPathways: ['britishCitizen'],
-      learnBody: 'Cover trips outside the country.',
+      learnBody:
+          'If you are aiming at ILR or citizenship, start logging trips outside '
+          'the country. If you are not aiming at ILR yet, confirm that clearly.',
+      openingAsk:
+          'Are you tracking absences for ILR/citizenship, or not aiming at ILR yet?',
     ),
     const JourneyTaskDef(
       id: 's6-citizen-sponsor-family',
       stageId: 'stage-6',
       pathwayScope: 'britishCitizen',
-      title: 'Sponsoring family as a British citizen',
+      title: 'Check sponsoring family as a British citizen',
       kind: JourneyTaskKind.submitText,
       badgeOnVerify: 'Citizen sponsor plan started',
-      learnBody: 'Cover sponsor income and evidence.',
+      learnBody:
+          'If you plan to sponsor family, cover sponsor income and evidence. If '
+          'you are not planning to sponsor now, confirm that. Check the current '
+          'rule on GOV.UK.',
+      openingAsk:
+          'Are you planning to sponsor family now, or not planning yet?',
     ),
     const JourneyTaskDef(
       id: 's6-learn-family',

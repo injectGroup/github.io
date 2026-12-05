@@ -372,16 +372,22 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'school_placement',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Start council school / childcare steps; reply here with application date or place offered.',
-    proofHint: 'school/childcare application or place confirmation',
+        'Start council school / childcare steps if needed; reply with application '
+        'date or place offered, or that no school-age children / childcare is '
+        'needed yet.',
+    proofHint:
+        'school/childcare application or place confirmation, or not needed yet',
   ),
   's4-council-tax': JourneyActContract(
     taskId: 's4-council-tax',
     milestoneKey: 'council_tax',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Contact your local council to register (or ask about student exemption); reply here when registered or when you confirmed exemption.',
-    proofHint: 'registered or exemption confirmed',
+        'Confirm Council Tax for this address: register with the local council, '
+        'confirm a student exemption, or confirm landlord/halls/all-inclusive '
+        'rent already covers it; reply here when done.',
+    proofHint:
+        'registered, exemption confirmed, or landlord/halls covers it',
   ),
   's4-tv-licence': JourneyActContract(
     taskId: 's4-tv-licence',
@@ -404,15 +410,19 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'dentist',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Call NHS practices taking new patients; reply with a practice name or wait-list confirmation.',
-    proofHint: 'practice name or wait-list confirmation',
+        'Call NHS practices taking new patients, or confirm you already have '
+        'cover / will use private care / are deferring for now; reply with a '
+        'practice name, wait-list confirmation, or deferred/already-covered note.',
+    proofHint:
+        'practice name, wait-list, deferred, or already covered',
   ),
   's4-utilities': JourneyActContract(
     taskId: 's4-utilities',
     milestoneKey: 'utilities',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Open or transfer gas/electric/water/broadband as needed; reply when accounts are set (or which are included in rent).',
+        'Open or transfer gas/electric/water/broadband as needed; reply when '
+        'accounts are set, or which bills are included in rent or halls.',
     proofHint: 'utilities set up or included-in-rent note',
   ),
   's4-tenancy-rights': JourneyActContract(
@@ -420,8 +430,11 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'tenancy_rights',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm your deposit is in an approved scheme and you have the details; reply with the scheme name or that you asked your landlord.',
-    proofHint: 'deposit scheme name or landlord chase confirmation',
+        'Confirm your deposit is in an approved scheme and you have the details, '
+        'or confirm halls / no deposit / no private tenancy; reply with the '
+        'scheme name, that you asked your landlord, or the not-applicable note.',
+    proofHint:
+        'deposit scheme name, landlord chase, or halls/no deposit/no private tenancy',
   ),
   's4-mobile-phone': JourneyActContract(
     taskId: 's4-mobile-phone',
@@ -560,8 +573,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'license_conversion',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Map your licence conversion / onboarding steps with dates; reply with the plan or booked exam date.',
-    proofHint: 'conversion plan or exam date',
+        'Map licence conversion / onboarding steps with dates if your role needs '
+        'it; reply with the plan or booked exam date, or that conversion is not '
+        'needed for your role.',
+    proofHint: 'conversion plan, exam date, or not needed for my role',
   ),
   's5-credit': JourneyActContract(
     taskId: 's5-credit',
@@ -576,8 +591,10 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'tax_work_rights',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Check your tax code and workplace rights / hours on your payslip or offer; reply with the code and any issue you will raise.',
-    proofHint: 'tax code noted + rights/hours check',
+        'Check your tax code and workplace rights / hours on your payslip or '
+        'offer when employed; reply with the code and any issue you will raise, '
+        'or that you are not on UK payroll yet.',
+    proofHint: 'tax code noted + rights/hours check, or not on UK payroll yet',
   ),
   's5-side-hustle': JourneyActContract(
     taskId: 's5-side-hust',
@@ -608,16 +625,20 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'pension',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Ask payroll or check your portal for workplace pension enrolment; reply with what you found (enrolled / opted out / not yet).',
-    proofHint: 'pension status from employer',
+        'Ask payroll or check your portal for workplace pension enrolment when '
+        'employed; reply with enrolled / opted out / not yet, or that you have '
+        'no UK employer yet.',
+    proofHint:
+        'pension status from employer, or no UK employer yet',
   ),
   's5-payslip': JourneyActContract(
     taskId: 's5-payslip',
     milestoneKey: 'payslip',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Open your latest payslip and name every deduction; reply with any line you will query.',
-    proofHint: 'payslip lines reviewed',
+        'Open your latest UK payslip and name every deduction when you have one; '
+        'reply with any line you will query, or that you are not on UK payroll yet.',
+    proofHint: 'payslip lines reviewed, or not on UK payroll yet',
   ),
   's5-self-assessment': JourneyActContract(
     taskId: 's5-self-assessment',
@@ -666,24 +687,30 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'family_sponsor',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Fill the sponsor threshold worksheet with current income and dependents; reply when Draft has it.',
-    proofHint: 'sponsor worksheet in Draft',
+        'If you plan to sponsor family, fill the sponsor threshold worksheet '
+        'with current income and dependents; reply when Draft has it, or that '
+        'you are not planning to sponsor now.',
+    proofHint: 'sponsor worksheet in Draft, or not planning to sponsor now',
   ),
   's6-ilr-tracker': JourneyActContract(
     taskId: 's6-ilr-tracker',
     milestoneKey: 'ilr_tracker',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Start your absence log for settlement; reply with trips logged or that the tracker is started in Draft.',
-    proofHint: 'absence log started',
+        'Start your absence log for settlement if you are aiming at ILR; reply '
+        'with trips logged, tracker started in Draft, or that you are not '
+        'aiming at ILR yet.',
+    proofHint: 'absence log started, or not aiming at ILR yet',
   ),
   's6-citizen-sponsor-family': JourneyActContract(
     taskId: 's6-citizen-sponsor-family',
     milestoneKey: 'citizen_sponsor',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Draft your citizen sponsor income and evidence plan; reply when it is in Draft.',
-    proofHint: 'citizen sponsor plan in Draft',
+        'If you plan to sponsor family, draft your citizen sponsor income and '
+        'evidence plan; reply when it is in Draft, or that you are not planning '
+        'to sponsor now.',
+    proofHint: 'citizen sponsor plan in Draft, or not planning to sponsor now',
   ),
   's6-child-benefit': JourneyActContract(
     taskId: 's6-child-benefit',

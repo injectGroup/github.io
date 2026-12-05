@@ -130,6 +130,53 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
   assert.ok(ACT_MILESTONE_KEYS.includes("student_work_rules"));
 });
 
+test("conditional settle/career proofHints accept N/A outcomes", () => {
+  assert.match(
+    journeyActContractFor("s4-council-tax")?.proofHint || "",
+    /landlord\/halls covers|exemption/i
+  );
+  assert.match(
+    journeyActContractFor("s4-tenancy-rights")?.proofHint || "",
+    /halls|no deposit|no private tenancy/i
+  );
+  assert.match(
+    journeyActContractFor("s4-dentist")?.proofHint || "",
+    /deferred|already covered/i
+  );
+  assert.match(
+    journeyActContractFor("s5-license")?.proofHint || "",
+    /not needed for my role/i
+  );
+  assert.match(
+    journeyActContractFor("s5-pension")?.proofHint || "",
+    /no UK employer yet/i
+  );
+  assert.match(
+    journeyActContractFor("s5-payslip")?.proofHint || "",
+    /not on UK payroll yet/i
+  );
+  assert.match(
+    journeyActContractFor("s5-tax-code")?.proofHint || "",
+    /not on UK payroll yet/i
+  );
+  assert.match(
+    journeyActContractFor("s6-family-sponsor")?.proofHint || "",
+    /not planning to sponsor now/i
+  );
+  assert.match(
+    journeyActContractFor("s6-citizen-sponsor-family")?.proofHint || "",
+    /not planning to sponsor now/i
+  );
+  assert.match(
+    journeyActContractFor("s6-ilr-tracker")?.proofHint || "",
+    /not aiming at ILR yet/i
+  );
+  assert.match(
+    journeyActContractFor("s4-family-school")?.proofHint || "",
+    /not needed yet/i
+  );
+});
+
 test("sanitize accepts Stage 4–7 act milestone keys", () => {
   const clean = sanitizeRelocationMilestones({
     housing_lease: { status: "done", note: "viewed" },
