@@ -1,63 +1,38 @@
-import 'package:flutter/material.dart';
-import 'package:gudgide/core/icons/gudgide_icons.dart';
-import 'package:gudgide/core/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
-import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/honour_badge_visual.dart';
 
-/// Visual face for a Badges of honour medal — 3D brand art with a mark inside.
+/// Visual face for a Badges of honour medal — distinct 3D sticker per achievement.
 ///
-/// Why: honour collections read as medals (number/glyph on the badge), not as
-/// text chips like “Journey · Stage 1 complete”.
+/// Why: honour collections read as unique clay medals (shape + motif + mark),
+/// not as one shared PNG with only a text chip difference.
 class HonourBadgeTile extends StatelessWidget {
   const HonourBadgeTile({
     super.key,
     required this.badge,
     this.size = 88,
     this.onTap,
+    this.applyRestTilt = true,
   });
 
   final BadgeDefinition badge;
   final double size;
   final VoidCallback? onTap;
 
+  /// When false, parent animations own rotation (celebration unlock).
+  final bool applyRestTilt;
+
   @override
   Widget build(BuildContext context) {
     final face = honourBadgeFace(badge.id);
-    final markSize = size * (face.mark.length > 1 ? 0.28 : 0.36);
 
     final tile = Semantics(
       label: face.semanticLabel,
       button: onTap != null,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            AppBrandIcon(
-              GudgideBrandIcon.badgeMedal,
-              size: size,
-              semanticLabel: face.semanticLabel,
-            ),
-            // Why: ribbon + stand pull the disc below the square mid-point;
-            // Alignment.center left numbers high in the rim. Bias into the
-            // recessed gold face (~60% down the asset).
-            Align(
-              alignment: const Alignment(0, 0.28),
-              child: Text(
-                face.mark,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: markSize,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
-                  letterSpacing: face.mark.length > 1 ? -0.5 : 0,
-                  color: GudGideColors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
+      child: HonourBadgeArt(
+        badge: badge,
+        size: size,
+        applyRestTilt: applyRestTilt,
       ),
     );
 

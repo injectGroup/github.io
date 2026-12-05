@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -6,14 +6,14 @@ import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
-import 'package:gudgide/widgets/honour_badge_tile.dart';
+import 'package:gudgide/widgets/badge_unlock_celebration.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Milestone celebration when a Journey stage flips to completed.
 ///
 /// Why: snackbars bury the win; stage complete is a boundary event that should
-/// show the 3D medal with its number, deep-link to Progress Card, and soft-ask
-/// for community share.
+/// show the distinct 3D medal with unlock motion, deep-link to Progress Card,
+/// and soft-ask for community share.
 class StageCongratsSheet extends StatelessWidget {
   const StageCongratsSheet({
     super.key,
@@ -163,40 +163,34 @@ class StageCongratsSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            GudGideColors.accentCream,
-                            GudGideColors.tertiaryContainerLight
-                                .withValues(alpha: 0.7),
-                          ],
-                        ),
-                        border: Border.all(
-                          color:
-                              GudGideColors.goldBright.withValues(alpha: 0.35),
-                          width: 2,
-                        ),
-                      ),
-                      child: HonourBadgeTile(badge: medalDef, size: 168),
+                    child: BadgeUnlockCelebration(
+                      badge: medalDef,
+                      size: 176,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   Text(
                     face.semanticLabel,
                     textAlign: TextAlign.center,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: GudGideColors.infoBright,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Badge earned successfully!',
+                    textAlign: TextAlign.center,
                     style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Stage ${stage.number} · ${stage.title}',
+                    'Stage ${stage.number} · ${stage.title}\n'
+                    'Keep the momentum going — your Progress Card just grew.',
                     textAlign: TextAlign.center,
                     style: textTheme.titleMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
