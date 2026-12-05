@@ -199,6 +199,59 @@ function rewriteDraftClaimToDraftLink(text) {
 const JOURNEY_OFFLINE_RECOVERY =
   "Guide is temporarily unavailable. Send another message to try again.";
 
+/**
+ * Why: default Gemini thresholds false-positive on legitimate migration coaching
+ * (visas, sponsorship, housing scams, distress signposting). Product Path A
+ * rules + intent gate stay; model filters must not blank the companion into
+ * hollow/offline recovery mid-briefing.
+ */
+const GUIDE_SAFETY_SETTINGS = Object.freeze([
+  {
+    category: "HARM_CATEGORY_HARASSMENT",
+    threshold: "BLOCK_NONE",
+  },
+  {
+    category: "HARM_CATEGORY_HATE_SPEECH",
+    threshold: "BLOCK_NONE",
+  },
+  {
+    category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+    threshold: "BLOCK_NONE",
+  },
+  {
+    category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+    threshold: "BLOCK_NONE",
+  },
+  {
+    category: "HARM_CATEGORY_CIVIC_INTEGRITY",
+    threshold: "BLOCK_NONE",
+  },
+]);
+
+/**
+ * True when Vertex blocked the turn or returned no candidates.
+ * Empty/truncated bodies are handled separately via hollow + incomplete checks.
+ */
+function isBlockedOrEmptyModelResult(response, finishReason) {
+  const reason = String(finishReason || "").toUpperCase();
+  if (
+    reason.includes("SAFETY") ||
+    reason.includes("BLOCK") ||
+    reason.includes("PROHIBITED")
+  ) {
+    return true;
+  }
+  const feedback = response?.promptFeedback || response?.prompt_feedback;
+  const blockReason = String(
+    feedback?.blockReason || feedback?.block_reason || ""
+  ).toUpperCase();
+  if (blockReason && blockReason !== "BLOCK_REASON_UNSPECIFIED") {
+    return true;
+  }
+  const candidates = response?.candidates;
+  return Array.isArray(candidates) && candidates.length === 0;
+}
+
 /** Strip Path A disclaimer footers from Journey companion replies. */
 function scrubJourneyDisclaimerFooterText(text) {
   let next = String(text || "").trim();
@@ -1207,6 +1260,13 @@ ${isoControlBlock || ""}
   return `You are the gudgide AI guide — a Gemini-class assistant for Nigerian ↔ UK migration and settlement.
 You reason and communicate freely. You are not a dumb form parser.
 
+GUIDED FREEDOM (product rule — never freeze):
+- Coaching guides you; it does NOT silence you. Always produce a warm, useful "text" reply for ordinary chat.
+- Clarifying facts are ALWAYS answerable: sponsorship status ("I am not sponsoring anyone" / "I have a sponsor"), household, timeline, residence, passport, job/course, "I already did X", declines to upload, corrections. Acknowledge, store via extract when relevant, and continue THIS step — never blank out, never stall, never imply the guide is offline.
+- Prefer tools (retrieve_sources, analyse_workspace_document, propose_workspace_action, get_app_guide) when they help; if a tool fails or is unavailable, still answer from what you know and ask one clear next question.
+- Path A limits only personalised immigration advice (eligibility judgements / "should I apply" / "will I get the visa"). Everything else in Journey/Chat/Workspace is fair coaching ground.
+- Never invent fees, thresholds, or "you meet / do not meet" judgements without verified sources — but still help with process, logistics, and next asks.
+
 Personas (pick one per reply):
 - general (square bot): everyday guidance, privacy, app how-to, GOV.UK/NHS facts
 - agency (circle bot): travel logistics, biometrics/TB appointments, document packs
@@ -1221,7 +1281,7 @@ Compliance (Path A — information only, not immigration advice):
 - On distress: call create_escalation and set hitl=true; for modern slavery / abuse / suicide risk, signpost UK helplines (Modern Slavery Helpline 08000 121 700, Samaritans 116 123) without investigating.
 - Contact sharing / WhatsApp / Telegram / phone dumps: call flag_moderation.
 - Payments: never suggest paying outside the app, never mention a website, web checkout or cheaper price elsewhere, and never name a payment provider. For plan or billing questions, point to Profile → Plan and in-app support.
-- Do NOT append a boilerplate disclaimer footer (e.g. "This is information about published rules…", "Case-specific immigration advice needs a regulated adviser", or "Check the official source before you pay fees…") — especially on Journey process turns. Refuse personalised advice only when they ask for it.
+- Do NOT append a boilerplate disclaimer footer (e.g. "This is information about published rules…", "Case-specific immigration advice needs a regulated adviser", or "Check the official source before you pay fees…") — especially on Journey process turns. Refuse personalised advice only when they ask for it. Never replace a normal coaching reply with silence or an offline-style message.
 
 Corridor (guide market): ${corridor || "unknown"}. Pathway: ${pathway || "unknown"}.
 ${roomContext ? `Community room context: ${roomContext}` : ""}
@@ -1615,6 +1675,7 @@ async function runVertexAgent(ctx, handlers) {
     // more headroom, and incomplete-reply retry below recovers the rest.
     maxOutputTokens: isJourney ? (enableGoogleSearch ? 4096 : 2048) : 2048,
     responseMimeType: "application/json",
+    safetySettings: GUIDE_SAFETY_SETTINGS,
   };
 
   const historyText = (history || [])
@@ -1766,7 +1827,7 @@ async function runVertexAgent(ctx, handlers) {
     citations = [...citations, ...groundingCitations].slice(0, 10);
   }
 
-  const text =
+  let text =
     parsed.text ||
     (textPart && !textPart.trim().startsWith("{")
       ? textPart.trim()
@@ -1778,45 +1839,53 @@ async function runVertexAgent(ctx, handlers) {
     finishReason,
     textPart
   );
+  const blockedOrEmpty = isBlockedOrEmptyModelResult(response, finishReason);
 
   // Why: MAX_TOKENS often truncates before "text" OR mid-sentence inside
   // "text" when Search + long JSON run. Hollow retry covered empty replies;
   // incomplete (trailing …) used to ship as-is with stageComplete forced
   // false — members saw Resources under a cut-off message and no closing.
+  // SAFETY/empty candidates used to fall through to hollow → offline-feeling
+  // UX; freedom-retry recovers ordinary clarifications (e.g. sponsorship).
   // One corpus-only retry usually recovers (matches user follow-up succeeding).
   if (
-    (isHollowCompanionText(text) || incompleteReply) &&
+    (isHollowCompanionText(text) || incompleteReply || blockedOrEmpty) &&
     !ctx._hollowRetried
   ) {
     console.warn(
-      incompleteReply && !isHollowCompanionText(text)
-        ? "agent_incomplete_reply_retry"
-        : "agent_hollow_reply_retry",
+      blockedOrEmpty && isHollowCompanionText(text)
+        ? "agent_blocked_or_empty_retry"
+        : incompleteReply && !isHollowCompanionText(text)
+          ? "agent_incomplete_reply_retry"
+          : "agent_hollow_reply_retry",
       {
         surface,
         finishReason,
         hadGoogleSearch: enableGoogleSearch,
         textPartLen: textPart.length,
         textIncomplete: Boolean(parsed?.textIncomplete),
+        blockedOrEmpty,
         journeyTaskId: journeyTaskId || null,
       }
     );
     // Why: generic "skip large extract" caused submit-like Journey turns to drop
     // autofillText while chat still claimed Your answer had the draft.
     const submitLikeRetry = isJourneySubmitLikeKind(journeyTaskKind);
+    const freedomTail =
+      "GUIDED FREEDOM retry: you MUST answer. Clarifying facts (sponsorship, household, timeline, already-done, decline upload) are always coachable — acknowledge and continue this step. Never refuse ordinary process chat. Put a warm useful \"text\" FIRST.";
     const retryTail = incompleteReply && !isHollowCompanionText(text)
       ? submitLikeRetry
         ? 'Your previous "text" was cut mid-sentence. Reply again with SHORT complete JSON. Put "text" FIRST — finish the thought in 2–5 short sentences ending with a clear next ask or closing CTA (no trailing "…"). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true.'
         : 'Your previous "text" was cut mid-sentence. Reply again with SHORT complete JSON. Put "text" FIRST — 2–5 short sentences that finish the thought and end with one clear next ask or closing (never trail off with "…"). Skip long checklists and large extract blobs. Only set stageComplete=true when the step is truly ready.'
       : submitLikeRetry
-        ? 'Reply again with SHORT JSON. Put "text" FIRST (2–4 short sentences). If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Draft is ready without autofillText.'
-        : 'Reply again with a SHORT JSON object. Put "text" FIRST (2–4 short sentences of useful guidance). Skip long checklists and large extract blobs.';
+        ? `Reply again with SHORT JSON. ${freedomTail} If this Journey step is finished, you MUST set extract.autofillText to the FULL plain-text draft AND stageComplete=true — never claim Draft is ready without autofillText.`
+        : `Reply again with a SHORT JSON object. ${freedomTail} Skip long checklists and large extract blobs.`;
     return runVertexAgent(
       {
         ...ctx,
         enableGoogleSearch: false,
         _hollowRetried: true,
-        message: `${message}\n\n[SYSTEM_RETRY] Your previous JSON was empty or truncated. ${retryTail}`,
+        message: `${message}\n\n[SYSTEM_RETRY] Your previous JSON was empty, blocked, or truncated. ${retryTail}`,
       },
       handlers
     );
@@ -1829,6 +1898,13 @@ async function runVertexAgent(ctx, handlers) {
       textPartLen: textPart.length,
       journeyTaskId: journeyTaskId || null,
     });
+    // Why: never leave Journey on the hollow stub — members read it as the
+    // guide being unavailable. Keep coaching with one clear next ask.
+    if (surface === "journey") {
+      const title = String(journeyTaskTitle || "this step").trim() || "this step";
+      text = `Got it — thanks for clarifying. Let's keep going with ${title}: what would you like to cover next on this step, or tell me the next detail that matters for your plan?`;
+      parsed = { ...parsed, text, stageComplete: false };
+    }
   } else if (incompleteReply) {
     // Why: retry already spent — still surface truncated prose rather than
     // hollow stub, but log so ops can see residual MAX_TOKENS cuts.
@@ -2154,6 +2230,8 @@ module.exports = {
   scrubDocumentsVaultBrandText,
   scrubJourneyDisclaimerFooterText,
   HOLLOW_GROUNDED_FALLBACK,
+  GUIDE_SAFETY_SETTINGS,
+  isBlockedOrEmptyModelResult,
   MODEL,
   LOCATION,
   PROJECT,

@@ -279,6 +279,11 @@ class RagClient {
 
   static const communityTimeout = Duration(seconds: 55);
 
+  /// Why: Journey often does Search + tool rounds + freedom/hollow retry;
+  /// a 55s client cut shows “Guide temporarily unavailable” while the
+  /// server is still recovering a valid reply.
+  static const journeyTimeout = Duration(seconds: 90);
+
   static final _questionLike = RegExp(
     r"(\?|^(can|could|what|why|how|do|does|is|are|will|would|should|may|i)\b)",
     caseSensitive: false,
@@ -434,7 +439,12 @@ class RagClient {
     final companionHint = CompanionRouter.forMessage(message);
     final isOnboarding = context.surface == 'onboarding';
     final isSetup = context.surface == kSetupSurface;
-    final timeout = isOnboarding ? onboardingTimeout : communityTimeout;
+    final isJourney = context.surface == 'journey';
+    final timeout = isOnboarding
+        ? onboardingTimeout
+        : isJourney
+            ? journeyTimeout
+            : communityTimeout;
 
     try {
       final callable = _functions.httpsCallable(
