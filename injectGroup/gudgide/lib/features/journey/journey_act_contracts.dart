@@ -430,11 +430,12 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'tenancy_rights',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Confirm your deposit is in an approved scheme and you have the details, '
-        'or confirm halls / no deposit / no private tenancy; reply with the '
-        'scheme name, that you asked your landlord, or the not-applicable note.',
+        'Stage 3 already taught deposit protection before pay — now confirm you '
+        'received the scheme details (or halls / no deposit / no private '
+        'tenancy); reply with the scheme name, that you chased the landlord, or '
+        'the not-applicable note.',
     proofHint:
-        'deposit scheme name, landlord chase, or halls/no deposit/no private tenancy',
+        'scheme details received, landlord chase, or halls/no deposit/no private tenancy',
   ),
   's4-mobile-phone': JourneyActContract(
     taskId: 's4-mobile-phone',

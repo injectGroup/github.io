@@ -142,9 +142,14 @@ const kChatTopicTaxonomy = <ChatTopic>[
     bucket: 'Housing & Accommodation',
     tag: 'deposit',
     stages: [3, 4],
-    // Why: Stage 3 owns overseas deposit/scam safety + written terms; Stage 4
-    // owns deposit-protection scheme confirmation after keys.
-    taskIds: ['s3-scam-housing', 's3-housing-lease', 's4-tenancy-rights'],
+    // Why: Stage 3 owns know-before-you-pay deposit protection; Stage 4 only
+    // confirms scheme details after money moved.
+    taskIds: [
+      's3-deposit-protection',
+      's3-scam-housing',
+      's3-housing-lease',
+      's4-tenancy-rights',
+    ],
   ),
   ChatTopic(
     bucket: 'Housing & Accommodation',

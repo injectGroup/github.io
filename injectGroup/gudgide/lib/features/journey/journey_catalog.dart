@@ -1238,6 +1238,31 @@ class JourneyCatalog {
           'pay against — or are you in halls/hostel with no private lease?',
       collectFields: ['otherNote'],
     ),
+    // Why: members must know approved schemes / prescribed info BEFORE paying
+    // holding deposit or first rent — Stage 4 confirmation is too late to learn.
+    const JourneyTaskDef(
+      id: 's3-deposit-protection',
+      stageId: 'stage-3',
+      title: 'Know deposit protection before you pay',
+      kind: JourneyTaskKind.learn,
+      badgeOnVerify: 'Deposit protection briefed',
+      learnBody:
+          'Before any holding deposit, tenancy deposit, or first rent payment: '
+          'learn that UK AST deposits must go into an approved protection '
+          'scheme and you must get the scheme details (prescribed information). '
+          'Ask the landlord/agent which scheme they use and when you will get '
+          'the paperwork — refuse pressure to pay cash with no scheme named. '
+          'Halls / hostel / no private deposit: confirm that so protection does '
+          'not apply. Point to current GOV.UK tenancy-deposit-protection pages '
+          '— never invent scheme names as a recommendation list or fee caps. '
+          'This is know-before-you-pay logistics — not a second lease red-flag '
+          'review (that was the previous step). Stage 4 only confirms you '
+          'actually received scheme details after money moved.',
+      openingAsk:
+          'Before you pay any deposit or first rent — do you know which '
+          'approved protection scheme will hold it, or are you in halls / with '
+          'no private deposit?',
+    ),
     const JourneyTaskDef(
       id: 's3-fx-transfer',
       stageId: 'stage-3',
@@ -1465,9 +1490,11 @@ class JourneyCatalog {
           'attach from Reply here (paperclip) into Documents so you can verify; '
           'if they decline upload, accept a clear confirmation. Confirm who '
           'holds keys and the landlord/agent contact, and which bills start '
-          'today. Point to deposit-protection follow-up on the tenancy-rights '
-          'step. Path A logistics only — not legal advice. Draft is a short '
-          'summary helper after attach or confirm.',
+          'today. Deposit-protection know-how already happened on Stage 3 '
+          '`s3-deposit-protection` — point only to tenancy-rights to confirm '
+          'scheme details arrived (or halls / N/A). Path A logistics only — '
+          'not legal advice. Draft is a short summary helper after attach or '
+          'confirm.',
       openingAsk:
           'Can you capture inventory photos or a short video and meter shots '
           'now — attach from Reply here if you can, or confirm clearly here?',
@@ -1559,18 +1586,20 @@ class JourneyCatalog {
     const JourneyTaskDef(
       id: 's4-tenancy-rights',
       stageId: 'stage-4',
-      title: 'Know your tenancy rights and deposit protection',
+      title: 'Confirm deposit scheme and tenancy rights',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Stage 3 already ran Path A written-terms AI on the draft. Now confirm '
-          'your deposit is in an approved protection scheme and you received the '
-          'scheme details — or confirm halls / no deposit / no private tenancy '
-          'so deposit protection does not apply. Understand right-to-rent checks '
-          'and notice rules, and know where to get help. Check the current rule '
-          'on GOV.UK — this is not a second lease red-flag review.',
+          'Stage 3 already covered written-terms AI and deposit-protection '
+          'know-how before pay. Now confirm you received the scheme details '
+          '(prescribed information) after the deposit moved — or confirm halls / '
+          'no deposit / no private tenancy so protection does not apply. Also '
+          'cover right-to-rent checks, notice rules, and where to get help. '
+          'Check the current rule on GOV.UK — this is confirmation + rights, '
+          'not the first time they learn about deposit protection, and not a '
+          'second lease red-flag review.',
       openingAsk:
-          'Is your deposit in a protection scheme, or are you in halls / with '
-          'no deposit / no private tenancy?',
+          'Have you received your deposit-scheme details, or are you in halls / '
+          'with no deposit / no private tenancy?',
     ),
     const JourneyTaskDef(
       id: 's4-mobile-phone',
@@ -1621,9 +1650,10 @@ class JourneyCatalog {
           'written-terms AI. Now that you have arrived: confirm which campus '
           'building or address is your base this week, then list first-week '
           'essentials (student ID / campus card, bank intro letter, GP). Point '
-          'new in-UK offer scams to the scam-refresh step and deposit-scheme '
-          'follow-up to tenancy rights. Check current housing rights on GOV.UK. '
-          'Logistics help only — not a housing marketplace or lease review.',
+          'new in-UK offer scams to the scam-refresh step; deposit know-how was '
+          'Stage 3 — scheme confirmation is tenancy-rights. Check current '
+          'housing rights on GOV.UK. Logistics help only — not a housing '
+          'marketplace or lease review.',
       openingAsk:
           'Which campus building or address is your base this week — and do you '
           'have student ID, bank intro letter, and GP next steps listed?',

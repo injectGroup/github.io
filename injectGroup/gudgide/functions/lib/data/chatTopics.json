@@ -14,7 +14,7 @@
   {"bucket":"Housing & Accommodation","tag":"housing","stages":[2,3,4,5],"taskIds":["s3-students-housing-search","s3-workers-housing-search","s3-housing-search","s3-scam-housing","s3-housing-lease","s4-housing","s2-citizen-tax-housing"]},
   {"bucket":"Housing & Accommodation","tag":"lease-review","stages":[3],"taskIds":["s3-housing-lease"]},
   {"bucket":"Housing & Accommodation","tag":"tenancy-rights","stages":[4],"taskIds":["s4-tenancy-rights"]},
-  {"bucket":"Housing & Accommodation","tag":"deposit","stages":[3,4],"taskIds":["s3-scam-housing","s3-housing-lease","s4-tenancy-rights"]},
+  {"bucket":"Housing & Accommodation","tag":"deposit","stages":[3,4],"taskIds":["s3-deposit-protection","s3-scam-housing","s3-housing-lease","s4-tenancy-rights"]},
   {"bucket":"Housing & Accommodation","tag":"flatshare","stages":[3,4],"taskIds":[]},
   {"bucket":"Housing & Accommodation","tag":"council-tax","stages":[4],"taskIds":["s4-council-tax"]},
   {"bucket":"Housing & Accommodation","tag":"utilities","stages":[4],"taskIds":["s4-utilities"]},

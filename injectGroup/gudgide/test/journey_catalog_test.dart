@@ -409,6 +409,10 @@ void main() {
     );
     expect(
       stage3.indexOf('s3-housing-lease'),
+      lessThan(stage3.indexOf('s3-deposit-protection')),
+    );
+    expect(
+      stage3.indexOf('s3-deposit-protection'),
       lessThan(stage3.indexOf('s3-fx-transfer')),
     );
     expect(
@@ -472,6 +476,28 @@ void main() {
     expect(writtenTerms.title.toLowerCase(), contains('written terms'));
     expect(writtenTerms.learnBody!.toLowerCase(), contains('sample'));
     expect(writtenTerms.learnBody!.toLowerCase(), contains('private ai'));
+
+    final depositProtection = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's3-deposit-protection',
+    );
+    expect(depositProtection.stageId, 'stage-3');
+    expect(depositProtection.title.toLowerCase(), contains('before you pay'));
+    expect(depositProtection.learnBody!.toLowerCase(), contains('protection'));
+    expect(depositProtection.learnBody!.toLowerCase(), contains('before'));
+    expect(
+      depositProtection.openingAsk!.toLowerCase(),
+      anyOf(contains('halls'), contains('no private deposit')),
+    );
+
+    final tenancyRights = JourneyCatalog.allTasks.firstWhere(
+      (t) => t.id == 's4-tenancy-rights',
+    );
+    expect(tenancyRights.title.toLowerCase(), contains('confirm'));
+    expect(tenancyRights.learnBody!.toLowerCase(), contains('stage 3'));
+    expect(
+      tenancyRights.learnBody!.toLowerCase(),
+      contains('not the first time'),
+    );
 
     final moveInPack = JourneyCatalog.allTasks.firstWhere(
       (t) => t.id == 's4-housing',
