@@ -857,8 +857,9 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
               ),
-              // Why: withImpeller is a full-screen overlay; zero bottom
-              // padding so the package does not restack the home-indicator.
+              // Why: withImpeller is a full-screen visual overlay; the package
+              // pass-through-hits path keeps Chat composers tappable. Zero
+              // bottom padding so it does not restack the home-indicator.
               MediaQuery(
                 data: MediaQuery.of(context).removePadding(
                   removeBottom: true,

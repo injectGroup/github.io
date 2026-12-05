@@ -159,6 +159,14 @@ class LiquidGlassAnimatedNavBar extends StatefulWidget {
   /// backdrop.
   final bool realTimeCapture;
 
+  /// When `true`, the full-screen capture / lens stack ignores pointer
+  /// events so only the bar gesture strip (and any sibling overlays)
+  /// receive hits. Required for [LiquidGlassBottomNavBar.withImpeller]:
+  /// its empty `SizedBox.expand` body would otherwise steal taps from
+  /// the real page painted underneath the overlay (e.g. Chat composers).
+  /// Keep `false` when [body] is the live page inside a scaffold.
+  final bool passThroughBackgroundHits;
+
   const LiquidGlassAnimatedNavBar({
     super.key,
     required this.body,
@@ -208,6 +216,7 @@ class LiquidGlassAnimatedNavBar extends StatefulWidget {
     this.useSync = true,
     this.useImpellerBackdrop,
     this.realTimeCapture = true,
+    this.passThroughBackgroundHits = false,
   });
 
   @override
@@ -809,72 +818,79 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       final double? hlW = glassOn ? layout.pillWidth : null;
       final double? hlH = glassOn ? layout.cellHeight : null;
 
+      final Widget outerView = LiquidGlassView.withPositionedLenses(
+        controller: _outerViewController,
+        pixelRatio: widget.pixelRatio,
+        useSync: widget.useSync,
+        realTimeCapture: true,
+        refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
+        useImpellerBackdrop: widget.useImpellerBackdrop,
+        backgroundWidget: _buildInner(
+          layout: layout,
+          pillFrac: hlFrac,
+          pillW: hlW,
+          pillH: hlH,
+        ),
+        // Outer slots (app bar, side action) live in the view's
+        // `child:` subtree as lens-anywhere widgets (declared after
+        // `children:` to satisfy sort_child_properties_last).
+        children: [
+          if (glassOn)
+            buildLiquidGlassBottomNavPill(
+              // Constant key: the pill is added to / removed from this
+              // list as it animates. Without a stable key the lenses
+              // are matched by index, so toggling the pill renumbers
+              // the outer lenses and the app bar reuses the pill's
+              // `State` (and its bottom-anchored position) — shifting
+              // it. See `LiquidGlass.key`.
+              key: const ValueKey('lg-nav-morph-pill'),
+              layout: layout,
+              animatedIndex: pillFrac,
+              parentWidth: parentWidth,
+              dx: dx,
+              blur: widget.pillBlur,
+              distortion: widget.pillDistortion,
+              distortionWidth: widget.pillDistortionWidth,
+              refraction: widget.pillRefraction,
+              magnification: widget.pillMagnification,
+              enableInnerRadiusTransparent:
+                  widget.pillEnableInnerRadiusTransparent,
+              shape: widget.pillShape,
+              color: widget.pillColor,
+              // Grow-in from the static-pill size: extras scaled by
+              // _glassAppear (0 → full).
+              extraHeight: effExtraH,
+              extraWidth: effExtraW,
+              // Fade in/out by opacity: grow-in fade (_glassAppear) on
+              // appear, fade-out (_glassOpacity) once the selection
+              // settles (then the static rest pill fades in).
+              opacity: _glassOpacity * _glassAppear,
+            ),
+          // Stable, role-based keys so each outer lens keeps its own
+          // `State` regardless of whether the pill is currently in the
+          // list. The outer-lenses order is invariant (app bar, extra
+          // lenses, side action — they never reorder at runtime), so an
+          // index-derived key here is stable; only the pill toggles.
+          for (int i = 0; i < widget.outerLenses.length; i++)
+            widget.outerLenses[i].key != null
+                ? widget.outerLenses[i]
+                : widget.outerLenses[i]
+                    .copyWith(key: ValueKey('lg-nav-outer-$i')),
+        ],
+        child: widget.outerChild,
+      );
+
       return Stack(
         fit: StackFit.expand,
         children: [
           // OUTER view: body + bar + icons under the morph pill (liquid
           // content). Sharp OverlayPortal copy sits above Impeller.
-          LiquidGlassView.withPositionedLenses(
-            controller: _outerViewController,
-            pixelRatio: widget.pixelRatio,
-            useSync: widget.useSync,
-            realTimeCapture: true,
-            refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
-            useImpellerBackdrop: widget.useImpellerBackdrop,
-            backgroundWidget: _buildInner(
-              layout: layout,
-              pillFrac: hlFrac,
-              pillW: hlW,
-              pillH: hlH,
-            ),
-            // Outer slots (app bar, side action) live in the view's
-            // `child:` subtree as lens-anywhere widgets (declared after
-            // `children:` to satisfy sort_child_properties_last).
-            children: [
-              if (glassOn)
-                buildLiquidGlassBottomNavPill(
-                  // Constant key: the pill is added to / removed from this
-                  // list as it animates. Without a stable key the lenses
-                  // are matched by index, so toggling the pill renumbers
-                  // the outer lenses and the app bar reuses the pill's
-                  // `State` (and its bottom-anchored position) — shifting
-                  // it. See `LiquidGlass.key`.
-                  key: const ValueKey('lg-nav-morph-pill'),
-                  layout: layout,
-                  animatedIndex: pillFrac,
-                  parentWidth: parentWidth,
-                  dx: dx,
-                  blur: widget.pillBlur,
-                  distortion: widget.pillDistortion,
-                  distortionWidth: widget.pillDistortionWidth,
-                  refraction: widget.pillRefraction,
-                  magnification: widget.pillMagnification,
-                  enableInnerRadiusTransparent:
-                      widget.pillEnableInnerRadiusTransparent,
-                  shape: widget.pillShape,
-                  color: widget.pillColor,
-                  // Grow-in from the static-pill size: extras scaled by
-                  // _glassAppear (0 → full).
-                  extraHeight: effExtraH,
-                  extraWidth: effExtraW,
-                  // Fade in/out by opacity: grow-in fade (_glassAppear) on
-                  // appear, fade-out (_glassOpacity) once the selection
-                  // settles (then the static rest pill fades in).
-                  opacity: _glassOpacity * _glassAppear,
-                ),
-              // Stable, role-based keys so each outer lens keeps its own
-              // `State` regardless of whether the pill is currently in the
-              // list. The outer-lenses order is invariant (app bar, extra
-              // lenses, side action — they never reorder at runtime), so an
-              // index-derived key here is stable; only the pill toggles.
-              for (int i = 0; i < widget.outerLenses.length; i++)
-                widget.outerLenses[i].key != null
-                    ? widget.outerLenses[i]
-                    : widget.outerLenses[i]
-                        .copyWith(key: ValueKey('lg-nav-outer-$i')),
-            ],
-            child: widget.outerChild,
-          ),
+          // Bodyless withImpeller overlays must IgnorePointer here so the
+          // empty expand body does not steal Chat/composer taps.
+          if (widget.passThroughBackgroundHits)
+            IgnorePointer(child: outerView)
+          else
+            outerView,
           // Static rest pill — only once the glass pill has fully faded
           // out. It fades IN (via _staticOpacity, 0→1) so the hand-off
           // reads as two sequential fades.
@@ -883,13 +899,15 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
               key: const ValueKey('lg-animated-nav-pill-static'),
               left: staticPillLeft,
               bottom: staticBottom,
-              child: Opacity(
-                opacity: _staticOpacity.clamp(0.0, 1.0),
-                child: LiquidGlassBottomNavPillStatic(
-                  width: layout.pillWidth,
-                  height: layout.cellHeight,
-                  color: widget.restStyle.appearance.color,
-                  shape: widget.restStyle.shape,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _staticOpacity.clamp(0.0, 1.0),
+                  child: LiquidGlassBottomNavPillStatic(
+                    width: layout.pillWidth,
+                    height: layout.cellHeight,
+                    color: widget.restStyle.appearance.color,
+                    shape: widget.restStyle.shape,
+                  ),
                 ),
               ),
             ),

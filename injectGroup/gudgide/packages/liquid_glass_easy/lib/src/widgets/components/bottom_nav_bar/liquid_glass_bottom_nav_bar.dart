@@ -81,12 +81,13 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
   /// ```
   ///
   /// On Impeller this is [buildGlassPillBar] with an empty, transparent
-  /// body. On **Skia / Web** there is no live-backdrop shader and no
-  /// captured page, so the morph pill can't refract — it falls back to the
-  /// plain frosted single-lens bar (a real blur of the content behind it,
-  /// positioned at the bottom), not a black capture. For the refracting
-  /// morph pill on Skia, use `LiquidGlassScaffold` / [buildGlassPillBar]
-  /// with a real `body`.
+  /// body and **pass-through hits** outside the bar strip (so composers
+  /// under the overlay stay tappable). On **Skia / Web** there is no
+  /// live-backdrop shader and no captured page, so the morph pill can't
+  /// refract — it falls back to the plain frosted single-lens bar (a real
+  /// blur of the content behind it, positioned at the bottom), not a black
+  /// capture. For the refracting morph pill on Skia, use
+  /// `LiquidGlassScaffold` / [buildGlassPillBar] with a real `body`.
   const LiquidGlassBottomNavBar.withImpeller({
     super.key,
     required this.items,
@@ -234,6 +235,7 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
     bool useSync = true,
     bool? useImpellerBackdrop,
     bool realTimeCapture = true,
+    bool passThroughBackgroundHits = false,
   }) {
     final base = navLayout;
     final layout = LiquidGlassBottomNavBarLayout(
@@ -278,6 +280,7 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
       useSync: useSync,
       useImpellerBackdrop: useImpellerBackdrop,
       realTimeCapture: realTimeCapture,
+      passThroughBackgroundHits: passThroughBackgroundHits,
     );
   }
 
@@ -317,9 +320,12 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
       // transparent body. The pill samples the LIVE backdrop (the page
       // painted behind this overlay), so no `body` is handed in.
       if (ui.ImageFilter.isShaderFilterSupported) {
+        // Why: empty expand body would otherwise absorb every tap above
+        // the bar and block Chat / Journey composers under the overlay.
         return buildGlassPillBar(
           body: const SizedBox.expand(),
           bottomInset: MediaQuery.of(context).padding.bottom,
+          passThroughBackgroundHits: true,
         );
       }
       // Skia / Web: there is no live-backdrop shader and no captured page,
