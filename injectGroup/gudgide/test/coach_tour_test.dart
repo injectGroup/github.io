@@ -88,6 +88,43 @@ void main() {
     );
   });
 
+  testWidgets('coach card lays out in a tight maxHeight without overflow', (
+    tester,
+  ) async {
+    final help = coachTourSteps()
+        .firstWhere((s) => s.id == CoachTourStepId.profileHelp);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GudGideTheme.light(),
+        home: Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              // Why: Help step sat in a strip only a few px taller than content.
+              constraints: const BoxConstraints(maxWidth: 360, maxHeight: 168),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: CoachTooltipCard(
+                  step: help,
+                  stepIndex: 7,
+                  stepCount: 8,
+                  onBack: () {},
+                  onNext: () {},
+                  onSkip: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(GudgideTourVoice.helpTitle), findsOneWidget);
+    expect(find.text(GudgideVoiceChrome.done), findsOneWidget);
+    expect(find.text(GudgideVoiceChrome.skip), findsOneWidget);
+  });
+
   test('tour voice stays friendly and non-robotic', () {
     final steps = coachTourSteps();
     final joined = steps

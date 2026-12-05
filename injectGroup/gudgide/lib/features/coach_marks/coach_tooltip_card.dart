@@ -101,13 +101,19 @@ class CoachTooltipCard extends StatelessWidget {
 
     final actionsRow = Row(
       children: [
-        _ProgressDots(
-          count: stepCount,
-          index: stepIndex,
-          active: scheme.primary,
-          idle: scheme.outlineVariant,
+        // Why: eight progress dots + Back/Got it can exceed a narrow card by
+        // a sub-pixel and trip a RIGHT overflow; keep actions fixed, scroll dots.
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: _ProgressDots(
+              count: stepCount,
+              index: stepIndex,
+              active: scheme.primary,
+              idle: scheme.outlineVariant,
+            ),
+          ),
         ),
-        const Spacer(),
         if (onBack != null)
           TextButton(
             onPressed: onBack,
@@ -123,8 +129,9 @@ class CoachTooltipCard extends StatelessWidget {
       ],
     );
 
-    // Why: parent may cap maxHeight to keep the card in the safe viewport;
-    // scroll the body/features so Skip / Next stay pinned and tappable.
+    // Why: parent [ConstrainedBox] may leave a tight maxHeight above the hole.
+    // Flexible(loose) shrink-wraps when short and scrolls the body when tall so
+    // the action row never RenderFlex-overflows (was BOTTOM OVERFLOWED BY 7px).
     return Material(
       color: scheme.surfaceContainerHigh,
       elevation: 6,
@@ -134,31 +141,19 @@ class CoachTooltipCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Why: shrink-wrap when short; only scroll body when the safe
-            // viewport caps height so Skip / Next stay pinned.
-            const chrome = 120.0;
-            final bodyMax = constraints.hasBoundedHeight
-                ? (constraints.maxHeight - chrome)
-                    .clamp(48.0, constraints.maxHeight)
-                    .toDouble()
-                : double.infinity;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                titleRow,
-                const SizedBox(height: 6),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: bodyMax),
-                  child: SingleChildScrollView(child: bodyBlock),
-                ),
-                const SizedBox(height: 14),
-                actionsRow,
-              ],
-            );
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            titleRow,
+            const SizedBox(height: 6),
+            Flexible(
+              fit: FlexFit.loose,
+              child: SingleChildScrollView(child: bodyBlock),
+            ),
+            const SizedBox(height: 14),
+            actionsRow,
+          ],
         ),
       ),
     );

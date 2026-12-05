@@ -358,16 +358,21 @@ class _CoachTourOverlayState extends State<CoachTourOverlay>
               left: placement.left,
               top: placement.top,
               width: placement.width,
+              // Why: Align passes loose height so the card shrink-wraps; the
+              // maxHeight cap still prevents painting past the safe inset.
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: placement.maxHeight),
-                child: CoachTooltipCard(
-                  key: ValueKey(tour.currentStep.id),
-                  step: tour.currentStep,
-                  stepIndex: tour.stepIndex,
-                  stepCount: tour.stepCount,
-                  onBack: tour.stepIndex > 0 ? tour.back : null,
-                  onNext: tour.next,
-                  onSkip: tour.skip,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: CoachTooltipCard(
+                    key: ValueKey(tour.currentStep.id),
+                    step: tour.currentStep,
+                    stepIndex: tour.stepIndex,
+                    stepCount: tour.stepCount,
+                    onBack: tour.stepIndex > 0 ? tour.back : null,
+                    onNext: tour.next,
+                    onSkip: tour.skip,
+                  ),
                 ),
               ),
             ),
@@ -401,7 +406,9 @@ class CoachCardPlacement {
 /// Next below the home indicator.
 @visibleForTesting
 double estimateCoachCardHeight(CoachTourStep step) {
-  const base = 168.0;
+  // Why: cushion above real layout so flip/clamp leaves room for title +
+  // actions (a short Help step still overflowed by ~7px at 168).
+  const base = 196.0;
   const featureLine = 30.0;
   final bodyExtra = step.body.length > 90 ? 22.0 : 0.0;
   return base + bodyExtra + step.features.length * featureLine;
