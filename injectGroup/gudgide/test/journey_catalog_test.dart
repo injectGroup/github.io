@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/features/journey/journey_act_contracts.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_collect_fields.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -658,5 +659,99 @@ void main() {
       byId('s4-tenancy-rights').openingAsk!.toLowerCase(),
       contains('halls'),
     );
+  });
+
+  test('Teach-before-commit order across stages', () {
+    final stage1 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-1')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage1.indexOf('s1-scam-visa-fraud'),
+      lessThan(stage1.indexOf('s1-students-school-apply')),
+    );
+    expect(
+      stage1.indexOf('s1-data-protection'),
+      lessThan(stage1.indexOf('s1-students-school-apply')),
+    );
+
+    final stage2 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-2')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage2.indexOf('s2-translations'),
+      lessThan(stage2.indexOf('s2-students-pof')),
+    );
+    expect(
+      stage2.indexOf('s2-translations'),
+      lessThan(stage2.indexOf('s2-workers-salary-threshold')),
+    );
+
+    final stage5 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-5')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage5.indexOf('s5-students-work-rules'),
+      lessThan(stage5.indexOf('s5-tax-code')),
+    );
+    expect(
+      stage5.indexOf('s5-payslip'),
+      lessThan(stage5.indexOf('s5-tax-code')),
+    );
+    expect(
+      stage5.indexOf('s5-payslip'),
+      lessThan(stage5.indexOf('s5-pension')),
+    );
+
+    final stage6 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-6')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage6.indexOf('s6-learn-family'),
+      lessThan(stage6.indexOf('s6-family-sponsor')),
+    );
+    expect(
+      stage6.indexOf('s6-remittance-edu'),
+      lessThan(stage6.indexOf('s6-remittance-comparison')),
+    );
+    expect(
+      stage6.indexOf('s6-remittance-edu'),
+      stage6.indexOf('s6-remittance-comparison') - 1,
+    );
+
+    final stage7 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-7')
+        .map((t) => t.id)
+        .toList();
+    expect(
+      stage7.indexOf('s7-host-wealth'),
+      lessThan(stage7.indexOf('s7-wealth-plan')),
+    );
+    expect(
+      stage7.indexOf('s7-wealth-plan'),
+      lessThan(stage7.indexOf('s7-home-invest')),
+    );
+
+    final ngStage3 = JourneyCatalog.allTasks
+        .where((t) => t.stageId == 'stage-3' && t.id.startsWith('s3-ng-dest-'))
+        .map((t) => t.id)
+        .toList();
+    expect(
+      ngStage3.indexOf('s3-ng-dest-scam-agents'),
+      lessThan(ngStage3.indexOf('s3-ng-dest-temp-housing')),
+    );
+    expect(
+      ngStage3.indexOf('s3-ng-dest-scam-agents'),
+      lessThan(ngStage3.indexOf('s3-ng-dest-flights-book')),
+    );
+
+    final remittanceAct = journeyActContractFor('s4-scam-remittance');
+    expect(remittanceAct, isNotNull);
+    expect(remittanceAct!.command.toLowerCase(), contains('do not lock'));
+    expect(remittanceAct.command.toLowerCase(), isNot(contains('name the regulated provider')));
+    expect(remittanceAct.proofHint.toLowerCase(), contains('no brand pick'));
   });
 }

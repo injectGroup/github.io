@@ -150,6 +150,30 @@ class JourneyCatalog {
       collectFields: ['timelineNote', 'openToOtherDestinations'],
       badgeOnVerify: 'Journey started',
     ),
+    // Why: fraud + data hygiene before school apply / agent payments.
+    const JourneyTaskDef(
+      id: 's1-scam-visa-fraud',
+      stageId: 'stage-1',
+      title: 'Spot visa and document fraud',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Know the warning signs: anyone selling a visa, offering a guaranteed '
+          'offer letter or admission letter, or asking you to bypass checks. Use '
+          'only official sources and registered advisers, and report offers that '
+          'look wrong.',
+      openingAsk:
+          'Has anyone offered you a visa, offer letter, or shortcut that sounded too good to be true?',
+    ),
+    const JourneyTaskDef(
+      id: 's1-data-protection',
+      stageId: 'stage-1',
+      title: 'Keep your personal details safe',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Never post passport, phone, national ID or bank details in the community. Share documents only through your Journey vault or with official bodies, and report anyone who asks for them.',
+      openingAsk:
+          'Do you know which details you should never post in chat?',
+    ),
     // Workers
     const JourneyTaskDef(
       id: 's1-workers-credential-audit',
@@ -485,29 +509,6 @@ class JourneyCatalog {
       openingAsk:
           'Which certificates do you already have, and which still need requesting?',
     ),
-    const JourneyTaskDef(
-      id: 's1-scam-visa-fraud',
-      stageId: 'stage-1',
-      title: 'Spot visa and document fraud',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Know the warning signs: anyone selling a visa, offering a guaranteed '
-          'offer letter or admission letter, or asking you to bypass checks. Use '
-          'only official sources and registered advisers, and report offers that '
-          'look wrong.',
-      openingAsk:
-          'Has anyone offered you a visa, offer letter, or shortcut that sounded too good to be true?',
-    ),
-    const JourneyTaskDef(
-      id: 's1-data-protection',
-      stageId: 'stage-1',
-      title: 'Keep your personal details safe',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Never post passport, phone, national ID or bank details in the community. Share documents only through your Journey vault or with official bodies, and report anyone who asks for them.',
-      openingAsk:
-          'Do you know which details you should never post in chat?',
-    ),
     // Why: thin pathway packs stay honest — shared spine + Chat for gaps.
     const JourneyTaskDef(
       id: 's1-chat-assisted-pathway',
@@ -559,6 +560,23 @@ class JourneyCatalog {
       setsTrackKey: 'funding_track',
       setsTrackValue: 'self_funded',
       openingAsk: 'Which funding option fits you best right now?',
+    ),
+    // Why: translations before PoF / funding evidence packs.
+    const JourneyTaskDef(
+      id: 's2-translations',
+      stageId: 'stage-2',
+      title: 'Check if you need certified translations',
+      kind: JourneyTaskKind.learn,
+      excludedPathways: ['britishCitizen'],
+      learnBody:
+          'List any documents that are not in English (certificates, bank '
+          'statements, civil records). If everything you will submit is already '
+          'in English, confirm that — you do not need translations. Check the '
+          'current rule on GOV.UK. Use a translator who can certify their work '
+          'when you do need one.',
+      openingAsk:
+          'Do any of your key documents need an English translation, or are '
+          'they already in English?',
     ),
     const JourneyTaskDef(
       id: 's2-funding-self',
@@ -723,22 +741,6 @@ class JourneyCatalog {
       learnBody: 'Cover funding and documents you already hold.',
       openingAsk:
           'What can you fund yourself, and which documents do you already hold?',
-    ),
-    const JourneyTaskDef(
-      id: 's2-translations',
-      stageId: 'stage-2',
-      title: 'Check if you need certified translations',
-      kind: JourneyTaskKind.learn,
-      excludedPathways: ['britishCitizen'],
-      learnBody:
-          'List any documents that are not in English (certificates, bank '
-          'statements, civil records). If everything you will submit is already '
-          'in English, confirm that — you do not need translations. Check the '
-          'current rule on GOV.UK. Use a translator who can certify their work '
-          'when you do need one.',
-      openingAsk:
-          'Do any of your key documents need an English translation, or are '
-          'they already in English?',
     ),
     const JourneyTaskDef(
       id: 's2-workers-salary-threshold',
@@ -1667,7 +1669,10 @@ class JourneyCatalog {
       title: 'Avoid money transfer and investment scams',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Use regulated providers and compare fees. Be wary of crypto offers, off-book exchange rates and urgent loans, and report them.',
+          'Spot transfer and investment scams: crypto offers, off-book rates, '
+          'and urgent loans. Use only regulated channels — you will compare '
+          'specific providers later in Stage 6, so do not lock a brand here. '
+          'Report anything that felt unsafe.',
       openingAsk:
           'Have you been offered a way to send or grow money that sounded too good?',
     ),
@@ -1730,20 +1735,17 @@ class JourneyCatalog {
       stageId: 'stage-5',
       title: 'Credit score engine checklist',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover credit-building steps.',
-    ),
-    const JourneyTaskDef(
-      id: 's5-tax-code',
-      stageId: 'stage-5',
-      title: 'Workplace rights and tax code (when employed)',
-      kind: JourneyTaskKind.submitText,
       learnBody:
-          'Cover your tax code and workplace rights on a payslip or offer when '
-          'you are on UK payroll. If you are not employed in the UK yet, confirm '
-          'that and revisit when you start.',
+          'Start one UK credit-building step you can do now: confirm electoral '
+          'roll registration when eligible, ask a landlord about rental '
+          'reporting, or open a suitable starter product after you have a UK '
+          'bank account. Reply with what you did — or that you are waiting on '
+          'address / bank first.',
       openingAsk:
-          'Do you have a UK tax code on a payslip or offer yet, or not on payroll?',
+          'Which credit-building step will you take first, or what are you '
+          'waiting on before you can?',
     ),
+    // Why: students learn work rules / search before payroll N/A loops.
     const JourneyTaskDef(
       id: 's5-students-work-rules',
       stageId: 'stage-5',
@@ -1802,7 +1804,12 @@ class JourneyCatalog {
       trackKey: 'career_track',
       trackId: 'side_hustle',
       excludedPathways: ['britishCitizen'],
-      learnBody: 'Cover side income rules for your visa.',
+      learnBody:
+          'Confirm whether your visa allows side income or contracting. If '
+          'allowed, draft a one-page plan (work type, hours, how you will stay '
+          'inside the rules). If not allowed, say so clearly and stop.',
+      openingAsk:
+          'Does your visa allow side income — and if yes, what is the one-page plan?',
     ),
     const JourneyTaskDef(
       id: 's5-citizen-self-employment',
@@ -1812,7 +1819,12 @@ class JourneyCatalog {
       kind: JourneyTaskKind.submitText,
       trackKey: 'career_track',
       trackId: 'side_hustle',
-      learnBody: 'Cover HMRC registration and contracting.',
+      learnBody:
+          'Plan HMRC self-employment registration, record-keeping, and your '
+          'next filing date. Reply with registration status or the next date '
+          'you will act.',
+      openingAsk:
+          'Have you registered with HMRC for self-employment, or what is the next date?',
     ),
     const JourneyTaskDef(
       id: 's5-citizen-dual-tax',
@@ -1820,13 +1832,43 @@ class JourneyCatalog {
       pathwayScope: 'britishCitizen',
       title: 'Dual-country tax residency worksheet',
       kind: JourneyTaskKind.submitText,
-      learnBody: 'Cover day-counts and residency.',
+      learnBody:
+          'Capture a simple UK/abroad day-count worksheet so residency risk is '
+          'visible. Check current GOV.UK / treaty guidance — do not invent '
+          'thresholds. Put the worksheet in Draft.',
+      openingAsk:
+          'Have you started a day-count worksheet for UK vs abroad days?',
     ),
     const JourneyTaskDef(
       id: 's5-advisor-tax',
       stageId: 'stage-5',
       title: 'Advisor checkpoint: tax structuring',
       kind: JourneyTaskKind.advisorCheckpoint,
+    ),
+    // Why: read payslip first, then tax code and pension from it.
+    const JourneyTaskDef(
+      id: 's5-payslip',
+      stageId: 'stage-5',
+      title: 'Read your payslip deductions (when you have one)',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'When you have a UK payslip, go through each line and note what each '
+          'deduction is for. Query anything you do not recognise with payroll. '
+          'If you are not on UK payroll yet, confirm that.',
+      openingAsk:
+          'Do you have a UK payslip to review, or are you not on payroll yet?',
+    ),
+    const JourneyTaskDef(
+      id: 's5-tax-code',
+      stageId: 'stage-5',
+      title: 'Workplace rights and tax code (when employed)',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'After you can see a payslip or offer, note your tax code and check '
+          'workplace rights / hours. If you are not employed in the UK yet, '
+          'confirm that and revisit when you start.',
+      openingAsk:
+          'Do you have a UK tax code on a payslip or offer yet, or not on payroll?',
     ),
     const JourneyTaskDef(
       id: 's5-pension',
@@ -1841,18 +1883,6 @@ class JourneyCatalog {
       openingAsk:
           'Has an employer told you about a workplace pension, or do you have '
           'no UK employer yet?',
-    ),
-    const JourneyTaskDef(
-      id: 's5-payslip',
-      stageId: 'stage-5',
-      title: 'Read your payslip deductions (when you have one)',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'When you have a UK payslip, go through each line and note what each '
-          'deduction is for. Query anything you do not recognise with payroll. '
-          'If you are not on UK payroll yet, confirm that.',
-      openingAsk:
-          'Do you have a UK payslip to review, or are you not on payroll yet?',
     ),
     const JourneyTaskDef(
       id: 's5-self-assessment',
@@ -1874,16 +1904,29 @@ class JourneyCatalog {
   ];
 
   // —— Stages 6–7 education-only ——
+  // Why: brief → worksheet → remittance edu immediately before compare
+  // (teach-before-commit). Stage 4 remittance is scam-refusal only.
   static final _stage6Education = <JourneyTaskDef>[
     const JourneyTaskDef(
-      id: 's6-remittance-edu',
+      id: 's6-learn-family',
       stageId: 'stage-6',
-      title: 'Regulated remittance education',
+      title: 'Cross-border family briefing',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Use regulated providers, compare total fees, and keep receipts. '
-          'Avoid informal cash swaps that can freeze bank accounts.',
-      badgeOnVerify: 'Remittance aware',
+          'Track monthly support after UK bills, sponsor thresholds, and '
+          'absence days for ILR. Check current rules on GOV.UK.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's6-citizen-learn-family',
+      stageId: 'stage-6',
+      pathwayScope: 'britishCitizen',
+      title: 'Citizen cross-border family briefing',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Track monthly support after UK bills, sponsor income thresholds, '
+          'and evidence of relationship and accommodation. Check current rules '
+          'on GOV.UK.',
     ),
     const JourneyTaskDef(
       id: 's6-family-sponsor',
@@ -1925,27 +1968,6 @@ class JourneyCatalog {
           'Are you planning to sponsor family now, or not planning yet?',
     ),
     const JourneyTaskDef(
-      id: 's6-learn-family',
-      stageId: 'stage-6',
-      title: 'Cross-border family briefing',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Track monthly support after UK bills, sponsor thresholds, and '
-          'absence days for ILR. Check current rules on GOV.UK.',
-      excludedPathways: ['britishCitizen'],
-    ),
-    const JourneyTaskDef(
-      id: 's6-citizen-learn-family',
-      stageId: 'stage-6',
-      pathwayScope: 'britishCitizen',
-      title: 'Citizen cross-border family briefing',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Track monthly support after UK bills, sponsor income thresholds, '
-          'and evidence of relationship and accommodation. Check current rules '
-          'on GOV.UK.',
-    ),
-    const JourneyTaskDef(
       id: 's6-child-benefit',
       stageId: 'stage-6',
       title: 'Check Child Benefit eligibility',
@@ -1970,6 +1992,17 @@ class JourneyCatalog {
           'Which school year is each child in?',
     ),
     const JourneyTaskDef(
+      id: 's6-remittance-edu',
+      stageId: 'stage-6',
+      title: 'Regulated remittance education',
+      kind: JourneyTaskKind.learn,
+      learnBody:
+          'Use regulated providers, compare total fees, and keep receipts. '
+          'Avoid informal cash swaps that can freeze bank accounts. Next step: '
+          'compare at least two authorised providers for your corridor.',
+      badgeOnVerify: 'Remittance aware',
+    ),
+    const JourneyTaskDef(
       id: 's6-remittance-comparison',
       stageId: 'stage-6',
       title: 'Compare regulated ways to send money home',
@@ -1977,7 +2010,7 @@ class JourneyCatalog {
       learnBody:
           'Compare providers on fee, exchange rate, speed and regulation for sending money to your home country, and check that each provider is authorised.',
       openingAsk:
-          'Which providers have you used or been offered?',
+          'Which two regulated providers will you compare for fee, rate, and speed?',
     ),
     const JourneyTaskDef(
       id: 's6-scam-investment',
@@ -1991,6 +2024,7 @@ class JourneyCatalog {
     ),
   ];
 
+  // Why: host basics → draft plan (emergency fund first) → home invest / trade.
   static final _stage7Education = <JourneyTaskDef>[
     const JourneyTaskDef(
       id: 's7-host-wealth',
@@ -2002,6 +2036,28 @@ class JourneyCatalog {
           'workplace pension. Emergency fund first, then long-term wrappers. '
           'Verify any adviser is FCA-registered.',
       badgeOnVerify: 'Wealth basics',
+    ),
+    const JourneyTaskDef(
+      id: 's7-wealth-plan',
+      stageId: 'stage-7',
+      title: 'Personal wealth education plan',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Wealth plan drafted',
+      learnBody:
+          'Write one short page: emergency fund target, next ISA/pension step, '
+          'and risk comfort — before researching home-country investments.',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's7-citizen-wealth-plan',
+      stageId: 'stage-7',
+      pathwayScope: 'britishCitizen',
+      title: 'Returning-citizen wealth education plan',
+      kind: JourneyTaskKind.submitText,
+      badgeOnVerify: 'Citizen wealth plan drafted',
+      learnBody:
+          'Write one short page covering ISA, pension, and how home-country '
+          'assets fit after an emergency fund.',
     ),
     const JourneyTaskDef(
       id: 's7-home-invest',
@@ -2032,23 +2088,6 @@ class JourneyCatalog {
           'Map HS codes, partner with licensed freight forwarders, and keep '
           'invoices. Prefer regulated corridors when moving goods between '
           'Nigeria and the UK.',
-    ),
-    const JourneyTaskDef(
-      id: 's7-wealth-plan',
-      stageId: 'stage-7',
-      title: 'Personal wealth education plan',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Wealth plan drafted',
-      learnBody: 'Cover your wealth goals and risk comfort in one short page.',
-    ),
-    const JourneyTaskDef(
-      id: 's7-citizen-wealth-plan',
-      stageId: 'stage-7',
-      pathwayScope: 'britishCitizen',
-      title: 'Returning-citizen wealth education plan',
-      kind: JourneyTaskKind.submitText,
-      badgeOnVerify: 'Citizen wealth plan drafted',
-      learnBody: 'Cover ISA, pension, and home-country assets.',
     ),
   ];
 
@@ -2374,20 +2413,19 @@ class JourneyCatalog {
           'What is your intended arrival city, and who meets you at the airport?',
       badgeOnVerify: 'Citizen travel plan',
     ),
+    // Why: scam check before housing/flights commit.
     const JourneyTaskDef(
-      id: 's3-ng-dest-temp-housing',
+      id: 's3-ng-dest-scam-agents',
       stageId: 'stage-3',
       destinationScope: 'NG',
-      title: 'First-night and temporary housing',
-      kind: JourneyTaskKind.submitText,
+      title: 'Agent and document scam check before travel',
+      kind: JourneyTaskKind.learn,
       learnBody:
-          'Lock a first-night plan (family, hotel, or verified short stay). Never '
-          'pay large deposits to strangers before a verified booking. Capture the '
-          'address and contact in Draft.',
+          'Refuse cash-only airport fixers and unverified document sellers. Prefer '
+          'official channels. If something feels rushed or secret, pause and verify.',
       openingAsk:
-          'Where will you sleep the first night — and is that booking or invite confirmed?',
-      collectFields: ['timelineNote', 'otherNote'],
-      badgeOnVerify: 'First-night plan',
+          'Has anyone offered a paid airport or document shortcut this week?',
+      badgeOnVerify: 'Pre-travel scam check',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -2403,6 +2441,22 @@ class JourneyCatalog {
       openingAsk:
           'Which documents are packed as paper and which as offline digital copies?',
       badgeOnVerify: 'Doc pack ready',
+      excludedPathways: ['britishCitizen'],
+    ),
+    const JourneyTaskDef(
+      id: 's3-ng-dest-temp-housing',
+      stageId: 'stage-3',
+      destinationScope: 'NG',
+      title: 'First-night and temporary housing',
+      kind: JourneyTaskKind.submitText,
+      learnBody:
+          'Lock a first-night plan (family, hotel, or verified short stay). Never '
+          'pay large deposits to strangers before a verified booking. Capture the '
+          'address and contact in Draft.',
+      openingAsk:
+          'Where will you sleep the first night — and is that booking or invite confirmed?',
+      collectFields: ['timelineNote', 'otherNote'],
+      badgeOnVerify: 'First-night plan',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -2468,20 +2522,6 @@ class JourneyCatalog {
           'What start date is written, and where do you report on day one?',
       collectFields: ['timelineNote', 'salaryAmount', 'otherNote'],
       badgeOnVerify: 'Start date locked',
-    ),
-    const JourneyTaskDef(
-      id: 's3-ng-dest-scam-agents',
-      stageId: 'stage-3',
-      destinationScope: 'NG',
-      title: 'Agent and document scam check before travel',
-      kind: JourneyTaskKind.learn,
-      learnBody:
-          'Refuse cash-only airport fixers and unverified document sellers. Prefer '
-          'official channels. If something feels rushed or secret, pause and verify.',
-      openingAsk:
-          'Has anyone offered a paid airport or document shortcut this week?',
-      badgeOnVerify: 'Pre-travel scam check',
-      excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
       id: 's3-ng-dest-confirm-arrived',

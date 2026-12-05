@@ -460,8 +460,11 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'scam_remittance',
     proofMode: JourneyActProofMode.completion,
     command:
-        'Name the regulated provider you will use (or refuse an unsafe offer); reply with that choice.',
-    proofHint: 'regulated provider chosen or scam refused',
+        'Refuse unsafe money-transfer or investment offers and confirm you '
+        'will only use regulated channels; reply with what you refused or the '
+        'red flags you will watch for. Do not lock a provider brand yet — '
+        'Stage 6 comparison comes after you learn and compare options.',
+    proofHint: 'scam refused or red-flag checklist confirmed (no brand pick)',
   ),
   's4-ng-dest-banking-housing': JourneyActContract(
     taskId: 's4-ng-dest-banking-housing',
