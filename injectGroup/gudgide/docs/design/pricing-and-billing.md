@@ -80,7 +80,7 @@ Refunds: web payments follow [legal-and-subscriptions.md](./legal-and-subscripti
 
 ## Not in this pass
 
-Tracked as Yuzu tasks: web Paystack/Stripe, Play Billing, App Check. iOS IAP client + receipt confirm are in tree; ASC product + `APPLE_IAP_SHARED_SECRET` must be live before Sandbox purchases succeed.
+Tracked as Yuzu tasks: web Paystack/Stripe, Play Billing, App Check. iOS IAP client + receipt confirm are in tree; ASC product + Secret Manager `APPLE_IAP_SHARED_SECRET` (see [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md)) must be live before Sandbox purchases succeed.
 
 Plan shows CCR-style start-now acknowledgement before Upgrade; Manage subscription opens Apple’s subscription page. DMCCA renewal reminders and web rails remain open.
 

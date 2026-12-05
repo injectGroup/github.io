@@ -261,6 +261,12 @@ function quotaError(reason, creditsLeft = 0) {
 /** Gmail App Password for team@gudgide.com (smtp.gmail.com). Never commit the value. */
 const mailPass = defineSecret("MAIL_PASS");
 
+/**
+ * App Store Connect App-Specific Shared Secret for Plus receipt verify.
+ * Why: never commit; set with `firebase functions:secrets:set APPLE_IAP_SHARED_SECRET`.
+ */
+const appleIapSharedSecret = defineSecret("APPLE_IAP_SHARED_SECRET");
+
 /** Soft-fail mail so chat/payment flows never break on SMTP blips. */
 async function safeSendMail(mailPassValue, payload) {
   try {
@@ -3129,7 +3135,7 @@ exports.submitFeedback = onCall(
  * Why: clients never write planTier — Functions own entitlement after IAP.
  */
 exports.confirmApplePurchase = onCall(
-  { secrets: [mailPass], timeoutSeconds: 60 },
+  { secrets: [mailPass, appleIapSharedSecret], timeoutSeconds: 60 },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required");
@@ -3149,12 +3155,14 @@ exports.confirmApplePurchase = onCall(
       throw new HttpsError("invalid-argument", "verificationData required");
     }
 
-    // Why: set via Cloud Console / Secret Manager env APPLE_IAP_SHARED_SECRET
-    // (App-Specific Shared Secret). Optional at deploy so Hosting/rules ship
-    // before ASC product setup; purchases fail closed until it is set.
-    const sharedSecret = String(
-      process.env.APPLE_IAP_SHARED_SECRET || ""
-    ).trim();
+    // Why: mounted from Secret Manager (APPLE_IAP_SHARED_SECRET). Fail closed
+    // until the operator sets it — see asc_media/IAP_SETUP.md.
+    let sharedSecret = "";
+    try {
+      sharedSecret = String(appleIapSharedSecret.value() || "").trim();
+    } catch (e) {
+      console.warn("confirmApplePurchase_secret_unavailable", e?.message || e);
+    }
     const verified = await verifyAppleReceipt({
       receiptData: verificationData,
       sharedSecret,

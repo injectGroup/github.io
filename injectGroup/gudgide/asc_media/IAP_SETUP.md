@@ -2,28 +2,100 @@
 
 Product id (must match code): `com.gudgide.gudgide.plus.monthly`
 
-## App Store Connect
-1. Agreements: Paid Apps Agreement signed; banking/tax complete.
-2. App → Subscriptions → create group **gudgide Plus**.
-3. Add auto-renewable subscription:
-   - Reference name: gudgide Plus Monthly
-   - Product ID: `com.gudgide.gudgide.plus.monthly`
-   - Duration: 1 month
-   - Price: £7.99 (UK) / local equivalents
-4. Add localization (English): display name **gudgide Plus**, description for Journey + AI allowance.
-5. Clear for Sale → Ready to Submit with the next app version.
-6. Users and Access → generate **App-Specific Shared Secret** for this app.
+Client + `confirmApplePurchase` are already in the app. You only need App Store
+Connect product setup, then the shared secret on Firebase.
 
-## Firebase
-Set the App-Specific Shared Secret as a Cloud Functions environment variable
-`APPLE_IAP_SHARED_SECRET` on `confirmApplePurchase` (Secret Manager → mount as
-env), then redeploy:
+---
+
+## A. App Store Connect — subscription product (your Chrome session)
+
+Do this in the Chrome window where you are already logged into App Store Connect.
+
+### 1. Agreements (once)
+
+1. Open [Agreements, Tax, and Banking](https://appstoreconnect.apple.com/agreements)
+2. Confirm **Paid Apps** is **Active** (banking + tax complete)
+
+### 2. Create the subscription
+
+1. [My Apps](https://appstoreconnect.apple.com/apps) → **gudgide** (`com.gudgide.gudgide`)
+2. Sidebar → **Subscriptions** (under Monetization)
+3. Create a subscription group if none exists:
+   - Reference name: **gudgide Plus**
+4. **Create Subscription**:
+   - Reference name: **gudgide Plus Monthly**
+   - Product ID: **`com.gudgide.gudgide.plus.monthly`** (exact — cannot change later)
+   - Duration: **1 month**
+5. Add a price (e.g. **£7.99** UK; let Apple fill local equivalents)
+6. Add localization (English UK / English US):
+   - Display name: **gudgide Plus**
+   - Description: Journey stages + monthly AI allowance
+7. Save until status is **Ready to Submit** (attach to the next app version if ASC asks)
+
+### 3. Sandbox tester (for purchases)
+
+1. Users and Access → **Sandbox** → **Testers**
+2. Add a Sandbox Apple Account (unique email; not your real Apple ID)
+3. On the test device: Settings → App Store → Sandbox Account → sign in with that tester  
+   (or sign in when the purchase sheet prompts)
+
+---
+
+## B. App-Specific Shared Secret — you set this yourself
+
+Never paste the secret into chat, git, or screenshots.
+
+### 1. Generate / copy in App Store Connect
+
+1. My Apps → **gudgide**
+2. Sidebar → **App Information** (General)
+3. Find **App-Specific Shared Secret** → **Manage**
+4. **Generate** (or copy if one already exists)
+5. Copy the 32-character hex string somewhere private (password manager)
+
+Do **not** click **Regenerate** if a secret is already used elsewhere — that invalidates the old one.
+
+### 2. Store it in Firebase (Secret Manager)
+
+In Terminal, from the gudgide repo:
 
 ```bash
-firebase deploy --only functions:confirmApplePurchase,firestore:rules --project gudgide
+cd /Users/researcher/developement/github/injectGroup/gudgide
+firebase functions:secrets:set APPLE_IAP_SHARED_SECRET --project gudgide
 ```
 
-Until the env is set, Upgrade purchases fail closed with a clear server error.
+When prompted, **paste the secret** and press Enter.  
+Confirm the secret exists:
 
-## Review
+```bash
+firebase functions:secrets:access APPLE_IAP_SHARED_SECRET --project gudgide
+```
+
+(You should see the value; Ctrl+C when done. Do not commit output.)
+
+### 3. Redeploy the confirm function
+
+After the secret is set **and** this repo’s secret wiring is committed/deployed:
+
+```bash
+firebase deploy --only functions:confirmApplePurchase --project gudgide
+```
+
+Until the secret is set, Upgrade fails closed with:  
+`Apple IAP is not configured on the server yet.`
+
+---
+
+## C. Smoke test (Sandbox / TestFlight)
+
+1. Install a build that includes Plus IAP (dev or TestFlight)
+2. Sign into gudgide, open **Plan** → tick cooling-off → **Upgrade**
+3. Complete purchase with the **Sandbox** Apple ID (no real charge)
+4. Confirm profile shows Plus (`planTier: plus`) and AI allowance resets
+
+External TestFlight uses the same Sandbox IAP path — no live card charge.
+
+## Review notes
+
 Sandbox Apple ID on Plan → Upgrade after cooling-off checkbox. Restore purchases available.
+See also `APP_REVIEW_NOTES.md`.
