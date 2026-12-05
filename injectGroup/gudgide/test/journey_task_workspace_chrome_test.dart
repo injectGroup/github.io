@@ -225,6 +225,19 @@ void main() {
       reason: 'Submit/calculator must stay open and mark completion this open',
     );
     expect(
+      onPrimaryBody.contains(
+        'widget.task.status == JourneyTaskStatus.verified',
+      ),
+      isTrue,
+      reason:
+          'Step complete / list checkmark only after verified — not needsRevision …',
+    );
+    expect(
+      onPrimaryBody.contains("length < 12"),
+      isTrue,
+      reason: 'Thin submitText answers must be blocked before cloud audit',
+    );
+    expect(
       RegExp(
         r'submitTask\([\s\S]*?Navigator\.of\(context\)\.pop\(true\)',
       ).hasMatch(onPrimaryBody),

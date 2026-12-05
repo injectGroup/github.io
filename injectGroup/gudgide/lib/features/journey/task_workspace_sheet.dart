@@ -2132,6 +2132,19 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         return;
       }
 
+      // Why: auditJourneyTask rejects answers under 12 chars as needsRevision and
+      // the Stages list shows pending (…) — block empty/thin Draft before cloud.
+      if (!widget.isBackfill &&
+          def.kind == JourneyTaskKind.submitText &&
+          _text.text.trim().length < 12) {
+        setState(() {
+          _busy = false;
+          _error =
+              'Add a short answer (at least a sentence), then Submit for a check.';
+        });
+        return;
+      }
+
       if (widget.isBackfill) {
         await widget.journeyService.submitBackfill(
           session: widget.session,
@@ -2148,11 +2161,22 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         );
       }
       if (!mounted) return;
-      // Why: keep chat open after submit (same as learn) — member exits via Back.
+      // Why: only verified earns Step complete + list checkmark. needsRevision
+      // must keep Submit usable — never pretend the step finished as (…).
+      final verified = widget.task.status == JourneyTaskStatus.verified;
       setState(() {
         _busy = false;
-        _submissionCompletedThisOpen = true;
+        if (verified) {
+          _submissionCompletedThisOpen = true;
+        } else {
+          final feedback =
+              scrubJourneyAiAuditFeedback(widget.task.aiAuditFeedback);
+          _error = feedback.isNotEmpty
+              ? feedback
+              : 'Add more detail, then submit again for a check.';
+        }
       });
+      if (!verified) return;
       unawaited(_handoffDraftToWorkspaceNotes());
       _maybeShowImpactNotice();
     } catch (e) {

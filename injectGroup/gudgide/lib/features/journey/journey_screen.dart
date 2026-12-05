@@ -861,11 +861,7 @@ class _StageCard extends StatelessWidget {
                       dense: true,
                       leading: AppIcon(_taskIcon(task.status)),
                       title: Text(task.def.title),
-                      subtitle: Text(
-                        stage.educationOnly
-                            ? '${_kindLabel(task.def.kind)} · learning'
-                            : _kindLabel(task.def.kind),
-                      ),
+                      subtitle: Text(_taskSubtitle(task, stage.educationOnly)),
                       onTap: () => onTaskTap(task),
                     );
                   }),
@@ -884,11 +880,29 @@ class _StageCard extends StatelessWidget {
         return GudgideIcon.checkCircle;
       case JourneyTaskStatus.submitted:
       case JourneyTaskStatus.needsRevision:
+        // Why: gg_pending is three dots — Stages subtitle must say why, or
+        // members read a failed check as a broken checkmark.
         return GudgideIcon.pending;
       case JourneyTaskStatus.available:
         return GudgideIcon.radioOn;
       case JourneyTaskStatus.locked:
         return GudgideIcon.lock;
+    }
+  }
+
+  String _taskSubtitle(JourneyTaskState task, bool educationOnly) {
+    final kind = _kindLabel(task.def.kind);
+    final base = educationOnly ? '$kind · learning' : kind;
+    switch (task.status) {
+      case JourneyTaskStatus.verified:
+        return '$base · checked';
+      case JourneyTaskStatus.needsRevision:
+        return '$base · needs more detail';
+      case JourneyTaskStatus.submitted:
+        return '$base · checking';
+      case JourneyTaskStatus.available:
+      case JourneyTaskStatus.locked:
+        return base;
     }
   }
 
