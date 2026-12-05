@@ -3,7 +3,8 @@
 **Product:** gudgide Community  
 **Status:** Implemented (MVP) — Tier 1 rooms + reactions + AI audit + Player Card + tier unlocks shipped; BigQuery archive / corpus watcher remain separate board items  
 **HLD parent:** [../architecture.md](../architecture.md)  
-**Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [ai-verification-cache.md](./ai-verification-cache.md) · [journey-curriculum.md](./journey-curriculum.md)
+**Governing standard (policy):** [gudgide-gamification-standard.md](./gudgide-gamification-standard.md) (GDS-001) — MUST / MUST NOT, metrics, as-built vs remaining  
+**Companions:** [chat-data-tiers.md](./chat-data-tiers.md) · [ai-verification-cache.md](./ai-verification-cache.md) · [journey-curriculum.md](./journey-curriculum.md) · [moderation-strikes.md](./moderation-strikes.md)
 
 ## Goal
 
@@ -275,11 +276,13 @@ Append-only: `uid`, `delta`, `reason`, `roomId?`, `messageId?`, `actorUid?`, `cr
 
 ## Phased delivery
 
+Policy-level **as-built vs remaining** matrix: [GDS-001 §10](./gudgide-gamification-standard.md#10-as-built-vs-remaining-rollout).
+
 | Phase | Slice | Status |
 | --- | --- | --- |
-| 0 | This design + architecture index | Now |
-| 1 | Dual-axis model + scoring helpers + user reputation fields | Now (unblocked) |
-| 2 | Player Card UI (Journey badges + empty reputation) | Now (unblocked) |
+| 0 | This design + architecture index | Done |
+| 1 | Dual-axis model + scoring helpers + user reputation fields | **As-built** |
+| 2 | Player Card UI (Journey badges + empty reputation) | **As-built** |
 | 3 | Tier 1 multi-user chat | Existing board — **required** |
 | 4 | Two-speed AI verification | Existing board — **required** |
 | 5 | Nametag + peer reactions | After 3 |

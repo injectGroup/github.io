@@ -30,7 +30,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 3. **Discover** — geo directory for current region; Meet & Greet = coming soon + feedback. Shell layout: titled [`AppSectionCard`](../lib/widgets/app_section_card.dart) sections (About · Listings · Meet & Greet · Categories). See [design/shell-section-cards.md](./design/shell-section-cards.md).
 4. **Journey** — 7 pathway stages with tasks (learn / submit / AI verify), tracks, relocation vault + dossier, advisor checkpoints, flexible entry + companion; Stages 6–7 education-only (no remittance/invest product). Axis A (“I Did It”) badges. See [design/journey-curriculum.md](./design/journey-curriculum.md). Shell layout: sparse Overview intro (active stage · optional target) + `AppSectionCard` Actions · Badges; Stages title on scaffold with full-bleed expandable rows — see [design/shell-section-cards.md](./design/shell-section-cards.md).
 5. **Workspace** — accountability calendar (month-keyed Firestore + Journey task mirror + deterministic `verifiedRules` lead times), Smart Notes (private — personal details kept; Journey companion auto-adds research notes; topic tags on save; link cards), and **Documents** vault (pathway checklist, one store with section tags, optional Plus name/date consistency check); consistency streak + falling-behind HITL CTA. See [design/workspace.md](./design/workspace.md). Shell: bottom bar Calendar · Goals · Notes · Documents; Rescue card when behind. Proposed (not built): ID "Saved for later" pause and guided registration service — [design/assisted-applications.md](./design/assisted-applications.md). Public community chat still strips personal details.
-6. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, pin 3 badges; Axis B reputation). Shell layout origin for section cards (`AppSectionCard`).
+6. **Profile** — identity level, corridor flag, settings; **Player Card** gamification center (progress ring, impact, Badges of honour; Axis B reputation — see [GDS-001](./design/gudgide-gamification-standard.md)). Shell layout origin for section cards (`AppSectionCard`).
 7. **Admin** — superAdmin invites staff/partners; flagged users; feedback inbox; **Keyword analytics** (problem clusters + Build Solution @ 20 unique users); corpus quarantine / verification alerts
 
 ## Bot characters (LLD)
@@ -96,7 +96,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 **Off-Firestore (platform):** BigQuery message stream (lifetime chat); BigQuery/GCS export of `knowledgeVersions` (ISO knowledge audit); GCS chat archive bucket (DPIA-gated retention lock).
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md), [design/partners.md](./design/partners.md).
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md), [design/gudgide-gamification-standard.md](./design/gudgide-gamification-standard.md) (GDS-001), [design/partners.md](./design/partners.md).
 
 ## RBAC
 

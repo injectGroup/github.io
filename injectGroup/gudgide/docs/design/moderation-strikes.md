@@ -3,7 +3,7 @@
 **Product:** gudgide Community  
 **Status:** Implemented — contact-sharing violations only (see [Triggers](#triggers))  
 **Next:** member reports, more triggers and ban-evasion risk — [reporting-and-risk.md](./reporting-and-risk.md). A ban is **chat-only** (account and other features stay).  
-**Related:** [community-trust-gamification.md](./community-trust-gamification.md) · [../architecture.md](../architecture.md) · [../operations.md](../operations.md)
+**Related:** [community-trust-gamification.md](./community-trust-gamification.md) · [gudgide-gamification-standard.md](./gudgide-gamification-standard.md) (GDS-001) · [../architecture.md](../architecture.md) · [../operations.md](../operations.md)
 
 ## Goal
 
