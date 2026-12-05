@@ -147,7 +147,7 @@ test("Journey-wide prepare→instruct and Apple-safe deferrals are in the prompt
   assert.match(prompt, /Never unlock paid human advisors/);
 });
 
-test("move-in pack coach urges capture now and chat attach proof", () => {
+test("move-in pack coach urges capture with prefer-attach and decline OK", () => {
   const prompt = buildSystemInstruction({
     ...BASE,
     surface: "journey",
@@ -157,15 +157,31 @@ test("move-in pack coach urges capture now and chat attach proof", () => {
     journeyCollectFields: ["otherNote"],
   });
   assert.match(prompt, /MOVE-IN DAY PACK/);
-  assert.match(prompt, /Urge ACTION now/i);
+  assert.match(prompt, /ACT PROOF POLICY/);
   assert.match(prompt, /Reply here \(paperclip\)/i);
-  assert.match(prompt, /confirm you did it|verify the action/i);
-  assert.match(prompt, /MEDIA \/ FILE PROOF/i);
-  assert.match(prompt, /Do NOT treat a vague “done”|Do NOT treat a vague "done"/i);
+  assert.match(prompt, /decline upload|clear confirmation/i);
   assert.match(
     prompt,
-    /Go capture your move-in evidence now|chat-attached inventory/i
+    /Go capture your move-in evidence now|prefer chat-attached inventory/i
   );
+});
+
+test("ACT proof policy guides prefer attach, decline OK, and appointment remind", () => {
+  const prompt = buildSystemInstruction({
+    ...BASE,
+    surface: "journey",
+    journeyTaskId: "s3-flights-book",
+    journeyTaskTitle: "Book your flight",
+    journeyTaskKind: "submitText",
+    journeyCollectFields: ["timelineNote", "otherNote"],
+  });
+  assert.match(prompt, /ACT PROOF POLICY/);
+  assert.match(prompt, /GUIDED FREEDOM/i);
+  assert.match(prompt, /PREFER MEDIA WHEN IT HELPS/i);
+  assert.match(prompt, /DECLINE \/ SKIP UPLOAD IS FINE/i);
+  assert.match(prompt, /APPOINTMENTS \/ DATED ACTIONS/i);
+  assert.match(prompt, /preferred remind/i);
+  assert.match(prompt, /Do not invent a mandatory upload gate/i);
 });
 
 test("landing-cash coach skips closed TB/VAC and stays on cash", () => {

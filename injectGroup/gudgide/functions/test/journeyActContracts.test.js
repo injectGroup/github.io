@@ -100,8 +100,12 @@ test("act contracts cover Stage 3 appointments and Stage 4–7 ACTs", () => {
     /capture your move-in evidence now/i
   );
   assert.match(
+    journeyActContractFor("s4-housing")?.command || "",
+    /rather not upload|clear confirmation/i
+  );
+  assert.match(
     journeyActContractFor("s4-housing")?.proofHint || "",
-    /chat-attached inventory/i
+    /prefer chat-attached inventory|decline upload/i
   );
   assert.equal(
     journeyActContractFor("s5-students-work-rules")?.milestoneKey,

@@ -1456,16 +1456,16 @@ class JourneyCatalog {
       learnBody:
           'Written-terms AI review already happened on Stage 3. Now that you '
           'have keys (or halls check-in): urge them to capture dated inventory '
-          'photos (and short video if useful) and meter shots now, then attach '
-          'from Reply here (paperclip) into Documents so you can verify the '
-          'action — Documents section still works. Confirm who holds keys and '
-          'the landlord/agent contact, and which bills start today. Point to '
-          'deposit-protection follow-up on the tenancy-rights step. Path A '
-          'logistics only — not legal advice. Draft is a short summary after '
-          'the media is attached — not the sole proof.',
+          'photos (and short video if useful) and meter shots now. Prefer '
+          'attach from Reply here (paperclip) into Documents so you can verify; '
+          'if they decline upload, accept a clear confirmation. Confirm who '
+          'holds keys and the landlord/agent contact, and which bills start '
+          'today. Point to deposit-protection follow-up on the tenancy-rights '
+          'step. Path A logistics only — not legal advice. Draft is a short '
+          'summary helper after attach or confirm.',
       openingAsk:
           'Can you capture inventory photos or a short video and meter shots '
-          'now, then attach them from Reply here so I can confirm you did it?',
+          'now — attach from Reply here if you can, or confirm clearly here?',
       collectFields: ['otherNote'],
     ),
     const JourneyTaskDef(

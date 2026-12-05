@@ -262,9 +262,9 @@ const JOURNEY_ACT_CONTRACTS = Object.freeze({
     milestoneKey: "move_in_pack",
     proofMode: "completion",
     command:
-      "Go capture your move-in evidence now: dated inventory photos (and a short video if useful), gas/electric/water meter shots, who holds keys, landlord/agent contact, and which bills start today. Then attach those photos/video/files from Reply here (paperclip) — Save to Documents (checklist or Add other with purpose housing_inventory) so I can see them and confirm you did it (Documents section still works). Put a short contacts/bills/meters summary in Draft after. Written-terms AI review was Stage 3 s3-housing-lease.",
+      "Go capture your move-in evidence now: dated inventory photos (and a short video if useful), gas/electric/water meter shots, who holds keys, landlord/agent contact, and which bills start today. Prefer attach from Reply here (paperclip) into Documents so I can verify — if you would rather not upload, reply here with a clear confirmation of what you captured. Put a short contacts/bills/meters summary in Draft after. Written-terms AI review was Stage 3 s3-housing-lease.",
     proofHint:
-      "chat-attached inventory photos/video + meters/contacts/bills (Draft note after attach)",
+      "prefer chat-attached inventory photos/video; or clear confirm of meters/contacts/bills if they decline upload",
   }),
   "s4-family-school": Object.freeze({
     taskId: "s4-family-school",

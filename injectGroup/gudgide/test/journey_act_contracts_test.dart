@@ -118,8 +118,12 @@ void main() {
       contains('capture your move-in evidence now'),
     );
     expect(
+      journeyActContractFor('s4-housing')?.command,
+      contains('rather not upload'),
+    );
+    expect(
       journeyActContractFor('s4-housing')?.proofHint,
-      contains('chat-attached inventory'),
+      contains('prefer chat-attached inventory'),
     );
     expect(
       journeyActContractFor('s4-scam-housing-job')?.milestoneKey,
