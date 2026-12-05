@@ -2074,8 +2074,18 @@ class JourneyCatalog {
       title: 'Import / export awareness',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Map HS codes, partner with licensed freight forwarders, and keep '
-          'invoices. Check your leave conditions before starting.',
+          'Cover three lanes — all education-only, no marketplace. '
+          '(1) Commercial trade: map HS codes, partner with licensed freight '
+          'forwarders, keep invoices, and check leave conditions before '
+          'starting. '
+          '(2) Sending things home: clothes, closed medicines, foods, and '
+          'similar care parcels — declare contents honestly, prefer licensed '
+          'carriers, and verify what home-country customs allow before you '
+          'post. '
+          '(3) Bringing things from home: clothes, food, meds, and similar — '
+          'check host-country customs on restricted foods and medicines, keep '
+          'prescriptions with meds, and do not invent duty amounts or ban '
+          'lists; verify on official customs pages.',
       excludedPathways: ['britishCitizen'],
     ),
     const JourneyTaskDef(
@@ -2085,9 +2095,18 @@ class JourneyCatalog {
       title: 'Citizen import / export awareness',
       kind: JourneyTaskKind.learn,
       learnBody:
-          'Map HS codes, partner with licensed freight forwarders, and keep '
-          'invoices. Prefer regulated corridors when moving goods between '
-          'Nigeria and the UK.',
+          'Cover three lanes — all education-only, no marketplace. '
+          '(1) Commercial trade: map HS codes, partner with licensed freight '
+          'forwarders, keep invoices, and prefer regulated corridors when '
+          'moving goods between Nigeria and the UK. '
+          '(2) Sending things home: clothes, closed medicines, foods, and '
+          'similar care parcels — declare contents honestly, prefer licensed '
+          'carriers, and verify what destination customs allow before you '
+          'post. '
+          '(3) Bringing things from home: clothes, food, meds, and similar — '
+          'check UK / host customs on restricted foods and medicines, keep '
+          'prescriptions with meds, and do not invent duty amounts or ban '
+          'lists; verify on official customs pages.',
     ),
   ];
 

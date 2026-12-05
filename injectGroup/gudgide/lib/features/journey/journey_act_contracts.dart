@@ -787,16 +787,16 @@ const kJourneyActContracts = <String, JourneyActContract>{
     milestoneKey: 'trade_edu',
     proofMode: JourneyActProofMode.completion,
     command:
-        'If you plan trade, list HS/compliance next steps; otherwise reply that trade is not in scope yet.',
-    proofHint: 'trade next steps or not-in-scope',
+        'Say which lanes apply for you now — send items home (clothes/meds/food), bring items from home, commercial trade, or none. For each yes, list customs/carrier next steps (no duty amounts); otherwise reply that none are in scope yet.',
+    proofHint: 'personal send/receive and/or trade next steps, or none',
   ),
   's7-citizen-trade': JourneyActContract(
     taskId: 's7-citizen-trade',
     milestoneKey: 'trade_edu_citizen',
     proofMode: JourneyActProofMode.completion,
     command:
-        'If you plan trade, list customs/freight next steps; otherwise reply that trade is not in scope yet.',
-    proofHint: 'trade next steps or not-in-scope',
+        'Say which lanes apply for you now — send items home (clothes/meds/food), bring items from home, commercial trade, or none. For each yes, list customs/freight next steps (no duty amounts); otherwise reply that none are in scope yet.',
+    proofHint: 'personal send/receive and/or trade next steps, or none',
   ),
 };
 
