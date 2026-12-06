@@ -146,40 +146,11 @@ class _SignInSecurityMethodSectionState
   }
 
   Future<String?> _askPassword({required String helper}) async {
-    final controller = TextEditingController();
     final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm password'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.text,
-          autofillHints: const [AutofillHints.password],
-          decoration: InputDecoration(
-            labelText: 'Current password',
-            border: const OutlineInputBorder(),
-            helperText: helper,
-          ),
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _PasswordConfirmDialog(helper: helper),
     );
-    controller.dispose();
     if (result == null || result.isEmpty) return null;
     return result;
   }
@@ -188,41 +159,11 @@ class _SignInSecurityMethodSectionState
     required String title,
     required String helper,
   }) async {
-    final controller = TextEditingController();
     final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
-          autofillHints: const [AutofillHints.oneTimeCode],
-          decoration: InputDecoration(
-            labelText: '6-digit code',
-            border: const OutlineInputBorder(),
-            helperText: helper,
-          ),
-          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _OtpCodeDialog(title: title, helper: helper),
     );
-    controller.dispose();
     if (result == null || result.trim().length < 6) return null;
     return result.trim();
   }
@@ -231,63 +172,15 @@ class _SignInSecurityMethodSectionState
     String? initialName,
     String? initialDescription,
   }) async {
-    final nameController =
-        TextEditingController(text: initialName ?? 'Authenticator');
-    final descController =
-        TextEditingController(text: initialDescription ?? '');
-    final result = await showDialog<bool>(
+    // Why: Stateful dialog owns TextEditingControllers so exit animation
+    // cannot touch disposed listeners (was crashing name/edit flow).
+    return showDialog<({String name, String description})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Name this authenticator'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'e.g. iPhone Authenticator',
-                  border: OutlineInputBorder(),
-                  helperText: 'A short name you will recognise later.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: descController,
-                textCapitalization: TextCapitalization.sentences,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Where it is / description',
-                  hintText: 'e.g. Google Authenticator on work phone',
-                  border: OutlineInputBorder(),
-                  helperText:
-                      'App and device so you know where the codes live.',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Continue'),
-          ),
-        ],
+      builder: (ctx) => _AuthenticatorLabelsDialog(
+        initialName: initialName ?? 'Authenticator',
+        initialDescription: initialDescription ?? '',
       ),
     );
-    final name = nameController.text.trim();
-    final description = descController.text.trim();
-    nameController.dispose();
-    descController.dispose();
-    if (result != true || name.length < 2) return null;
-    return (name: name, description: description);
   }
 
   Future<void> _editAuthenticatorLabels() async {
@@ -561,6 +454,193 @@ class _SignInSecurityMethodSectionState
 }
 
 class _Cancelled implements Exception {}
+
+class _PasswordConfirmDialog extends StatefulWidget {
+  const _PasswordConfirmDialog({required this.helper});
+
+  final String helper;
+
+  @override
+  State<_PasswordConfirmDialog> createState() => _PasswordConfirmDialogState();
+}
+
+class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
+  late final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Confirm password'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        obscureText: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        keyboardType: TextInputType.text,
+        autofillHints: const [AutofillHints.password],
+        decoration: InputDecoration(
+          labelText: 'Current password',
+          border: const OutlineInputBorder(),
+          helperText: widget.helper,
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: const Text('Continue'),
+        ),
+      ],
+    );
+  }
+}
+
+class _OtpCodeDialog extends StatefulWidget {
+  const _OtpCodeDialog({required this.title, required this.helper});
+
+  final String title;
+  final String helper;
+
+  @override
+  State<_OtpCodeDialog> createState() => _OtpCodeDialogState();
+}
+
+class _OtpCodeDialogState extends State<_OtpCodeDialog> {
+  late final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6),
+        ],
+        autofillHints: const [AutofillHints.oneTimeCode],
+        decoration: InputDecoration(
+          labelText: '6-digit code',
+          border: const OutlineInputBorder(),
+          helperText: widget.helper,
+        ),
+        onSubmitted: (v) => Navigator.pop(context, v.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Confirm'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AuthenticatorLabelsDialog extends StatefulWidget {
+  const _AuthenticatorLabelsDialog({
+    required this.initialName,
+    required this.initialDescription,
+  });
+
+  final String initialName;
+  final String initialDescription;
+
+  @override
+  State<_AuthenticatorLabelsDialog> createState() =>
+      _AuthenticatorLabelsDialogState();
+}
+
+class _AuthenticatorLabelsDialogState extends State<_AuthenticatorLabelsDialog> {
+  late final TextEditingController _nameController =
+      TextEditingController(text: widget.initialName);
+  late final TextEditingController _descController =
+      TextEditingController(text: widget.initialDescription);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    final description = _descController.text.trim();
+    if (name.length < 2) return;
+    Navigator.pop(context, (name: name, description: description));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Name this authenticator'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                hintText: 'e.g. iPhone Authenticator',
+                border: OutlineInputBorder(),
+                helperText: 'A short name you will recognise later.',
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descController,
+              textCapitalization: TextCapitalization.sentences,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Where it is / description',
+                hintText: 'e.g. Google Authenticator on work phone',
+                border: OutlineInputBorder(),
+                helperText: 'App and device so you know where the codes live.',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Continue'),
+        ),
+      ],
+    );
+  }
+}
 
 class _TotpSetupDialog extends StatefulWidget {
   const _TotpSetupDialog({required this.draft});
