@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
@@ -2053,98 +2054,119 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+            // Why: edge-to-edge picker holds avatar + room title + Feedback in
+            // one wide control so the open list matches shell section width.
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-              child: Row(
-                // Why: room picker expands in place; keep avatar + actions
-                // pinned to the top of the trigger while the list opens down.
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BotAvatar(
-                    shape: CompanionRouter.shapeFor(headerCompanion),
-                    size: 40,
-                    lookingDown: lookingDown,
-                    animate: true,
-                  ),
-                  const SizedBox(width: 8),
-                  // Why: the room dropdown takes the old title's place so the
-                  // header stays one control and expands without a second panel.
-                  Expanded(
-                    child: _useRooms
-                        ? StreamBuilder<Map<String, int>>(
-                            stream: _watchUnreadByRoom(
-                              corridor: session.corridor,
-                              isPlus: _canAccessJourneyChat,
-                            ),
-                            initialData: const {},
-                            builder: (context, unreadSnap) {
-                              return _RoomPickerBar(
-                                rooms: rooms,
-                                selectedId: roomId,
-                                userStage: _userStageNumber,
-                                isPlus: _canAccessJourneyChat,
-                                homeRoomId: chat.defaultRoomIdFor(
-                                  session.corridor,
-                                  stageNumber: _userStageNumber,
-                                  isPlus: _canAccessJourneyChat,
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+              child: _useRooms
+                  ? StreamBuilder<Map<String, int>>(
+                      stream: _watchUnreadByRoom(
+                        corridor: session.corridor,
+                        isPlus: _canAccessJourneyChat,
+                      ),
+                      initialData: const {},
+                      builder: (context, unreadSnap) {
+                        return _RoomPickerBar(
+                          rooms: rooms,
+                          selectedId: roomId,
+                          userStage: _userStageNumber,
+                          isPlus: _canAccessJourneyChat,
+                          homeRoomId: chat.defaultRoomIdFor(
+                            session.corridor,
+                            stageNumber: _userStageNumber,
+                            isPlus: _canAccessJourneyChat,
+                          ),
+                          unreadByRoom: unreadSnap.data ?? const {},
+                          onSelect: (id) => _switchRoom(id),
+                          leading: BotAvatar(
+                            shape: CompanionRouter.shapeFor(headerCompanion),
+                            size: 40,
+                            lookingDown: lookingDown,
+                            animate: true,
+                          ),
+                          trailing: [
+                            if (guideThinking)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
                                 ),
-                                unreadByRoom: unreadSnap.data ?? const {},
-                                onSelect: (id) => _switchRoom(id),
-                              );
-                            },
-                          )
-                        : verifying
-                        ? Text(
-                            'Community · Registration needed',
-                            style: GudGideChromeText.pageTitle(context),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  if (guideThinking)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                              ),
+                            if (FeatureFlags.advisors &&
+                                (session.profile.reputation.tier ==
+                                        ReputationTier.gold ||
+                                    session.profile.reputation.tier ==
+                                        ReputationTier.sovereign))
+                              IconButton(
+                                tooltip: 'Ask a human advisor (Gold+)',
+                                onPressed: () async {
+                                  final messenger =
+                                      TopNoticeMessenger.of(context);
+                                  try {
+                                    await chat.requestHitlPing(
+                                      reason: 'contributor_hitl',
+                                      snippet:
+                                          'Gold Guide requested human support',
+                                    );
+                                    messenger.showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Support request sent to an advisor',
+                                        ),
+                                      ),
+                                    );
+                                  } catch (e) {
+                                    messenger.showSnackBar(
+                                      SnackBar(content: Text('$e')),
+                                    );
+                                  }
+                                },
+                                icon: const AppIcon(GudgideIcon.supportAgent),
+                              ),
+                            IconButton(
+                              tooltip: 'Feedback',
+                              onPressed: () =>
+                                  showMenuFeedback(context, session, 'Chat'),
+                              icon: const AppIcon(GudgideIcon.feedback),
+                            ),
+                          ],
+                        );
+                      },
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                      child: Row(
+                        children: [
+                          BotAvatar(
+                            shape: CompanionRouter.shapeFor(headerCompanion),
+                            size: 40,
+                            lookingDown: lookingDown,
+                            animate: true,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: verifying
+                                ? Text(
+                                    'Community · Registration needed',
+                                    style: GudGideChromeText.pageTitle(context),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          IconButton(
+                            tooltip: 'Feedback',
+                            onPressed: () =>
+                                showMenuFeedback(context, session, 'Chat'),
+                            icon: const AppIcon(GudgideIcon.feedback),
+                          ),
+                        ],
                       ),
                     ),
-                  if (FeatureFlags.advisors &&
-                      (session.profile.reputation.tier == ReputationTier.gold ||
-                          session.profile.reputation.tier ==
-                              ReputationTier.sovereign))
-                    IconButton(
-                      tooltip: 'Ask a human advisor (Gold+)',
-                      onPressed: () async {
-                        final messenger = TopNoticeMessenger.of(context);
-                        try {
-                          await chat.requestHitlPing(
-                            reason: 'contributor_hitl',
-                            snippet: 'Gold Guide requested human support',
-                          );
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Support request sent to an advisor',
-                              ),
-                            ),
-                          );
-                        } catch (e) {
-                          messenger.showSnackBar(SnackBar(content: Text('$e')));
-                        }
-                      },
-                      icon: const AppIcon(GudgideIcon.supportAgent),
-                    ),
-                  IconButton(
-                    tooltip: 'Feedback',
-                    onPressed: () => showMenuFeedback(context, session, 'Chat'),
-                    icon: const AppIcon(GudgideIcon.feedback),
-                  ),
-                ],
-              ),
             ),
             if (verifying)
               Material(
@@ -3440,6 +3462,8 @@ class _RoomPickerBar extends StatefulWidget {
     required this.homeRoomId,
     required this.unreadByRoom,
     required this.onSelect,
+    required this.leading,
+    this.trailing = const <Widget>[],
   });
 
   final List<ChatRoomInfo> rooms;
@@ -3451,6 +3475,12 @@ class _RoomPickerBar extends StatefulWidget {
   final String homeRoomId;
   final Map<String, int> unreadByRoom;
   final ValueChanged<String> onSelect;
+
+  /// Companion avatar — lives inside the edge-to-edge trigger.
+  final Widget leading;
+
+  /// Feedback (and optional actions) — same wide header, not outside the picker.
+  final List<Widget> trailing;
 
   @override
   State<_RoomPickerBar> createState() => _RoomPickerBarState();
@@ -3536,63 +3566,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     return total > 99 ? 99 : total;
   }
 
-  Widget _sectionHeader(
-    BuildContext context,
-    String title, {
-    String? subtitle,
-    required int sectionUnread,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
-                      ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (sectionUnread > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: _ChatUnreadPill(count: sectionUnread, compact: true),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionDivider(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Divider(
-        height: 1,
-        thickness: 1,
-        color: scheme.outlineVariant.withValues(alpha: 0.45),
-      ),
-    );
-  }
-
   Widget _privateAiTile(BuildContext context) {
     final selected = _privateAiSelected;
     final scheme = Theme.of(context).colorScheme;
@@ -3602,30 +3575,18 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
           : Colors.transparent,
       child: InkWell(
         onTap: () => _pick(kPrivateAiChatId),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Private chat with AI',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w600,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Only you · not the community',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
+                child: Text(
+                  'Only you · free guide',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
                 ),
               ),
               Text(
@@ -3644,7 +3605,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
 
   Widget _roomTile(BuildContext context, ChatRoomInfo r) {
     final selectedId = widget.selectedId ?? widget.homeRoomId;
-    final selected = r.id == selectedId;
+    final selected = !_privateAiSelected && r.id == selectedId;
     final subtitle = r.isLounge
         ? (widget.isPlus ? 'Peer community' : 'Peer community · Plus')
         : r.educationOnly
@@ -3665,8 +3626,9 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
           : Colors.transparent,
       child: InkWell(
         onTap: () => _pick(r.id),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3718,52 +3680,72 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    // Why: use most of the free viewport so sections fit; leave a band for
-    // composer / nav (~160) and safe insets instead of a 360px cap.
+    // Why: use most of the free viewport so AppSectionCards fit; leave a band
+    // for composer / nav (~160) and safe insets instead of a 360px cap.
     final media = MediaQuery.of(context);
     final maxHeight = (media.size.height -
             media.padding.top -
             media.padding.bottom -
             160)
         .clamp(240.0, media.size.height * 0.78);
+    final loungeUnread = _sectionUnread(loungeRooms);
+    final journeyUnread = _sectionUnread(journeyRooms);
 
-    // Why: Private AI must not sit under Community Lounge — that header made
-    // members think the private guide was the same as Nigeria/UK Lounge.
+    // Why: same AppSectionCard chrome as Profile / Journey / Admin — no
+    // one-off section headers. Private AI stays its own card (not Lounge).
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         shrinkWrap: true,
         children: [
-          _sectionHeader(
-            context,
-            'Private AI',
-            subtitle: 'Just you and the guide · free',
-            sectionUnread: 0,
+          AppSectionCard(
+            title: 'Private AI',
+            bottomPadding: 8,
+            child: _privateAiTile(context),
           ),
-          _privateAiTile(context),
-          if (journeyRooms.isNotEmpty) ...[
-            _sectionDivider(context),
-            _sectionHeader(
-              context,
-              widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-              subtitle: 'Stage chat with peers on the same path',
-              sectionUnread: _sectionUnread(journeyRooms),
+          if (journeyRooms.isNotEmpty)
+            AppSectionCard(
+              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+              bottomPadding: 8,
+              trailing: journeyUnread > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: _ChatUnreadPill(
+                        count: journeyUnread,
+                        compact: true,
+                      ),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in journeyRooms) _roomTile(context, r),
+                ],
+              ),
             ),
-            for (final r in journeyRooms) _roomTile(context, r),
-          ],
-          if (loungeRooms.isNotEmpty) ...[
-            _sectionDivider(context),
-            _sectionHeader(
-              context,
-              widget.isPlus
+          if (loungeRooms.isNotEmpty)
+            AppSectionCard(
+              title: widget.isPlus
                   ? 'Community Lounge'
                   : 'Community Lounge · Plus',
-              subtitle: 'Open peer room for your corridor',
-              sectionUnread: _sectionUnread(loungeRooms),
+              bottomPadding: 8,
+              trailing: loungeUnread > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: _ChatUnreadPill(
+                        count: loungeUnread,
+                        compact: true,
+                      ),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in loungeRooms) _roomTile(context, r),
+                ],
+              ),
             ),
-            for (final r in loungeRooms) _roomTile(context, r),
-          ],
         ],
       ),
     );
@@ -3771,71 +3753,64 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
 
   Widget _headerRow(BuildContext context, {required bool interactive}) {
     final selected = _selected;
-    final access = _privateAiSelected
-        ? null
-        : selected == null
-            ? null
-            : roomAccessForStage(
-                userStage: widget.userStage,
-                room: selected,
-                isPlus: widget.isPlus,
-              );
     final headerUnread = _headerUnreadTotal;
     final scheme = Theme.of(context).colorScheme;
+    // Why: closed trigger shows only the selected chat name — no extra
+    // subtitle headers that fight the AppSectionCard titles when open.
     final title = _privateAiSelected
         ? 'Private chat with AI'
         : (selected?.title ?? 'Select a room');
-    final subtitle = _privateAiSelected
-        ? 'Only you · not the community'
-        : access == null
-            ? null
-            : roomAccessBadge(access);
 
-    return InkWell(
-      onTap: interactive && widget.rooms.isNotEmpty ? _toggle : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      child: Row(
+        children: [
+          widget.leading,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: interactive && widget.rooms.isNotEmpty ? _toggle : null,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      if (!_open && headerUnread > 0) ...[
+                        _ChatUnreadPill(count: headerUnread, compact: true),
+                        const SizedBox(width: 8),
+                      ],
+                      AnimatedRotation(
+                        turns: _open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: AppIcon(
+                          GudgideIcon.expand,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                ],
+                ),
               ),
             ),
-            if (!_open && headerUnread > 0) ...[
-              _ChatUnreadPill(count: headerUnread, compact: true),
-              const SizedBox(width: 8),
-            ],
-            AnimatedRotation(
-              turns: _open ? 0.5 : 0,
-              duration: const Duration(milliseconds: 180),
-              child: AppIcon(
-                GudgideIcon.expand,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+          ),
+          ...widget.trailing,
+        ],
       ),
     );
   }
 
-  /// One continuous section: header + expanding list (same Material).
+  /// Edge-to-edge shell: header (avatar · title · Feedback) + expanding cards.
   ///
   /// [expand] false keeps header-only height for the invisible in-flow placeholder
   /// while the overlay copy grows over the chat.
@@ -3846,9 +3821,20 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     bool elevated = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    // Why: match AppSectionCard fill/radius/border so Chat does not invent a
+    // second chrome recipe for the picker shell.
     return Material(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.98),
-      borderRadius: BorderRadius.circular(12),
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        // Why: flush with the Chat column (edge-to-edge); soft bottom corners
+        // when open so the overlay does not look like a floating inset card.
+        borderRadius: expand
+            ? const BorderRadius.vertical(bottom: Radius.circular(16))
+            : BorderRadius.circular(16),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       elevation: elevated ? 6 : 0,
       shadowColor: Colors.black38,
@@ -3862,17 +3848,11 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
             child: expand
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: scheme.outlineVariant.withValues(alpha: 0.55),
-                      ),
-                      _expandedList(context),
-                    ],
+                ? ColoredBox(
+                    // Why: section cards sit on scaffold-like fill inside the
+                    // open picker — same contrast pattern as Profile tabs.
+                    color: scheme.surface,
+                    child: _expandedList(context),
                   )
                 : const SizedBox.shrink(),
           ),
