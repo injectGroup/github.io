@@ -7,7 +7,9 @@ import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/services/sign_in_security_service.dart';
+import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/app_tall_sheet.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -149,6 +151,8 @@ class _SignInSecurityMethodSectionState
         title: 'Change sign-in security?',
         body: body,
         confirmLabel: 'Continue',
+        from: from,
+        to: to,
       ),
     );
   }
@@ -638,23 +642,180 @@ class _SecuritySheetScaffold extends StatelessWidget {
   }
 }
 
+GudgideIcon _securityMethodIcon(SignInSecurityMethod method) {
+  return switch (method) {
+    SignInSecurityMethod.emailOtp || SignInSecurityMethod.none =>
+      GudgideIcon.email,
+    SignInSecurityMethod.authenticator => GudgideIcon.shield,
+  };
+}
+
+/// Single action glyph above password / OTP / setup sheets.
+class _SecurityActionHero extends StatelessWidget {
+  const _SecurityActionHero({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final GudgideIcon icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            alignment: Alignment.center,
+            child: AppIcon(
+              icon,
+              size: 38,
+              color: color,
+              semanticLabel: label,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Visual from → swap → to for security method confirm sheets.
+class _SecuritySwitchHero extends StatelessWidget {
+  const _SecuritySwitchHero({
+    required this.from,
+    required this.to,
+  });
+
+  final SignInSecurityMethod from;
+  final SignInSecurityMethod to;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget methodBadge(SignInSecurityMethod method, {required bool emphasized}) {
+      final fill = emphasized
+          ? scheme.primaryContainer
+          : scheme.surfaceContainerHighest;
+      final ink = emphasized
+          ? scheme.onPrimaryContainer
+          : scheme.onSurfaceVariant;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            alignment: Alignment.center,
+            child: AppIcon(
+              _securityMethodIcon(method),
+              size: 34,
+              color: ink,
+              semanticLabel: method.settingsLabel,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            method.settingsLabel,
+            textAlign: TextAlign.center,
+            style: textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: emphasized ? scheme.onSurface : scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Semantics(
+      label: 'Switch from ${from.settingsLabel} to ${to.settingsLabel}',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            methodBadge(from, emphasized: false),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 22, 10, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(
+                    GudgideIcon.swap,
+                    size: 30,
+                    color: scheme.primary,
+                    semanticLabel: 'Switch',
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Switch',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            methodBadge(to, emphasized: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SecurityConfirmSheet extends StatelessWidget {
   const _SecurityConfirmSheet({
     required this.title,
     required this.body,
     required this.confirmLabel,
+    required this.from,
+    required this.to,
   });
 
   final String title;
   final String body;
   final String confirmLabel;
+  final SignInSecurityMethod from;
+  final SignInSecurityMethod to;
 
   @override
   Widget build(BuildContext context) {
     return _SecuritySheetScaffold(
       title: title,
       subtitle: 'Confirm before you continue',
-      body: Text(body, style: Theme.of(context).textTheme.bodyLarge),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SecuritySwitchHero(from: from, to: to),
+          Text(body, style: Theme.of(context).textTheme.bodyLarge),
+        ],
+      ),
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.pop(context, false),
@@ -689,24 +850,35 @@ class _PasswordConfirmSheetState extends State<_PasswordConfirmSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return _SecuritySheetScaffold(
       title: 'Confirm password',
       subtitle: 'Required to change sign-in security',
-      body: TextField(
-        controller: _controller,
-        autofocus: true,
-        obscureText: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        keyboardType: TextInputType.text,
-        autofillHints: const [AutofillHints.password],
-        decoration: InputDecoration(
-          labelText: 'Current password',
-          border: const OutlineInputBorder(),
-          helperText: widget.helper,
-          helperMaxLines: 4,
-        ),
-        onSubmitted: (v) => Navigator.pop(context, v),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SecurityActionHero(
+            icon: GudgideIcon.lock,
+            label: 'Password',
+            color: scheme.primary,
+          ),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.text,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Current password',
+              border: const OutlineInputBorder(),
+              helperText: widget.helper,
+              helperMaxLines: 4,
+            ),
+            onSubmitted: (v) => Navigator.pop(context, v),
+          ),
+        ],
       ),
       actions: [
         OutlinedButton(
@@ -743,25 +915,38 @@ class _OtpCodeSheetState extends State<_OtpCodeSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isAuthenticator =
+        widget.title.toLowerCase().contains('authenticator');
     return _SecuritySheetScaffold(
       title: widget.title,
       subtitle: 'Enter the 6-digit code',
-      body: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(6),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SecurityActionHero(
+            icon: isAuthenticator ? GudgideIcon.shield : GudgideIcon.email,
+            label: isAuthenticator ? 'Authenticator code' : 'Email code',
+            color: scheme.primary,
+          ),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            autofillHints: const [AutofillHints.oneTimeCode],
+            decoration: InputDecoration(
+              labelText: '6-digit code',
+              border: const OutlineInputBorder(),
+              helperText: widget.helper,
+              helperMaxLines: 4,
+            ),
+            onSubmitted: (v) => Navigator.pop(context, v.trim()),
+          ),
         ],
-        autofillHints: const [AutofillHints.oneTimeCode],
-        decoration: InputDecoration(
-          labelText: '6-digit code',
-          border: const OutlineInputBorder(),
-          helperText: widget.helper,
-          helperMaxLines: 4,
-        ),
-        onSubmitted: (v) => Navigator.pop(context, v.trim()),
       ),
       actions: [
         OutlinedButton(
@@ -813,12 +998,18 @@ class _AuthenticatorLabelsSheetState extends State<_AuthenticatorLabelsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return _SecuritySheetScaffold(
       title: 'Name this authenticator',
       subtitle: 'So you recognise it later',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _SecurityActionHero(
+            icon: GudgideIcon.shield,
+            label: 'Authenticator',
+            color: scheme.primary,
+          ),
           TextField(
             controller: _nameController,
             autofocus: true,
@@ -880,12 +1071,18 @@ class _TotpSetupSheetState extends State<_TotpSetupSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return _SecuritySheetScaffold(
       title: 'Set up authenticator',
       subtitle: 'Scan the QR code, then confirm',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _SecurityActionHero(
+            icon: GudgideIcon.shield,
+            label: 'Scan & confirm',
+            color: scheme.primary,
+          ),
           Text(
             'Scan this QR code in your authenticator app, then enter '
             'the 6-digit code to confirm.',
