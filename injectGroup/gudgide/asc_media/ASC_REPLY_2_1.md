@@ -7,11 +7,11 @@ Also paste the **Notes field** block into **App Review Information → Notes**.
 
 Hello App Review team,
 
-Thank you for the feedback. gudgide 1.0.0 (71) is complete and ready for customers. Answers to your questions are below. A screen recording on a physical iPhone (latest iOS) showing launch → registration → main features → report/block → Plan/IAP → account deletion is attached / will be attached with this reply.
+Thank you for the feedback. gudgide 1.0.0 (71) is complete and ready for customers. Answers to your questions are below. A screen recording on a physical iPhone (latest iOS) showing launch → registration → main features → report/block → Plan/IAP → account deletion is attached to this reply.
 
 ## 1. Screen recording
 
-We recorded on a physical iPhone running the latest iOS. The recording starts at cold launch and shows:
+The attached recording was captured on a physical iPhone running the latest iOS. It starts at cold launch and shows:
 
 1. Launch → onboarding (18+, optional location; if VPN/Private Relay is flagged, **Continue for App Store review**)
 2. Account registration (email + one-time code) and first sign-in
