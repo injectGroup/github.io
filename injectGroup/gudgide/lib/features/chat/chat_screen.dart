@@ -3645,7 +3645,9 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         onTap: () => _pick(r.id),
         borderRadius: BorderRadius.circular(16),
         child: AppSectionCard(
+          // Why: room titles are tappable links — gold like Private AI.
           title: r.title,
+          titleColor: scheme.primary,
           bottomPadding: 10,
           trailing: Padding(
             padding: const EdgeInsets.only(right: 8, top: 2),
