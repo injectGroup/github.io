@@ -91,7 +91,7 @@ Done when: Content Rights is no longer blank / “Required”.
 5. In **Notes**, **replace** the old text with this entire block (copy all of it):
 
 ```
-No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default (Plus is not gifted); Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly — Sandbox Apple ID, tick cooling-off, Upgrade; Privacy Policy, Terms of Use, Restore purchases, and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.
+No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default (Plus is not gifted); Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly — Sandbox Apple ID, Upgrade → tick cooling-off in the sheet → Continue to App Store; Privacy Policy, Terms of Use, Restore purchases, and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.
 ```
 
 6. Click **Save**.

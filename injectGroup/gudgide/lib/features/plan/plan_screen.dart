@@ -12,6 +12,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/iap_service.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -42,7 +43,6 @@ class _PlanScreenState extends State<PlanScreen> {
   final AuthService _auth = AuthService();
 
   bool _busy = false;
-  bool _startNowAck = false;
   String? _statusLine;
 
   SessionState get session => widget.session;
@@ -115,16 +115,25 @@ class _PlanScreenState extends State<PlanScreen> {
     }
   }
 
+  /// Why: the start-now / 14-day cooling-off ack belongs in the payment step
+  /// after Upgrade — not as a gate on the Plan list before the member decides.
+  Future<void> _openUpgradeConfirm() async {
+    if (!_iosStore || _busy) return;
+    final priceLabel = _iap.plusPriceLabel ??
+        (session.paymentRegion == 'UK' ? '£7.99/mo' : 'price via App Store');
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: (ctx) => _PlusUpgradeConfirmSheet(priceLabel: priceLabel),
+    );
+    if (confirmed != true || !mounted) return;
+    await _buyPlus();
+  }
+
   Future<void> _buyPlus() async {
     if (!_iosStore) return;
-    if (!_startNowAck) {
-      setState(() {
-        _statusLine =
-            'Tick the box to start Plus now. Your 14-day cooling-off refund '
-            'is reduced by days already used.';
-      });
-      return;
-    }
     setState(() {
       _busy = true;
       _statusLine = 'Opening the App Store…';
@@ -249,7 +258,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         : _iosStore
                             ? FilledButton(
                                 key: const ValueKey('plus-upgrade'),
-                                onPressed: _busy ? null : _buyPlus,
+                                onPressed: _busy ? null : _openUpgradeConfirm,
                                 child: Text(
                                   storePrice == null
                                       ? 'Upgrade'
@@ -264,23 +273,6 @@ class _PlanScreenState extends State<PlanScreen> {
                   ),
                 ),
               ),
-              if (_iosStore && !isPlus) ...[
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _startNowAck,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _startNowAck = v ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    'Start Plus now. I understand that if I cancel within 14 '
-                    'days, any refund is reduced by the days already used '
-                    '(App Store refunds follow Apple’s policy).',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
               // Why: Guideline 3.1.2 — Privacy + Terms must be reachable from
               // the subscription surface before / after purchase.
               const SizedBox(height: 8),
@@ -446,6 +438,99 @@ class _PlanActionSwap extends StatelessWidget {
         );
       },
       child: child,
+    );
+  }
+}
+
+/// Payment-step ack before the App Store sheet.
+///
+/// Why: UK CCR 2013 needs an express start-now request plus acknowledgement
+/// that the 14-day refund is reduced by days used — capture that here, not on
+/// the Plan list before the member taps Upgrade.
+class _PlusUpgradeConfirmSheet extends StatefulWidget {
+  const _PlusUpgradeConfirmSheet({required this.priceLabel});
+
+  final String priceLabel;
+
+  @override
+  State<_PlusUpgradeConfirmSheet> createState() =>
+      _PlusUpgradeConfirmSheetState();
+}
+
+class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
+  bool _startNowAck = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AppSheetHeader(
+                title: 'Upgrade to Plus',
+                subtitle: 'Confirm before App Store payment',
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'gudgide Plus · ${widget.priceLabel}',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Auto-renewing App Store subscription. Cancel any time in '
+                      'Settings → Apple ID → Subscriptions.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _startNowAck,
+                      onChanged: (v) =>
+                          setState(() => _startNowAck = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        'Start Plus now. I understand that if I cancel within '
+                        '14 days, any refund is reduced by the days already '
+                        'used (App Store refunds follow Apple’s policy).',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: _startNowAck
+                          ? () => Navigator.of(context).pop(true)
+                          : null,
+                      child: const Text('Continue to App Store'),
+                    ),
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

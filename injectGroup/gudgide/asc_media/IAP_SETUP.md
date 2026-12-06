@@ -90,7 +90,7 @@ Until the secret is set, Upgrade fails closed with:
 
 1. Wait until build **1.0.0 (69)** (or newer) shows **Ready to Test** in App Store Connect → TestFlight
 2. On your iPhone: open the **TestFlight** app → **gudgide** → **Update** / Install
-3. Open gudgide → sign in → **Plan** → tick the cooling-off box → **Upgrade**
+3. Open gudgide → sign in → **Plan** → **Upgrade** → tick cooling-off in the sheet → **Continue to App Store**
 4. Confirm the Apple purchase sheet (TestFlight does **not** charge your real card)
 5. You should see Plus active on your account
 
@@ -98,5 +98,5 @@ If Apple asks for an Apple ID during purchase and your normal ID fails, create o
 
 ## Review notes
 
-Sandbox Apple ID on Plan → Upgrade after cooling-off checkbox. Restore purchases available.
+Sandbox Apple ID on Plan → Upgrade → cooling-off checkbox in the confirmation sheet → Continue to App Store. Restore purchases available.
 See also `APP_REVIEW_NOTES.md`.
