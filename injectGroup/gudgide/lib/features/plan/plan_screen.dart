@@ -261,7 +261,10 @@ class _PlanScreenState extends State<PlanScreen> {
                                 key: const ValueKey('plus-current'),
                               )
                             : _iosStore
-                                ? FilledButton(
+                                // Why: Current keeps brand gold as the selected/
+                                // active marker; Upgrade stays tonal so it does
+                                // not compete for attention with the active plan.
+                                ? FilledButton.tonal(
                                     key: const ValueKey('plus-upgrade'),
                                     onPressed:
                                         _busy ? null : _openUpgradeConfirm,
