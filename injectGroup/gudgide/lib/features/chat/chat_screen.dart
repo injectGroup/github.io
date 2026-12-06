@@ -3644,38 +3644,30 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         shrinkWrap: true,
         children: [
-          AppSectionCard(
-            title: 'Private AI',
-            bottomPadding: 8,
-            trailing: Padding(
-              padding: const EdgeInsets.only(right: 8, top: 2),
-              child: Text(
-                'Private',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ),
-            child: Material(
-              color: privateSelected
-                  ? scheme.primaryContainer.withValues(alpha: 0.45)
-                  : Colors.transparent,
-              child: InkWell(
-                onTap: () => _pick(kPrivateAiChatId),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+          // Why: title + Private badge are enough — no Tap to open body line.
+          Material(
+            color: privateSelected
+                ? scheme.primaryContainer.withValues(alpha: 0.35)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _pick(kPrivateAiChatId),
+              borderRadius: BorderRadius.circular(16),
+              child: AppSectionCard(
+                title: 'Private AI',
+                bottomPadding: 10,
+                trailing: Padding(
+                  padding: const EdgeInsets.only(right: 8, top: 2),
                   child: Text(
-                    privateSelected ? 'Selected' : 'Tap to open',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: privateSelected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                    'Private',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                   ),
                 ),
+                child: const SizedBox.shrink(),
               ),
             ),
           ),
