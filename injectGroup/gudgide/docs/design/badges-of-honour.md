@@ -77,7 +77,7 @@ Shelf icons are clay 3D *relocation objects* (suitcase, plane, house, passport, 
 
 ### 3.4 Celebration
 
-Stage complete → congrats sheet with distinct 3D medal + Progress Card deep link + optional community share.  
+Stage complete → congrats sheet with distinct 3D medal + Progress Card deep link + optional community share as a `milestone` chat root (thread sheet + View in Chat).  
 **MUST NOT** use a snackbar as the hero celebration.  
 Unlock motion: spring scale, slight tilt, confetti; honour reduced motion (`BadgeUnlockCelebration`).
 

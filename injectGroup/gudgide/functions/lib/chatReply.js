@@ -23,6 +23,17 @@ function replyTargetId(replyDoc) {
 }
 
 /**
+ * Thread root to increment replyCount on, or null when this is not a
+ * one-level thread reply (plain quote replies do not bump the counter).
+ * @param {object} replyDoc data of the newly created message
+ */
+function threadRootIdForCount(replyDoc) {
+  const id = String(replyDoc?.threadRootId || "").trim();
+  if (!id || id.includes("/") || id.length > 120) return null;
+  return id;
+}
+
+/**
  * @param {object} args
  * @param {object} args.reply data of the new reply message
  * @param {object|null} args.parent data of the message being replied to
@@ -93,5 +104,6 @@ module.exports = {
   buildReplyNotification,
   decideReplyNotification,
   replyTargetId,
+  threadRootIdForCount,
   snippetOf,
 };

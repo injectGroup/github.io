@@ -1,8 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
+import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
@@ -70,6 +72,53 @@ class StageCongratsSheet extends StatelessWidget {
     );
   }
 
+  void _showShareResult(
+    BuildContext context,
+    StageWinShareResult result, {
+    required bool sharingJustEnabled,
+  }) {
+    final messenger = TopNoticeMessenger.of(context);
+    if (result.posted && result.canOpenInChat) {
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: const Text(
+            'Shared as a milestone in Journey chat.',
+          ),
+          action: SnackBarAction(
+            label: 'View in Chat',
+            onPressed: () {
+              ChatFocus.pending.value = ChatMessageTarget(
+                roomId: result.roomId!,
+                messageId: result.messageId,
+              );
+              openAppNavTarget(context, 'chat.home');
+            },
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 7),
+        content: Text(
+          result.posted
+              ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
+              : sharingJustEnabled
+                  ? (session.canJoinCommunityChat
+                      ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
+                      : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.')
+                  : session.canJoinCommunityChat
+                      ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
+                      : 'Finish your identity on Profile to post in chat.',
+        ),
+      ),
+    );
+    if (result.posted) Navigator.of(context).pop();
+  }
+
   Future<void> _enableShare(BuildContext context) async {
     final messenger = TopNoticeMessenger.of(context);
     try {
@@ -79,19 +128,7 @@ class StageCongratsSheet extends StatelessWidget {
       final posted =
           await journeyService.shareStageWinToLounge(session, stage);
       if (!context.mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 7),
-          content: Text(
-            posted
-                ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
-                : session.canJoinCommunityChat
-                    ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
-                    : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.',
-          ),
-        ),
-      );
-      Navigator.of(context).pop();
+      _showShareResult(context, posted, sharingJustEnabled: true);
     } catch (_) {
       if (!context.mounted) return;
       messenger.showSnackBar(
@@ -105,23 +142,10 @@ class StageCongratsSheet extends StatelessWidget {
   }
 
   Future<void> _retryShare(BuildContext context) async {
-    final messenger = TopNoticeMessenger.of(context);
     final posted =
         await journeyService.shareStageWinToLounge(session, stage);
     if (!context.mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 7),
-        content: Text(
-          posted
-              ? 'Shared to that stage’s Journey chat room.'
-              : session.canJoinCommunityChat
-                  ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
-                  : 'Finish your identity on Profile to post in chat.',
-        ),
-      ),
-    );
-    if (posted) Navigator.of(context).pop();
+    _showShareResult(context, posted, sharingJustEnabled: false);
   }
 
   @override

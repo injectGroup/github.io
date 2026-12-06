@@ -460,6 +460,14 @@ service cloud.firestore {
           && request.resource.data.get('fromStaff', false) == false
           && request.resource.data.get('helpfulCount', 0) == 0
           && request.resource.data.get('verifiedCount', 0) == 0
+          // Why: replyCount is Functions-owned; clients may only seed 0.
+          && request.resource.data.get('replyCount', 0) == 0
+          // Why: members may stamp Journey stage-win roots only — server
+          // kinds (diaspora_brief, etc.) stay Admin SDK.
+          && (
+            !('messageKind' in request.resource.data)
+            || request.resource.data.messageKind == 'milestone'
+          )
           && !request.resource.data.keys().hasAny([
             'nametagVerified', 'aiNote', 'aiAudit', 'citations', 'appActions',
           ])

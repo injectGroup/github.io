@@ -20,6 +20,7 @@ import 'package:gudgide/features/chat/chat_topic_taxonomy.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/message_caution_sheet.dart';
+import 'package:gudgide/features/chat/chat_thread_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
@@ -2365,6 +2366,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ? () => _openAiReport(m.text)
                     : null,
                 onOpenCard: _cardOpener(m, uid),
+                onOpenThread: !m.fromAi && !m.isSystem
+                    ? () => unawaited(_openThread(m))
+                    : null,
               );
               // Why: long-press is a shortcut to the same sheet as the visible Report button.
               final content = canReport
@@ -2431,7 +2435,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         roomMessages,
         blockedAuthorIds: _blockedAuthorIds,
         hiddenMessageIds: _hiddenByReport,
-      );
+      ).where(roomMessageShowsOnTimeline).toList();
+
+  Future<void> _openThread(RoomMessage root) async {
+    final room = roomId;
+    if (room == null) return;
+    await openChatThreadSheet(
+      context: context,
+      session: widget.session,
+      chat: chat,
+      roomId: room,
+      root: root,
+    );
+  }
 
   Widget _aiTranscriptList(BuildContext context) {
     final session = widget.session;
@@ -2562,6 +2578,7 @@ class _RoomBubble extends StatelessWidget {
     this.onOpenCard,
     this.onReport,
     this.onReply,
+    this.onOpenThread,
     this.onReportReply,
   });
 
@@ -2592,6 +2609,9 @@ class _RoomBubble extends StatelessWidget {
 
   /// Starts a direct reply; null on own, AI and system messages or read-only rooms.
   final VoidCallback? onReply;
+
+  /// Opens the one-level thread sheet for this root.
+  final VoidCallback? onOpenThread;
 
   /// Flags an AI guide reply for the team; null on member and system messages.
   final VoidCallback? onReportReply;
@@ -2693,6 +2713,15 @@ class _RoomBubble extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
+                      if (message.isMilestone)
+                        TextSpan(
+                          text: ' · Milestone',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: GudGideColors.goldBright,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
                       if (message.fromStaff && !isAi)
                         TextSpan(
                           text: ' · Staff',
@@ -2740,8 +2769,12 @@ class _RoomBubble extends StatelessWidget {
                       border: Border.all(
                         color: cautionMarked
                             ? scheme.error.withValues(alpha: 0.65)
-                            : scheme.outlineVariant.withValues(alpha: 0.45),
-                        width: cautionMarked ? 1.5 : 1,
+                            : message.isMilestone
+                                ? GudGideColors.goldBright.withValues(
+                                    alpha: 0.55,
+                                  )
+                                : scheme.outlineVariant.withValues(alpha: 0.45),
+                        width: cautionMarked || message.isMilestone ? 1.5 : 1,
                       ),
                     ),
                     child: Column(
@@ -2759,6 +2792,32 @@ class _RoomBubble extends StatelessWidget {
                             ),
                             child: Text(
                               'Brief',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: onBubble,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        if (message.isMilestone) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GudGideColors.goldBright.withValues(
+                                alpha: 0.18,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              message.contentId != null &&
+                                      message.contentId!.isNotEmpty
+                                  ? 'Stage win · ${message.contentId}'
+                                  : 'Stage win',
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
                                     color: onBubble,
@@ -2832,6 +2891,24 @@ class _RoomBubble extends StatelessWidget {
                       ],
                     ),
                   ),
+                if (!isAi && onOpenThread != null) ...[
+                  const SizedBox(height: 2),
+                  Align(
+                    alignment: alignRight
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: onOpenThread,
+                      child: Text(
+                        message.replyCount > 0
+                            ? '${message.replyCount} ${message.replyCount == 1 ? 'reply' : 'replies'} · Open thread'
+                            : message.isMilestone
+                                ? 'Open thread'
+                                : 'Start thread',
+                      ),
+                    ),
+                  ),
+                ],
                 if (!isAi && !isMine) ...[
                   const SizedBox(height: 4),
                   // Why: one row always — compact buttons, and scaleDown shrinks

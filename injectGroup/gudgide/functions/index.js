@@ -197,6 +197,7 @@ const {
   buildReplyNotification,
   decideReplyNotification,
   replyTargetId,
+  threadRootIdForCount,
 } = require("./lib/chatReply");
 const {
   buildMentionNotification,
@@ -4591,10 +4592,28 @@ exports.onChatReplyCreated = onDocumentCreated(
   "chatRooms/{roomId}/messages/{messageId}",
   async (event) => {
     const reply = event.data?.data();
+    const { roomId, messageId } = event.params;
+
+    // Why: one-level thread replies bump Functions-owned replyCount on the root.
+    const countRootId = threadRootIdForCount(reply);
+    if (countRootId) {
+      await db
+        .collection("chatRooms")
+        .doc(roomId)
+        .collection("messages")
+        .doc(countRootId)
+        .update({ replyCount: FieldValue.increment(1) })
+        .catch((err) =>
+          console.warn(
+            "thread_reply_count_failed",
+            err?.message || String(err),
+          ),
+        );
+    }
+
     const targetId = replyTargetId(reply);
     if (!targetId) return;
 
-    const { roomId, messageId } = event.params;
     // Why: the parent author is read here, never taken from the client's replyTo.
     const parentSnap = await db
       .collection("chatRooms")

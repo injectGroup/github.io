@@ -606,4 +606,65 @@ void main() {
     expect(merged.nametag?.displayName, 'Ada');
     expect(merged.nametag?.level, 2);
   });
+
+  test('milestone + thread fields parse and timeline filter', () {
+    final root = RoomMessage(
+      id: 'root1',
+      authorId: 'u',
+      text: 'Milestone: completed Journey stage 3',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+      messageKind: kMessageKindMilestone,
+      contentId: 'stage-3',
+      replyCount: 2,
+    );
+    final nested = RoomMessage(
+      id: 'r2',
+      authorId: 'v',
+      text: 'Congrats!',
+      createdAt: DateTime(2026, 1, 2),
+      status: 'active',
+      clientId: 'c2',
+      threadRootId: 'root1',
+      replyTo: const ReplyRef(
+        messageId: 'root1',
+        authorId: 'u',
+        authorName: 'Ada',
+        text: 'Milestone',
+      ),
+    );
+    expect(root.isMilestone, isTrue);
+    expect(roomMessageShowsOnTimeline(root), isTrue);
+    expect(roomMessageShowsOnTimeline(nested), isFalse);
+    expect(root.replyCount, 2);
+    expect(nested.threadRootId, 'root1');
+  });
+
+  test('mergeMessagesById keeps threadRootId and replyCount', () {
+    final local = RoomMessage(
+      id: 'm1',
+      authorId: 'u',
+      text: 'hi',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: 'c1',
+      messageKind: kMessageKindMilestone,
+      contentId: 'stage-1',
+      replyCount: 0,
+    );
+    final live = RoomMessage(
+      id: 'm1',
+      authorId: 'u',
+      text: 'hi',
+      createdAt: DateTime(2026, 1, 1),
+      status: 'active',
+      clientId: '',
+      replyCount: 3,
+    );
+    final merged = mergeMessagesById([local], live).single;
+    expect(merged.messageKind, kMessageKindMilestone);
+    expect(merged.contentId, 'stage-1');
+    expect(merged.replyCount, 3);
+  });
 }

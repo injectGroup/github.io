@@ -498,6 +498,16 @@ bool roomMessageIsTeamLane(
   return isMine && viewerIsStaff;
 }
 
+/// Client-writable [RoomMessage.messageKind] for Journey stage-win roots.
+const kMessageKindMilestone = 'milestone';
+
+/// True when the message belongs on the main room timeline (not nested in a
+/// one-level thread sheet).
+bool roomMessageShowsOnTimeline(RoomMessage message) {
+  final root = message.threadRootId?.trim() ?? '';
+  return root.isEmpty;
+}
+
 class RoomMessage {
   RoomMessage({
     required this.id,
@@ -522,6 +532,8 @@ class RoomMessage {
     this.cautionKind,
     this.messageKind,
     this.contentId,
+    this.threadRootId,
+    this.replyCount = 0,
   });
 
   final String id;
@@ -548,13 +560,25 @@ class RoomMessage {
   final bool priority;
 
   /// Server kind for AI broadcasts — e.g. `diaspora_brief` (Lounge news opener).
+  /// Client may also set [kMessageKindMilestone] for Journey stage-win roots.
   final String? messageKind;
 
-  /// Shared id when [messageKind] is a dual-written diaspora brief.
+  /// Shared id when [messageKind] is a dual-written diaspora brief, or Journey
+  /// stage id when [messageKind] is [kMessageKindMilestone].
   final String? contentId;
+
+  /// When set, this message is a one-level thread reply under that root id and
+  /// must not appear on the main room timeline.
+  final String? threadRootId;
+
+  /// Functions-owned count of thread replies under this root (never forged).
+  final int replyCount;
 
   /// Staff-approved diaspora discussion brief in Community Lounge.
   bool get isDiasporaBrief => messageKind == 'diaspora_brief';
+
+  /// Journey stage-win celebration root (mission-shaped UGC).
+  bool get isMilestone => messageKind == kMessageKindMilestone;
 
   /// Official sources shown inside the AI bubble (persisted on room docs).
   final List<Map<String, String>> citations;
@@ -615,6 +639,7 @@ class RoomMessage {
     }
     final kindRaw = d['messageKind']?.toString().trim();
     final contentRaw = d['contentId']?.toString().trim();
+    final threadRootRaw = d['threadRootId']?.toString().trim();
     return RoomMessage(
       id: doc.id,
       authorId: (d['authorId'] as String?) ?? '',
@@ -639,6 +664,9 @@ class RoomMessage {
       cautionAcknowledged: d['cautionAcknowledged'] == true,
       messageKind: (kindRaw == null || kindRaw.isEmpty) ? null : kindRaw,
       contentId: (contentRaw == null || contentRaw.isEmpty) ? null : contentRaw,
+      threadRootId:
+          (threadRootRaw == null || threadRootRaw.isEmpty) ? null : threadRootRaw,
+      replyCount: (d['replyCount'] as num?)?.toInt() ?? 0,
       cautionKind: d['cautionKind'] as String?,
     );
   }
@@ -819,6 +847,9 @@ class CommunityChatService {
   }
 
   /// Writes to Firestore Tier 1 and updates [_pageCache]. Returns the new doc id.
+  ///
+  /// [messageKind] from the client may only be [kMessageKindMilestone] (rules
+  /// enforce). [threadRootId] nests the message under a one-level thread.
   Future<RoomMessage> sendMessage({
     required String roomId,
     required String text,
@@ -829,6 +860,9 @@ class CommunityChatService {
     List<String> mentions = const [],
     bool cautionAcknowledged = false,
     String? cautionKind,
+    String? messageKind,
+    String? contentId,
+    String? threadRootId,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -891,6 +925,16 @@ class CommunityChatService {
       if (mentionUids.length >= 5) break;
     }
 
+    // Why: only milestone is client-writable; server kinds stay Admin-only.
+    final kind = messageKind?.trim();
+    final safeKind = kind == kMessageKindMilestone ? kMessageKindMilestone : null;
+    final safeContent = contentId?.trim();
+    final safeThreadRoot = threadRootId?.trim();
+    final threadRootOk = safeThreadRoot != null &&
+        safeThreadRoot.isNotEmpty &&
+        !safeThreadRoot.contains('/') &&
+        safeThreadRoot.length <= 120;
+
     final ref = await _db
         .collection('chatRooms')
         .doc(roomId)
@@ -910,6 +954,8 @@ class CommunityChatService {
           'fromStaff': false,
           'helpfulCount': 0,
           'verifiedCount': 0,
+          // Why: Functions own increments; clients may only seed zero.
+          'replyCount': 0,
           'priority': silverPriority,
           if (replyTo != null) 'replyTo': replyTo.toMap(),
           if (mentionUids.isNotEmpty) 'mentions': mentionUids,
@@ -920,6 +966,12 @@ class CommunityChatService {
               cautionKind != null &&
               cautionKind.trim().isNotEmpty)
             'cautionKind': cautionKind.trim(),
+          if (safeKind != null) 'messageKind': safeKind,
+          if (safeKind != null &&
+              safeContent != null &&
+              safeContent.isNotEmpty)
+            'contentId': safeContent,
+          if (threadRootOk) 'threadRootId': safeThreadRoot,
         });
 
     // Why: local cache + UI must not wait solely on the live tail query, which
@@ -937,9 +989,39 @@ class CommunityChatService {
       replyTo: replyTo,
       cautionAcknowledged: cautionAcknowledged,
       cautionKind: cautionAcknowledged ? cautionKind : null,
+      messageKind: safeKind,
+      contentId: safeKind != null &&
+              safeContent != null &&
+              safeContent.isNotEmpty
+          ? safeContent
+          : null,
+      threadRootId: threadRootOk ? safeThreadRoot : null,
+      replyCount: 0,
     );
     upsertCached(roomId, local);
     return local;
+  }
+
+  /// Active replies under a thread root, oldest-first (for the thread sheet).
+  Stream<List<RoomMessage>> watchThreadReplies(
+    String roomId,
+    String threadRootId,
+  ) {
+    final root = threadRootId.trim();
+    return _db
+        .collection('chatRooms')
+        .doc(roomId)
+        .collection('messages')
+        .where('threadRootId', isEqualTo: root)
+        .orderBy('createdAt', descending: false)
+        .limit(pageSize)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map(RoomMessage.fromDoc)
+              .where((m) => m.isActive)
+              .toList(),
+        );
   }
 
   /// Newest-first page; merges into [_pageCache].
@@ -1110,6 +1192,7 @@ List<RoomMessage> mergeMessagesById(
           nametagVerified: message.nametagVerified,
           fromAi: message.fromAi,
           isSystem: message.isSystem,
+          fromStaff: message.fromStaff || (prior?.fromStaff ?? false),
           helpfulCount: message.helpfulCount,
           verifiedCount: message.verifiedCount,
           aiNote: message.aiNote ?? prior?.aiNote,
@@ -1119,6 +1202,16 @@ List<RoomMessage> mergeMessagesById(
               ? message.appActions
               : (prior?.appActions ?? const []),
           replyTo: message.replyTo ?? prior?.replyTo,
+          cautionAcknowledged:
+              message.cautionAcknowledged ||
+              (prior?.cautionAcknowledged ?? false),
+          cautionKind: message.cautionKind ?? prior?.cautionKind,
+          messageKind: message.messageKind ?? prior?.messageKind,
+          contentId: message.contentId ?? prior?.contentId,
+          threadRootId: message.threadRootId ?? prior?.threadRootId,
+          replyCount: message.replyCount > 0
+              ? message.replyCount
+              : (prior?.replyCount ?? 0),
         )
       : message;
   byId[merged.id] = merged;

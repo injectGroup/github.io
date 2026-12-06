@@ -4,6 +4,7 @@ const {
   buildReplyNotification,
   decideReplyNotification,
   replyTargetId,
+  threadRootIdForCount,
   snippetOf,
 } = require("../lib/chatReply");
 
@@ -20,6 +21,13 @@ test("replyTargetId reads a plain message id and rejects path-like ids", () => {
   assert.equal(replyTargetId({ replyTo: { messageId: "a/b" } }), null);
   assert.equal(replyTargetId({ replyTo: {} }), null);
   assert.equal(replyTargetId({}), null);
+});
+
+test("threadRootIdForCount only accepts safe thread roots", () => {
+  assert.equal(threadRootIdForCount({ threadRootId: "root1" }), "root1");
+  assert.equal(threadRootIdForCount({ threadRootId: "a/b" }), null);
+  assert.equal(threadRootIdForCount({ replyTo: { messageId: "m1" } }), null);
+  assert.equal(threadRootIdForCount({}), null);
 });
 
 test("notifies the parent author when another member replies", () => {

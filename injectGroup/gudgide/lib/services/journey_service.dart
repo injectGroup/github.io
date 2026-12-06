@@ -22,6 +22,26 @@ import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:uuid/uuid.dart';
 
+/// Outcome of posting a Journey stage-win milestone into chat.
+class StageWinShareResult {
+  const StageWinShareResult({
+    required this.posted,
+    this.roomId,
+    this.messageId,
+  });
+
+  static const notPosted = StageWinShareResult(posted: false);
+
+  final bool posted;
+  final String? roomId;
+  final String? messageId;
+
+  bool get canOpenInChat =>
+      posted &&
+      (roomId?.isNotEmpty ?? false) &&
+      (messageId?.isNotEmpty ?? false);
+}
+
 /// Persists Journey stage/task progress under `journeys/{uid}`.
 class JourneyService {
   JourneyService({
@@ -520,7 +540,7 @@ class JourneyService {
     if (!value) return false;
     final stage = latestUnsharedCompletedStage(progress);
     if (stage == null) return false;
-    return shareStageWinToLounge(session, stage);
+    return (await shareStageWinToLounge(session, stage)).posted;
   }
 
   Future<void> submitTask({
@@ -1599,20 +1619,27 @@ class JourneyService {
     }
   }
 
-  /// Posts a stage-complete note to the matching Journey room (best-effort).
+  /// Posts a stage-complete milestone root to the matching Journey room
+  /// (best-effort).
   ///
   /// Why: stage wins belong with peers in that phase (Launchpad / Arrival /
   /// Wealth). Free members fall back to Private AI because community rooms
   /// are Plus to open/post. Successful posts are recorded in
   /// [JourneyProgress.sharedStageWinIds].
-  Future<bool> shareStageWinToLounge(
+  Future<StageWinShareResult> shareStageWinToLounge(
     SessionState session,
     JourneyStageDef stage,
   ) async {
-    if (!session.canJoinCommunityChat) return false;
+    if (!session.canJoinCommunityChat) {
+      return StageWinShareResult.notPosted;
+    }
     final progress = session.journey;
-    if (progress == null || !progress.journeyCredibilityReady) return false;
-    if (progress.wasStageWinShared(stage.id)) return true;
+    if (progress == null || !progress.journeyCredibilityReady) {
+      return StageWinShareResult.notPosted;
+    }
+    if (progress.wasStageWinShared(stage.id)) {
+      return StageWinShareResult(posted: true);
+    }
 
     var roomId = stageWinRoomIdFor(
       corridor: session.corridor,
@@ -1621,29 +1648,37 @@ class JourneyService {
     );
     if (roomId == kPrivateAiChatId) {
       final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null || uid.isEmpty) return false;
+      if (uid == null || uid.isEmpty) {
+        return StageWinShareResult.notPosted;
+      }
       roomId = privateAiRoomIdFor(uid);
     }
     final text =
         'Milestone: completed Journey stage ${stage.number} — ${stage.title}. '
         'Badge of honour unlocked.';
     try {
-      await _communityChat.sendMessage(
+      final message = await _communityChat.sendMessage(
         roomId: roomId,
         text: text,
         session: session,
+        messageKind: kMessageKindMilestone,
+        contentId: stage.id,
       );
       if (!progress.sharedStageWinIds.contains(stage.id)) {
         progress.sharedStageWinIds.add(stage.id);
       }
       await _persistJourneyMeta(session, progress);
       session.applyJourneyProgress(progress);
-      return true;
+      return StageWinShareResult(
+        posted: true,
+        roomId: roomId,
+        messageId: message.id,
+      );
     } catch (e, st) {
       // Why: stage complete already succeeded; share is best-effort so a
       // chat write failure must not roll back the medal.
       debugPrint('stage win share failed room=$roomId: $e\n$st');
-      return false;
+      return StageWinShareResult.notPosted;
     }
   }
 

@@ -85,6 +85,10 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 | `expireAt` | timestamp | `createdAt + 30 days` — Firestore TTL field |
 | `corridor` | string | Denormalised for analytics joins |
 | `topic` | string | Denormalised from room |
+| `messageKind` | string? | Server: `diaspora_brief` etc. Client allowlist: `milestone` (Journey stage-win roots) |
+| `contentId` | string? | Diaspora brief id, or Journey `stageId` for milestones |
+| `threadRootId` | string? | When set, message is a one-level thread reply (hidden from main timeline) |
+| `replyCount` | number | Functions-owned count of thread replies on roots; clients may only seed `0` |
 
 **Rules**
 
@@ -92,7 +96,8 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 - Pagination: `orderBy(createdAt desc).limit(30)` + `startAfterDocument`.
 - Scroll cap: seamless infinite scroll within ~**30 days** or ~**5,000** messages per room, whichever binds first. Older content → search / AI / admin archive.
 - Realtime: after cold load from cache, listen for **new messages since last cursor** only.
-- Indexes: composite on `messages` for `status` + `createdAt` where queries filter active-only.
+- Indexes: composite on `messages` for `status` + `createdAt` where queries filter active-only; `threadRootId` + `createdAt` ascending for thread sheets.
+- Client create: `messageKind` omitted or `milestone` only; `replyCount` must be `0` / absent.
 
 ### Flutter cost guards
 
@@ -104,7 +109,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 
 ### As-built
 
-Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 **Plus** users (Lounge + Journey) and Private AI for Free+Plus (live tail + page cache). Free soft-defaults to Private AI and still sees Lounge + Journey tiles (room meta for unread); Plus soft-defaults to Journey home from `activeStageId`. Journey earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. Lounge/Journey write is Plus-only; AI in Lounge only on explicit `@gudgide`. **AI-first Journey rooms:** questions and `@gudgide` call `ragChat` with `roomId`. Async AI audit still corrects peer advice in-thread (keyword-gated). Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d).
+Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 **Plus** users (Lounge + Journey) and Private AI for Free+Plus (live tail + page cache). Free soft-defaults to Private AI and still sees Lounge + Journey tiles (room meta for unread); Plus soft-defaults to Journey home from `activeStageId`. Journey earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. Lounge/Journey write is Plus-only; AI in Lounge only on explicit `@gudgide`. **AI-first Journey rooms:** questions and `@gudgide` call `ragChat` with `roomId`. Async AI audit still corrects peer advice in-thread (keyword-gated). Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d). **Milestone threads:** Journey stage-win shares write `messageKind: milestone` + `contentId` stage id; timeline hides `threadRootId` replies; `ChatThreadSheet` + Functions `replyCount` increment on thread creates.
 
 ---
 
