@@ -5,8 +5,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/widgets/app_icon.dart';
-import 'package:image_picker/image_picker.dart';
 
 /// Pure geometry for the square profile-photo crop.
 ///
@@ -166,18 +168,35 @@ class _ProfilePhotoCropperScreenState extends State<ProfilePhotoCropperScreen> {
 
   Future<void> _pickPhoto() async {
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2400,
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      if (captureKind == null || !mounted) return;
+      if (captureKind == 'video') {
+        setState(
+          () => _error = 'Use a photo or scan for your profile picture.',
+        );
+        return;
+      }
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
+        context,
+        kind: kind,
+        editTitle: 'Edit profile photo',
       );
-      if (picked == null || !mounted) return;
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
-      _resolve(MemoryImage(bytes));
+      if (captured == null || !mounted) return;
+      if (!captured.isImage || captured.bytes.isEmpty) {
+        setState(() => _error = 'Use an image for your profile picture.');
+        return;
+      }
+      _resolve(MemoryImage(captured.bytes));
     } catch (e) {
       debugPrint('profile_photo_crop_pick_failed error=$e');
       if (!mounted) return;
-      setState(() => _error = 'Could not open your gallery — try again.');
+      setState(() => _error = 'Could not open that photo — try again.');
     }
   }
 

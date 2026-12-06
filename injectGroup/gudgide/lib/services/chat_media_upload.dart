@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
@@ -24,13 +27,87 @@ class ChatMediaUpload {
   final ImagePicker _picker;
   final _uuid = const Uuid();
 
+  /// Shared Upload options sheet first, then capture/upload.
+  ///
+  /// Why: never jump straight to the iOS Photos picker — members must choose
+  /// Scan / Take photo / Gallery (video is rejected for chat v1).
+  Future<ChatMediaItem?> promptAndUpload({
+    required BuildContext context,
+    required String roomId,
+  }) async {
+    final choice = await WorkspaceDocumentPickers.promptCaptureKind(context);
+    if (choice == null || !context.mounted) return null;
+    if (choice == 'video') {
+      throw StateError(
+        'Chat supports photos only — use Scan, Take photo, or Gallery',
+      );
+    }
+    if (choice == 'scan') {
+      return _uploadFromScan(roomId: roomId);
+    }
+    if (choice == 'camera') {
+      return pickAndUpload(roomId: roomId, source: ImageSource.camera);
+    }
+    return pickAndUpload(roomId: roomId, source: ImageSource.gallery);
+  }
+
   /// Opens the gallery (or [source]), compresses toward &lt;150KB, uploads.
   ///
+  /// Prefer [promptAndUpload] from UI so the shared options sheet shows first.
   /// Returns null when the member cancels. Throws [StateError] on auth/upload
   /// failure with a short message for SnackBars.
   Future<ChatMediaItem?> pickAndUpload({
     required String roomId,
     ImageSource source = ImageSource.gallery,
+  }) async {
+    // Why: start mid-quality; re-pick is not an option mid-flow without a
+    // second gallery prompt, so dimensions stay modest for the soft byte cap.
+    final picked = await _picker.pickImage(
+      source: source,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      imageQuality: 55,
+    );
+    if (picked == null) return null;
+
+    final payload = await picked.readAsBytes();
+    return uploadBytes(
+      roomId: roomId,
+      bytes: payload,
+      fileName: picked.name,
+      mimeType: picked.mimeType,
+    );
+  }
+
+  Future<ChatMediaItem?> _uploadFromScan({required String roomId}) async {
+    List<WorkspaceDocCaptureResult> pages;
+    if (WorkspaceDocumentCapture.supportsNativeScan) {
+      pages = await WorkspaceDocumentCapture.scanDocumentPages(pageLimit: 1);
+    } else {
+      final fallback = await WorkspaceDocumentCapture.pickImage(
+        ImageSource.camera,
+      );
+      pages = fallback == null ? const [] : [fallback];
+    }
+    if (pages.isEmpty) return null;
+    final first = pages.first;
+    if (!first.isImage) {
+      throw StateError('Chat supports photos only — scan an image page');
+    }
+    return uploadBytes(
+      roomId: roomId,
+      bytes: first.bytes,
+      fileName: first.fileName,
+      mimeType: first.contentType,
+    );
+  }
+
+  /// Uploads already-captured image bytes (shared by sheet-driven flows).
+  Future<ChatMediaItem?> uploadBytes({
+    required String roomId,
+    required Uint8List bytes,
+    String? fileName,
+    String? mimeType,
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -43,25 +120,17 @@ class ChatMediaUpload {
         safeRoom.length > 120) {
       throw StateError('Invalid chat room');
     }
-
-    // Why: start mid-quality; re-pick is not an option mid-flow without a
-    // second gallery prompt, so dimensions stay modest for the soft byte cap.
-    final picked = await _picker.pickImage(
-      source: source,
-      maxWidth: 1280,
-      maxHeight: 1280,
-      imageQuality: 55,
-    );
-    if (picked == null) return null;
-
-    final payload = await picked.readAsBytes();
-    if (payload.isEmpty) {
+    if (bytes.isEmpty) {
       throw StateError('Empty image');
     }
-    if (payload.lengthInBytes > kMaxChatMediaBytes) {
+    if (bytes.lengthInBytes > kMaxChatMediaBytes) {
       throw StateError('Image too large — try a smaller photo');
     }
-    var contentType = _contentTypeForName(picked.name);
+    var contentType = _contentTypeForName(fileName ?? '');
+    final mime = (mimeType ?? '').trim().toLowerCase();
+    if (mime.startsWith('image/')) {
+      contentType = mime;
+    }
     if (!kAllowedChatMediaContentTypes.contains(contentType)) {
       contentType = 'image/jpeg';
     }
@@ -70,14 +139,14 @@ class ChatMediaUpload {
     try {
       final ref = _storage.ref(path);
       await ref.putData(
-        payload,
+        bytes,
         SettableMetadata(contentType: contentType),
       );
       final url = await ref.getDownloadURL();
       return ChatMediaItem(
         storagePath: path,
         contentType: contentType,
-        bytes: payload.lengthInBytes,
+        bytes: bytes.lengthInBytes,
         downloadUrl: url,
       );
     } on FirebaseException catch (e) {

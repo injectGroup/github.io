@@ -132,6 +132,42 @@ void main() {
     expect(source.contains('forceGuided: true'), isTrue);
   });
 
+  test('chat and media-share attaches prompt capture kind before Photos', () {
+    final upload = File('lib/services/chat_media_upload.dart').readAsStringSync();
+    expect(upload.contains('promptAndUpload'), isTrue);
+    expect(
+      upload.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+      isTrue,
+    );
+
+    final chat = File('lib/features/chat/chat_screen.dart').readAsStringSync();
+    expect(chat.contains('promptAndUpload'), isTrue);
+    expect(
+      chat.contains('pickAndUpload(\n        roomId:'),
+      isFalse,
+      reason: 'Chat must not call pickAndUpload with bare gallery',
+    );
+
+    final composer =
+        File('lib/features/chat/chat_room_composer.dart').readAsStringSync();
+    expect(composer.contains('promptAndUpload'), isTrue);
+
+    final feedback =
+        File('lib/widgets/feedback_screen.dart').readAsStringSync();
+    expect(
+      feedback.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+      isTrue,
+    );
+    expect(feedback.contains('ImagePicker().pickImage'), isFalse);
+
+    final photo =
+        File('lib/features/profile/profile_photo_editor.dart').readAsStringSync();
+    expect(
+      photo.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+      isTrue,
+    );
+  });
+
   test('housing lease mapping still resolves for Suggested chip', () {
     final item = resolveCatalogItemForJourneyTask('s3-housing-lease');
     expect(item?.id, 'housing_lease');

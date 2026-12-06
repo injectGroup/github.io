@@ -6,9 +6,11 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/top_notice.dart';
-import 'package:image_picker/image_picker.dart';
 
 /// Full-screen menu feedback / email-operators (replaces modal + mailto).
 class FeedbackScreen extends StatefulWidget {
@@ -85,16 +87,35 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (_busy || !_canAttachMore) return;
     setState(() => _attachError = null);
     try {
-      // Why: downscale at pick time so three shots stay under the callable payload cap.
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1600,
-        imageQuality: 80,
+      // Why: same Upload options sheet as chat/Documents — never bare Photos.
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      if (captureKind == null || !mounted) return;
+      if (captureKind == 'video') {
+        setState(
+          () => _attachError =
+              'Use a photo or scan for screenshots — not video.',
+        );
+        return;
+      }
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
+        context,
+        kind: kind,
+        editTitle: 'Edit screenshot',
       );
-      if (picked == null) return;
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
-      if (bytes.isEmpty) return;
+      if (captured == null || !mounted) return;
+      final bytes = captured.bytes;
+      if (bytes.isEmpty || !captured.isImage) {
+        setState(
+          () => _attachError = 'Use an image screenshot.',
+        );
+        return;
+      }
       if (bytes.lengthInBytes > FeedbackService.maxScreenshotBytes) {
         setState(
           () => _attachError = 'That screenshot is too large. Pick a smaller one.',

@@ -11,8 +11,6 @@ import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
-import 'package:image_picker/image_picker.dart';
-
 /// Payload from [ChatRoomComposer] when the member taps Send.
 class ChatRoomComposerSend {
   const ChatRoomComposerSend({
@@ -172,9 +170,9 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
     }
     setState(() => _attachBusy = true);
     try {
-      final item = await ChatMediaUpload().pickAndUpload(
+      final item = await ChatMediaUpload().promptAndUpload(
+        context: context,
         roomId: roomId,
-        source: ImageSource.gallery,
       );
       if (!mounted) return;
       setState(() {

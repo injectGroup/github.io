@@ -25,7 +25,6 @@ import 'package:gudgide/features/chat/message_caution_sheet.dart';
 import 'package:gudgide/features/chat/chat_thread_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
 import 'package:gudgide/services/chat_media_upload.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';

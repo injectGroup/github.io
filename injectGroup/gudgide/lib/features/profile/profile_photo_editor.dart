@@ -6,9 +6,11 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/public_profile_service.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/profile_photo_cropper_screen.dart';
-import 'package:image_picker/image_picker.dart';
 
 /// Shared pick / crop / upload for the single account [UserProfile.profilePhotoUrl].
 ///
@@ -29,21 +31,43 @@ abstract final class ProfilePhotoEditor {
     await cropAndUpload(context, session, image: current);
   }
 
-  /// Gallery pick, then crop and upload into the shared profile photo fields.
+  /// Shared Upload options sheet, then crop and upload the profile photo.
   static Future<void> pickAndUpload(
     BuildContext context,
     SessionState session,
   ) async {
     final notices = InlineNoticeManager.instance;
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2400,
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      if (captureKind == null || !context.mounted) return;
+      if (captureKind == 'video') {
+        notices.error(
+          noticeSlotId,
+          'Use a photo or scan for your profile picture',
+        );
+        return;
+      }
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
+        context,
+        kind: kind,
+        editTitle: 'Edit profile photo',
       );
-      if (picked == null || !context.mounted) return;
-      final bytes = await picked.readAsBytes();
-      if (!context.mounted) return;
-      await cropAndUpload(context, session, image: MemoryImage(bytes));
+      if (captured == null || !context.mounted) return;
+      if (!captured.isImage || captured.bytes.isEmpty) {
+        notices.error(noticeSlotId, 'Use an image for your profile picture');
+        return;
+      }
+      await cropAndUpload(
+        context,
+        session,
+        image: MemoryImage(captured.bytes),
+      );
     } catch (e) {
       notices.error(noticeSlotId, 'Photo could not be opened — try again');
       debugPrint('profile_photo_pick_failed error=$e');
