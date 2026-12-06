@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
@@ -292,6 +293,15 @@ class _JourneyScreenState extends State<JourneyScreen>
                             v,
                           );
                           if (!context.mounted) return;
+                          if (v && !session.canJoinCommunityChat) {
+                            ProfileGateNotices.show(
+                              context,
+                              session: session,
+                              reason: ProfileGateReason.postInChat,
+                              scheme: scheme,
+                            );
+                            return;
+                          }
                           final String body;
                           if (!v) {
                             body =
@@ -299,9 +309,6 @@ class _JourneyScreenState extends State<JourneyScreen>
                           } else if (posted) {
                             body =
                                 'Shared your latest stage win to its Journey chat room. Future stage finishes will post too.';
-                          } else if (!session.canJoinCommunityChat) {
-                            body =
-                                'Sharing is on. Finish your identity on Profile so wins can post in chat.';
                           } else {
                             body =
                                 'Sharing is on. Your next new stage finish will post to its Journey chat room.';
@@ -310,9 +317,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                             inlineNoticeSnackBarFromScheme(
                               scheme,
                               message: body,
-                              kind: !session.canJoinCommunityChat && v
-                                  ? InlineNoticeKind.error
-                                  : InlineNoticeKind.success,
+                              kind: InlineNoticeKind.success,
                             ),
                           );
                         } catch (_) {

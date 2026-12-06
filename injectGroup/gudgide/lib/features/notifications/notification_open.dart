@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 
@@ -147,7 +148,20 @@ Future<void> openNotificationDestination(
   final roomId = target.roomId?.trim();
   final messageId = target.messageId?.trim();
   final opensChat = link.isEmpty || link.startsWith('chat.');
-  if (opensChat && roomId != null && roomId.isNotEmpty) {
+  final session = AppNavController.active?.session;
+  // Why: community rooms are Firestore-denied under identity < 100 — prompt
+  // with a TopNotice so members notice (transcript nudges are easy to miss).
+  if (opensChat &&
+      roomId != null &&
+      roomId.isNotEmpty &&
+      session != null &&
+      ProfileGateNotices.isGated(session)) {
+    ProfileGateNotices.show(
+      context,
+      session: session,
+      reason: ProfileGateReason.openNotification,
+    );
+  } else if (opensChat && roomId != null && roomId.isNotEmpty) {
     ChatFocus.pending.value = ChatMessageTarget(
       roomId: roomId,
       messageId: messageId,

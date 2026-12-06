@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
+import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
@@ -103,20 +104,24 @@ class StageCongratsSheet extends StatelessWidget {
       return;
     }
     final needsIdentity = !session.canJoinCommunityChat && !result.posted;
+    if (needsIdentity) {
+      ProfileGateNotices.show(
+        context,
+        session: session,
+        reason: ProfileGateReason.postInChat,
+      );
+      return;
+    }
     final message = result.posted
         ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
         : sharingJustEnabled
-            ? (session.canJoinCommunityChat
-                ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
-                : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.')
-            : session.canJoinCommunityChat
-                ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
-                : 'Finish your identity on Profile to post in chat.';
+            ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
+            : 'Could not post yet. Finish catching up on skipped stages, then try again.';
     messenger.showSnackBar(
       inlineNoticeSnackBar(
         context,
         message: message,
-        kind: needsIdentity || !result.posted
+        kind: !result.posted
             ? InlineNoticeKind.error
             : InlineNoticeKind.success,
       ),

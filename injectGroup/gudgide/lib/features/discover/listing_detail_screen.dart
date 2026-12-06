@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/discover_taxonomy.dart';
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/discover/oisc_search_sheet.dart';
 import 'package:gudgide/services/auth_service.dart';
@@ -335,17 +336,21 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 FilledButton(
                   onPressed: () {
                     final messenger = TopNoticeMessenger.of(context);
-                    final message = widget.gated
-                        ? 'Complete identity verification to request contact / booking.'
-                        : 'Request noted for ${listing.name}. Agency desk will follow up.';
                     Navigator.of(context).pop();
+                    if (widget.gated) {
+                      ProfileGateNotices.show(
+                        context,
+                        session: session,
+                        reason: ProfileGateReason.discoverContact,
+                      );
+                      return;
+                    }
                     messenger.showSnackBar(
                       inlineNoticeSnackBar(
                         context,
-                        message: message,
-                        kind: widget.gated
-                            ? InlineNoticeKind.error
-                            : InlineNoticeKind.success,
+                        message:
+                            'Request noted for ${listing.name}. Agency desk will follow up.',
+                        kind: InlineNoticeKind.success,
                       ),
                     );
                   },

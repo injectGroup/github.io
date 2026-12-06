@@ -11,6 +11,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
@@ -176,17 +177,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// Pending Tier-1 image attach (cleared on send / remove).
   ChatMediaItem? _pendingMedia;
   var _attachBusy = false;
-
-  /// Why: lists the exact gaps for the primary country instead of a generic
-  /// "complete registration" line, so members know why they are below 100%.
-  String get _profileNudgeText {
-    final gap = widget.session.profile.identityGapSentence(
-      widget.session.corridor,
-    );
-    return 'To join community chat, finish your identity on Profile. '
-        '${gap ?? ''} '
-        'Tell me here what you need help with and I can fill it in with you.';
-  }
 
   GuideCompanion get _headerCompanion {
     for (final m in widget.session.communityMessages.reversed) {
@@ -690,9 +680,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // recover identity lag / Free→Journey denials before any snackbar.
       final recovered = await _recoverBootstrapFailure(e);
       if (!recovered && mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_chatOpenErrorMessage(e))),
-        );
+        _showChatOpenFailure(e);
       }
     } finally {
       _bootstrapping = false;
@@ -719,7 +707,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     if (code == 'permission-denied' || code == 'unauthenticated') {
       if (widget.session.identityLevel < 100) {
-        return 'Finish Profile to 100% to open Community Lounge.';
+        return ProfileGateNotices.messageFor(
+          session: widget.session,
+          reason: ProfileGateReason.joinCommunity,
+        );
       }
       if (!_canAccessJourneyChat) {
         return 'Open Private AI (free). Community rooms need gudgide Plus.';
@@ -737,7 +728,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     if (code == 'permission-denied' || code == 'unauthenticated') {
       if (widget.session.identityLevel < 100) {
-        return 'Finish Profile to 100% to open Private AI.';
+        return ProfileGateNotices.messageFor(
+          session: widget.session,
+          reason: ProfileGateReason.openPrivateAi,
+        );
       }
       return 'Private AI could not open. Save Profile once, then try again.';
     }
@@ -746,6 +740,51 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           'Send another message to try again.';
     }
     return 'Private AI unavailable. Send another message to try again.';
+  }
+
+  /// Identity gates use the shared error TopNotice; other failures stay plain.
+  void _showChatOpenFailure(Object e) {
+    final code = _firebaseErrorCode(e);
+    final identityDenied = (code == 'permission-denied' ||
+            code == 'unauthenticated') &&
+        widget.session.identityLevel < 100;
+    if (identityDenied) {
+      ProfileGateNotices.show(
+        context,
+        session: widget.session,
+        reason: ProfileGateReason.joinCommunity,
+      );
+      return;
+    }
+    TopNoticeMessenger.of(context).showSnackBar(
+      inlineNoticeSnackBar(
+        context,
+        message: _chatOpenErrorMessage(e),
+        kind: InlineNoticeKind.error,
+      ),
+    );
+  }
+
+  void _showPrivateAiOpenFailure(Object e) {
+    final code = _firebaseErrorCode(e);
+    final identityDenied = (code == 'permission-denied' ||
+            code == 'unauthenticated') &&
+        widget.session.identityLevel < 100;
+    if (identityDenied) {
+      ProfileGateNotices.show(
+        context,
+        session: widget.session,
+        reason: ProfileGateReason.openPrivateAi,
+      );
+      return;
+    }
+    TopNoticeMessenger.of(context).showSnackBar(
+      inlineNoticeSnackBar(
+        context,
+        message: _privateAiOpenErrorMessage(e),
+        kind: InlineNoticeKind.error,
+      ),
+    );
   }
 
   /// Soft-recover common App Store / TestFlight denials before surfacing copy.
@@ -796,6 +835,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_bootstrapping || loadingRoom) return;
     if (!_useRooms) {
       ChatFocus.pending.value = null;
+      // Why: reply / OS alerts used to clear with no prompt — members missed it.
+      ProfileGateNotices.show(
+        context,
+        session: widget.session,
+        reason: ProfileGateReason.openCommunication,
+      );
       return;
     }
 
@@ -1118,18 +1163,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     session.markProfileRegistrationNudgeShown();
-    session.addCommunityMessage(
-      ChatLine(
-        author: CompanionRouter.authorLabel(
-          GuideCompanion.general,
-          hitl: false,
-        ),
-        text: _profileNudgeText,
-        corridor: session.corridor,
-        at: DateTime.now(),
-        fromAi: true,
-        companion: GuideCompanion.general,
-      ),
+    // Why: transcript-only nudges are easy to miss; TopNotice shows and clears.
+    ProfileGateNotices.show(
+      context,
+      session: session,
+      reason: ProfileGateReason.joinCommunity,
     );
   }
 
@@ -1259,9 +1297,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
     } catch (e) {
       if (mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_privateAiOpenErrorMessage(e))),
-        );
+        _showPrivateAiOpenFailure(e);
       }
       return;
     }
@@ -1369,9 +1405,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     setState(() => _attachBusy = true);
     try {
-      final item = await ChatMediaUpload().pickAndUpload(
+      final item = await ChatMediaUpload().promptAndUpload(
+        context: context,
         roomId: id,
-        source: ImageSource.gallery,
       );
       if (!mounted) return;
       setState(() {
@@ -1494,12 +1530,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ModerationService.looksLikeMentorshipOffer(text) &&
         (!FeatureFlags.advisors || !session.canOfferMentorship);
     if (mentorshipBlocked) {
-      final message = FeatureFlags.advisors
-          ? 'Finish catching up on skipped Journey stages and complete your '
-                'identity profile before posting mentorship or paid offers.'
-          : 'Mentorship and paid offers are not available in community chat yet.';
-      TopNoticeMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      if (!FeatureFlags.advisors) {
+        TopNoticeMessenger.of(context).showSnackBar(
+          inlineNoticeSnackBar(
+            context,
+            message:
+                'Mentorship and paid offers are not available in community chat yet.',
+            kind: InlineNoticeKind.info,
+          ),
+        );
+        return;
+      }
+      if (!session.canJoinCommunityChat) {
+        ProfileGateNotices.show(
+          context,
+          session: session,
+          reason: ProfileGateReason.postInChat,
+        );
+        return;
+      }
+      TopNoticeMessenger.of(context).showSnackBar(
+        inlineNoticeSnackBar(
+          context,
+          message:
+              'Finish catching up on skipped Journey stages before posting mentorship or paid offers.',
+          kind: InlineNoticeKind.error,
+        ),
+      );
       return;
     }
 
