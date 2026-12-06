@@ -38,6 +38,20 @@ void main() {
       );
     });
 
+    test('transient failures ask for a reply and open help chat', () {
+      final network =
+          AuthGuidance.forSignInError('network-request-failed');
+      expect(network.opensHelpChat, isTrue);
+      expect(network.message, contains(AuthGuidance.replyToRetryHint));
+
+      final generic = AuthGuidance.forSignInError('some-new-firebase-code');
+      expect(generic.opensHelpChat, isTrue);
+      expect(generic.message, contains(AuthGuidance.replyToRetryHint));
+
+      expect(AuthGuidance.credentialsRejected.opensHelpChat, isFalse);
+      expect(AuthGuidance.passwordTooShort.opensHelpChat, isFalse);
+    });
+
     test('a disabled account points at support', () {
       expect(
         AuthGuidance.forSignInError('user-disabled').message,

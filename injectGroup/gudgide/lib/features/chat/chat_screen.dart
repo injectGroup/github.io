@@ -718,9 +718,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return 'Chat could not open. Switch rooms, then try again.';
     }
     if (code == 'unavailable' || code == 'deadline-exceeded') {
-      return 'Chat is offline right now. Check your connection and try again.';
+      return 'Chat is offline right now. Check your connection. '
+          'Send another message to try again.';
     }
-    return 'Chat room unavailable. Try again in a moment.';
+    return 'Chat room unavailable. Send another message to try again.';
   }
 
   String _privateAiOpenErrorMessage(Object e) {
@@ -732,9 +733,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return 'Private AI could not open. Save Profile once, then try again.';
     }
     if (code == 'unavailable' || code == 'deadline-exceeded') {
-      return 'Private AI is offline right now. Check your connection and try again.';
+      return 'Private AI is offline right now. Check your connection. '
+          'Send another message to try again.';
     }
-    return 'Private AI unavailable. Try again in a moment.';
+    return 'Private AI unavailable. Send another message to try again.';
   }
 
   /// Soft-recover common App Store / TestFlight denials before surfacing copy.

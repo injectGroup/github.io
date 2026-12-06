@@ -1174,9 +1174,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e, st) {
       debugPrint('Onboarding turn failed at ${stage.name}: $e\n$st');
       if (mounted) {
+        setState(() {
+          if (_isSecretStage) _chatMode = true;
+        });
         _pushAi(
           'Something went wrong on my side, so I haven’t saved that. '
-          'Please try again.',
+          '${AuthGuidance.replyToRetryHint}',
         );
       }
     } finally {
@@ -1187,13 +1190,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Honest failure: no scripted chat. Nothing was advanced or saved; Retry
-  /// replays the same text.
+  /// replays the same text. On a secret stage, open chat so a typed reply is
+  /// not swallowed as another password attempt.
   void _showGuideUnavailable(String text) {
     if (!mounted) return;
-    setState(() => _failedGuideText = text);
+    setState(() {
+      _failedGuideText = text;
+      if (_isSecretStage) _chatMode = true;
+    });
     _pushAi(
       'I can’t reach the guide right now, so I haven’t saved that. '
-      'Tap Retry — your message is kept.',
+      'Reply here or tap Retry — your message is kept.',
     );
   }
 
@@ -1230,14 +1237,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _showGuideLimitReached(e);
     } on RagUnavailableException {
       if (!mounted) return;
-      setState(() => _failedGuideText = text);
-      _pushAi('Still can’t reach the guide — your message is kept. Try Retry again in a moment.');
+      setState(() {
+        _failedGuideText = text;
+        if (_isSecretStage) _chatMode = true;
+      });
+      _pushAi(
+        'Still can’t reach the guide — your message is kept. '
+        'Reply here or tap Retry again in a moment.',
+      );
     } catch (e, st) {
       debugPrint('Onboarding retry failed at ${stage.name}: $e\n$st');
       if (mounted) {
+        setState(() {
+          if (_isSecretStage) _chatMode = true;
+        });
         _pushAi(
           'Something went wrong on my side, so I haven’t saved that. '
-          'Please try again.',
+          '${AuthGuidance.replyToRetryHint}',
         );
       }
     } finally {
@@ -2054,19 +2070,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       _unlockAccountComposer();
-      setState(() => _applyGateStage(_AccessGateStage.existingAccount));
+      setState(() {
+        _applyGateStage(_AccessGateStage.existingAccount);
+        _chatMode = true;
+      });
       final raw = e.toString();
       if (raw.contains('email_login_otp_begin_failed')) {
         _pushAi(
           'Password looked right, but we could not start the email sign-in '
-          'code. Wait a moment and try again — we will email a 6-digit code '
-          'instead of asking for your authenticator.',
+          'code. Wait a moment. ${AuthGuidance.replyToRetryHint} '
+          'We will email a 6-digit code instead of asking for your '
+          'authenticator.',
         );
         return;
       }
       _pushAi(
-        'I couldn’t sign you in: $e. Try the correct password, or use a '
-        'different email to create a new account.',
+        'I couldn’t sign you in just now. '
+        '${AuthGuidance.replyToRetryHint} '
+        'Or use a different email to create a new account.',
       );
     }
   }
@@ -2119,8 +2140,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } catch (e) {
       _unlockAccountComposer();
+      if (mounted) setState(() => _chatMode = true);
       _pushAi(
-        'I couldn’t sign you in: $e. Try the correct password, or a different email.',
+        'I couldn’t sign you in just now. '
+        '${AuthGuidance.replyToRetryHint} '
+        'Or try a different email.',
       );
     }
   }
@@ -2162,6 +2186,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     String? code,
   }) async {
     _unlockAccountComposer();
+    // Why: transient / help outcomes ask for a chat reply — leave password
+    // mode so "try again" is not treated as another secret.
+    if (guidance.opensHelpChat && mounted) {
+      setState(() => _chatMode = true);
+    }
     final text = await _narrateGuidance(guidance, email: email, code: code);
     if (!mounted) return;
     _pushAi(text);
@@ -2371,8 +2400,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
     if (!mounted) return;
     if (failureCode != null) {
+      final guidance = AuthGuidance.forPasswordResetError(failureCode);
+      if (guidance.opensHelpChat) {
+        setState(() => _chatMode = true);
+      }
       final text = await _narrateGuidance(
-        AuthGuidance.forPasswordResetError(failureCode),
+        guidance,
         email: email,
         code: failureCode,
       );

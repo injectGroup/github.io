@@ -54,13 +54,13 @@ AuthErrorInfo describeAuthError(Object error) {
   if (has('too-many-requests')) {
     return const AuthErrorInfo(
       AuthErrorTarget.general,
-      'Too many attempts. Wait a few minutes and try again.',
+      'Too many attempts. Wait a few minutes, then try again.',
     );
   }
   if (has('network-request-failed')) {
     return const AuthErrorInfo(
       AuthErrorTarget.general,
-      'No connection. Check your internet and try again.',
+      'No connection. Check your internet, then try again.',
     );
   }
   if (has('operation-not-allowed')) {

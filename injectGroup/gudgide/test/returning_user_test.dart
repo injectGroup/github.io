@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/ai_consent.dart';
 import 'package:gudgide/core/auth_guidance.dart';
 import 'package:gudgide/core/onboarding_actions.dart';
@@ -429,6 +429,52 @@ void main() {
 
       expect(find.textContaining('too many sign-in attempts'), findsOneWidget);
       expect(find.textContaining('too-many-requests'), findsNothing);
+      expect(
+        find.textContaining(AuthGuidance.replyToRetryHint),
+        findsOneWidget,
+      );
+      // Why: help chat so a reply is not treated as another password.
+      expect(
+        _composerSoftMasked(tester.widget<TextField>(find.byType(TextField))),
+        isFalse,
+      );
+      expect(find.textContaining('Tell me what’s going wrong'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a network sign-in failure asks for a reply and opens chat mode',
+        (tester) async {
+      await _openSignIn(
+        tester,
+        auth: _ThrowingSignIn('network-request-failed'),
+      );
+
+      await _send(tester, _adaPassword);
+
+      expect(
+        find.text(AuthGuidance.forSignInError('network-request-failed').message),
+        findsOneWidget,
+      );
+      expect(
+        _composerSoftMasked(tester.widget<TextField>(find.byType(TextField))),
+        isFalse,
+      );
+      expect(find.textContaining('Tell me what’s going wrong'), findsOneWidget);
+      expect(find.text('Back to sign in'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a wrong password keeps password mode for an immediate retry',
+        (tester) async {
+      await _openSignIn(tester, auth: _authWithAda());
+
+      await _send(tester, 'wrong-password-1');
+
+      expect(find.text(AuthGuidance.credentialsRejected.message), findsOneWidget);
+      expect(
+        _composerSoftMasked(tester.widget<TextField>(find.byType(TextField))),
+        isTrue,
+      );
     });
   });
 

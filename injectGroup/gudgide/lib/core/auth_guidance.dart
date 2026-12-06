@@ -11,6 +11,7 @@ class AuthGuidance {
     required this.outcome,
     required this.message,
     required this.instruction,
+    this.opensHelpChat = false,
   });
 
   /// Stable id sent to the guide as `authEvent.outcome`.
@@ -22,6 +23,17 @@ class AuthGuidance {
 
   /// What the guide must do with this event (never contains user secrets).
   final String instruction;
+
+  /// Why: transient / help-needed outcomes leave the password box useless for
+  /// a chat reply ("try again", "help", "send a reset"). The composer should
+  /// switch to chat mode. Keep false for wrong/short password so they can
+  /// retype the secret immediately.
+  final bool opensHelpChat;
+
+  /// Shared recovery line for unreachable / transient failures.
+  /// Why: matches guide-offline recovery — reply is the retry path.
+  static const replyToRetryHint =
+      'Reply here when you’re ready and I’ll help you try again.';
 
   /// `authEvent` for `ragChat`. Never includes a password.
   ///
@@ -59,10 +71,14 @@ class AuthGuidance {
 
   static const _networkError = AuthGuidance(
     outcome: 'network_error',
+    opensHelpChat: true,
     message:
-        'I couldn’t reach the sign-in service. Check your connection and try again.',
+        'I couldn’t reach the sign-in service. Check your connection. '
+        '$replyToRetryHint',
     instruction:
-        'The device could not reach the sign-in service. Ask them to check their connection and try again.',
+        'The device could not reach the sign-in service. Ask them to check '
+        'their connection and reply here when ready so you can help them try '
+        'again. The password box is already in chat mode.',
   );
 
   static const credentialsRejected = AuthGuidance(
@@ -138,9 +154,12 @@ class AuthGuidance {
 
   static const mfaCancelled = AuthGuidance(
     outcome: 'mfa_cancelled',
-    message: 'Sign-in was cancelled before the second factor. Try again when ready.',
+    opensHelpChat: true,
+    message:
+        'Sign-in was cancelled before the second factor. $replyToRetryHint',
     instruction:
-        'They cancelled the MFA step. Offer to retry sign-in. Never ask for the code in chat.',
+        'They cancelled the MFA step. Ask them to reply when ready to retry '
+        'sign-in. Never ask for the code in chat.',
   );
 
   static AuthGuidance forSignInError(String code) {
@@ -162,29 +181,40 @@ class AuthGuidance {
       case 'too-many-requests':
         return const AuthGuidance(
           outcome: 'too_many_requests',
+          opensHelpChat: true,
           message:
-              'There have been too many sign-in attempts. Wait a few minutes, or tap “Forgot password?” to reset it with an emailed link.',
+              'There have been too many sign-in attempts. Wait a few minutes, '
+              'or tap “Forgot password?” to reset it with an emailed link. '
+              '$replyToRetryHint',
           instruction:
-              'Sign-in is temporarily blocked after too many attempts. Tell them to wait a few minutes or reset the password by email.',
+              'Sign-in is temporarily blocked after too many attempts. Tell '
+              'them to wait a few minutes or reset the password by email, and '
+              'invite a reply when they are ready.',
         );
       case 'network-request-failed':
         return _networkError;
       case 'user-disabled':
         return const AuthGuidance(
           outcome: 'account_disabled',
+          opensHelpChat: true,
           message:
-              'This account has been disabled. Email support@gudgide.com and the team will help.',
+              'This account has been disabled. Email support@gudgide.com and '
+              'the team will help. $replyToRetryHint',
           instruction:
-              'The account is disabled. Point them to support@gudgide.com. Do not speculate about why.',
+              'The account is disabled. Point them to support@gudgide.com. Do not speculate about why. Invite a reply if they need help wording the email.',
         );
       case 'invalid-email':
         return _invalidEmail;
       default:
         return const AuthGuidance(
           outcome: 'sign_in_failed',
-          message: 'I couldn’t sign you in just now. Please try again in a moment.',
+          opensHelpChat: true,
+          message:
+              'I couldn’t sign you in just now. $replyToRetryHint',
           instruction:
-              'Sign-in failed for an unknown reason. Apologise briefly and ask them to try again. Do not quote error codes.',
+              'Sign-in failed for an unknown reason. Apologise briefly and ask '
+              'them to reply here so you can help them try again. Do not quote '
+              'error codes.',
         );
     }
   }
@@ -196,20 +226,26 @@ class AuthGuidance {
       case 'too-many-requests':
         return const AuthGuidance(
           outcome: 'reset_rate_limited',
+          opensHelpChat: true,
           message:
-              'A reset link was requested very recently. Wait a few minutes before asking again, and check your spam folder.',
+              'A reset link was requested very recently. Wait a few minutes '
+              'before asking again, and check your spam folder. $replyToRetryHint',
           instruction:
-              'Reset emails are rate limited. Tell them to wait a few minutes and check spam.',
+              'Reset emails are rate limited. Tell them to wait a few minutes, '
+              'check spam, and reply here when ready.',
         );
       case 'network-request-failed':
         return _networkError;
       default:
         return const AuthGuidance(
           outcome: 'reset_failed',
+          opensHelpChat: true,
           message:
-              'I couldn’t send the reset link right now. Please try again in a moment.',
+              'I couldn’t send the reset link right now. $replyToRetryHint',
           instruction:
-              'The reset email could not be sent. Apologise briefly and ask them to try again. Do not quote error codes.',
+              'The reset email could not be sent. Apologise briefly and ask '
+              'them to reply here so you can help them try again. Do not quote '
+              'error codes.',
         );
     }
   }
