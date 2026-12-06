@@ -8,6 +8,7 @@ class AdminFocusTarget {
     this.module,
     this.openNotifications = false,
     this.customerUid,
+    this.openPrivateAi = false,
   });
 
   final AdminConsoleTab tab;
@@ -20,6 +21,9 @@ class AdminFocusTarget {
 
   /// When set with module `customers`, open that customer profile after focus.
   final String? customerUid;
+
+  /// When true with [customerUid], also open that member's Private AI thread.
+  final bool openPrivateAi;
 }
 
 /// Shell-wide pending Admin focus request.
@@ -30,7 +34,8 @@ abstract final class AdminFocus {
   /// Parse `admin.<tab>[.<module>]` deep links.
   ///
   /// Customers: `admin.dashboard.customers`, `admin.dashboard.customers.<uid>`,
-  /// or shorthand `admin.customer.<uid>`.
+  /// shorthand `admin.customer.<uid>`, or Private AI
+  /// `admin.customer.<uid>.privateAi`.
   static AdminFocusTarget? parseDeepLink(String? link) {
     final raw = link?.trim() ?? '';
     if (!raw.startsWith('admin.')) return null;
@@ -43,14 +48,21 @@ abstract final class AdminFocus {
         openNotifications: true,
       );
     }
-    // Why: shorthand from queues / activity — land on Customers + profile.
+    // Why: shorthand from queues / PAI replies — Customers + profile (+ PAI).
     if (parts[1] == 'customer' && parts.length >= 3) {
-      final uid = parts.sublist(2).join('.').trim();
+      final openPrivateAi =
+          parts.length >= 4 && parts.last.toLowerCase() == 'privateai';
+      final uid = (openPrivateAi
+              ? parts.sublist(2, parts.length - 1)
+              : parts.sublist(2))
+          .join('.')
+          .trim();
       if (uid.isEmpty) return null;
       return AdminFocusTarget(
         tab: AdminConsoleTab.dashboard,
         module: 'customers',
         customerUid: uid,
+        openPrivateAi: openPrivateAi,
       );
     }
     final tab = switch (parts[1]) {
@@ -64,11 +76,20 @@ abstract final class AdminFocus {
     };
     if (tab == null) return null;
     if (parts.length >= 3 && parts[2] == 'customers') {
-      final uid = parts.length >= 4 ? parts.sublist(3).join('.').trim() : '';
+      final openPrivateAi =
+          parts.length >= 5 && parts.last.toLowerCase() == 'privateai';
+      final uidRaw = parts.length >= 4
+          ? (openPrivateAi
+                ? parts.sublist(3, parts.length - 1)
+                : parts.sublist(3))
+              .join('.')
+              .trim()
+          : '';
       return AdminFocusTarget(
         tab: tab,
         module: 'customers',
-        customerUid: uid.isEmpty ? null : uid,
+        customerUid: uidRaw.isEmpty ? null : uidRaw,
+        openPrivateAi: openPrivateAi,
       );
     }
     final module = parts.length >= 3 ? parts.sublist(2).join('.') : null;

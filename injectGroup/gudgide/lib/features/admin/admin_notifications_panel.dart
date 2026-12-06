@@ -141,8 +141,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                   hideAfterFirstOpen: false,
                   child: Text(
                     'You are all caught up. Signups, payments, safety, '
-                    'feedback, deletions, knowledge, and partner activity '
-                    'will appear here.',
+                    'feedback, deletions, knowledge, partner activity, and '
+                    'member Private AI replies will appear here.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),

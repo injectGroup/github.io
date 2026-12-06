@@ -62,6 +62,16 @@ void main() {
     final customers = AdminFocus.parseDeepLink('admin.dashboard.customers');
     expect(customers?.module, 'customers');
     expect(customers?.customerUid, isNull);
+
+    final customer = AdminFocus.parseDeepLink('admin.customer.uid123');
+    expect(customer?.module, 'customers');
+    expect(customer?.customerUid, 'uid123');
+    expect(customer?.openPrivateAi, isFalse);
+
+    final pai = AdminFocus.parseDeepLink('admin.customer.uid123.privateAi');
+    expect(pai?.module, 'customers');
+    expect(pai?.customerUid, 'uid123');
+    expect(pai?.openPrivateAi, isTrue);
   });
 
   test('FakeAdminAccess revokeInvite removes email', () async {

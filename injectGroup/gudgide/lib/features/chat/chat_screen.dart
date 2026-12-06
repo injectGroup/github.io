@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
@@ -843,11 +844,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
 
+    final focusRoomId = target.roomId.trim();
+    final messageId = target.messageId?.trim();
+    // Why: `_enterPrivateAiChat` always opens the signed-in user's PAI. Staff
+    // deep links to another member's `pai_*` must go to Admin profile chat.
+    final paiOwner = privateAiOwnerUid(focusRoomId);
+    final selfUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+    if (paiOwner != null &&
+        selfUid.isNotEmpty &&
+        paiOwner != selfUid &&
+        widget.session.isAdmin) {
+      ChatFocus.pending.value = null;
+      if (!mounted) return;
+      await openAppNavTarget(
+        context,
+        'admin.customer.$paiOwner.privateAi',
+      );
+      return;
+    }
+
     final targetRoom = chatRoomById(
-      target.roomId,
+      focusRoomId,
       corridor: corridorCode(widget.session.corridor),
     );
-    final messageId = target.messageId?.trim();
     // Why: Free community opens show the Plus notice (no transcript jump).
     if (targetRoom == null ||
         !canOpenCommunityTranscript(
@@ -855,16 +874,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           isPlus: _canAccessJourneyChat,
         )) {
       ChatFocus.pending.value = null;
-      if (roomId != target.roomId) {
-        await _switchRoom(target.roomId);
+      if (roomId != focusRoomId) {
+        await _switchRoom(focusRoomId);
       }
       return;
     }
 
     ChatFocus.pending.value = null;
 
-    if (roomId != target.roomId) {
-      await _switchRoom(target.roomId);
+    if (roomId != focusRoomId) {
+      await _switchRoom(focusRoomId);
       if (!mounted) return;
     }
 
@@ -877,13 +896,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // Why: the alert's message wins over the saved reading position.
     final focusEpoch = ++_restoreEpoch;
     _positionRestored = true;
-    if (roomId != target.roomId) {
+    if (roomId != focusRoomId) {
       _showReplyUnavailable();
       return;
     }
 
     if (!roomMessages.any((m) => m.id == messageId)) {
-      final fetched = await chat.loadMessage(target.roomId, messageId);
+      final fetched = await chat.loadMessage(focusRoomId, messageId);
       if (!mounted || focusEpoch != _restoreEpoch) return;
       if (fetched == null) {
         _showReplyUnavailable();

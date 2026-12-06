@@ -78,6 +78,7 @@ class _AdminScreenState extends State<AdminScreen> {
   int _index = 0;
   String? _module;
   String? _customerUid;
+  bool _openCustomerPrivateAi = false;
   VoidCallback? _focusListener;
   final _guide = AdminGuideFloaterController();
   final _mfa = AdminMfaService();
@@ -192,6 +193,8 @@ class _AdminScreenState extends State<AdminScreen> {
         _index = i;
         _module = openInbox || openSecurity ? null : module;
         _customerUid = openInbox || openSecurity ? null : target.customerUid;
+        _openCustomerPrivateAi =
+            !openInbox && !openSecurity && target.openPrivateAi;
       });
       AdminFocus.pending.value = null;
       if (unavailableNotice != null) {
@@ -457,6 +460,7 @@ class _AdminScreenState extends State<AdminScreen> {
         _index = i;
         _module = null;
         _customerUid = null;
+        _openCustomerPrivateAi = false;
       });
     }
 
@@ -510,7 +514,10 @@ class _AdminScreenState extends State<AdminScreen> {
     // Why: ValueKey forces a fresh module shell per section so Dashboard
     // selection state cannot leak into Safety and blank the body.
     // Include customer deep-link uid so CustomersPanel remounts when focus changes.
-    final key = ValueKey('admin-shell-${tab.name}-${_customerUid ?? ''}');
+    final key = ValueKey(
+      'admin-shell-${tab.name}-${_customerUid ?? ''}'
+      '${_openCustomerPrivateAi ? '-pai' : ''}',
+    );
     return switch (tab) {
       AdminConsoleTab.dashboard => AdminModuleShell(
           key: key,
@@ -548,6 +555,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 builder: (_) => CustomersDirectoryPanel(
                   canViewPersonalDetails: _canViewCustomerPii,
                   initialOpenUid: _customerUid,
+                  initialOpenPrivateAi: _openCustomerPrivateAi,
                   session: widget.session,
                 ),
               ),

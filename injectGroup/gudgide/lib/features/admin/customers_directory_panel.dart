@@ -19,6 +19,7 @@ class CustomersDirectoryPanel extends StatefulWidget {
     this.service,
     this.memberDirectory,
     this.initialOpenUid,
+    this.initialOpenPrivateAi = false,
     this.session,
   });
 
@@ -28,6 +29,9 @@ class CustomersDirectoryPanel extends StatefulWidget {
 
   /// When set (deep link), open this customer once after first frame.
   final String? initialOpenUid;
+
+  /// When true with [initialOpenUid], also push that member's Private AI.
+  final bool initialOpenPrivateAi;
 
   /// Enables Open Private AI on the customer dossier.
   final SessionState? session;
@@ -79,7 +83,10 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _openedDeepLinkUid == openUid) return;
         _openedDeepLinkUid = openUid;
-        _openProfile(openUid);
+        _openProfile(
+          openUid,
+          openPrivateAi: widget.initialOpenPrivateAi,
+        );
       });
     }
   }
@@ -110,7 +117,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     await Future.wait([_statsFuture, _directoryFuture]);
   }
 
-  void _openProfile(String uid) {
+  void _openProfile(String uid, {bool openPrivateAi = false}) {
     CustomerProfileScreen.open(
       context,
       uid: uid,
@@ -118,6 +125,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
       service: _service,
       auditReason: 'Opened from Customers directory',
       session: widget.session,
+      openPrivateAi: openPrivateAi,
     );
   }
 

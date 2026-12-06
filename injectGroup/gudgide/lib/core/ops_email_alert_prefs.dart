@@ -124,7 +124,9 @@ String adminNoticeCategoryForType(String typeOrCategory) {
   if (kind.contains('deletion') || kind.contains('rights')) {
     return 'deletion';
   }
-  if (kind.contains('escalation') || kind.contains('hitl')) {
+  if (kind.contains('escalation') ||
+      kind.contains('hitl') ||
+      kind.contains('private_ai')) {
     return 'escalation';
   }
   return 'escalation';

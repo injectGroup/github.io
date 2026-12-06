@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/customer_menu_stats.dart';
 import 'package:gudgide/core/customer_privacy.dart';
@@ -23,6 +25,7 @@ class CustomerProfileScreen extends StatefulWidget {
     this.service,
     this.auditReason,
     this.session,
+    this.openPrivateAi = false,
   });
 
   final String uid;
@@ -33,6 +36,9 @@ class CustomerProfileScreen extends StatefulWidget {
   /// When set, staff can open and reply in this member's Private AI thread.
   final SessionState? session;
 
+  /// When true with [session], push Private AI once after the profile mounts.
+  final bool openPrivateAi;
+
   static Future<void> open(
     BuildContext context, {
     required String uid,
@@ -40,6 +46,7 @@ class CustomerProfileScreen extends StatefulWidget {
     CustomerDirectoryService? service,
     String? auditReason,
     SessionState? session,
+    bool openPrivateAi = false,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -49,6 +56,7 @@ class CustomerProfileScreen extends StatefulWidget {
           service: service,
           auditReason: auditReason,
           session: session,
+          openPrivateAi: openPrivateAi,
         ),
       ),
     );
@@ -62,6 +70,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   late final CustomerDirectoryService _service =
       widget.service ?? CustomerDirectoryService();
   late Future<CustomerServiceStats?> _future;
+  bool _openedPrivateAi = false;
 
   @override
   void initState() {
@@ -70,6 +79,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       widget.uid,
       reason: widget.auditReason,
     );
+    if (widget.openPrivateAi && widget.session != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _openedPrivateAi) return;
+        _openedPrivateAi = true;
+        unawaited(
+          StaffPrivateAiScreen.open(
+            context,
+            memberUid: widget.uid,
+            session: widget.session!,
+          ),
+        );
+      });
+    }
   }
 
   Future<void> _refresh() async {

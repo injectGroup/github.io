@@ -203,6 +203,8 @@ const {
 const {
   decideStaffPrivateAiNotification,
   buildStaffPrivateAiNotification,
+  decideMemberPrivateAiAdminNotification,
+  buildMemberPrivateAiAdminNotification,
   privateAiOwnerUid: privateAiOwnerUidFromNotify,
 } = require("./lib/staffPrivateAiNotify");
 const {
@@ -4789,36 +4791,110 @@ exports.onChatReplyCreated = onDocumentCreated(
 );
 
 /**
- * Staff reply in a member's Private AI → in-app + FCM for that member.
- * Why: ops reply from Admin → Private AI without replyTo; members must still
- * see a notification (e.g. team@injectgroup.com → booknanya1@gmail.com).
+ * Private AI thread alerts (both directions):
+ * - Staff post → member in-app/FCM + stamp staffEngagedAt on the room.
+ * - Member post after staff engagement → Admin Alerts (not staff Chat PAI).
+ * Why: Chat `_switchRoom` remaps every `pai_*` to the signed-in user’s room,
+ * so member replies must never use `chat.home` for staff.
  */
 exports.onStaffPrivateAiMessage = onDocumentCreated(
   "chatRooms/{roomId}/messages/{messageId}",
   async (event) => {
     const message = event.data?.data();
     const { roomId, messageId } = event.params;
-    if (!privateAiOwnerUidFromNotify(roomId)) return;
+    const ownerUid = privateAiOwnerUidFromNotify(roomId);
+    if (!ownerUid) return;
 
     const authorId = String(message?.authorId || "").trim();
     const isStaffAuthor = authorId ? await authorIsStaff(authorId) : false;
-    const decision = decideStaffPrivateAiNotification({
+
+    // Staff → member (existing path) + mark the room as staff-engaged.
+    const staffToMember = decideStaffPrivateAiNotification({
       roomId,
       message,
       authorIsStaff: isStaffAuthor,
     });
-    if (!decision.notify) return;
+    if (staffToMember.notify) {
+      await db
+        .collection("chatRooms")
+        .doc(roomId)
+        .set(
+          { staffEngagedAt: FieldValue.serverTimestamp() },
+          { merge: true },
+        )
+        .catch((err) =>
+          console.warn(
+            "pai_staff_engaged_stamp_failed",
+            err?.message || String(err),
+          ),
+        );
+
+      const authorNametag = await serverNametagFor(authorId);
+      await createUserNotification(db, {
+        uid: staffToMember.uid,
+        ...buildStaffPrivateAiNotification({
+          roomId,
+          messageId,
+          message: { ...message, authorNametag },
+        }),
+      }).catch((err) =>
+        console.warn("notif_staff_pai_failed", err?.message || String(err)),
+      );
+      return;
+    }
+
+    // Member → Admin Alerts after staff engagement (or reply-to-staff).
+    let staffEngaged = false;
+    try {
+      const roomSnap = await db.collection("chatRooms").doc(roomId).get();
+      staffEngaged = Boolean(roomSnap.data()?.staffEngagedAt);
+    } catch (err) {
+      console.warn(
+        "pai_staff_engaged_read_failed",
+        err?.message || String(err),
+      );
+    }
+
+    let replyParentIsStaff = false;
+    const parentId = replyTargetId(message);
+    if (parentId) {
+      try {
+        const parentSnap = await db
+          .collection("chatRooms")
+          .doc(roomId)
+          .collection("messages")
+          .doc(parentId)
+          .get();
+        const parentAuthor = String(parentSnap.data()?.authorId || "").trim();
+        if (parentAuthor && parentAuthor !== ownerUid) {
+          replyParentIsStaff = await authorIsStaff(parentAuthor);
+        }
+      } catch (err) {
+        console.warn(
+          "pai_reply_parent_staff_failed",
+          err?.message || String(err),
+        );
+      }
+    }
+
+    const memberToAdmin = decideMemberPrivateAiAdminNotification({
+      roomId,
+      message,
+      staffEngaged,
+      replyParentIsStaff,
+    });
+    if (!memberToAdmin.notify) return;
 
     const authorNametag = await serverNametagFor(authorId);
-    await createUserNotification(db, {
-      uid: decision.uid,
-      ...buildStaffPrivateAiNotification({
+    await createAdminNotification(db, {
+      ...buildMemberPrivateAiAdminNotification({
         roomId,
         messageId,
         message: { ...message, authorNametag },
+        ownerUid: memberToAdmin.uid,
       }),
     }).catch((err) =>
-      console.warn("notif_staff_pai_failed", err?.message || String(err)),
+      console.warn("notif_member_pai_admin_failed", err?.message || String(err)),
     );
   },
 );

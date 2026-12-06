@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
@@ -149,6 +150,22 @@ Future<void> openNotificationDestination(
   final messageId = target.messageId?.trim();
   final opensChat = link.isEmpty || link.startsWith('chat.');
   final session = AppNavController.active?.session;
+  // Why: Chat `_switchRoom` remaps every `pai_*` to the signed-in user. Staff
+  // must open another member's Private AI via Admin → customer profile chat.
+  if (opensChat && roomId != null && roomId.isNotEmpty) {
+    final ownerUid = privateAiOwnerUid(roomId);
+    final selfUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+    final isForeignPrivateAi = ownerUid != null &&
+        selfUid.isNotEmpty &&
+        ownerUid != selfUid;
+    if (isForeignPrivateAi && session != null && session.isAdmin) {
+      await openAppNavTarget(
+        context,
+        'admin.customer.$ownerUid.privateAi',
+      );
+      return;
+    }
+  }
   // Why: community rooms are Firestore-denied under identity < 100 — prompt
   // with a TopNotice so members notice (transcript nudges are easy to miss).
   if (opensChat &&

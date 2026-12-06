@@ -75,7 +75,7 @@ function resolveOpsEmailCategory(opts) {
   ) {
     return "knowledge";
   }
-  if (kind === "escalation") return "escalation";
+  if (kind === "escalation" || kind === "private_ai_reply") return "escalation";
   if (CATEGORIES.includes(kind)) return kind;
   return "escalation";
 }
