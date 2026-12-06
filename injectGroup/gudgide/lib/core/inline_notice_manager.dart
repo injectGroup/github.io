@@ -31,8 +31,9 @@ class InlineNoticeManager extends ChangeNotifier {
 
   static final InlineNoticeManager instance = InlineNoticeManager._();
 
-  // Why: ~2 minutes gives slower readers time; the banner X dismisses early.
-  static const Duration defaultAutoDismiss = Duration(minutes: 2);
+  // Why: Material 3 snackbars allow 4–10s auto-dismiss; 10s is the published
+  // max (MDC timeoutMs clamps to 10s). Banner X dismisses earlier.
+  static const Duration defaultAutoDismiss = Duration(seconds: 10);
 
   final Map<String, InlineNotice> _bySlot = {};
   final Map<String, Timer> _timers = {};
