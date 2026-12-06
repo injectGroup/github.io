@@ -25,6 +25,7 @@ import 'package:gudgide/features/admin/knowledge_library_panel.dart';
 import 'package:gudgide/features/admin/knowledge_overview_panel.dart';
 import 'package:gudgide/features/admin/knowledge_review_panel.dart';
 import 'package:gudgide/features/admin/staff_training_panel.dart';
+import 'package:gudgide/features/admin/staff_private_ai_inbox_panel.dart';
 import 'package:gudgide/features/admin/member_reports_panel.dart';
 import 'package:gudgide/features/admin/moderation_flags_panel.dart';
 import 'package:gudgide/features/admin/ops_tools_panel.dart';
@@ -618,6 +619,14 @@ class _AdminScreenState extends State<AdminScreen> {
               icon: GudgideIcon.supportAgent,
               builder: (_) => EscalationQueuePanel(
                 canViewPersonalDetails: _canViewCustomerPii,
+                session: widget.session,
+              ),
+            ),
+            AdminModule(
+              id: 'privateAi',
+              label: 'Private AI',
+              icon: GudgideIcon.chat,
+              builder: (_) => StaffPrivateAiInboxPanel(
                 session: widget.session,
               ),
             ),

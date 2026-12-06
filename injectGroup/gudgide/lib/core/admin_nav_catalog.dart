@@ -145,6 +145,19 @@ abstract final class AdminNavCatalog {
       requiredPrivilege: AdminPrivilege.safety,
     ),
     AdminNavEntry(
+      id: 'admin.safety.privateAi',
+      tab: 'safety',
+      module: 'privateAi',
+      title: 'Member Private AI',
+      whyItExists:
+          '1:1 staff↔member Private AI threads after team engagement — '
+          'not the staff person’s own Chat Private AI.',
+      howToUse:
+          'Safety → Private AI. Open a thread to reply; Lounge/Journey '
+          'stay for public room answers.',
+      requiredPrivilege: AdminPrivilege.safety,
+    ),
+    AdminNavEntry(
       id: 'admin.safety.rights',
       tab: 'safety',
       module: 'rights',

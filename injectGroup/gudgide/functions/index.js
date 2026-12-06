@@ -4819,7 +4819,11 @@ exports.onStaffPrivateAiMessage = onDocumentCreated(
         .collection("chatRooms")
         .doc(roomId)
         .set(
-          { staffEngagedAt: FieldValue.serverTimestamp() },
+          {
+            // Why: boolean equality query for Admin Safety Private AI inbox.
+            staffEngaged: true,
+            staffEngagedAt: FieldValue.serverTimestamp(),
+          },
           { merge: true },
         )
         .catch((err) =>
@@ -4847,7 +4851,22 @@ exports.onStaffPrivateAiMessage = onDocumentCreated(
     let staffEngaged = false;
     try {
       const roomSnap = await db.collection("chatRooms").doc(roomId).get();
-      staffEngaged = Boolean(roomSnap.data()?.staffEngagedAt);
+      const roomData = roomSnap.data() || {};
+      staffEngaged =
+        roomData.staffEngaged === true || Boolean(roomData.staffEngagedAt);
+      // Why: backfill boolean so Admin inbox queries catch pre-flag rooms.
+      if (staffEngaged && roomData.staffEngaged !== true) {
+        await db
+          .collection("chatRooms")
+          .doc(roomId)
+          .set({ staffEngaged: true }, { merge: true })
+          .catch((err) =>
+            console.warn(
+              "pai_staff_engaged_backfill_failed",
+              err?.message || String(err),
+            ),
+          );
+      }
     } catch (err) {
       console.warn(
         "pai_staff_engaged_read_failed",
