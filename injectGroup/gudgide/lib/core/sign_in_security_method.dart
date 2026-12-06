@@ -20,7 +20,7 @@ extension SignInSecurityMethodX on SignInSecurityMethod {
   String get settingsLabel => switch (this) {
         SignInSecurityMethod.none => 'Email code',
         SignInSecurityMethod.emailOtp => 'Email code',
-        SignInSecurityMethod.authenticator => 'Authenticator app',
+        SignInSecurityMethod.authenticator => 'Authenticator',
       };
 
   String get settingsSubtitle => switch (this) {
@@ -29,7 +29,7 @@ extension SignInSecurityMethodX on SignInSecurityMethod {
         SignInSecurityMethod.emailOtp =>
           'After your password, enter a 6-digit code emailed to you',
         SignInSecurityMethod.authenticator =>
-          'After your password, enter a code from your authenticator app',
+          'After your password, enter a code from your authenticator',
       };
 
   /// True when this method requires a verified email before enable.
