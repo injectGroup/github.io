@@ -3794,12 +3794,13 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     bool elevated = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    // Why: match AppSectionCard fill/radius/border so Chat does not invent a
-    // second chrome recipe for the picker shell.
+    // Why: Profile paints AppSectionCards (surfaceContainerLowest / white) on
+    // scaffoldBackgroundColor (accentSoft cream). Open picker must use that
+    // same page fill — scheme.surface is also white, so cards vanished.
+    final pageBg = Theme.of(context).scaffoldBackgroundColor;
+    final cardBg = scheme.surfaceContainerLowest;
     return Material(
-      // Why: closed trigger matches a section card; open list uses scaffold
-      // surface so nested AppSectionCards read like Profile UK details.
-      color: expand ? scheme.surface : scheme.surfaceContainerLowest,
+      color: expand ? pageBg : cardBg,
       shape: RoundedRectangleBorder(
         // Why: flush with the Chat column (edge-to-edge); soft bottom corners
         // when open so the overlay does not look like a floating inset card.
@@ -3818,7 +3819,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ColoredBox(
-            color: scheme.surfaceContainerLowest,
+            color: cardBg,
             child: _headerRow(context, interactive: interactive),
           ),
           AnimatedSize(
