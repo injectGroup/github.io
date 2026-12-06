@@ -2037,6 +2037,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!mounted) return;
       _unlockAccountComposer();
       setState(() => _applyGateStage(_AccessGateStage.existingAccount));
+      final raw = e.toString();
+      if (raw.contains('email_login_otp_begin_failed')) {
+        _pushAi(
+          'Password looked right, but we could not start the email sign-in '
+          'code. Wait a moment and try again — we will email a 6-digit code '
+          'instead of asking for your authenticator.',
+        );
+        return;
+      }
       _pushAi(
         'I couldn’t sign you in: $e. Try the correct password, or use a '
         'different email to create a new account.',
