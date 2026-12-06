@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/notifications/inbox_unread_strip.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notifications_inbox_body.dart';

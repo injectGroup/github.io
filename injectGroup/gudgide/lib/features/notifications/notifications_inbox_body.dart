@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
@@ -50,6 +52,9 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
       widget.service ?? NotificationService();
   bool _markingAll = false;
 
+  /// Ids hidden while `deleteNotifications` runs (Functions-only delete).
+  final Set<String> _pendingDeletedIds = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -83,14 +88,17 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
   bool get isMarkingAll => _markingAll;
 
   Future<void> _onTap(AppNotification item) async {
+    _openNotification(item);
+  }
+
+  /// Mark read (best-effort) and navigate to the notification origin.
+  ///
+  /// Shared by tap and swipe-right so both land on the same destination.
+  void _openNotification(AppNotification item) {
     if (item.isUnread) {
-      try {
-        await _service.markRead(item.id);
-      } catch (_) {
-        // Still allow navigation if mark-read fails.
-      }
+      // Why: mark-read is optimistic + background callable; never block open.
+      unawaited(_service.markRead(item.id));
     }
-    if (!mounted) return;
     final target = NotificationOpenTarget.fromAppNotification(item);
     // Why: gold dropdown pops via [onItemOpened] first. That disposes this
     // route's context, and shell `openAppNavTarget` uses rootNavigator:false
@@ -102,36 +110,34 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
       NotificationLaunch.request(target);
       return;
     }
-    await openNotificationDestination(context, target);
+    unawaited(openNotificationDestination(context, target));
   }
 
-  Future<bool> _onSwipeMarkRead(AppNotification item) async {
-    if (!item.isUnread) return true;
-    try {
-      await _service.markRead(item.id);
-      return true;
-    } catch (_) {
-      if (mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not mark as read.')),
-        );
-      }
-      return false;
-    }
+  Future<bool> _onSwipeOpen(AppNotification item) async {
+    // Why: return true immediately so Dismissible does not hang mid-swipe
+    // waiting on Firestore/callables; open uses the same path as tap.
+    _openNotification(item);
+    return true;
   }
 
   Future<bool> _onSwipeDelete(AppNotification item) async {
-    try {
-      await _service.deleteIds([item.id]);
-      return true;
-    } catch (_) {
-      if (mounted) {
+    // Why: hide the row now; delete is Functions-only and must not block the
+    // dismiss animation. On failure, restore the id so the stream shows it.
+    setState(() => _pendingDeletedIds.add(item.id));
+    unawaited(() async {
+      try {
+        await _service.deleteIds([item.id]);
+        if (!mounted) return;
+        setState(() => _pendingDeletedIds.remove(item.id));
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _pendingDeletedIds.remove(item.id));
         TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not delete notification.')),
         );
       }
-      return false;
-    }
+    }());
+    return true;
   }
 
   Future<void> _onRefresh() async {
@@ -198,7 +204,11 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
             ),
           );
         }
-        final items = all.where((e) => e.isUnread).toList();
+        final items = all
+            .where(
+              (e) => e.isUnread && !_pendingDeletedIds.contains(e.id),
+            )
+            .toList();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           widget.onUnreadCount?.call(items.length);
         });
@@ -255,7 +265,7 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
                   onConfirmSwipe: (direction) async {
                     final item = items[i];
                     if (direction == DismissDirection.startToEnd) {
-                      return _onSwipeMarkRead(item);
+                      return _onSwipeOpen(item);
                     }
                     return _onSwipeDelete(item);
                   },
@@ -284,7 +294,7 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
                         onConfirmSwipe: (direction) async {
                           final item = items[i];
                           if (direction == DismissDirection.startToEnd) {
-                            return _onSwipeMarkRead(item);
+                            return _onSwipeOpen(item);
                           }
                           return _onSwipeDelete(item);
                         },
@@ -295,7 +305,7 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Swipe right to mark read · swipe left to delete',
+                'Swipe right to open · swipe left to delete',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -309,7 +319,7 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
   }
 }
 
-/// One unread inbox row with swipe mark-read / delete.
+/// One unread inbox row with swipe open / delete.
 class NotificationInboxTile extends StatelessWidget {
   const NotificationInboxTile({
     super.key,
@@ -386,7 +396,7 @@ class NotificationInboxTile extends StatelessWidget {
             : scheme.primaryContainer,
         foreground: goldSheet ? onGold : scheme.onPrimaryContainer,
         icon: GudgideIcon.email,
-        label: 'Read',
+        label: 'Open',
       ),
       secondaryBackground: _SwipeBanner(
         alignment: Alignment.centerRight,

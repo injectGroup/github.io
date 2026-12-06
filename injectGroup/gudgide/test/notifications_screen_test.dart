@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notifications_screen.dart';
 import 'package:gudgide/services/notification_service.dart';
@@ -82,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workspace: missed deadline'), findsOneWidget);
     expect(find.text('Mark all read'), findsOneWidget);
-    expect(find.textContaining('Swipe right'), findsOneWidget);
+    expect(find.textContaining('Swipe right to open'), findsOneWidget);
   });
 
   testWidgets('read rows are hidden from the inbox section', (tester) async {

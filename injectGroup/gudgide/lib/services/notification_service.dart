@@ -110,16 +110,9 @@ class NotificationService implements NotificationInboxClient {
     // Why: cancel the matching native iOS/Android NC row so the OS counter
     // drops with each read (stable id = inbox doc id).
     unawaited(DeviceOsNotifications.instance.dismissInboxOsAlerts(cleaned));
-    try {
-      await _functions
-          .httpsCallable('markNotificationsRead')
-          .call(<String, dynamic>{
-        'ids': cleaned,
-      });
-    } catch (e) {
-      debugPrint('markNotificationsRead failed: $e');
-      rethrow;
-    }
+    // Why: do not block swipe/tap dismiss on the callable — optimistic stamp
+    // already updated the inbox stream; meta recount can finish in background.
+    unawaited(_callMarkNotificationsRead(ids: cleaned));
   }
 
   @override
@@ -127,15 +120,23 @@ class NotificationService implements NotificationInboxClient {
     // Why: clear visible unread rows immediately; callable reconciles meta.
     await _optimisticStampAllUnread();
     unawaited(DeviceOsNotifications.instance.clearInboxOsAlerts());
+    unawaited(_callMarkNotificationsRead(all: true));
+  }
+
+  Future<void> _callMarkNotificationsRead({
+    List<String>? ids,
+    bool all = false,
+  }) async {
     try {
+      final payload = <String, dynamic>{
+        if (all) 'all': true,
+      };
+      if (ids != null) payload['ids'] = ids;
       await _functions
           .httpsCallable('markNotificationsRead')
-          .call(<String, dynamic>{
-        'all': true,
-      });
+          .call(payload);
     } catch (e) {
-      debugPrint('markNotificationsRead(all) failed: $e');
-      rethrow;
+      debugPrint('markNotificationsRead failed: $e');
     }
   }
 
@@ -178,6 +179,8 @@ class NotificationService implements NotificationInboxClient {
         ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (cleaned.isEmpty) return;
     unawaited(DeviceOsNotifications.instance.dismissInboxOsAlerts(cleaned));
+    // Why: delete is Functions-only; callers hide the row optimistically and
+    // await this only when they need success/failure (swipe uses background).
     try {
       await _functions
           .httpsCallable('deleteNotifications')
