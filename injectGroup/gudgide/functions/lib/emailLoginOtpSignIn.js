@@ -36,6 +36,28 @@ function resolveMethod(userData = {}) {
   return "emailOtp";
 }
 
+/**
+ * Identity Toolkit accepts the password when it returns an idToken, or when
+ * enrolled MFA blocks the token but proves the password (mfaPendingCredential
+ * / MFA_REQUIRED). Why: with factors enrolled, REST often returns a 200-style
+ * body with `mfaPendingCredential` and no `error.message` — the old MFA_REQUIRED
+ * regex alone made Email OTP begin fall through to authenticator UI.
+ */
+function isPasswordAccepted(signBody = {}) {
+  if (signBody.idToken) return true;
+  if (signBody.mfaPendingCredential) return true;
+  const errMsg = String(signBody?.error?.message || "");
+  if (/MFA_REQUIRED|SECOND_FACTOR|mfaPending|mfa/i.test(errMsg)) return true;
+  const details = signBody?.error?.details;
+  if (Array.isArray(details)) {
+    const blob = JSON.stringify(details);
+    if (/mfaPendingCredential|MFA_REQUIRED|TotpMultiFactor/i.test(blob)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function assertPasswordOk(apiKey, email, password) {
   if (!apiKey) {
     throw new HttpsError("failed-precondition", "Auth API key not configured");
@@ -53,11 +75,13 @@ async function assertPasswordOk(apiKey, email, password) {
     }
   );
   const signBody = await signIn.json().catch(() => ({}));
-  const errMsg = String(signBody?.error?.message || "");
-  const passwordOk =
-    Boolean(signBody.idToken) ||
-    /MFA_REQUIRED|SECOND_FACTOR|mfa/i.test(errMsg);
-  if (!passwordOk) {
+  if (!isPasswordAccepted(signBody)) {
+    console.warn("assert_password_failed", {
+      status: signIn.status,
+      hasIdToken: Boolean(signBody.idToken),
+      hasMfaPending: Boolean(signBody.mfaPendingCredential),
+      errMsg: String(signBody?.error?.message || "").slice(0, 80),
+    });
     throw new HttpsError("permission-denied", "Invalid email or password");
   }
   return signBody;
@@ -183,6 +207,7 @@ async function completeEmailLoginOtpSignIn(
 }
 
 module.exports = {
+  isPasswordAccepted,
   beginEmailLoginOtpSignIn,
   completeEmailLoginOtpSignIn,
   resolveMethod,

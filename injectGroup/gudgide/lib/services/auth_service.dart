@@ -482,12 +482,20 @@ class AuthService implements AccountAuthClient {
         }
         return;
       } on FirebaseFunctionsException catch (fe) {
-        if (fe.code != 'failed-precondition') {
-          debugPrint(
-            'begin_email_login_otp_sign_in_failed: ${fe.code} ${fe.message}',
+        debugPrint(
+          'begin_email_login_otp_sign_in_failed: ${fe.code} ${fe.message}',
+        );
+        // Why: failed-precondition ⇒ active method is authenticator — use MFA.
+        // Other failures (e.g. password REST mismatch) must not force the
+        // authenticator UI when the member chose Email OTP in Settings.
+        if (fe.code == 'failed-precondition') {
+          throw AdminMfaChallengeException(
+            resolver: e.resolver,
+            email: normalized,
+            password: password,
           );
         }
-        // Fall through to authenticator MFA challenge.
+        throw StateError('email_login_otp_begin_failed:${fe.code}');
       }
       throw AdminMfaChallengeException(
         resolver: e.resolver,

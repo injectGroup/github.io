@@ -210,11 +210,24 @@ async function redeemBackupCode(
     }
   );
   const signBody = await signIn.json().catch(() => ({}));
+  // Why: mirror emailLoginOtpSignIn — MFA-enrolled password OK often returns
+  // mfaPendingCredential without an MFA_REQUIRED error string.
   const errMsg = String(signBody?.error?.message || "");
+  const detailsBlob = Array.isArray(signBody?.error?.details)
+    ? JSON.stringify(signBody.error.details)
+    : "";
   const passwordOk =
     Boolean(signBody.idToken) ||
-    /MFA_REQUIRED|SECOND_FACTOR|mfa/i.test(errMsg);
+    Boolean(signBody.mfaPendingCredential) ||
+    /MFA_REQUIRED|SECOND_FACTOR|mfaPending|mfa/i.test(errMsg) ||
+    /mfaPendingCredential|MFA_REQUIRED|TotpMultiFactor/i.test(detailsBlob);
   if (!passwordOk) {
+    console.warn("mfa_backup_assert_password_failed", {
+      status: signIn.status,
+      hasIdToken: Boolean(signBody.idToken),
+      hasMfaPending: Boolean(signBody.mfaPendingCredential),
+      errMsg: errMsg.slice(0, 80),
+    });
     throw new HttpsError("permission-denied", "Invalid email or password");
   }
 
