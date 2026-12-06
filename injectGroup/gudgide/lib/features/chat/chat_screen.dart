@@ -14,6 +14,7 @@ import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
+import 'package:gudgide/features/chat/chat_message_media.dart';
 import 'package:gudgide/features/chat/chat_scroll_anchor.dart';
 import 'package:gudgide/features/chat/community_rules.dart';
 import 'package:gudgide/features/chat/chat_topic_taxonomy.dart';
@@ -22,6 +23,8 @@ import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/message_caution_sheet.dart';
 import 'package:gudgide/features/chat/chat_thread_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
+import 'package:gudgide/services/chat_media_upload.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
@@ -167,6 +170,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String? _cautionBypassDraft;
   RoomMessage? _inlineReportMessage;
   String? _inlineAiReportText;
+
+  /// Pending Tier-1 image attach (cleared on send / remove).
+  ChatMediaItem? _pendingMedia;
+  var _attachBusy = false;
 
   /// Why: lists the exact gaps for the primary country instead of a generic
   /// "complete registration" line, so members know why they are below 100%.
@@ -1349,9 +1356,39 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _attachChatMedia() async {
+    final id = roomId;
+    if (_attachBusy ||
+        guideThinking ||
+        id == null ||
+        id.isEmpty ||
+        (_useRooms && !_canWriteCurrentRoom && !_inPrivateAiChat)) {
+      return;
+    }
+    setState(() => _attachBusy = true);
+    try {
+      final item = await ChatMediaUpload().pickAndUpload(
+        roomId: id,
+        source: ImageSource.gallery,
+      );
+      if (!mounted) return;
+      setState(() {
+        _attachBusy = false;
+        if (item != null) _pendingMedia = item;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _attachBusy = false);
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not attach: $e')),
+      );
+    }
+  }
+
   Future<void> _send() async {
     final text = controller.text.trim();
-    if (text.isEmpty) return;
+    final pending = _pendingMedia;
+    if (text.isEmpty && pending == null) return;
     final session = widget.session;
 
     if (session.vpnLocked) {
@@ -1382,6 +1419,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
 
     if (!session.canJoinCommunityChat) {
+      // Why: media attach is room-only; setup assistant needs text.
+      if (text.isEmpty) return;
       // Why: members below 100% used to get a fixed message and no AI. They now
       // talk to the private setup assistant, which can finish their profile.
       _maybeNudgeToProfile();
@@ -1463,10 +1502,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
 
     // Sovereign: paid mentorship language allowed when credibility ready.
-    BotPresence.maybeOf(context)?.setMoodFromText(text);
+    if (text.isNotEmpty) {
+      BotPresence.maybeOf(context)?.setMoodFromText(text);
+    }
+    final mediaToSend = pending == null ? const <ChatMediaItem>[] : [pending];
     controller.clear();
     _clearComposerDraft();
-    setState(() => lookingDown = false);
+    setState(() {
+      lookingDown = false;
+      _pendingMedia = null;
+    });
 
     // AI-first community: one room timeline. Peer posts always; guide replies
     // when the message is a question / @gudgide (server also audits advice).
@@ -1493,6 +1538,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           mentions: mentionUids,
           cautionAcknowledged: cautionAcknowledged,
           cautionKind: cautionKind,
+          media: mediaToSend,
         );
         if (!mounted) return;
         setState(() {
@@ -1515,13 +1561,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             isStaffHat &&
             privateOwner != null &&
             privateOwner != selfUid;
-        final wantsGuide = privateAiStaffTakeover
+        final wantsGuide = text.isEmpty
             ? false
-            : room != null && room.isPrivateAi
-                ? true
-                : room != null && room.isLounge
-                    ? RagClient.wantsLoungeGuideReply(text)
-                    : RagClient.wantsCommunityGuideReply(text);
+            : privateAiStaffTakeover
+                ? false
+                : room != null && room.isPrivateAi
+                    ? true
+                    : room != null && room.isLounge
+                        ? RagClient.wantsLoungeGuideReply(text)
+                        : RagClient.wantsCommunityGuideReply(text);
         if (wantsGuide) {
           await _askGuideInRoom(text);
         }
@@ -2190,6 +2238,42 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 suggestions: suggestions,
                 onPick: (value) => _applySuggestion(composerToken, value),
               ),
+            if (_pendingMedia != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        _pendingMedia!.downloadUrl,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(Icons.image_outlined),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Photo attached',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove photo',
+                      onPressed: guideThinking
+                          ? null
+                          : () => setState(() => _pendingMedia = null),
+                      icon: const AppIcon(GudgideIcon.close, size: 20),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               key: CoachTourTargets.chatComposer,
               // Why: with the keyboard up the input sits flush on it; the
@@ -2202,6 +2286,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
               child: Row(
                 children: [
+                  Builder(
+                    builder: (context) {
+                      final canWrite = (setupMode ||
+                              privateAiMode ||
+                              (!verifying &&
+                                  (!_useRooms || _canWriteCurrentRoom))) &&
+                          !guideThinking;
+                      final canAttach = canWrite &&
+                          _useRooms &&
+                          roomId != null &&
+                          !_attachBusy;
+                      return IconButton(
+                        tooltip: _attachBusy ? 'Uploading…' : 'Attach photo',
+                        onPressed: canAttach
+                            ? () => unawaited(_attachChatMedia())
+                            : null,
+                        icon: _attachBusy
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const AppIcon(GudgideIcon.attachment, size: 22),
+                      );
+                    },
+                  ),
                   Expanded(
                     child: TextField(
                       controller: controller,
@@ -2263,7 +2375,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             (_useRooms &&
                                 !privateAiMode &&
                                 !_canWriteCurrentRoom) ||
-                            guideThinking
+                            guideThinking ||
+                            (controller.text.trim().isEmpty &&
+                                _pendingMedia == null)
                         ? null
                         : _send,
                   ),
@@ -2835,14 +2949,23 @@ class _RoomBubble extends StatelessWidget {
                           _ReplyQuote(reply: message.replyTo!, color: onBubble),
                           const SizedBox(height: 8),
                         ],
-                        if (isAi)
-                          AiMessageText(message.text, color: onBubble)
-                        else
-                          Text(
-                            message.text,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: onBubble),
+                        if (message.media.isNotEmpty) ...[
+                          ChatMessageMedia(
+                            media: message.media,
+                            maxWidth: maxBubble - 28,
                           ),
+                          if (message.text.trim().isNotEmpty)
+                            const SizedBox(height: 8),
+                        ],
+                        if (message.text.trim().isNotEmpty)
+                          if (isAi)
+                            AiMessageText(message.text, color: onBubble)
+                          else
+                            Text(
+                              message.text,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: onBubble),
+                            ),
                         if (isAi && message.citations.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           AiResourceSteps(

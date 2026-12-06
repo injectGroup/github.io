@@ -62,4 +62,4 @@ Choosing `@Name` still inserts a handle into the composer text. On send, the cli
 - Persist chosen `#tags` on `rooms/{roomId}/messages` (field `topics`) once analytics wants them.
 - Deep link a topic chip to its mapped Journey task.
 - Tier 1 topics (visa, tax, benefits) need staff review of the linked task copy.
-- Resolve mentions for members who have not posted in the room yet (publicProfiles / directory).
+- Resolve mentions for members who have not posted in the room yet (publicProfiles / directory) beyond staff Member Private AI (which already seeds the owner via `PublicProfileService`).

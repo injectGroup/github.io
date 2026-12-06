@@ -321,6 +321,50 @@ void main() {
     expect(chatImageQualityForBytes(100000), greaterThan(70));
   });
 
+  test('ChatMediaItem parse and sanitize for write', () {
+    final ok = ChatMediaItem.fromMap({
+      'storagePath': 'users/u1/chatMedia/uk_general/a.jpg',
+      'contentType': 'image/jpeg',
+      'bytes': 12000,
+      'downloadUrl': 'https://example.com/a.jpg',
+      'width': 100,
+    });
+    expect(ok, isNotNull);
+    expect(ok!.width, 100);
+
+    expect(
+      ChatMediaItem.fromMap({
+        'storagePath': 'users/u1/chatMedia/uk_general/a.jpg',
+        'contentType': 'image/jpeg',
+        'bytes': 12000,
+        'downloadUrl': 'local://bad',
+      }),
+      isNull,
+    );
+
+    final sanitized = sanitizeChatMediaForWrite(
+      [
+        ok,
+        ChatMediaItem(
+          storagePath: 'users/other/chatMedia/r/x.jpg',
+          contentType: 'image/jpeg',
+          bytes: 100,
+          downloadUrl: 'https://example.com/x.jpg',
+        ),
+        ChatMediaItem(
+          storagePath: 'users/u1/chatMedia/r/y.bin',
+          contentType: 'application/pdf',
+          bytes: 100,
+          downloadUrl: 'https://example.com/y.bin',
+        ),
+      ],
+      authorUid: 'u1',
+    );
+    expect(sanitized, hasLength(1));
+    expect(sanitized.single.storagePath, ok.storagePath);
+    expect(sanitized.single.toMap()['downloadUrl'], ok.downloadUrl);
+  });
+
   test('sortRoomMessages is chronological', () {
     final a = RoomMessage(
       id: 'a',

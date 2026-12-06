@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/chat/chat_message_media.dart';
+import 'package:gudgide/features/chat/chat_room_composer.dart';
+import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
-import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
@@ -52,8 +54,6 @@ class ChatThreadSheet extends StatefulWidget {
 }
 
 class _ChatThreadSheetState extends State<ChatThreadSheet> {
-  final _controller = TextEditingController();
-  final _focus = FocusNode();
   StreamSubscription<List<RoomMessage>>? _sub;
   List<RoomMessage> _replies = const [];
   var _sending = false;
@@ -79,25 +79,41 @@ class _ChatThreadSheetState extends State<ChatThreadSheet> {
   @override
   void dispose() {
     unawaited(_sub?.cancel() ?? Future<void>.value());
-    _controller.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
+  List<String> _mentionHandles() {
+    final self = widget.session.profile.uid ?? '';
+    final pool = <RoomMessage>[widget.root, ..._replies];
+    return memberHandles(pool, selfAuthorId: self);
+  }
+
+  Map<String, String> _mentionMap() {
+    final self = widget.session.profile.uid ?? '';
+    final pool = <RoomMessage>[widget.root, ..._replies];
+    return memberHandleAuthorIds(pool, selfAuthorId: self);
+  }
+
+  Future<void> _send(ChatRoomComposerSend draft) async {
+    final text = draft.text.trim();
+    if ((text.isEmpty && draft.media.isEmpty) || _sending) return;
     setState(() => _sending = true);
     final messenger = TopNoticeMessenger.of(context);
     try {
+      final mentionUids = resolveMentionUids(
+        text: text,
+        handleToAuthorId: _mentionMap(),
+        selfAuthorId: widget.session.profile.uid ?? '',
+      );
       await widget.chat.sendMessage(
         roomId: widget.roomId,
         text: text,
         session: widget.session,
         replyTo: ReplyRef.fromMessage(widget.root),
         threadRootId: widget.root.id,
+        mentions: mentionUids,
+        media: draft.media,
       );
-      _controller.clear();
       if (mounted) {
         setState(() => _localReplyCount += 1);
       }
@@ -106,6 +122,7 @@ class _ChatThreadSheetState extends State<ChatThreadSheet> {
       messenger.showSnackBar(
         SnackBar(content: Text('Could not send reply: $e')),
       );
+      rethrow;
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -172,53 +189,15 @@ class _ChatThreadSheetState extends State<ChatThreadSheet> {
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                12,
-                8,
-                12,
-                8 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.newline,
-                      decoration: InputDecoration(
-                        hintText: 'Reply in thread',
-                        filled: true,
-                        fillColor: scheme.surfaceContainerLowest,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: scheme.outlineVariant.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: scheme.outlineVariant.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                      onChanged: (_) => setState(() {}),
-                      onSubmitted: (_) => unawaited(_send()),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ChatSendButton(
-                    busy: _sending,
-                    onPressed: _sending || _controller.text.trim().isEmpty
-                        ? null
-                        : () => unawaited(_send()),
-                  ),
-                ],
-              ),
+            child: ChatRoomComposer(
+              roomId: widget.roomId,
+              busy: _sending,
+              hintText: 'Reply in thread, @ to tag…',
+              enableMentions: true,
+              enableTopics: false,
+              enableMedia: true,
+              memberHandles: _mentionHandles(),
+              onSend: _send,
             ),
           ),
         ],
@@ -320,10 +299,18 @@ class _ThreadBubble extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          if (isAi)
-            AiMessageText(message.text, color: onBubble)
-          else
-            Text(message.text, style: TextStyle(color: onBubble, height: 1.35)),
+          if (message.media.isNotEmpty) ...[
+            ChatMessageMedia(media: message.media),
+            if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
+          ],
+          if (message.text.trim().isNotEmpty)
+            if (isAi)
+              AiMessageText(message.text, color: onBubble)
+            else
+              Text(
+                message.text,
+                style: TextStyle(color: onBubble, height: 1.35),
+              ),
         ],
       ),
     );

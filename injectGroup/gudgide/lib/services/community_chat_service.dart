@@ -501,11 +501,119 @@ bool roomMessageIsTeamLane(
 /// Client-writable [RoomMessage.messageKind] for Journey stage-win roots.
 const kMessageKindMilestone = 'milestone';
 
+/// Max attachments stamped on one Tier-1 chat message (v1 = single image).
+const kMaxChatMediaItems = 1;
+
+/// Allowed image content types for [ChatMediaItem] (no video in v1).
+const kAllowedChatMediaContentTypes = <String>{
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+};
+
+/// Soft cap after client compress — rejects oversized client stamps.
+const kMaxChatMediaBytes = 400 * 1024;
+
 /// True when the message belongs on the main room timeline (not nested in a
 /// one-level thread sheet).
 bool roomMessageShowsOnTimeline(RoomMessage message) {
   final root = message.threadRootId?.trim() ?? '';
   return root.isEmpty;
+}
+
+/// One Tier-1 chat image on a room message (`docs/design/chat-data-tiers.md`).
+///
+/// Why [downloadUrl]: Storage ACL is owner-only under `users/{uid}/…`, so peers
+/// render via the tokenized HTTPS URL stamped at upload time.
+class ChatMediaItem {
+  const ChatMediaItem({
+    required this.storagePath,
+    required this.contentType,
+    required this.bytes,
+    required this.downloadUrl,
+    this.width,
+    this.height,
+  });
+
+  final String storagePath;
+  final String contentType;
+  final int bytes;
+  final String downloadUrl;
+  final int? width;
+  final int? height;
+
+  Map<String, dynamic> toMap() => {
+        'storagePath': storagePath,
+        'contentType': contentType,
+        'bytes': bytes,
+        'downloadUrl': downloadUrl,
+        if (width != null) 'width': width,
+        if (height != null) 'height': height,
+      };
+
+  static ChatMediaItem? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final path = raw['storagePath']?.toString().trim() ?? '';
+    final type = raw['contentType']?.toString().trim().toLowerCase() ?? '';
+    final url = raw['downloadUrl']?.toString().trim() ?? '';
+    final size = (raw['bytes'] as num?)?.toInt() ?? 0;
+    if (path.isEmpty || type.isEmpty || url.isEmpty || size <= 0) return null;
+    if (!url.startsWith('https://') && !url.startsWith('http://')) return null;
+    return ChatMediaItem(
+      storagePath: path,
+      contentType: type,
+      bytes: size,
+      downloadUrl: url,
+      width: (raw['width'] as num?)?.toInt(),
+      height: (raw['height'] as num?)?.toInt(),
+    );
+  }
+
+  static List<ChatMediaItem> listFromRaw(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <ChatMediaItem>[];
+    for (final item in raw) {
+      final parsed = fromMap(item);
+      if (parsed == null) continue;
+      out.add(parsed);
+      if (out.length >= kMaxChatMediaItems) break;
+    }
+    return List.unmodifiable(out);
+  }
+}
+
+/// Validates client media before Firestore create — drops invalid rows.
+List<ChatMediaItem> sanitizeChatMediaForWrite(
+  Iterable<ChatMediaItem> media, {
+  required String authorUid,
+}) {
+  final uid = authorUid.trim();
+  if (uid.isEmpty) return const [];
+  final prefix = 'users/$uid/chatMedia/';
+  final out = <ChatMediaItem>[];
+  for (final item in media) {
+    final path = item.storagePath.trim();
+    final type = item.contentType.trim().toLowerCase();
+    final url = item.downloadUrl.trim();
+    if (!path.startsWith(prefix)) continue;
+    if (path.contains('..') || path.length > 400) continue;
+    if (!kAllowedChatMediaContentTypes.contains(type)) continue;
+    if (item.bytes <= 0 || item.bytes > kMaxChatMediaBytes) continue;
+    if (!url.startsWith('https://') && !url.startsWith('http://')) continue;
+    if (url.length > 2000) continue;
+    out.add(
+      ChatMediaItem(
+        storagePath: path,
+        contentType: type,
+        bytes: item.bytes,
+        downloadUrl: url,
+        width: item.width,
+        height: item.height,
+      ),
+    );
+    if (out.length >= kMaxChatMediaItems) break;
+  }
+  return List.unmodifiable(out);
 }
 
 class RoomMessage {
@@ -534,6 +642,7 @@ class RoomMessage {
     this.contentId,
     this.threadRootId,
     this.replyCount = 0,
+    this.media = const [],
   });
 
   final String id;
@@ -573,6 +682,9 @@ class RoomMessage {
 
   /// Functions-owned count of thread replies under this root (never forged).
   final int replyCount;
+
+  /// Tier-1 image attachments (v1: at most one). Empty for text-only.
+  final List<ChatMediaItem> media;
 
   /// Staff-approved diaspora discussion brief in Community Lounge.
   bool get isDiasporaBrief => messageKind == 'diaspora_brief';
@@ -668,6 +780,7 @@ class RoomMessage {
           (threadRootRaw == null || threadRootRaw.isEmpty) ? null : threadRootRaw,
       replyCount: (d['replyCount'] as num?)?.toInt() ?? 0,
       cautionKind: d['cautionKind'] as String?,
+      media: ChatMediaItem.listFromRaw(d['media']),
     );
   }
 }
@@ -863,6 +976,7 @@ class CommunityChatService {
     String? messageKind,
     String? contentId,
     String? threadRootId,
+    List<ChatMediaItem> media = const [],
   }) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -900,13 +1014,18 @@ class CommunityChatService {
         )) {
       throw StateError(readOnlyReason(info, isPlus: journeyOk));
     }
+    final safeMedia = sanitizeChatMediaForWrite(media, authorUid: uid);
+    final trimmed = text.trim();
+    // Why: Tier-1 allows media-only messages (empty text) when media is present.
+    if (trimmed.isEmpty && safeMedia.isEmpty) {
+      throw StateError('Message is empty');
+    }
     final clientId = _uuid.v4();
     final now = DateTime.now().toUtc();
     final expireAt = now.add(const Duration(days: 30));
     final nametag = nametagFromSession(session);
     final silverPriority =
         priority || session.profile.reputation.tier != ReputationTier.member;
-    final trimmed = text.trim();
     // Why: optimistic lane only — Firestore create must keep fromStaff false;
     // stampMessageNametag sets the real value from users/{uid}.roles.
     final authorIsStaff = authorIsStaffPreview;
@@ -972,6 +1091,8 @@ class CommunityChatService {
               safeContent.isNotEmpty)
             'contentId': safeContent,
           if (threadRootOk) 'threadRootId': safeThreadRoot,
+          if (safeMedia.isNotEmpty)
+            'media': safeMedia.map((m) => m.toMap()).toList(growable: false),
         });
 
     // Why: local cache + UI must not wait solely on the live tail query, which
@@ -997,6 +1118,7 @@ class CommunityChatService {
           : null,
       threadRootId: threadRootOk ? safeThreadRoot : null,
       replyCount: 0,
+      media: safeMedia,
     );
     upsertCached(roomId, local);
     return local;
@@ -1212,6 +1334,9 @@ List<RoomMessage> mergeMessagesById(
           replyCount: message.replyCount > 0
               ? message.replyCount
               : (prior?.replyCount ?? 0),
+          media: message.media.isNotEmpty
+              ? message.media
+              : (prior?.media ?? const []),
         )
       : message;
   byId[merged.id] = merged;

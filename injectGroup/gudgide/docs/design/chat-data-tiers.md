@@ -104,7 +104,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 1. Enable **Firestore offline persistence** at app init (no Drift/Isar in v1).
 2. Keep a **page cursor cache** in memory (and rely on persistence for reopen); never re-fetch a page the device already holds.
 3. Prefer **one active room listener** at a time.
-4. Chat media: compress with **Flutter SDK / official `image_picker`** (`maxWidth` / `maxHeight` / `imageQuality`, plus optional `dart:ui` decode-resize-reencode). Target **&lt; 150 KB**. Re-encoding drops EXIF/GPS before Cloud Storage upload. Do **not** add `flutter_image_compress` or other third-party compressors (Google-stack rule).
+4. Chat media: compress with **Flutter SDK / official `image_picker`** (`maxWidth` / `maxHeight` / `imageQuality`, plus optional `dart:ui` decode-resize-reencode). Target **&lt; 150 KB**. Re-encoding drops EXIF/GPS before Cloud Storage upload. Do **not** add `flutter_image_compress` or other third-party compressors (Google-stack rule). **As-built (v1):** pick → upload under `users/{uid}/chatMedia/{roomId}/…` → stamp `media[{ storagePath, contentType, bytes, downloadUrl, width?, height? }]` on the message (tokenized `downloadUrl` so peers can render without Storage ACL changes). Soft cap `kMaxChatMediaBytes`; max one image per message. Composers: Lounge / Journey / Private AI (`ChatScreen`), Member Private AI, thread sheet.
 5. AI context for `ragChat`: continue short sliding window (recent turns) — do **not** load years of room history into the callable.
 
 ### As-built

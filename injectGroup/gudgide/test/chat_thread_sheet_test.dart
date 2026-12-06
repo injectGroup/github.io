@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/chat/chat_thread_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeChat extends Fake implements CommunityChatService {
   @override
@@ -48,6 +48,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('No replies yet'), findsOneWidget);
-    expect(find.text('Reply in thread'), findsOneWidget);
+    expect(find.textContaining('Reply in thread'), findsOneWidget);
+    expect(find.byTooltip('Attach photo'), findsOneWidget);
   });
 }

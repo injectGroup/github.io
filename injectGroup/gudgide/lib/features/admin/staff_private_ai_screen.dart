@@ -4,12 +4,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/chat/chat_message_media.dart';
+import 'package:gudgide/features/chat/chat_room_composer.dart';
+import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
-import 'package:gudgide/widgets/chat_send_button.dart';
-import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Staff/admin view of a member's Private AI thread — reply like other chats.
@@ -51,13 +53,14 @@ class StaffPrivateAiScreen extends StatefulWidget {
 class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
   late final CommunityChatService _chat =
       widget.chat ?? CommunityChatService();
-  final _controller = TextEditingController();
+  final _profiles = PublicProfileService();
   final _scroll = ScrollController();
   StreamSubscription<List<RoomMessage>>? _liveSub;
   String? _roomId;
   List<RoomMessage> _messages = const [];
   bool _loading = true;
   bool _sending = false;
+  String _memberDisplayName = 'Member';
 
   @override
   void initState() {
@@ -68,13 +71,19 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
   @override
   void dispose() {
     unawaited(_liveSub?.cancel());
-    _controller.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _bootstrap() async {
     try {
+      final profile = await _profiles.fetch(widget.memberUid);
+      if (mounted && profile != null) {
+        final name = profile.displayName.trim();
+        if (name.isNotEmpty) {
+          _memberDisplayName = name;
+        }
+      }
       final roomId = await _chat.ensurePrivateAiRoom(
         ownerUid: widget.memberUid,
         corridor: widget.corridor,
@@ -118,22 +127,54 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
     });
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
+  /// Handles from room posters plus the Private AI owner (even if silent).
+  List<String> _mentionHandles() {
+    final self = FirebaseAuth.instance.currentUser?.uid;
+    final fromRoom = memberHandles(_messages, selfAuthorId: self);
+    final ownerHandle = mentionHandle(_memberDisplayName);
+    if (ownerHandle.isEmpty) return fromRoom;
+    if (fromRoom.any((h) => h.toLowerCase() == ownerHandle.toLowerCase())) {
+      return fromRoom;
+    }
+    return [ownerHandle, ...fromRoom];
+  }
+
+  Map<String, String> _mentionMap() {
+    final self = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final map = Map<String, String>.from(
+      memberHandleAuthorIds(_messages, selfAuthorId: self),
+    );
+    final ownerHandle = mentionHandle(_memberDisplayName).toLowerCase();
+    if (ownerHandle.isNotEmpty) {
+      map.putIfAbsent(ownerHandle, () => widget.memberUid);
+    }
+    return map;
+  }
+
+  Future<void> _send(ChatRoomComposerSend draft) async {
     final roomId = _roomId;
-    if (text.isEmpty || roomId == null || _sending) return;
+    if (roomId == null || _sending) return;
+    final text = draft.text.trim();
+    if (text.isEmpty && draft.media.isEmpty) return;
     setState(() => _sending = true);
-    _controller.clear();
     try {
       final room = privateAiRoomInfo(
         roomId: roomId,
         corridor: widget.corridor,
+      );
+      final selfUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final mentionUids = resolveMentionUids(
+        text: text,
+        handleToAuthorId: _mentionMap(),
+        selfAuthorId: selfUid,
       );
       final sent = await _chat.sendMessage(
         roomId: roomId,
         text: text,
         session: widget.session,
         room: room,
+        mentions: mentionUids,
+        media: draft.media,
       );
       if (!mounted) return;
       setState(() {
@@ -147,6 +188,7 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not send: $e')),
       );
+      rethrow;
     }
   }
 
@@ -166,7 +208,8 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Text(
               'Staff replies appear on the team lane. The guide does not '
-              'auto-answer your messages here.\nMember: ${widget.memberUid}',
+              'auto-answer your messages here.\n'
+              'Member: $_memberDisplayName',
               style: GudGideChromeText.description(context),
             ),
           ),
@@ -257,18 +300,29 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
                                         color: bubble,
                                         borderRadius: BorderRadius.circular(16),
                                       ),
-                                      child: m.fromAi
-                                          ? AiMessageText(
-                                              m.text,
-                                              color: onBubble,
-                                            )
-                                          : Text(
-                                              m.text,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(color: onBubble),
-                                            ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (m.media.isNotEmpty)
+                                            ChatMessageMedia(media: m.media),
+                                          if (m.text.trim().isNotEmpty)
+                                            m.fromAi
+                                                ? AiMessageText(
+                                                    m.text,
+                                                    color: onBubble,
+                                                  )
+                                                : Text(
+                                                    m.text,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          color: onBubble,
+                                                        ),
+                                                  ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -282,36 +336,16 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                12,
-                8,
-                12,
-                keyboardAwareGap(context, resting: 12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => unawaited(_send()),
-                      decoration: const InputDecoration(
-                        hintText: 'Reply as staff…',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ChatSendButton(
-                    busy: _sending,
-                    onPressed: _roomId == null ? null : () => unawaited(_send()),
-                  ),
-                ],
-              ),
+            child: ChatRoomComposer(
+              roomId: _roomId,
+              busy: _sending,
+              enabled: _roomId != null && !_loading,
+              hintText: 'Reply as staff, @ to mention…',
+              enableMentions: true,
+              enableTopics: false,
+              enableMedia: true,
+              memberHandles: _mentionHandles(),
+              onSend: _send,
             ),
           ),
         ],
