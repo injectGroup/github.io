@@ -3537,14 +3537,24 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     widget.onSelect(id);
   }
 
-  String _roomSubtitle(ChatRoomInfo r) {
-    if (r.isLounge) {
-      return widget.isPlus ? 'General chat' : 'General chat · Plus';
-    }
+  String? _roomSubtitle(ChatRoomInfo r) {
+    // Why: Lounge title + General badge are enough — no General chat line.
+    if (r.isLounge) return null;
     if (r.educationOnly) {
       return 'Stages ${r.stageMin}–${r.stageMax} · education only';
     }
     return 'Stages ${r.stageMin}–${r.stageMax}';
+  }
+
+  /// Picker badge for a room — Lounge uses General instead of Home.
+  String _pickerAccessBadge(ChatRoomInfo r) {
+    final access = roomAccessForStage(
+      userStage: widget.userStage,
+      room: r,
+      isPlus: widget.isPlus,
+    );
+    if (r.isLounge && access == RoomAccess.home) return 'General';
+    return roomAccessBadge(access);
   }
 
   Widget _roomTile(
@@ -3556,13 +3566,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     final selected = !_privateAiSelected && r.id == selectedId;
     final subtitle = _roomSubtitle(r);
     final unread = _unreadFor(r.id);
-    final access = roomAccessBadge(
-      roomAccessForStage(
-        userStage: widget.userStage,
-        room: r,
-        isPlus: widget.isPlus,
-      ),
-    );
+    final access = _pickerAccessBadge(r);
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: selected
@@ -3588,13 +3592,15 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
                                 selected ? FontWeight.w700 : FontWeight.w600,
                           ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -3626,13 +3632,8 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     final selectedId = widget.selectedId ?? widget.homeRoomId;
     final selected = !_privateAiSelected && r.id == selectedId;
     final unread = _unreadFor(r.id);
-    final access = roomAccessBadge(
-      roomAccessForStage(
-        userStage: widget.userStage,
-        room: r,
-        isPlus: widget.isPlus,
-      ),
-    );
+    final access = _pickerAccessBadge(r);
+    final subtitle = _roomSubtitle(r);
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: selected
@@ -3666,12 +3667,14 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               ],
             ),
           ),
-          child: Text(
-            _roomSubtitle(r),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+          child: subtitle == null
+              ? const SizedBox.shrink()
+              : Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                 ),
-          ),
         ),
       ),
     );
