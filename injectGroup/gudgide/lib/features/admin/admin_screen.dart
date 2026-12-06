@@ -376,8 +376,7 @@ class _AdminScreenState extends State<AdminScreen> {
     if (_visible.isEmpty) {
       return const Center(child: Text('No Admin sections for this role'));
     }
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final tab = _visible[_index.clamp(0, _visible.length - 1)];
     final blocked = _adminAccessBlocked;
     // Why: allow Knowledge → Training / Guide while MFA or training incomplete.
@@ -389,51 +388,23 @@ class _AdminScreenState extends State<AdminScreen> {
             _module == null);
 
     final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Why: staff employment profile — photo shared with member Profile.
-          Tooltip(
-            message: 'Open staff profile',
-            child: Material(
-              color: scheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+          // Why: match Admin Alerts bell IconButton size — photo only, role in tooltip.
+          ListenableBuilder(
+            listenable: widget.session,
+            builder: (context, _) {
+              return IconButton(
+                tooltip: '$_roleLabel · Open staff profile',
+                onPressed: _openStaffProfile,
+                icon: ProfilePhotoAvatar(
+                  photoUrl: widget.session.profile.profilePhotoUrl,
+                  photoBytes: widget.session.profilePhotoBytes,
+                  radius: 11,
                 ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: _openStaffProfile,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                  child: ListenableBuilder(
-                    listenable: widget.session,
-                    builder: (context, _) {
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ProfilePhotoAvatar(
-                            photoUrl: widget.session.profile.profilePhotoUrl,
-                            photoBytes: widget.session.profilePhotoBytes,
-                            radius: 36,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _roleLabel,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
+              );
+            },
           ),
           const Spacer(),
           if (_isStaff)
