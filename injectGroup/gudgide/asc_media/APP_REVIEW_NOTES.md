@@ -1,6 +1,10 @@
 # gudgide 1.0 — App Review walkthrough
 
-Internal notes for the App Store Connect "Notes" field.
+Internal notes for App Store Connect **App Review Information → Notes**, plus the **Guideline 2.1 Information Needed** package (build **1.0.0 (71)**).
+
+**Paste-ready Resolution Center reply:** [`ASC_REPLY_2_1.md`](./ASC_REPLY_2_1.md)
+
+---
 
 ## What gudgide is
 gudgide is a community and AI guide for people moving between Nigeria and the UK. It has community chat, a Journey of milestones, a Discover directory, and a Workspace for documents and tasks.
@@ -40,3 +44,80 @@ Settings → Delete account (30-day cooling-off). Privacy: https://gudgide.web.a
 
 ## Contact
 team@gudgide.com · Recapture Me Ltd (operator) · RECAPTURE LTD (Nigeria) supports Nigeria customers locally.
+
+---
+
+# Guideline 2.1 — Information Needed (resubmit package)
+
+Apple asked for seven items. Use [`ASC_REPLY_2_1.md`](./ASC_REPLY_2_1.md) in Resolution Center **and** update the Notes field.
+
+## 1) Physical-device screen recording — shot list
+
+Record on a **physical iPhone**, **latest iOS**, TestFlight or installed **1.0.0 (71)**. Start with **cold launch**. Keep it continuous; aim ~3–6 minutes. Attach the file in Resolution Center (or share via the reply if ASC upload is available).
+
+| # | Show | Notes |
+| --- | --- | --- |
+| A | Cold launch → splash/home | Begin recording *before* opening the app |
+| B | Onboarding gates | 18+; optional location; if VPN/Private Relay → **Continue for App Store review** |
+| C | Account registration | Email → verification code → signed in |
+| D | Private AI | Ask a simple question; consent **I agree**; show a reply |
+| E | Identity → Lounge | Profile → UK/NG details → test phone/address/`ASC-REVIEW-0001`/any photo → identity 100% |
+| F | UGC report + block | Community Lounge → peer message → Report (reason + note) → **Block this member** |
+| G | AI report | **Report this reply** on an AI message |
+| H | Journey / Discover / Workspace | Brief pass through each main tab |
+| I | Plus IAP | Plan → Upgrade → cooling-off tick → App Store sheet (Sandbox). Show Restore / Privacy / Terms on Plan |
+| J | Account deletion | Settings → Delete account → confirm cooling-off UI (cancel afterward if you want to keep the account) |
+
+**After recording:** Reply in ASC with items 2–7 text from `ASC_REPLY_2_1.md`, paste Notes, attach video, then **Resubmit** / Submit for Review.
+
+## 2) Purpose & audience (summary)
+
+Adults 18+ on the Nigeria↔UK corridor. Solves fragmented relocation guidance with AI (after consent), Journey milestones, Discover (incl. OISC register links), Workspace, and moderated community chat. Not personalised immigration advice.
+
+## 3) Access instructions (summary)
+
+No demo account. Email + OTP. VPN review bypass button. Identity 100% for Lounge. Plan → Sandbox Plus. Delete via Settings.
+
+## 4) External services (summary)
+
+Apple IAP · Firebase Auth/Firestore/Storage/Functions/Hosting · Vertex AI Gemini (post-consent) · optional device location · transactional email.
+
+## 5) Regions (summary)
+
+Same iOS feature set worldwide; content oriented to NG↔UK; iOS Plus is Apple IAP only.
+
+## 6) Regulation (summary)
+
+General information + public OISC/IAA register links. Not a regulated immigration advice practice. Curated Discover listings we are authorised to show.
+
+## 7) IAP (summary)
+
+`com.gudgide.gudgide.plus.monthly` — Journey 2–7, Lounge/Journey open+post, monthly AI allowance.
+
+---
+
+## Notes field — compact paste (ASC character-friendly)
+
+```
+gudgide 1.0 — App Review notes
+
+PURPOSE: AI companion + community for adults (18+) on the Nigeria↔UK diaspora corridor. General information about published rules + Journey, Discover, Workspace, moderated chat. Not personalised immigration advice; Discover links to official OISC/IAA register.
+
+ACCESS: No demo account. Create email + OTP in-app. If VPN/Private Relay flagged → tap "Continue for App Store review".
+
+UGC / 1.2: Profile → UK/NG details → any test phone, address, ID (e.g. ASC-REVIEW-0001) + any photo (no government DB check). Identity 100% unlocks Community Lounge. Report + Block on peer messages; Report this reply on AI. Community Rules in-app.
+
+AI: First Private AI use asks consent ("I agree"); Settings → AI guide. Backend: Firebase + Vertex AI Gemini after consent.
+
+MAIN TABS: Chat · Journey (Stage 1 free) · Discover · Workspace · Profile/Plan.
+
+IAP: com.gudgide.gudgide.plus.monthly (auto-renewable Plus). Free by default. Plan → Upgrade → cooling-off tick → App Store (Sandbox). Privacy + Terms + Restore + Manage subscription on Plan. Plus = Journey 2–7, Lounge/Journey open+post, monthly AI allowance.
+
+DELETE ACCOUNT: Settings → Delete account (30-day cooling-off). https://gudgide.web.app/privacy · https://gudgide.web.app/terms
+
+REGIONS: Same iOS feature set worldwide; content oriented to NG↔UK. iOS billing = Apple IAP only.
+
+NOT IN BUILD: Human paid advisers / company listings (FeatureFlags off).
+
+Contact: team@gudgide.com · +442080405010 · Recapture Me Ltd
+```
