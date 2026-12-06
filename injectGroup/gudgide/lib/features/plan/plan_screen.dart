@@ -5,6 +5,7 @@ import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/iap_products.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/plus_plan_benefits.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
@@ -507,19 +508,20 @@ class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AppSheetHeader(
-                title: 'Upgrade to Plus',
-                subtitle: 'Review, then continue to Apple',
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppSheetHeader(
+                  title: 'Upgrade to Plus',
+                  subtitle: 'Review, then continue to Apple',
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHighest.withValues(
@@ -556,6 +558,45 @@ class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
                                 height: 1.35,
                               ),
                             ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'What you get',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (final line
+                                in PlusPlanBenefits.upgradeSheetLines) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: 2,
+                                        right: 8,
+                                      ),
+                                      child: Icon(
+                                        Icons.check_rounded,
+                                        size: 18,
+                                        color: scheme.primary,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        line,
+                                        style:
+                                            theme.textTheme.bodyMedium?.copyWith(
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -632,7 +673,8 @@ class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
                   ],
                 ),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

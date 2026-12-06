@@ -208,6 +208,16 @@ class _LegalSectionBlock extends StatelessWidget {
               ),
             ),
         ],
+        for (final paragraph in section.closingParagraphs) ...[
+          Text(
+            paragraph,
+            style: text.bodyMedium?.copyWith(
+              height: 1.55,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }

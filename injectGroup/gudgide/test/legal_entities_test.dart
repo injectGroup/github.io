@@ -21,6 +21,9 @@ String _flatten(LegalDocumentModel doc) {
     for (final b in section.bullets) {
       buffer.write(b);
     }
+    for (final p in section.closingParagraphs) {
+      buffer.write(p);
+    }
   }
   return buffer.toString();
 }
@@ -104,6 +107,16 @@ void main() {
     expect(terms, contains('Subscriptions, fees and payments'));
     expect(terms, contains('renews every month until you cancel it'));
     expect(terms, contains('You can cancel at any time'));
+    expect(
+      terms,
+      contains(
+        'paying for continued use of the app under the Plus plan and for '
+        'access to the Plus features listed below',
+      ),
+    );
+    expect(terms, contains('Journey Stages 2 to 7'));
+    expect(terms, contains('Document checks'));
+    expect(terms, contains('Smart Notes'));
   });
 
   test('customer protection covers UK and Nigeria rights and reporting', () {

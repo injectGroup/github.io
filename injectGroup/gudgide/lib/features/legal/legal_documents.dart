@@ -1,4 +1,5 @@
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/plus_plan_benefits.dart';
 
 /// Structured legal copy for themed rendering (not raw markdown).
 ///
@@ -9,11 +10,15 @@ class LegalSection {
     required this.heading,
     required this.paragraphs,
     this.bullets = const [],
+    this.closingParagraphs = const [],
   });
 
   final String heading;
   final List<String> paragraphs;
+  /// Shown after [paragraphs] (e.g. a feature list under an intro sentence).
   final List<String> bullets;
+  /// Shown after [bullets] so billing prose can follow a mid-section list.
+  final List<String> closingParagraphs;
 }
 
 class LegalOperatorCard {
@@ -68,7 +73,7 @@ class LegalDocuments {
     const name = GudGideLegal.tradingName;
     return LegalDocumentModel(
       title: 'Terms and Conditions',
-      lastUpdated: '21 November 2026',
+      lastUpdated: '6 December 2026',
       intro:
           'These Terms govern your access to and use of $name. By creating an account or using the service, you agree to these Terms. If you do not agree, do not use $name.',
       operators: _operators,
@@ -116,7 +121,13 @@ class LegalDocuments {
         LegalSection(
           heading: '5. Subscriptions, fees and payments',
           paragraphs: [
-            'Using $name is a subscription. Every account has a plan. The Free plan covers onboarding, a small number of one-time starter AI credits, Journey Stage 1, Discover listings, general AI facts, and Private AI chat. Free members can see Community Lounge and Journey room activity, but opening and posting in those rooms needs Plus. $name Plus is a paid plan that adds Journey Stages 2 to 7, Community Lounge and Journey chat rooms, a monthly allowance of AI guide messages, document checks, notes and reminders. A prepaid Plus pass ends on its expiry date; after that date your account moves to the Free plan and your data stays in place. The Plan screen in your account lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
+            'Using $name is a subscription. Every account has a plan. The plan on your account decides which features you can use.',
+            'The Free plan covers onboarding, a small number of one-time starter AI credits, Journey Stage 1, Discover listings, general AI facts, and Private AI chat. Free members can see Community Lounge and Journey room activity, but opening and posting in those rooms needs Plus.',
+            'When you subscribe to $name Plus, you are paying for continued use of the app under the Plus plan and for access to the Plus features listed below. That is what the subscription covers:',
+          ],
+          bullets: PlusPlanBenefits.termsBullets,
+          closingParagraphs: [
+            'A prepaid Plus pass ends on its expiry date; after that date your account moves to the Free plan and your data stays in place. The Plan screen in your account also lists what each plan includes. We may improve or change plan features over time, and we will tell you in the app if a change affects what you pay for.',
             'Before you subscribe, we show the price, the billing period, and how often it renews. United Kingdom corridor charges are in GBP. Nigeria corridor charges are in NGN.',
             'A paid subscription renews every month until you cancel it. You can cancel at any time from the Plan screen or through in-app support. After you cancel, you keep the paid features until the end of the period you have already paid for, and we do not charge you again.',
             'Purchases through the Apple App Store are refunded under Apple\'s own policy, and we cannot issue those refunds ourselves. Nothing in this section limits your statutory rights, including any right to cancel that applies where you live. In every case, if you were charged by mistake, charged twice, or charged after you cancelled, we refund that charge in full, and if a service does not work as described, we will put it right or refund you.',
