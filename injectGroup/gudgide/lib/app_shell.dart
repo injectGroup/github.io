@@ -481,7 +481,11 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        final chatPlus = isPlusMember(session.profile);
+        // Why: staff may watch Journey unread without Plus (Chat rules parity).
+        final chatPlus = canAccessJourneyChatRooms(
+          session.profile,
+          roles: session.roles.toList(),
+        );
         // Why: Admin Alerts bell is staff/super only — partners skip shell badge.
         final staffSeesAdminAlerts = session.roles.contains('superAdmin') ||
             session.roles.contains('staff');

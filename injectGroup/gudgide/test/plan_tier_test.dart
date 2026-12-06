@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 
 void main() {
   final now = DateTime.utc(2026, 11, 19, 10);
@@ -58,5 +59,20 @@ void main() {
     // Why: Plus-for-all is off — expired prepaid passes fall back to Free.
     expect(profile.planTier, PlanTier.free);
     expect(FeatureFlags.plusForAllUntilPayments, isFalse);
+  });
+
+  test('staff can access Journey chat without Plus entitlement', () {
+    final free = UserProfile.fromFirestore({'planTier': 'free'}, uid: 'u1');
+    expect(canAccessJourneyChatRooms(free, roles: const []), isFalse);
+    expect(
+      canAccessJourneyChatRooms(free, roles: const ['staff']),
+      isTrue,
+    );
+    expect(
+      canAccessJourneyChatRooms(free, roles: const ['superAdmin']),
+      isTrue,
+    );
+    final plus = UserProfile.fromFirestore({'planTier': 'plus'}, uid: 'u2');
+    expect(canAccessJourneyChatRooms(plus, roles: const []), isTrue);
   });
 }

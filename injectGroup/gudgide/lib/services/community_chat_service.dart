@@ -808,17 +808,24 @@ class CommunityChatService {
       throw StateError('This chat room is no longer available');
     }
     final userStage = effectiveJourneyStageNumber(session);
-    final isPlus = isPlusMember(session.profile);
     final authorIsStaffPreview = session.roles.contains('staff') ||
         session.roles.contains('superAdmin');
+    final journeyOk = canAccessJourneyChatRooms(
+      session.profile,
+      roles: session.roles,
+    );
     // Why: staff may reply in any member's Private AI; members only their own.
     final privateAiOk = info.isPrivateAi &&
         (authorIsStaffPreview ||
             privateAiOwnerUid(roomId) == uid ||
             roomId == privateAiRoomIdFor(uid));
     if (!privateAiOk &&
-        !canWriteToRoom(userStage: userStage, room: info, isPlus: isPlus)) {
-      throw StateError(readOnlyReason(info, isPlus: isPlus));
+        !canWriteToRoom(
+          userStage: userStage,
+          room: info,
+          isPlus: journeyOk,
+        )) {
+      throw StateError(readOnlyReason(info, isPlus: journeyOk));
     }
     final clientId = _uuid.v4();
     final now = DateTime.now().toUtc();

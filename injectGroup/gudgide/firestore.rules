@@ -91,19 +91,20 @@ service cloud.firestore {
     }
 
     // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey),
-    // or Private AI (owner / staff).
+    // or Private AI (owner / staff). Staff may write Journey rooms for support.
     function canWriteChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
         || (exists(/databases/$(database)/documents/chatRooms/$(roomId))
           && chatRoomDoc(roomId).get('active', false) == true
           && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
-          && (isLoungeChatRoom(roomId) || isPlusMember()));
+          && (isLoungeChatRoom(roomId) || isPlusMember() || isStaff()));
     }
 
     // Why: Journey rooms are Plus to read as well as to post; Lounge is Free;
-    // Private AI is owner + staff.
+    // Private AI is owner + staff. Staff may read Journey without Plus (support).
     function canReadChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
+        || isStaff()
         || (!isJourneyChatRoom(roomId) || isPlusMember());
     }
 

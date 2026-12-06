@@ -690,10 +690,13 @@ async function assertCanWriteChatRoom(uid, roomId) {
   }
   const isLounge = LOUNGE_CHAT_ROOMS.has(roomId);
   // Why: Journey rooms are Plus-only; Community Lounge is Free peer chat
-  // (firestore.rules mirrors this). AI still burns starter/monthly credits.
+  // (firestore.rules mirrors this). Staff may write Journey for support.
+  // AI still burns starter/monthly credits.
   if (!isLounge) {
     const planUserSnap = await db.collection("users").doc(uid).get();
-    if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+    const planData = planUserSnap.data() || {};
+    const staff = await authorIsStaff(uid);
+    if (planAccessTier(planData, new Date()) !== "plus" && !staff) {
       throw new HttpsError(
         "permission-denied",
         "Journey chat rooms are for gudgide Plus members"

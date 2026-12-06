@@ -418,7 +418,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final home = chat.defaultRoomIdFor(
       widget.session.corridor,
       stageNumber: _userStageNumber,
-      isPlus: _isPlus,
+      isPlus: _canAccessJourneyChat,
     );
     if (roomId != null && roomId == home) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -592,7 +592,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   List<String> get _topicTags =>
       rankedTopicTags(_userStageNumber, corridor: widget.session.corridor);
 
-  bool get _isPlus => isPlusMember(widget.session.profile);
+  /// Journey room picker / reads: Plus or staff (mirrors firestore.rules).
+  bool get _canAccessJourneyChat => canAccessJourneyChatRooms(
+        widget.session.profile,
+        roles: widget.session.roles,
+      );
 
   ChatRoomInfo? get _currentRoom => roomId == null
       ? null
@@ -608,7 +612,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return canWriteToRoom(
       userStage: _userStageNumber,
       room: room,
-      isPlus: _isPlus,
+      isPlus: _canAccessJourneyChat,
     );
   }
 
@@ -638,7 +642,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final home = chat.defaultRoomIdFor(
         widget.session.corridor,
         stageNumber: _userStageNumber,
-        isPlus: _isPlus,
+        isPlus: _canAccessJourneyChat,
       );
       final id = _userPickedRoom && isPrivateAiRoomId(roomId)
           ? (roomId == kPrivateAiChatId
@@ -649,7 +653,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               roomId,
               corridor: widget.session.corridor,
               stageNumber: _userStageNumber,
-              isPlus: _isPlus,
+              isPlus: _canAccessJourneyChat,
             )
           : home;
       if (isPrivateAiRoomId(id) && (uid == null || uid.isEmpty)) {
@@ -698,10 +702,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (widget.session.identityLevel < 100) {
         return 'Finish Profile to 100% to open Community Lounge.';
       }
-      if (!_isPlus) {
-        return 'Community Lounge is free. Journey rooms need gudgide Plus.';
+      if (!_canAccessJourneyChat) {
+        return 'Open Community Lounge (free). Journey rooms need gudgide Plus.';
       }
-      return 'Chat could not open. Open Profile, save once, then try Chat again.';
+      return 'Chat could not open. Switch to Community Lounge, then try again.';
     }
     if (code == 'unavailable' || code == 'deadline-exceeded') {
       return 'Chat is offline right now. Check your connection and try again.';
@@ -779,7 +783,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final messageId = target.messageId?.trim();
     // Why: Free members can open Lounge replies; Journey stays Plus-only and
     // the room UI already shows the upgrade notice.
-    if (!_isPlus && (targetRoom == null || targetRoom.isJourney)) {
+    if (!_canAccessJourneyChat &&
+        (targetRoom == null || targetRoom.isJourney)) {
       ChatFocus.pending.value = null;
       if (roomId != target.roomId) {
         await _switchRoom(target.roomId);
@@ -899,7 +904,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       id,
       corridor: widget.session.corridor,
       stageNumber: _userStageNumber,
-      isPlus: _isPlus,
+      isPlus: _canAccessJourneyChat,
     );
     await _liveSub?.cancel();
     // Why: remember where they stopped in the room being left before it is
@@ -927,10 +932,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _cautionBypassDraft = null;
     });
     unawaited(_restoreComposerDraft());
-    // Why: Journey rooms are Plus to read (firestore.rules). Free Lounge loads;
-    // a Free member who somehow targets a Journey room sees the Plus notice.
+    // Why: Journey rooms are Plus/staff to read (firestore.rules). Free Lounge
+    // loads; a Free member who somehow targets a Journey room sees Plus notice.
     final resolvedRoom = chatRoomById(resolved);
-    if (!_isPlus && (resolvedRoom == null || resolvedRoom.isJourney)) {
+    if (!_canAccessJourneyChat &&
+        (resolvedRoom == null || resolvedRoom.isJourney)) {
       setState(() {
         roomMessages = [];
         loadingRoom = false;
@@ -1305,7 +1311,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           content: Text(
             room == null
                 ? 'This room is read-only for your Journey stage'
-                : readOnlyReason(room, isPlus: _isPlus),
+                : readOnlyReason(room, isPlus: _canAccessJourneyChat),
           ),
         ),
       );
@@ -1800,7 +1806,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // of being locked — unless the account is banned or VPN-locked.
     final setupMode = verifying && !session.banned && !session.vpnLocked;
     final privateAiMode = _inPrivateAiChat && !setupMode;
-    final rooms = chat.roomsFor(session.corridor, isPlus: _isPlus);
+    final rooms =
+        chat.roomsFor(session.corridor, isPlus: _canAccessJourneyChat);
     // Why: the standing "how to behave" tip lives in the AI rules message at
     // the top of the room; only a state that changes what the member can do
     // keeps a line under the header.
@@ -1813,7 +1820,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         : _useRooms && !_canWriteCurrentRoom
         ? (_currentRoom == null
               ? 'This room is read-only for your Journey stage.'
-              : '${readOnlyReason(_currentRoom!, isPlus: _isPlus)}${_isPlus ? '. You can read for inspiration — post when you reach this phase.' : '.'}')
+              : '${readOnlyReason(_currentRoom!, isPlus: _canAccessJourneyChat)}${_canAccessJourneyChat ? '. You can read for inspiration — post when you reach this phase.' : '.'}')
         : null;
     // Why: tags only mean something in the community room, not in private
     // AI / setup chat or while the composer is locked.
@@ -1883,7 +1890,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ? StreamBuilder<Map<String, int>>(
                             stream: _watchUnreadByRoom(
                               corridor: session.corridor,
-                              isPlus: _isPlus,
+                              isPlus: _canAccessJourneyChat,
                             ),
                             initialData: const {},
                             builder: (context, unreadSnap) {
@@ -1891,11 +1898,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                 rooms: rooms,
                                 selectedId: roomId,
                                 userStage: _userStageNumber,
-                                isPlus: _isPlus,
+                                isPlus: _canAccessJourneyChat,
                                 homeRoomId: chat.defaultRoomIdFor(
                                   session.corridor,
                                   stageNumber: _userStageNumber,
-                                  isPlus: _isPlus,
+                                  isPlus: _canAccessJourneyChat,
                                 ),
                                 unreadByRoom: unreadSnap.data ?? const {},
                                 onSelect: (id) => _switchRoom(id),
@@ -2162,7 +2169,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   ? 'Read-only for your Journey stage'
                                   : readOnlyReason(
                                       _currentRoom!,
-                                      isPlus: _isPlus,
+                                      isPlus: _canAccessJourneyChat,
                                     ))
                             : guideThinking
                             ? 'Guide is answering…'
@@ -2214,9 +2221,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (loadingRoom && roomMessages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    // Why: Free may use Community Lounge; Journey rooms stay Plus-only.
+    // Why: Free may use Community Lounge; Journey rooms stay Plus/staff.
     final current = _currentRoom;
-    if (_useRooms && !_isPlus && (current == null || current.isJourney)) {
+    if (_useRooms &&
+        !_canAccessJourneyChat &&
+        (current == null || current.isJourney)) {
       return _PlusRoomNotice(
         onUpgrade: () => PlanScreen.open(context, widget.session),
       );

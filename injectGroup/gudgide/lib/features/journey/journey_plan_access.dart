@@ -15,6 +15,15 @@ const String kJourneyFreePreviewStageId = 'stage-1';
 bool isPlusMember(UserProfile profile) =>
     FeatureFlags.plusForAllUntilPayments || profile.planTier == PlanTier.plus;
 
+/// Chat Journey rooms: paid Plus, or staff/superAdmin support dual-hat.
+///
+/// Why separate from [isPlusMember]: Plan / Journey paywall stay purchase-based;
+/// Chat rules allow staff to read/write Journey without gifting Plus entitlement.
+bool canAccessJourneyChatRooms(UserProfile profile, {required List<String> roles}) =>
+    isPlusMember(profile) ||
+    roles.contains('staff') ||
+    roles.contains('superAdmin');
+
 bool journeyStageUnlockedFor({required String stageId, required bool isPlus}) =>
     isPlus || stageId == kJourneyFreePreviewStageId;
 
