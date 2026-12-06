@@ -2028,32 +2028,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             topicTags: _topicTags,
           );
 
-    final isStaffHat = session.roles.contains('staff') ||
-        session.roles.contains('superAdmin');
-
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
         return Column(
           children: [
-            // Why: dual-hat App Store narrative — staff in Chat are peers, not mods.
-            if (isStaffHat)
-              Material(
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: 0.55),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: Text(
-                    'Member mode — Admin tools are not available here',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              ),
             // Why: edge-to-edge picker holds avatar + room title + Feedback in
             // one wide control so the open list matches shell section width.
             Padding(
