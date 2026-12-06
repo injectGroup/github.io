@@ -351,7 +351,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                         : stage.id;
                   });
                 },
-                isPlus: isPlusMember(session.profile),
+                isPlus: isPlusMember(session.profile, roles: session.roles),
                 onUpgrade: () => PlanScreen.open(context, session),
                 onTaskTap: (task) => _openTask(stage, task, progress),
               ),
@@ -507,7 +507,7 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
     if (!journeyStageUnlockedFor(
       stageId: stage.id,
-      isPlus: isPlusMember(session.profile),
+      isPlus: isPlusMember(session.profile, roles: session.roles),
     )) {
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(

@@ -200,6 +200,11 @@ const {
   threadRootIdForCount,
 } = require("./lib/chatReply");
 const {
+  decideStaffPrivateAiNotification,
+  buildStaffPrivateAiNotification,
+  privateAiOwnerUid: privateAiOwnerUidFromNotify,
+} = require("./lib/staffPrivateAiNotify");
+const {
   buildMentionNotification,
   decideMentionNotifications,
 } = require("./lib/chatMention");
@@ -4703,6 +4708,8 @@ exports.onChatRoomActivity = onDocumentCreated(
  * Direct reply → in-app alert for the member who wrote the replied-to message.
  * Why separate from onChatMessageCreated: that trigger returns early for short
  * or non-visa chatter, which is exactly what most replies are.
+ * Why skip Private AI: onStaffPrivateAiMessage owns team replies in pai_{uid}
+ * (StaffPrivateAiScreen posts without replyTo, and replyTo would double-alert).
  */
 exports.onChatReplyCreated = onDocumentCreated(
   "chatRooms/{roomId}/messages/{messageId}",
@@ -4726,6 +4733,8 @@ exports.onChatReplyCreated = onDocumentCreated(
           ),
         );
     }
+
+    if (privateAiOwnerUidFromNotify(roomId)) return;
 
     const targetId = replyTargetId(reply);
     if (!targetId) return;
@@ -4753,6 +4762,41 @@ exports.onChatReplyCreated = onDocumentCreated(
       console.warn("notif_chat_reply_failed", err?.message || String(err))
     );
   }
+);
+
+/**
+ * Staff reply in a member's Private AI → in-app + FCM for that member.
+ * Why: ops reply from Admin → Private AI without replyTo; members must still
+ * see a notification (e.g. team@injectgroup.com → booknanya1@gmail.com).
+ */
+exports.onStaffPrivateAiMessage = onDocumentCreated(
+  "chatRooms/{roomId}/messages/{messageId}",
+  async (event) => {
+    const message = event.data?.data();
+    const { roomId, messageId } = event.params;
+    if (!privateAiOwnerUidFromNotify(roomId)) return;
+
+    const authorId = String(message?.authorId || "").trim();
+    const isStaffAuthor = authorId ? await authorIsStaff(authorId) : false;
+    const decision = decideStaffPrivateAiNotification({
+      roomId,
+      message,
+      authorIsStaff: isStaffAuthor,
+    });
+    if (!decision.notify) return;
+
+    const authorNametag = await serverNametagFor(authorId);
+    await createUserNotification(db, {
+      uid: decision.uid,
+      ...buildStaffPrivateAiNotification({
+        roomId,
+        messageId,
+        message: { ...message, authorNametag },
+      }),
+    }).catch((err) =>
+      console.warn("notif_staff_pai_failed", err?.message || String(err)),
+    );
+  },
 );
 
 /**

@@ -103,6 +103,33 @@ test("planAccessTier follows the stored plan when the switch is off", () => {
   assert.equal(planAccessTier(expired, NOW, { plusForAll: false }), "free");
 });
 
+test("planAccessTier gifts Plus to staff and superAdmin without IAP", () => {
+  assert.equal(
+    planAccessTier(
+      { planTier: "free", roles: ["staff"] },
+      NOW,
+      { plusForAll: false },
+    ),
+    "plus",
+  );
+  assert.equal(
+    planAccessTier(
+      { planTier: "free", roles: ["superAdmin"] },
+      NOW,
+      { plusForAll: false },
+    ),
+    "plus",
+  );
+  assert.equal(
+    planAccessTier(
+      { planTier: "free", roles: ["partner"] },
+      NOW,
+      { plusForAll: false },
+    ),
+    "free",
+  );
+});
+
 test("planAccessTier defaults to the shared switch", () => {
   const expected = PLUS_FOR_ALL_UNTIL_PAYMENTS ? "plus" : "free";
   assert.equal(planAccessTier({ planTier: "free" }, NOW), expected);

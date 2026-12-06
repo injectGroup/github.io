@@ -317,7 +317,7 @@ class JourneyService {
 
     repairJourneyStageStatuses(
       fresh,
-      isPlus: isPlusMember(session.profile),
+      isPlus: isPlusMember(session.profile, roles: session.roles),
     );
     session.applyJourneyProgress(fresh);
     return fresh;
@@ -513,7 +513,10 @@ class JourneyService {
   Future<void> markArrived(SessionState session) async {
     final progress = session.journey ?? await ensureSeeded(session);
     progress.arrivedAt = DateTime.now();
-    repairJourneyStageStatuses(progress, isPlus: isPlusMember(session.profile));
+    repairJourneyStageStatuses(
+      progress,
+      isPlus: isPlusMember(session.profile, roles: session.roles),
+    );
     await _persistJourneyMeta(session, progress);
     session.applyJourneyProgress(progress);
   }
@@ -1105,7 +1108,7 @@ class JourneyService {
       corridor: session.corridor,
       destinationCountry: session.destinationCountry,
     );
-    final isPlus = isPlusMember(session.profile);
+    final isPlus = isPlusMember(session.profile, roles: session.roles);
     final entryId = session.journeyEntryStageId ?? 'stage-1';
     final entryNum = JourneyCatalog.stageById(entryId).number.clamp(1, 5);
 
@@ -1287,7 +1290,7 @@ class JourneyService {
       destinationCountry: session.destinationCountry,
       selectedTracks: progress.selectedTracks,
     );
-    final isPlus = isPlusMember(session.profile);
+    final isPlus = isPlusMember(session.profile, roles: session.roles);
     progress.tasks
       ..clear()
       ..addAll(
@@ -1435,7 +1438,7 @@ class JourneyService {
       final open = journeyTaskOpenForPlan(
         stageStatus: progress.statusFor(def.stageId),
         stageId: def.stageId,
-        isPlus: isPlusMember(session.profile),
+        isPlus: isPlusMember(session.profile, roles: session.roles),
       );
       progress.tasks.add(
         JourneyTaskState(
@@ -1597,7 +1600,7 @@ class JourneyService {
         progress.activeStageId = next.id;
         // Why: a Free member's Stage 2 tasks stay locked; the rules reject any
         // other status for them, so unlocking here would break stage completion.
-        final isPlus = isPlusMember(session.profile);
+        final isPlus = isPlusMember(session.profile, roles: session.roles);
         for (final t in progress.tasksForStage(next.id)) {
           final unlocked = journeyStageUnlockedFor(
             stageId: next.id,
@@ -1644,7 +1647,7 @@ class JourneyService {
     var roomId = stageWinRoomIdFor(
       corridor: session.corridor,
       stageNumber: stage.number,
-      isPlus: isPlusMember(session.profile),
+      isPlus: isPlusMember(session.profile, roles: session.roles),
     );
     if (roomId == kPrivateAiChatId) {
       final uid = FirebaseAuth.instance.currentUser?.uid;

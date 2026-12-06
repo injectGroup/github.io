@@ -319,7 +319,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   /// asks for real written terms, then reviews) — not a Documents strip button.
   Future<void> _offerAnalysisAfterUpload(WorkspaceDocument doc) async {
     if (!mounted) return;
-    if (!isPlusMember(session.profile)) {
+    if (!isPlusMember(session.profile, roles: session.roles)) {
       await _offerExpiryAfterUploadManual(doc);
       return;
     }
@@ -578,7 +578,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
   }
 
   Future<void> _runConsistencyCheck() async {
-    if (!isPlusMember(session.profile)) {
+    if (!isPlusMember(session.profile, roles: session.roles)) {
       if (!mounted) return;
       await PlanScreen.open(context, session);
       return;
@@ -798,7 +798,7 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
                                 size: 18,
                               ),
                               label: Text(
-                                isPlusMember(session.profile)
+                                isPlusMember(session.profile, roles: session.roles)
                                     ? 'Check names and dates'
                                     : 'Check (Plus)',
                               ),

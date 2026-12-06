@@ -59,6 +59,7 @@ Docs carry `expireAt`; add a Firestore TTL policy on `onboardingThrottle` and `o
 - `firestore.rules` rejects client writes to both on update, and requires a new profile to start `free` (or absent).
 - The Flutter client no longer writes `planTier`.
 - Staff can still grant or revoke with `node functions/scripts/grantPlan.js <uid> plus [days]` / `... free` (or Admin → Ops tools) for support / corridors without store billing yet.
+- **Team exemption:** users with `roles` containing `staff` or `superAdmin` count as Plus everywhere (`planAccessTier`, Flutter `isPlusMember`, firestore.rules) without buying IAP or a manual grant.
 - Rules tests: `test/firestore_rules/profile_protection.test.js`.
 
 ## Payment rails (design only)

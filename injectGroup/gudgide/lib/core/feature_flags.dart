@@ -11,7 +11,8 @@ abstract final class FeatureFlags {
   /// `isPlusMember()` in firestore.rules — keep all three in step.
   /// Why false: Apple Plus IAP (`com.gudgide.gudgide.plus.monthly`) is live;
   /// App Review must see Free → Upgrade / Restore. Web/Play rails remain
-  /// follow-ups; staff can still grant Plus via Admin / grantPlan.js.
+  /// follow-ups. Staff/superAdmin are subscription-exempt via roles; Ops can
+  /// still grant Plus to members via Admin / grantPlan.js.
   static const bool plusForAllUntilPayments = false;
 
   /// Human advisors: paid sessions, Journey advisor checkpoints, human

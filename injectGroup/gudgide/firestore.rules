@@ -58,8 +58,13 @@ service cloud.firestore {
       return false;
     }
 
+    // Why: staff / superAdmin are subscription-exempt (ops dual-hat). Ordinary
+    // members still need Apple IAP / staff grant. Keep in step with
+    // planAccessTier() and Flutter isPlusMember(roles: …).
     function isPlusMember() {
       return plusForAllUntilPayments()
+        || hasRole('staff')
+        || hasRole('superAdmin')
         || (userDoc().get('planTier', 'free') == 'plus'
           && (!('planExpiresAt' in userDoc()) || userDoc().planExpiresAt > request.time));
     }
@@ -93,8 +98,8 @@ service cloud.firestore {
     }
 
     // Write: Private AI (owner/staff) or Plus community (Lounge + Journey) with
-    // stage ≥ stageMin. Free interacts in Private AI only — staff dual-hat
-    // does not gift community chat without IAP (App Store paywall).
+    // stage ≥ stageMin. Free interacts in Private AI only. Staff/superAdmin
+    // count as Plus via isPlusMember() (subscription-exempt).
     function canWriteChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
         || (isPlusMember()
@@ -111,8 +116,8 @@ service cloud.firestore {
         || isCommunityChatRoom(roomId);
     }
 
-    // Message bodies: Plus community or Private AI. Free does not read Lounge
-    // or Journey transcripts. No staff Journey bypass — Plus = Apple IAP.
+    // Message bodies: Plus (incl. staff dual-hat) community or Private AI.
+    // Free does not read Lounge or Journey transcripts.
     function canReadChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
         || (isPlusMember() && isCommunityChatRoom(roomId));

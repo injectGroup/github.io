@@ -70,7 +70,8 @@ class ProfileScreen extends StatelessWidget {
           journeyBadges: journey?.badges ?? const [],
           reputationBadgeIds: p.reputationBadgeIds,
         ).length;
-        final planLabel = isPlusMember(p) ? 'Plus' : 'Free';
+        final planLabel =
+            isPlusMember(p, roles: session.roles) ? 'Plus' : 'Free';
         final corridorLabel = primaryIsUk ? 'United Kingdom' : 'Nigeria';
         final pathwayLabel = session.pathway?.label ?? 'Pathway not set';
         final readinessLabel =

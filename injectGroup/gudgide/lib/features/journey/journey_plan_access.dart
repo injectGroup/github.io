@@ -12,18 +12,23 @@ const String kJourneyFreePreviewStageId = 'stage-1';
 
 /// Why also FeatureFlags: until full subscription ships, every member is Plus
 /// even when the stored Firestore tier is still `free`.
-bool isPlusMember(UserProfile profile) =>
-    FeatureFlags.plusForAllUntilPayments || profile.planTier == PlanTier.plus;
+/// Why roles: gudgide staff / superAdmin are subscription-exempt (ops dual-hat).
+/// Keep in step with `planAccessTier` and firestore.rules `isPlusMember()`.
+bool isPlusMember(
+  UserProfile profile, {
+  List<String> roles = const [],
+}) =>
+    FeatureFlags.plusForAllUntilPayments ||
+    profile.planTier == PlanTier.plus ||
+    roles.contains('staff') ||
+    roles.contains('superAdmin');
 
-/// Chat Journey rooms follow paid Plus only (Apple IAP / staff plan grant).
-///
-/// Why not staff dual-hat: App Store paywall requires Free → Upgrade; staff
-/// still use Lounge as peers unless their `planTier` is Plus.
+/// Chat Journey rooms: paid Plus, Plus-for-all switch, or staff dual-hat.
 bool canAccessJourneyChatRooms(
   UserProfile profile, {
   required List<String> roles,
 }) =>
-    isPlusMember(profile);
+    isPlusMember(profile, roles: roles);
 
 bool journeyStageUnlockedFor({required String stageId, required bool isPlus}) =>
     isPlus || stageId == kJourneyFreePreviewStageId;

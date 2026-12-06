@@ -162,7 +162,7 @@ class _PlanScreenState extends State<PlanScreen> {
       await _auth.loadProfileInto(session);
       if (!mounted) return;
       setState(() => _busy = false);
-      if (isPlusMember(session.profile)) {
+      if (isPlusMember(session.profile, roles: session.roles)) {
         _notices.success(_restoreSlot, 'Plus restored on this account.');
       } else {
         _notices.info(
@@ -190,7 +190,7 @@ class _PlanScreenState extends State<PlanScreen> {
       listenable: session,
       builder: (context, _) {
         final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
-        final isPlus = isPlusMember(session.profile);
+        final isPlus = isPlusMember(session.profile, roles: session.roles);
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         final animDuration =
             reduceMotion ? Duration.zero : const Duration(milliseconds: 220);

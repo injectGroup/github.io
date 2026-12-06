@@ -75,16 +75,26 @@ function effectiveTier(userData, now) {
   return passExpired ? "free" : "plus";
 }
 
+/** Staff / superAdmin dual-hat — Plus without IAP (ops accounts only). */
+function rolesGrantPlus(userData) {
+  const roles = Array.isArray(userData?.roles)
+    ? userData.roles.map(String)
+    : [];
+  return roles.includes("staff") || roles.includes("superAdmin");
+}
+
 /**
  * Tier used for every allowance decision. Stored plan is still read by
- * effectiveTier; this only widens access while payments are not live.
+ * effectiveTier; this only widens access while payments are not live, and
+ * for gudgide team roles (staff / superAdmin) who are subscription-exempt.
  */
 function planAccessTier(
   userData,
   now,
   { plusForAll = PLUS_FOR_ALL_UNTIL_PAYMENTS } = {}
 ) {
-  return plusForAll ? "plus" : effectiveTier(userData, now);
+  if (plusForAll || rolesGrantPlus(userData)) return "plus";
+  return effectiveTier(userData, now);
 }
 
 function normalizeUsage(raw, now) {
@@ -470,6 +480,7 @@ module.exports = {
   normalizeUsage,
   peekAiAllowance,
   planAccessTier,
+  rolesGrantPlus,
   quotaMessage,
   recordGroundedUse,
   refundAiAllowance,

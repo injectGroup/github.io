@@ -62,16 +62,16 @@ void main() {
     expect(FeatureFlags.plusForAllUntilPayments, isFalse);
   });
 
-  test('Journey chat follows Plus entitlement only (no staff gift)', () {
+  test('Journey chat follows Plus entitlement or staff dual-hat', () {
     final free = UserProfile.fromFirestore({'planTier': 'free'}, uid: 'u1');
     expect(canAccessJourneyChatRooms(free, roles: const []), isFalse);
     expect(
       canAccessJourneyChatRooms(free, roles: const ['staff']),
-      isFalse,
+      isTrue,
     );
     expect(
       canAccessJourneyChatRooms(free, roles: const ['superAdmin']),
-      isFalse,
+      isTrue,
     );
     final plus = UserProfile.fromFirestore({'planTier': 'plus'}, uid: 'u2');
     expect(canAccessJourneyChatRooms(plus, roles: const []), isTrue);

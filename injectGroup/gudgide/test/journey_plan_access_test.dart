@@ -64,11 +64,20 @@ void main() {
     }
   });
 
-  test('isPlusMember reads the profile tier (and Plus-for-all switch)', () {
-    // Why: with Plus-for-all off, Free-stored profiles stay Free until IAP.
+  test('isPlusMember reads the profile tier, roles, and Plus-for-all switch', () {
+    // Why: with Plus-for-all off, Free-stored profiles stay Free until IAP
+    // (unless staff / superAdmin dual-hat).
     expect(isPlusMember(UserProfile(uid: 'u1')), isFalse);
     expect(
       isPlusMember(UserProfile(uid: 'u1', planTier: PlanTier.plus)),
+      isTrue,
+    );
+    expect(
+      isPlusMember(UserProfile(uid: 'u1'), roles: const ['staff']),
+      isTrue,
+    );
+    expect(
+      isPlusMember(UserProfile(uid: 'u1'), roles: const ['superAdmin']),
       isTrue,
     );
     expect(FeatureFlags.plusForAllUntilPayments, isFalse);
