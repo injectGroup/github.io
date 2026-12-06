@@ -456,7 +456,8 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
       type: "hitl_status",
       title: HUMAN_HANDOFF.notifyTitle,
       body: HUMAN_HANDOFF.notifyBody,
-      deepLink: "help.home",
+      // Why: team replies land in Private AI — open Chat, not Help FAQ.
+      deepLink: "chat.home",
       sourceId: `escalation_${ref.id}`,
     }).catch((err) =>
       console.warn("notif_hitl_failed", err?.message || String(err))

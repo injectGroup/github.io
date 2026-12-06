@@ -32,16 +32,22 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
   late final EscalationQueueService _service =
       widget.service ?? EscalationQueueService();
 
-  Future<void> _resolve(StaffEscalationCase c) async {
+  Future<void> _resolve(StaffEscalationCase c, {String replyText = ''}) async {
+    final reply = replyText.trim();
     final result = await _service.resolve(
       caseId: c.id,
-      note: 'Resolved in Admin Safety',
+      note: reply.isEmpty ? 'Resolved in Admin Safety' : reply,
+      replyText: reply,
     );
     if (!mounted) return;
     TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          result.ok ? 'Case closed' : (result.message ?? 'Failed'),
+          result.ok
+              ? (reply.isEmpty
+                  ? 'Case closed'
+                  : 'Reply sent to member · case closed')
+              : (result.message ?? 'Failed'),
         ),
       ),
     );
@@ -61,6 +67,7 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
 
   Future<void> _openDetail(StaffEscalationCase c) async {
     final canPii = widget.canViewPersonalDetails;
+    final replyController = TextEditingController();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -72,9 +79,10 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
           canViewPersonalDetails: canPii,
           uid: c.userId,
         );
+        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,6 +115,33 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
                       style: theme.textTheme.labelMedium,
                     ),
                   ],
+                  if (c.userId.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Reply to member',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Sent to their Private AI with a notification. '
+                      'Leave blank to close without a member-facing reply.',
+                      style: GudGideChromeText.description(ctx),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: replyController,
+                      minLines: 3,
+                      maxLines: 6,
+                      maxLength: 4000,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText: 'Write the reply the member will see…',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Wrap(
                     spacing: 8,
@@ -122,10 +157,15 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
                         ),
                       FilledButton(
                         onPressed: () async {
+                          final reply = replyController.text.trim();
                           Navigator.pop(ctx);
-                          await _resolve(c);
+                          await _resolve(c, replyText: reply);
                         },
-                        child: const Text('Resolve'),
+                        child: Text(
+                          c.userId.isEmpty
+                              ? 'Resolve'
+                              : 'Send reply & resolve',
+                        ),
                       ),
                     ],
                   ),
@@ -136,6 +176,7 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
         );
       },
     );
+    replyController.dispose();
   }
 
   @override

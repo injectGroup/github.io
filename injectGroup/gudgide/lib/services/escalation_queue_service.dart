@@ -35,10 +35,13 @@ class EscalationQueueService {
     });
   }
 
+  /// Closes the case. When [replyText] is set and the case has a member,
+  /// Functions posts that reply into their Private AI (inbox notification).
   Future<AdminOpsResult> resolve({
     required String caseId,
     String status = 'closed',
     String note = '',
+    String replyText = '',
   }) async {
     try {
       final response =
@@ -46,6 +49,7 @@ class EscalationQueueService {
         'caseId': caseId,
         'status': status,
         'note': note,
+        if (replyText.trim().isNotEmpty) 'replyText': replyText.trim(),
       });
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       return AdminOpsResult(ok: data['ok'] == true);

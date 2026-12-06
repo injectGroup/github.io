@@ -92,6 +92,7 @@ test("acceptStaffInvite applies safety pack", async () => {
   assert.deepEqual(result.privileges.sort(), ["dashboard", "safety"]);
   const user = db.store["users/u3"];
   assert.ok(user.roles.includes("staff"));
+  assert.equal(user.planTier, "plus");
   assert.equal(user.staffDepartmentId, "trust_safety");
   assert.deepEqual(user.adminPrivileges.sort(), ["dashboard", "safety"]);
   const audit = Object.values(db.store).find(

@@ -12,6 +12,12 @@ const {
 } = require("./strikes");
 const { applyStrikePenalty } = require("./reputation");
 const customerSafe = require("./customerSafe");
+const { nametagFromUser } = require("./publicProfile");
+const {
+  postStaffTicketReplyToPrivateAi,
+  rolesIncludeStaffClearance,
+  staffPlusPlanFields,
+} = require("./staffTicketReply");
 
 function normalizeEmail(email) {
   return String(email || "")
@@ -374,7 +380,11 @@ async function cancelDeletionConvincedToStay(
   };
 }
 
-async function resolveEscalation(db, actorUid, { caseId, status, note }) {
+async function resolveEscalation(
+  db,
+  actorUid,
+  { caseId, status, note, replyText }
+) {
   const actor = await requireSafetyActor(db, actorUid);
   const id = String(caseId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "caseId required");
@@ -386,10 +396,11 @@ async function resolveEscalation(db, actorUid, { caseId, status, note }) {
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Escalation not found");
   const data = snap.data() || {};
+  const memberUid = String(data.userId || data.targetAuthorId || "").trim();
   await customerSafe.assertNotSelfOrColleague(
     db,
     actorUid,
-    String(data.userId || data.targetAuthorId || ""),
+    memberUid,
     actor.isSuper
   );
   if (data.needsSuperAdminReview === true && !actor.isSuper) {
@@ -398,12 +409,15 @@ async function resolveEscalation(db, actorUid, { caseId, status, note }) {
       "This case requires super admin review"
     );
   }
+  const reply = String(replyText || note || "").trim().slice(0, 4000);
+  const internalNote = String(note || replyText || "").trim().slice(0, 2000);
   await ref.set(
     {
       status: next === "resolved" ? "closed" : next,
       staffDecision: {
         byUid: actorUid,
-        note: String(note || "").trim().slice(0, 2000),
+        note: internalNote,
+        replyText: reply || null,
         at: FieldValue.serverTimestamp(),
         outcome: next,
       },
@@ -411,7 +425,40 @@ async function resolveEscalation(db, actorUid, { caseId, status, note }) {
     },
     { merge: true }
   );
-  return { ok: true, caseId: id, status: next === "resolved" ? "closed" : next };
+
+  let ticketReply = null;
+  // Why: member-facing reply must appear in Private AI (inbox via onStaffPrivateAiMessage).
+  if (
+    memberUid &&
+    reply &&
+    (next === "closed" || next === "resolved")
+  ) {
+    const staffSnap = await db.collection("users").doc(actorUid).get();
+    const staffNametag = nametagFromUser(
+      staffSnap.exists ? staffSnap.data() : null
+    );
+    ticketReply = await postStaffTicketReplyToPrivateAi(db, {
+      memberUid,
+      staffUid: actorUid,
+      replyText: reply,
+      escalationId: id,
+      corridor: data.user?.corridor || data.corridor || "UK",
+      staffNametag,
+    }).catch((err) => {
+      console.warn(
+        "ticket_reply_pai_failed",
+        err?.message || String(err)
+      );
+      return { ok: false, skipped: "post_failed" };
+    });
+  }
+
+  return {
+    ok: true,
+    caseId: id,
+    status: next === "resolved" ? "closed" : next,
+    ticketReply,
+  };
 }
 
 async function grantMemberPlan(db, actorUid, { userId, tier, days }) {
@@ -711,6 +758,11 @@ async function acceptStaffInvite(db, actorUid, { email }) {
     employment.adminPrivilegesUpdatedByUid = "system:invite_auto_grant";
   }
 
+  // Why: invited staff are subscription-exempt — stamp open-ended Plus with the role.
+  if (rolesIncludeStaffClearance(roles)) {
+    Object.assign(employment, staffPlusPlanFields(actorUid));
+  }
+
   await userRef.set(employment, { merge: true });
   // Why: Layer B staffProfiles dual-write; users.* stays for Layer A compatibility.
   try {
@@ -937,15 +989,17 @@ async function setStaffRoles(db, actorUid, { userId, roles }) {
     }
   }
 
-  await userRef.set(
-    {
-      roles: next,
-      rolesUpdatedAt: FieldValue.serverTimestamp(),
-      rolesUpdatedByUid: actorUid,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
+  const rolePatch = {
+    roles: next,
+    rolesUpdatedAt: FieldValue.serverTimestamp(),
+    rolesUpdatedByUid: actorUid,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  // Why: every staff / superAdmin grant includes open-ended Plus (invite path too).
+  if (rolesIncludeStaffClearance(next)) {
+    Object.assign(rolePatch, staffPlusPlanFields(actorUid));
+  }
+  await userRef.set(rolePatch, { merge: true });
   if (next.includes("staff") || next.includes("superAdmin")) {
     const priv = next.includes("superAdmin")
       ? ASSIGNABLE_ADMIN_PRIVILEGES
