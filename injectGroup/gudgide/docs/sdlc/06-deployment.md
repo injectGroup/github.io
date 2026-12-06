@@ -42,7 +42,7 @@ Release Flutter web to Firebase Hosting on project `gudgide`, document mobile in
 
 | Platform | Track | Notes |
 | --- | --- | --- |
-| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (74)** (revert prior Plus to Free; lock Stages 2–7 until Apple IAP); earlier **1.0.0 (73)**; **1.0.0 (72)** (Chat Lounge recovery); **1.0.0 (71)** (Plus-for-all off); **1.0.0 (70)** (Chat open errors); **1.0.0 (69)** (Plus IAP); **1.0.0 (68)** chat attach; **1.0.0 (67)** Private AI; **1.0.0 (66)** gold icon; **1.0.0 (65)**; **1.0.0 (64)**; **1.0.0 (63)**; **1.0.0 (57)**; **1.0.0 (53)**; **1.0.0 (52)**; **1.0.0 (51)**; **1.0.0 (50)**; **1.0.0 (48)**; **1.0.0 (45)**; **1.0.0 (44)**; **1.0.0 (42)**; **1.0.0 (41)**; **1.0.0 (33)**; **1.0.0 (31)**; **1.0.0 (23)**; **1.0.0 (22)**; **1.0.0 (4)**; first **1.0.0 (1)** |
+| iOS | TestFlight internal | Bundle `com.gudgide.gudgide` · team `69Q8G9XLBL` · latest upload **1.0.0 (75)** (ASC device testing build); earlier **1.0.0 (74)** (Free paywall / lock Stages 2–7 until IAP); **1.0.0 (73)**; **1.0.0 (72)**; **1.0.0 (71)**; **1.0.0 (70)**; **1.0.0 (69)**; **1.0.0 (68)**; **1.0.0 (67)**; **1.0.0 (66)**; **1.0.0 (65)**; **1.0.0 (64)**; **1.0.0 (63)**; **1.0.0 (57)**; **1.0.0 (53)**; **1.0.0 (52)**; **1.0.0 (51)**; **1.0.0 (50)**; **1.0.0 (48)**; **1.0.0 (45)**; **1.0.0 (44)**; **1.0.0 (42)**; **1.0.0 (41)**; **1.0.0 (33)**; **1.0.0 (31)**; **1.0.0 (23)**; **1.0.0 (22)**; **1.0.0 (4)**; first **1.0.0 (1)** |
 | Android | Play internal testing | Same package family; App Check later |
 
 ### iOS TestFlight runbook
