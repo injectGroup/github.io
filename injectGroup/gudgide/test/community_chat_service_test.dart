@@ -21,27 +21,35 @@ void main() {
     expect(kDefaultChatRooms.where((r) => r.educationOnly).length, 2);
   });
 
-  test('roomsFor: Free gets Lounge only; Plus gets Lounge + Journey', () {
+  test('roomsFor: Free and Plus both see Lounge + Journey', () {
     // Mirror CommunityChatService.roomsFor without Firebase init.
     List<String> roomsFor(Corridor corridor, {required bool isPlus}) {
       final code = corridorCode(corridor);
-      final active = kDefaultChatRooms
+      final rooms = kDefaultChatRooms
           .where((r) => r.corridor == code && r.active)
+          .map((r) => r.id)
           .toList();
-      if (!isPlus) {
-        return active.where((r) => r.isLounge).map((r) => r.id).toList();
-      }
-      return active.map((r) => r.id).toList();
+      return isPlus || !isPlus ? rooms : const <String>[];
     }
 
-    expect(roomsFor(Corridor.uk, isPlus: false), ['uk_general']);
+    expect(roomsFor(Corridor.uk, isPlus: false), [
+      'uk_general',
+      'uk_launchpad',
+      'uk_arrival',
+      'uk_wealth',
+    ]);
     expect(roomsFor(Corridor.uk, isPlus: true), [
       'uk_general',
       'uk_launchpad',
       'uk_arrival',
       'uk_wealth',
     ]);
-    expect(roomsFor(Corridor.nigeria, isPlus: false), ['ng_general']);
+    expect(roomsFor(Corridor.nigeria, isPlus: false), [
+      'ng_general',
+      'ng_launchpad',
+      'ng_arrival',
+      'ng_wealth',
+    ]);
   });
 
   test('Lounge guide replies need an explicit @gudgide mention', () {
@@ -50,19 +58,19 @@ void main() {
     expect(RagClient.wantsCommunityGuideReply('How do I get a visa?'), isTrue);
   });
 
-  test('defaultRoomIdFor Free-defaults to Lounge; Plus maps Journey stages', () {
+  test('defaultRoomIdFor Free-defaults to Private AI; Plus maps Journey stages', () {
     // Mirror CommunityChatService.defaultRoomIdFor (isPlus defaults false).
     String defaultRoomIdFor(
       Corridor corridor, {
       int stageNumber = 1,
       bool isPlus = false,
     }) {
-      if (!isPlus) return loungeRoomIdFor(corridor);
+      if (!isPlus) return kPrivateAiChatId;
       return roomIdForCorridorPhase(corridor, macroPhaseForStage(stageNumber));
     }
 
-    expect(defaultRoomIdFor(Corridor.uk), 'uk_general');
-    expect(defaultRoomIdFor(Corridor.nigeria), 'ng_general');
+    expect(defaultRoomIdFor(Corridor.uk), kPrivateAiChatId);
+    expect(defaultRoomIdFor(Corridor.nigeria), kPrivateAiChatId);
     expect(
       defaultRoomIdFor(Corridor.uk, stageNumber: 2, isPlus: true),
       'uk_launchpad',
@@ -86,7 +94,7 @@ void main() {
     expect(macroPhaseForStage(5), MacroPhase.arrival);
   });
 
-  test('stageWinRoomIdFor routes Plus wins to Journey rooms, Free to Lounge', () {
+  test('stageWinRoomIdFor routes Plus wins to Journey rooms, Free to Private AI', () {
     expect(
       stageWinRoomIdFor(
         corridor: Corridor.uk,
@@ -117,7 +125,7 @@ void main() {
         stageNumber: 1,
         isPlus: false,
       ),
-      'uk_general',
+      kPrivateAiChatId,
     );
   });
 
@@ -189,19 +197,23 @@ void main() {
     expect(canWriteToRoom(userStage: 7, room: wealth, isPlus: true), isTrue);
   });
 
-  test('Free members write Lounge and are read-only in Journey rooms', () {
+  test('Free members lock Lounge + Journey; only Private AI is writable', () {
     final lounge = chatRoomById('uk_general')!;
     expect(
       roomAccessForStage(userStage: 1, room: lounge, isPlus: false),
-      RoomAccess.home,
+      RoomAccess.plusRequired,
     );
-    expect(canWriteToRoom(userStage: 1, room: lounge, isPlus: false), isTrue);
+    expect(canWriteToRoom(userStage: 1, room: lounge, isPlus: false), isFalse);
+    expect(
+      canOpenCommunityTranscript(room: lounge, isPlus: false),
+      isFalse,
+    );
 
     for (final room in kDefaultChatRooms.where((r) => r.isJourney)) {
       for (final stage in [1, 4, 7]) {
         expect(
           roomAccessForStage(userStage: stage, room: room, isPlus: false),
-          RoomAccess.readOnly,
+          RoomAccess.plusRequired,
           reason: '${room.id} at stage $stage',
         );
         expect(
@@ -209,12 +221,22 @@ void main() {
           isFalse,
           reason: '${room.id} at stage $stage',
         );
+        expect(
+          canOpenCommunityTranscript(room: room, isPlus: false),
+          isFalse,
+          reason: '${room.id} open at stage $stage',
+        );
       }
     }
     expect(
       readOnlyReason(chatRoomById('uk_launchpad')!, isPlus: false),
       'Journey chat rooms are part of gudgide Plus',
     );
+    expect(
+      readOnlyReason(lounge, isPlus: false),
+      'Community Lounge is part of gudgide Plus',
+    );
+    expect(roomAccessBadge(RoomAccess.plusRequired), 'Plus');
   });
 
   test('stageNumberFromId and macroPhaseForStage', () {
@@ -226,7 +248,7 @@ void main() {
     expect(macroPhaseForStage(6), MacroPhase.wealth);
   });
 
-  test('resolveRoomId redirects legacy topics; keeps Lounge; Free avoids Journey', () {
+  test('resolveRoomId redirects legacy topics; Free keeps Journey ids for Plus notice', () {
     // Mirror CommunityChatService.resolveRoomId without Firebase init.
     String resolve(
       String? roomId, {
@@ -235,17 +257,18 @@ void main() {
       bool isPlus = true,
     }) {
       final home = !isPlus
-          ? loungeRoomIdFor(corridor)
+          ? kPrivateAiChatId
           : roomIdForCorridorPhase(
               corridor,
               macroPhaseForStage(stageNumber),
             );
       if (roomId == null || roomId.isEmpty) return home;
+      if (roomId == kPrivateAiChatId) return home;
       if (kLegacyChatRoomIds.contains(roomId)) return home;
+      if (isPrivateAiRoomId(roomId)) return roomId;
       final info = chatRoomById(roomId);
       if (info == null || !info.active) return home;
       if (info.corridor != corridorCode(corridor)) return home;
-      if (!isPlus && info.isJourney) return home;
       return info.id;
     }
 
@@ -263,11 +286,11 @@ void main() {
     );
     expect(
       resolve('uk_launchpad', corridor: Corridor.uk, stageNumber: 2, isPlus: false),
-      'uk_general',
+      'uk_launchpad',
     );
     expect(
       resolve(null, corridor: Corridor.uk, stageNumber: 2, isPlus: false),
-      'uk_general',
+      kPrivateAiChatId,
     );
   });
 

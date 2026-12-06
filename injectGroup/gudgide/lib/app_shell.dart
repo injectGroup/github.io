@@ -481,7 +481,8 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: Journey unread only when Plus (Apple IAP) — Free watches Lounge.
+        // Why: Free + Plus both watch Lounge + Journey room docs for badges;
+        // Free still cannot open community transcripts (Plus notice).
         final chatPlus = canAccessJourneyChatRooms(
           session.profile,
           roles: session.roles.toList(),

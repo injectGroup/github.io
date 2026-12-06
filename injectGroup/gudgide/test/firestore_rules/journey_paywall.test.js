@@ -145,9 +145,9 @@ paywallTest("Free member cannot post in a Journey chat room", async () => {
   );
 });
 
-paywallTest("Free member can post in Community Lounge", async () => {
+paywallTest("Free member cannot post in Community Lounge", async () => {
   await seed({ ...LOUNGE, "users/u1": verifiedUser({ planTier: "free" }) });
-  await assertSucceeds(
+  await assertFails(
     setDoc(loungeMessage(), {
       authorId: "u1",
       text: "Hello lounge",

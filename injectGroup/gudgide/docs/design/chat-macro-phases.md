@@ -7,24 +7,26 @@
 
 ## Decision
 
-**Live topology per corridor:** one Free **Community Lounge** plus three Journey-aligned macro-phase rooms (Plus). Topic rooms (`uk_visas`, `uk_housing`, `uk_healthcare`) stay soft-disabled. Corridor sharding (UK vs NG) remains.
+**Live topology per corridor:** one **Community Lounge** plus three Journey-aligned macro-phase rooms (Plus to open/post). Free members still **see** those rooms for unread badges, and interact in **Private AI**. Topic rooms (`uk_visas`, `uk_housing`, `uk_healthcare`) stay soft-disabled. Corridor sharding (UK vs NG) remains.
 
 ### Why
 
 - Topic rooms fragment the same stage-shaped questions across Visas / Housing / Healthcare.
 - One room per Journey stage is too quiet early and forces constant hopping.
 - Three Journey phases match anxiety → logistics → wealth dynamics.
-- Community Lounge is a Free peer triage lobby (not unlimited AI, not topic-room revival). Tags stay suggestion-only inside Lounge.
+- Community Lounge is Plus peer triage (visible to Free for notifications; open/post behind subscribe). Tags stay suggestion-only inside Lounge.
+- Free soft-default and writable surface is Private AI.
 - Stages 6–7 are `educationOnly` — the wealth room stays education / compliance-framed.
 
 ## Canonical rooms
 
 | Room id | Title | Kind | Stages | Entitlement |
 | --- | --- | --- | --- | --- |
-| `uk_general` / `ng_general` | UK/Nigeria · Community Lounge | lounge | 1–7 | Free + Plus write |
-| `uk_launchpad` / `ng_launchpad` | UK/Nigeria · The Launchpad | journey | 1–3 | Plus |
-| `uk_arrival` / `ng_arrival` | UK/Nigeria · Arrival & Settlement | journey | 4–5 | Plus |
-| `uk_wealth` / `ng_wealth` | UK/Nigeria · Diaspora Wealth | journey | 6–7 | Plus (`educationOnly`) |
+| `uk_general` / `ng_general` | UK/Nigeria · Community Lounge | lounge | 1–7 | Listed Free (unread meta); Plus open/write |
+| `uk_launchpad` / `ng_launchpad` | UK/Nigeria · The Launchpad | journey | 1–3 | Listed Free (unread meta); Plus open/write |
+| `uk_arrival` / `ng_arrival` | UK/Nigeria · Arrival & Settlement | journey | 4–5 | Listed Free (unread meta); Plus open/write |
+| `uk_wealth` / `ng_wealth` | UK/Nigeria · Diaspora Wealth | journey | 6–7 | Listed Free (unread meta); Plus open/write (`educationOnly`) |
+| `pai_{uid}` | Private AI | privateAi | — | Free + Plus interact |
 
 Room document fields (in addition to Tier 1):
 
@@ -42,13 +44,13 @@ Room document fields (in addition to Tier 1):
 
 ### Community Lounge
 
-Identity-100 Free and Plus members may read and write. Soft-default Chat open for Free. AI only via explicit `@gudgide` (starter / monthly credits). After Free starter credits exhaust: peer-only until Plus.
+Identity-100 members **see** Lounge in the picker with unread badges (room meta). **Plus** required to open the transcript and to write. Soft-default Chat open for Free is **Private AI**. AI in Lounge only via explicit `@gudgide` (Plus monthly credits).
 
 Pinned AI intro is **Lounge-specific** (general corridor chat). Journey rooms keep the stage-aligned welcome + “stay on your stage” rules (`lib/features/chat/community_rules.dart`).
 
 ### Journey rooms
 
-Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`). Plus required to read and write.
+Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`). Free may see tiles + unread; Plus required to open messages and to write.
 
 | Relation to user’s home phase | Access | Rule of thumb |
 | --- | --- | --- |
@@ -71,7 +73,8 @@ flowchart LR
     Arrival[Arrival]
     Wealth[Wealth]
   end
-  Free[Free_identity100] -->|write| Lounge
+  Free[Free_identity100] -->|see_unread| Lounge
+  Free -->|write| PrivateAI[Private_AI]
   Plus[Plus] -->|write| Lounge
   S1to3 -->|home_write| Launch
   S4to5 -->|home_write| Arrival
@@ -86,24 +89,25 @@ flowchart LR
 
 ### UX rules
 
-- Soft-default: Free → Lounge; Plus → Journey home **unless** the user already picked another readable room this session.
+- Soft-default: Free → Private AI; Plus → Journey home **unless** the user already picked another readable room this session.
+- Free picker lists Lounge + Journey with Plus badges and unread; tapping opens the upgrade notice (no transcript).
 - Do not yank mid-conversation when stage advances; next Chat entry defaults to the new home.
 - Room picker: Community Lounge section, then Journey rooms (Plus badge when locked).
 - Identity-100 gate unchanged.
-- Server enforces write policy (Firestore rules + `assertCanWriteChatRoom` / `ragChat`), not UI alone.
+- Server enforces write policy (Firestore rules + `assertCanWriteChatRoom` / `ragChat`), not UI alone. Free may read room **meta** for badges; message bodies stay Plus.
 - Wealth: AI/room context reiterates education-only.
 
 ## Migration
 
 - Lounge reactivates `uk_general` / `ng_general` (`active: true`, title Community Lounge). No message migration required.
 - `ensureChatRooms` seeds Lounge + six Journey rooms; keeps visas/housing/healthcare `active: false`.
-- Client `roomsFor`: Free → Lounge; Plus → Lounge + Journey.
+- Client `roomsFor`: Free and Plus → Lounge + Journey (open/write gated separately).
 - Cached legacy topic ids redirect to soft-default home.
 
 ## Explicit non-goals
 
 - Re-enabling visas/housing/healthcare topic rooms
-- Unlimited Free AI in Lounge
+- Free write access to Lounge or Journey without Plus
 - Hard-deleting legacy Firestore message history
 - Paid mentorship / monetization hooks in Wealth or Lounge
 - Cross-corridor room visibility

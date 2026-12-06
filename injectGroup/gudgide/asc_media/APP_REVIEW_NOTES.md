@@ -5,7 +5,7 @@ Internal notes for the App Store Connect "Notes" field.
 ## What gudgide is
 gudgide is a community and AI guide for people moving between Nigeria and the UK. It has community chat, a Journey of milestones, a Discover directory, and a Workspace for documents and tasks.
 
-**Purchases:** gudgide Plus is an **auto-renewable App Store subscription** (`com.gudgide.gudgide.plus.monthly`). Free members keep Community Lounge peer chat, Journey Stage 1, Discover, and starter AI credits. Plus adds Journey Stages 2–7, Journey chat rooms, and the monthly AI allowance. Use a Sandbox Apple ID to buy Plus in review.
+**Purchases:** gudgide Plus is an **auto-renewable App Store subscription** (`com.gudgide.gudgide.plus.monthly`). Free members keep Private AI chat, Journey Stage 1, Discover, and starter AI credits (community Lounge/Journey rooms stay visible for activity but open/post behind Plus). Plus adds Journey Stages 2–7, Community Lounge + Journey chat rooms, and the monthly AI allowance. Use a Sandbox Apple ID to buy Plus in review.
 
 ## How to review
 1. Open the app and create an account in the app (email, then the code we email you). No other sign-in is needed.

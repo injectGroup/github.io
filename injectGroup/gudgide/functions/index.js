@@ -587,7 +587,7 @@ const PRIVATE_AI_INTRO_TEXT =
   "in Journey chat. Turn AI app help off in Settings any time. Ask for " +
   "anything you are trying to do.";
 
-/** Free Community Lounge — Plus not required to write. */
+/** Community Lounge room ids — Plus required to write (mirrors firestore.rules). */
 const LOUNGE_CHAT_ROOMS = new Set(["uk_general", "ng_general"]);
 
 /** Soft-disabled legacy topic rooms (Lounge ids are live again). */
@@ -689,17 +689,17 @@ async function assertCanWriteChatRoom(uid, roomId) {
     throw new HttpsError("permission-denied", "Private AI is for that member only");
   }
   const isLounge = LOUNGE_CHAT_ROOMS.has(roomId);
-  // Why: Journey rooms are Plus-only; Community Lounge is Free peer chat
-  // (firestore.rules mirrors this). Staff dual-hat does not gift Journey
-  // without IAP. AI still burns starter/monthly credits.
-  if (!isLounge) {
-    const planUserSnap = await db.collection("users").doc(uid).get();
-    if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
-      throw new HttpsError(
-        "permission-denied",
-        "Journey chat rooms are for gudgide Plus members"
-      );
-    }
+  // Why: Free interacts in Private AI only — Lounge + Journey need Plus
+  // (firestore.rules mirrors this). Staff dual-hat does not gift community
+  // chat without IAP. AI still burns starter/monthly credits.
+  const planUserSnap = await db.collection("users").doc(uid).get();
+  if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+    throw new HttpsError(
+      "permission-denied",
+      isLounge
+        ? "Community Lounge is for gudgide Plus members"
+        : "Journey chat rooms are for gudgide Plus members"
+    );
   }
   const meta = ROOM_META[roomId] || {};
   const stageMin = Number(meta.stageMin || 1);

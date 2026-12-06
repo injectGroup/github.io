@@ -13,11 +13,11 @@ import 'package:uuid/uuid.dart';
 /// Journey-aligned macro-phase for community rooms (null for Lounge).
 enum MacroPhase { launchpad, arrival, wealth }
 
-/// Live room product kind — Lounge is Free peer triage; Journey is Plus;
-/// [privateAi] is the per-member guide thread (owner + staff).
+/// Live room product kind — Lounge + Journey are Plus community rooms;
+/// [privateAi] is the Free (and Plus) per-member guide thread.
 enum ChatRoomKind { lounge, journey, privateAi }
 
-/// Access relative to the member's Journey stage.
+/// Access relative to the member's Journey stage / plan.
 enum RoomAccess {
   /// Current Journey phase — default open room, full write.
   home,
@@ -25,8 +25,11 @@ enum RoomAccess {
   /// Earlier phase — write allowed for mentorship / reputation.
   mentor,
 
-  /// Later phase — timeline visible, composer disabled.
+  /// Later phase — timeline visible, composer disabled (Plus only).
   readOnly,
+
+  /// Free member — room stays in the picker for unread, transcript locked.
+  plusRequired,
 }
 
 /// Soft-disabled legacy topic rooms (no message migration).
@@ -239,14 +242,14 @@ String loungeRoomIdFor(Corridor corridor) =>
 
 /// Chat room for a stage-win celebration.
 ///
-/// Plus → Journey macro room for that stage. Free → Community Lounge only
-/// (Journey rooms are Plus-write).
+/// Plus → Journey macro room for that stage. Free → Private AI (community
+/// rooms are Plus to open and post).
 String stageWinRoomIdFor({
   required Corridor corridor,
   required int stageNumber,
   required bool isPlus,
 }) {
-  if (!isPlus) return loungeRoomIdFor(corridor);
+  if (!isPlus) return kPrivateAiChatId;
   return roomIdForCorridorPhase(corridor, macroPhaseForStage(stageNumber));
 }
 
@@ -260,17 +263,18 @@ ChatRoomInfo? chatRoomById(String roomId, {String corridor = 'UK'}) {
   return null;
 }
 
-/// Write policy for Lounge vs Journey rooms.
+/// Write / open policy for Lounge vs Journey vs Private AI.
 ///
-/// Lounge: identity-100 Free and Plus can always write (no stage matrix).
-/// Journey: Plus-only; stage ≥ stageMin for home/mentor write.
+/// Free: Private AI only (community rooms stay listed for unread).
+/// Plus Lounge: always write. Plus Journey: stage ≥ stageMin for home/mentor.
 RoomAccess roomAccessForStage({
   required int userStage,
   required ChatRoomInfo room,
   required bool isPlus,
 }) {
-  if (room.isLounge || room.isPrivateAi) return RoomAccess.home;
-  if (!isPlus) return RoomAccess.readOnly;
+  if (room.isPrivateAi) return RoomAccess.home;
+  if (!isPlus) return RoomAccess.plusRequired;
+  if (room.isLounge) return RoomAccess.home;
   final stage = userStage.clamp(1, 7);
   if (stage < room.stageMin) return RoomAccess.readOnly;
   if (stage > room.stageMax) return RoomAccess.mentor;
@@ -281,9 +285,20 @@ bool canWriteToRoom({
   required int userStage,
   required ChatRoomInfo room,
   required bool isPlus,
-}) =>
-    roomAccessForStage(userStage: userStage, room: room, isPlus: isPlus) !=
-    RoomAccess.readOnly;
+}) {
+  final access =
+      roomAccessForStage(userStage: userStage, room: room, isPlus: isPlus);
+  return access == RoomAccess.home || access == RoomAccess.mentor;
+}
+
+/// Whether the member may load the community transcript (not just the tile).
+bool canOpenCommunityTranscript({
+  required ChatRoomInfo room,
+  required bool isPlus,
+}) {
+  if (room.isPrivateAi) return true;
+  return isPlus;
+}
 
 String roomAccessBadge(RoomAccess access) {
   switch (access) {
@@ -293,14 +308,19 @@ String roomAccessBadge(RoomAccess access) {
       return 'Mentor';
     case RoomAccess.readOnly:
       return 'Read-only';
+    case RoomAccess.plusRequired:
+      return 'Plus';
   }
 }
 
 String readOnlyReason(ChatRoomInfo room, {required bool isPlus}) {
+  if (!isPlus) {
+    return room.isLounge
+        ? 'Community Lounge is part of gudgide Plus'
+        : 'Journey chat rooms are part of gudgide Plus';
+  }
   if (room.isLounge) return 'Community Lounge is temporarily unavailable';
-  return isPlus
-      ? 'Available when you reach Stage ${room.stageMin}'
-      : 'Journey chat rooms are part of gudgide Plus';
+  return 'Available when you reach Stage ${room.stageMin}';
 }
 
 /// Author nametag denormalised onto each message for cheap chat reads.
@@ -655,33 +675,38 @@ class CommunityChatService {
     putCache(roomId, mergeMessagesById(_pageCache[roomId] ?? [], message));
   }
 
-  /// Soft-default room: Free → Community Lounge; Plus → Journey home phase.
+  /// Soft-default room: Free → Private AI; Plus → Journey home phase.
   ///
   /// Why [isPlus] defaults to false: App Store / Free is the common path;
   /// callers that know Plus must pass `isPlus: true` explicitly.
+  /// Free returns [kPrivateAiChatId] — resolve to `pai_{uid}` before load.
   String defaultRoomIdFor(
     Corridor corridor, {
     int stageNumber = 1,
     bool isPlus = false,
   }) {
-    if (!isPlus) return loungeRoomIdFor(corridor);
+    if (!isPlus) return kPrivateAiChatId;
     final phase = macroPhaseForStage(stageNumber);
     return roomIdForCorridorPhase(corridor, phase);
   }
 
-  /// Active rooms for the corridor. Free: Lounge only. Plus: Lounge + Journey.
+  /// Active Lounge + Journey rooms for the corridor (picker + unread).
+  ///
+  /// Free and Plus share the same visible catalog so Free still sees unread
+  /// badges; [isPlus] is reserved for call-site consistency (open/write gates
+  /// live in [roomAccessForStage] / [canOpenCommunityTranscript]).
   List<ChatRoomInfo> roomsFor(Corridor corridor, {required bool isPlus}) {
     final code = corridorCode(corridor);
-    final active = kDefaultChatRooms
+    final rooms = kDefaultChatRooms
         .where((r) => r.corridor == code && r.active)
-        .toList();
-    if (!isPlus) {
-      return active.where((r) => r.isLounge).toList();
-    }
-    return active;
+        .toList(growable: false);
+    return isPlus || !isPlus ? rooms : const <ChatRoomInfo>[];
   }
 
-  /// Redirect soft-disabled / unknown / Plus-gated ids to the soft-default home.
+  /// Redirect soft-disabled / unknown ids to the soft-default home.
+  ///
+  /// Free may keep a Lounge/Journey id so the UI can show the Plus notice
+  /// without bouncing them away from the tile they tapped.
   String resolveRoomId(
     String? roomId, {
     required Corridor corridor,
@@ -694,16 +719,15 @@ class CommunityChatService {
       isPlus: isPlus,
     );
     if (roomId == null || roomId.isEmpty) return home;
+    if (roomId == kPrivateAiChatId) return home;
     if (kLegacyChatRoomIds.contains(roomId)) return home;
     // Why: Private AI is per-member — never redirect to Lounge/Journey home.
-    if (isPrivateAiRoomId(roomId) && roomId != kPrivateAiChatId) {
+    if (isPrivateAiRoomId(roomId)) {
       return roomId;
     }
     final info = chatRoomById(roomId, corridor: corridorCode(corridor));
     if (info == null || !info.active) return home;
     if (info.corridor != corridorCode(corridor)) return home;
-    // Why: Free members must not land in a Journey room they cannot read/write.
-    if (!isPlus && info.isJourney) return home;
     return info.id;
   }
 
@@ -724,6 +748,10 @@ class CommunityChatService {
     }
   }
 
+  /// Session memo for the signed-in member's Private AI room (skip callable).
+  String? _memoPrivateAiRoomId;
+  String? _memoPrivateAiOwnerUid;
+
   /// Creates `pai_{uid}` (owner or staff) and upserts the Private AI intro.
   Future<String> ensurePrivateAiRoom({
     String? ownerUid,
@@ -734,6 +762,14 @@ class CommunityChatService {
     final target = (ownerUid == null || ownerUid.trim().isEmpty)
         ? me
         : ownerUid.trim();
+    // Why: Free soft-defaults to Private AI; hop Lounge↔Private must not await
+    // ensurePrivateAiRoom on every switch after the first success this session.
+    if (target == me &&
+        _memoPrivateAiOwnerUid == me &&
+        _memoPrivateAiRoomId != null &&
+        _memoPrivateAiRoomId!.isNotEmpty) {
+      return _memoPrivateAiRoomId!;
+    }
     final result = await _functions.httpsCallable('ensurePrivateAiRoom').call(
       <String, dynamic>{
         'ownerUid': target,
@@ -742,10 +778,13 @@ class CommunityChatService {
     );
     final data = Map<String, dynamic>.from(result.data as Map? ?? {});
     final roomId = data['roomId']?.toString().trim();
-    if (roomId == null || roomId.isEmpty) {
-      return privateAiRoomIdFor(target);
+    final resolved =
+        (roomId == null || roomId.isEmpty) ? privateAiRoomIdFor(target) : roomId;
+    if (target == me) {
+      _memoPrivateAiOwnerUid = me;
+      _memoPrivateAiRoomId = resolved;
     }
-    return roomId;
+    return resolved;
   }
 
   AuthorNametag nametagFromSession(SessionState session) {

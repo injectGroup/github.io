@@ -1602,8 +1602,8 @@ class JourneyService {
   /// Posts a stage-complete note to the matching Journey room (best-effort).
   ///
   /// Why: stage wins belong with peers in that phase (Launchpad / Arrival /
-  /// Wealth). Free members fall back to Community Lounge because Journey
-  /// rooms are Plus-write. Successful posts are recorded in
+  /// Wealth). Free members fall back to Private AI because community rooms
+  /// are Plus to open/post. Successful posts are recorded in
   /// [JourneyProgress.sharedStageWinIds].
   Future<bool> shareStageWinToLounge(
     SessionState session,
@@ -1614,11 +1614,16 @@ class JourneyService {
     if (progress == null || !progress.journeyCredibilityReady) return false;
     if (progress.wasStageWinShared(stage.id)) return true;
 
-    final roomId = stageWinRoomIdFor(
+    var roomId = stageWinRoomIdFor(
       corridor: session.corridor,
       stageNumber: stage.number,
       isPlus: isPlusMember(session.profile),
     );
+    if (roomId == kPrivateAiChatId) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || uid.isEmpty) return false;
+      roomId = privateAiRoomIdFor(uid);
+    }
     final text =
         'Milestone: completed Journey stage ${stage.number} — ${stage.title}. '
         'Badge of honour unlocked.';

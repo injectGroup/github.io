@@ -68,8 +68,7 @@ service cloud.firestore {
       return taskId.matches('^s1-.*');
     }
 
-    // Why: Community Lounge is Free peer chat; Journey rooms stay Plus-only.
-    // Keep in step with kDefaultChatRooms (lib/services/community_chat_service.dart).
+    // Why: Lounge + Journey catalog ids — keep in step with kDefaultChatRooms.
     function isLoungeChatRoom(roomId) {
       return roomId in ['uk_general', 'ng_general'];
     }
@@ -78,6 +77,9 @@ service cloud.firestore {
         'uk_launchpad', 'uk_arrival', 'uk_wealth',
         'ng_launchpad', 'ng_arrival', 'ng_wealth',
       ];
+    }
+    function isCommunityChatRoom(roomId) {
+      return isLoungeChatRoom(roomId) || isJourneyChatRoom(roomId);
     }
     // Why: per-member Private AI (`pai_{uid}`) — owner + staff only.
     function isPrivateAiChatRoom(roomId) {
@@ -90,22 +92,30 @@ service cloud.firestore {
       return ownsPrivateAiChatRoom(roomId) || (isPrivateAiChatRoom(roomId) && isStaff());
     }
 
-    // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey),
-    // or Private AI (owner / staff). Journey stays purchase-Plus only — staff
-    // dual-hat does not gift Journey chat without IAP (App Store paywall).
+    // Write: Private AI (owner/staff) or Plus community (Lounge + Journey) with
+    // stage ≥ stageMin. Free interacts in Private AI only — staff dual-hat
+    // does not gift community chat without IAP (App Store paywall).
     function canWriteChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
-        || (exists(/databases/$(database)/documents/chatRooms/$(roomId))
+        || (isPlusMember()
+          && exists(/databases/$(database)/documents/chatRooms/$(roomId))
           && chatRoomDoc(roomId).get('active', false) == true
           && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
-          && (isLoungeChatRoom(roomId) || isPlusMember()));
+          && isCommunityChatRoom(roomId));
     }
 
-    // Why: Journey rooms are Plus to read as well as to post; Lounge is Free;
-    // Private AI is owner + staff. No staff Journey bypass — Plus = Apple IAP.
+    // Room docs (lastMessageAt / messageCount) — Free needs these for unread
+    // badges without opening the transcript.
+    function canReadChatRoomMeta(roomId) {
+      return canAccessPrivateAiChatRoom(roomId)
+        || isCommunityChatRoom(roomId);
+    }
+
+    // Message bodies: Plus community or Private AI. Free does not read Lounge
+    // or Journey transcripts. No staff Journey bypass — Plus = Apple IAP.
     function canReadChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
-        || (!isJourneyChatRoom(roomId) || isPlusMember());
+        || (isPlusMember() && isCommunityChatRoom(roomId));
     }
 
     // --- Protected profile fields (docs/design/profile-data-policy.md) ---
@@ -428,7 +438,7 @@ service cloud.firestore {
 
     match /chatRooms/{roomId} {
       allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
-        && canReadChatRoom(roomId);
+        && canReadChatRoomMeta(roomId);
       allow write: if isStaff();
 
       match /messages/{messageId} {

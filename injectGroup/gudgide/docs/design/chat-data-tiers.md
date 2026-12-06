@@ -104,7 +104,7 @@ Path: `chatRooms/{roomId}/messages/{messageId}`
 
 ### As-built
 
-Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 users (Lounge + Journey room picker + live tail + page cache). Free soft-defaults to Community Lounge; Plus soft-defaults to Journey home from `activeStageId`. Journey earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. Lounge: peer write for Free+Plus; AI only on explicit `@gudgide` (starter/monthly credits); exhausted Free stays peer-only. **AI-first Journey rooms:** questions and `@gudgide` call `ragChat` with `roomId`. Async AI audit still corrects peer advice in-thread (keyword-gated). Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d).
+Flutter Chat tab loads `chatRooms/{roomId}/messages` for identity-100 **Plus** users (Lounge + Journey) and Private AI for Free+Plus (live tail + page cache). Free soft-defaults to Private AI and still sees Lounge + Journey tiles (room meta for unread); Plus soft-defaults to Journey home from `activeStageId`. Journey earlier phases stay writable (mentorship); later phases are read-only (aspiration) — enforced in rules + `ragChat` publish. Lounge/Journey write is Plus-only; AI in Lounge only on explicit `@gudgide`. **AI-first Journey rooms:** questions and `@gudgide` call `ragChat` with `roomId`. Async AI audit still corrects peer advice in-thread (keyword-gated). Soft-delete / reaction increments via Admin SDK; `expireAt` set on write (+30d).
 
 ---
 

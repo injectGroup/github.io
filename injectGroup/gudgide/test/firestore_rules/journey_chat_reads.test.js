@@ -70,18 +70,6 @@ const JOURNEY_ROOM = {
   },
 };
 
-const OPEN_ROOM = {
-  "chatRooms/free_general": { active: true, stageMin: 1, stageMax: 7 },
-  "chatRooms/free_general/messages/m1": {
-    authorId: "u2",
-    text: "Open chat",
-    clientId: "c1",
-    status: "active",
-    fromAi: false,
-    isSystem: false,
-  },
-};
-
 const journeyMessage = () =>
   doc(owner().firestore(), "chatRooms/uk_launchpad/messages/m1");
 const journeyRoom = () => doc(owner().firestore(), "chatRooms/uk_launchpad");
@@ -94,12 +82,12 @@ paywallTest("Free member cannot read Journey room messages", async () => {
   await assertFails(getDoc(journeyMessage()));
 });
 
-paywallTest("Free member cannot read a Journey room document", async () => {
+paywallTest("Free member can read a Journey room document for unread badges", async () => {
   await seed({
     ...JOURNEY_ROOM,
     "users/u1": verifiedUser({ planTier: "free" }),
   });
-  await assertFails(getDoc(journeyRoom()));
+  await assertSucceeds(getDoc(journeyRoom()));
 });
 
 paywallTest("expired Plus member cannot read Journey room messages", async () => {
@@ -122,12 +110,30 @@ test("Plus member can read Journey room messages and the room", async () => {
   await assertSucceeds(getDoc(journeyRoom()));
 });
 
-test("Free member can still read a room that is not a Journey room", async () => {
+paywallTest("Free member cannot read Community Lounge messages", async () => {
   await seed({
-    ...OPEN_ROOM,
+    "chatRooms/uk_general": { active: true, stageMin: 1, stageMax: 7 },
+    "chatRooms/uk_general/messages/m1": {
+      authorId: "u2",
+      text: "Lounge chat",
+      clientId: "c1",
+      status: "active",
+      fromAi: false,
+      isSystem: false,
+    },
+    "users/u1": verifiedUser({ planTier: "free" }),
+  });
+  await assertFails(
+    getDoc(doc(owner().firestore(), "chatRooms/uk_general/messages/m1")),
+  );
+});
+
+paywallTest("Free member can read Community Lounge room meta", async () => {
+  await seed({
+    "chatRooms/uk_general": { active: true, stageMin: 1, stageMax: 7 },
     "users/u1": verifiedUser({ planTier: "free" }),
   });
   await assertSucceeds(
-    getDoc(doc(owner().firestore(), "chatRooms/free_general/messages/m1")),
+    getDoc(doc(owner().firestore(), "chatRooms/uk_general")),
   );
 });

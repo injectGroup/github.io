@@ -1088,7 +1088,7 @@ function buildPlanExpiryReminderEmail(opts) {
     "Your Plus pass is ending soon",
     "",
     `Your gudgide Plus pass ends ${expiresLabel}.`,
-    "After it ends, your account moves to Free. Stage 1 of the Journey and Community Lounge peer chat stay free. Stages 2–7 and the Journey chat rooms pause until you renew.",
+    "After it ends, your account moves to Free. Stage 1 of the Journey and Private AI stay free. Community Lounge and Journey chat rooms pause until you renew.",
     "Your progress and past messages are kept.",
     email ? `Account: ${email}` : "",
     "",
@@ -1109,7 +1109,7 @@ function buildPlanExpiryReminderEmail(opts) {
     sectionsHtml: `<tr>
             <td style="padding:8px 28px 8px 28px;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
-                After the pass ends, your account moves to Free. Stage 1 of the Journey and Community Lounge peer chat stay free. Stages 2–7 and the Journey chat rooms pause until you renew.
+                After the pass ends, your account moves to Free. Stage 1 of the Journey and Private AI stay free. Community Lounge and Journey chat rooms pause until you renew.
               </p>
             </td>
           </tr>`,

@@ -256,6 +256,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (!widget.tabActive || id == null || !_useRooms || _inPrivateAiChat) {
       return;
     }
+    // Why: Free locked community tiles keep unread until Plus opens them.
+    final current = _currentRoom;
+    if (current != null &&
+        !canOpenCommunityTranscript(
+          room: current,
+          isPlus: _canAccessJourneyChat,
+        )) {
+      return;
+    }
     if (!_positionRestored || loadingRoom) return;
     if (!_isAtNewest()) return;
     if (_newMessagesBelow && mounted) {
@@ -703,9 +712,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         return 'Finish Profile to 100% to open Community Lounge.';
       }
       if (!_canAccessJourneyChat) {
-        return 'Open Community Lounge (free). Journey rooms need gudgide Plus.';
+        return 'Open Private AI (free). Community rooms need gudgide Plus.';
       }
-      return 'Chat could not open. Switch to Community Lounge, then try again.';
+      return 'Chat could not open. Switch rooms, then try again.';
     }
     if (code == 'unavailable' || code == 'deadline-exceeded') {
       return 'Chat is offline right now. Check your connection and try again.';
@@ -733,16 +742,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     if (code != 'permission-denied') return false;
 
-    // Why: after Plus-for-all off, any denial should prefer Community Lounge —
-    // Free (and stale Plus-home picks) must not keep retrying Journey rooms.
-    final lounge = chat.defaultRoomIdFor(
-      widget.session.corridor,
-      stageNumber: _userStageNumber,
-      isPlus: false,
-    );
-    if (roomId != lounge) {
+    // Why: Free soft-defaults to Private AI; stale Journey/Lounge picks must
+    // not keep retrying community rooms they cannot open.
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final fallback = (uid == null || uid.isEmpty)
+        ? kPrivateAiChatId
+        : privateAiRoomIdFor(uid);
+    if (roomId != fallback) {
       try {
-        await _switchRoom(lounge, userInitiated: false);
+        await _switchRoom(fallback, userInitiated: false);
         return true;
       } catch (_) {
         // Fall through to lean identity sync / snackbar.
@@ -755,7 +763,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       try {
         await AuthService().persistIdentityLevelForChat(widget.session);
         await chat.ensureRooms();
-        await _switchRoom(lounge, userInitiated: false);
+        await _switchRoom(fallback, userInitiated: false);
         return true;
       } catch (_) {
         return false;
@@ -779,12 +787,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
 
-    final targetRoom = chatRoomById(target.roomId);
+    final targetRoom = chatRoomById(
+      target.roomId,
+      corridor: corridorCode(widget.session.corridor),
+    );
     final messageId = target.messageId?.trim();
-    // Why: Free members can open Lounge replies; Journey stays Plus-only and
-    // the room UI already shows the upgrade notice.
-    if (!_canAccessJourneyChat &&
-        (targetRoom == null || targetRoom.isJourney)) {
+    // Why: Free community opens show the Plus notice (no transcript jump).
+    if (targetRoom == null ||
+        !canOpenCommunityTranscript(
+          room: targetRoom,
+          isPlus: _canAccessJourneyChat,
+        )) {
       ChatFocus.pending.value = null;
       if (roomId != target.roomId) {
         await _switchRoom(target.roomId);
@@ -911,10 +924,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // replaced, then hold saves until the new room's position is restored.
     _anchorTimer?.cancel();
     _saveReadingPosition();
-    await _flushComposerDraft();
+    // Why: SharedPreferences must not block the first paint of the next room.
+    unawaited(_flushComposerDraft());
     _composerDraftReady = false;
     _composerDraftTimer?.cancel();
     final epoch = ++_restoreEpoch;
+    final cached = chat.cachedPage(resolved) ?? const <RoomMessage>[];
+    final cacheWarm = cached.isNotEmpty;
     setState(() {
       _positionRestored = false;
       _reachedRoomStart = false;
@@ -922,8 +938,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       roomId = resolved;
       // Why: a reply target belongs to the room it was picked in.
       _replyingTo = null;
-      roomMessages = chat.cachedPage(resolved) ?? [];
-      loadingRoom = true;
+      roomMessages = List<RoomMessage>.from(cached);
+      loadingRoom = !cacheWarm;
       _newMessagesBelow = false;
       // Why: do not carry an unfinished draft from the previous room.
       controller.clear();
@@ -932,11 +948,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _cautionBypassDraft = null;
     });
     unawaited(_restoreComposerDraft());
-    // Why: Journey rooms are Plus/staff to read (firestore.rules). Free Lounge
-    // loads; a Free member who somehow targets a Journey room sees Plus notice.
-    final resolvedRoom = chatRoomById(resolved);
-    if (!_canAccessJourneyChat &&
-        (resolvedRoom == null || resolvedRoom.isJourney)) {
+    // Why: Free sees Lounge + Journey tiles for unread, but transcripts need Plus.
+    final resolvedRoom = chatRoomById(
+      resolved,
+      corridor: corridorCode(widget.session.corridor),
+    );
+    if (resolvedRoom == null ||
+        !canOpenCommunityTranscript(
+          room: resolvedRoom,
+          isPlus: _canAccessJourneyChat,
+        )) {
       setState(() {
         roomMessages = [];
         loadingRoom = false;
@@ -946,8 +967,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final pendingLocal = roomMessages
         .where((m) => m.isLocalOptimistic)
         .toList();
-    final page = await chat.loadRecent(resolved);
-    if (!mounted) return;
+    List<RoomMessage> page;
+    if (cacheWarm) {
+      // Stale-while-revalidate: paint cache, attach live tail, refresh in bg.
+      page = cached;
+      unawaited(_refreshRoomPageInBackground(resolved, epoch));
+    } else {
+      page = await chat.loadRecent(resolved);
+      if (!mounted || epoch != _restoreEpoch) return;
+    }
     // Newest-first from query → chronological for UI
     var chrono = sortRoomMessages(page);
     // Why: keep optimistic AI bubbles until the published twin lands.
@@ -1015,6 +1043,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     // Why: a reply deep link may have arrived while this room was still loading.
     unawaited(_consumeChatFocus());
+  }
+
+  /// Background Firestore refresh after a warm-cache switch (stale-while-revalidate).
+  Future<void> _refreshRoomPageInBackground(String resolved, int epoch) async {
+    try {
+      final page = await chat.loadRecent(resolved);
+      if (!mounted || epoch != _restoreEpoch || roomId != resolved) return;
+      final pendingLocal =
+          roomMessages.where((m) => m.isLocalOptimistic).toList();
+      var chrono = sortRoomMessages(page);
+      for (final local in pendingLocal) {
+        chrono = sortRoomMessages(mergeMessagesById(chrono, local));
+      }
+      setState(() => roomMessages = chrono);
+      unawaited(_syncLiveAuthorPhotos());
+    } catch (e) {
+      debugPrint('chat_room_bg_refresh_failed: ${e.runtimeType}');
+    }
   }
 
   Future<void> _loadOlder() async {
@@ -1212,18 +1258,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     await _liveSub?.cancel();
     _anchorTimer?.cancel();
     _saveReadingPosition();
-    await _flushComposerDraft();
+    unawaited(_flushComposerDraft());
     _composerDraftReady = false;
     _composerDraftTimer?.cancel();
     final epoch = ++_restoreEpoch;
+    final cached = chat.cachedPage(resolved) ?? const <RoomMessage>[];
+    final cacheWarm = cached.isNotEmpty;
     setState(() {
       _positionRestored = false;
       _reachedRoomStart = false;
       if (userInitiated) _userPickedRoom = true;
       roomId = resolved;
       _replyingTo = null;
-      roomMessages = chat.cachedPage(resolved) ?? [];
-      loadingRoom = true;
+      roomMessages = List<RoomMessage>.from(cached);
+      loadingRoom = !cacheWarm;
       _newMessagesBelow = false;
       controller.clear();
       lookingDown = false;
@@ -1234,8 +1282,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     final pendingLocal =
         roomMessages.where((m) => m.isLocalOptimistic).toList();
-    final page = await chat.loadRecent(resolved);
-    if (!mounted) return;
+    List<RoomMessage> page;
+    if (cacheWarm) {
+      page = cached;
+      unawaited(_refreshRoomPageInBackground(resolved, epoch));
+    } else {
+      page = await chat.loadRecent(resolved);
+      if (!mounted || epoch != _restoreEpoch) return;
+    }
     var chrono = sortRoomMessages(page);
     for (final local in pendingLocal) {
       chrono = sortRoomMessages(mergeMessagesById(chrono, local));
@@ -2221,12 +2275,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (loadingRoom && roomMessages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    // Why: Free may use Community Lounge; Journey rooms stay Plus/staff.
+    // Why: Free sees community tiles for unread; transcripts need Plus.
     final current = _currentRoom;
     if (_useRooms &&
-        !_canAccessJourneyChat &&
-        (current == null || current.isJourney)) {
+        current != null &&
+        !canOpenCommunityTranscript(
+          room: current,
+          isPlus: _canAccessJourneyChat,
+        )) {
       return _PlusRoomNotice(
+        room: current,
         onUpgrade: () => PlanScreen.open(context, widget.session),
       );
     }
@@ -2990,15 +3048,22 @@ class _ComposerSuggestionBar extends StatelessWidget {
   }
 }
 
-/// Shown in place of a Journey room for Free members (reads are Plus-only).
+/// Shown in place of a community room for Free members (open/post are Plus).
 class _PlusRoomNotice extends StatelessWidget {
-  const _PlusRoomNotice({required this.onUpgrade});
+  const _PlusRoomNotice({required this.onUpgrade, required this.room});
 
   final VoidCallback onUpgrade;
+  final ChatRoomInfo room;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final title = room.isLounge
+        ? 'Community Lounge is part of gudgide Plus'
+        : 'Journey chat rooms are part of gudgide Plus';
+    final body = room.isLounge
+        ? 'You can see Lounge activity here. Subscribe to open and post. Private AI stays free.'
+        : 'You can see Journey activity here. Subscribe to open and post. Private AI stays free.';
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -3006,13 +3071,13 @@ class _PlusRoomNotice extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Journey chat rooms are part of gudgide Plus',
+              title,
               style: textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'Plus unlocks the Journey rooms. Stage 1 of the Journey stays free.',
+              body,
               style: textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -3253,7 +3318,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     final selectedId = widget.selectedId ?? widget.homeRoomId;
     final selected = r.id == selectedId;
     final subtitle = r.isLounge
-        ? 'Peer community · Free'
+        ? (widget.isPlus ? 'Peer community' : 'Peer community · Plus')
         : r.educationOnly
             ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
             : 'Stages ${r.stageMin}–${r.stageMax}';
