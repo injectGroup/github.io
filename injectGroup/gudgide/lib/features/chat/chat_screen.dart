@@ -1868,10 +1868,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // Why: the standing "how to behave" tip lives in the AI rules message at
     // the top of the room; only a state that changes what the member can do
     // keeps a line under the header.
+    // Why: Private AI already says privacy in the intro + room tile — no
+    // Community Lounge banner under the header.
     final stateNotice = setupMode
         ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
         : privateAiMode
-        ? 'Private chat with AI — only you see this. Nothing is posted to the Community Lounge.'
+        ? null
         : verifying
         ? 'Personal registration stays on Profile — never collected in this community space.'
         : _useRooms && !_canWriteCurrentRoom
