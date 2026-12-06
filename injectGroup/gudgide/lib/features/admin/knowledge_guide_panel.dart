@@ -26,8 +26,10 @@ class KnowledgeGuidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Why: phone + Admin section bar + shell nav leaves too little height for a
+    // rigid Column (focus + stacked KPIs + Expanded). Scroll like other Knowledge
+    // panels so fixed conversation height never BOTTOM OVERFLOWs.
+    return ListView(
       children: [
         KnowledgeFocusCard(
           title: 'Staff AI Guide',
@@ -76,14 +78,12 @@ class KnowledgeGuidePanel extends StatelessWidget {
               },
             ),
           ),
-        Expanded(
-          child: AppSectionCard(
-            title: 'Conversation',
-            bottomPadding: 12,
-            child: StaffGuideConversation(
-              session: session,
-              rag: rag,
-            ),
+        AppSectionCard(
+          title: 'Conversation',
+          bottomPadding: 12,
+          child: StaffGuideConversation(
+            session: session,
+            rag: rag,
           ),
         ),
       ],
