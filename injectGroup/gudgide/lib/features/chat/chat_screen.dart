@@ -3539,18 +3539,56 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _sectionHeader(
     BuildContext context,
     String title, {
+    String? subtitle,
     required int sectionUnread,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ],
+            ),
           ),
           if (sectionUnread > 0)
-            _ChatUnreadPill(count: sectionUnread, compact: true),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: _ChatUnreadPill(count: sectionUnread, compact: true),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _sectionDivider(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: scheme.outlineVariant.withValues(alpha: 0.45),
       ),
     );
   }
@@ -3680,8 +3718,8 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    // Why: use most of the free viewport so Lounge + Journey fit; leave a
-    // band for composer / nav (~160) and safe insets instead of a 360px cap.
+    // Why: use most of the free viewport so sections fit; leave a band for
+    // composer / nav (~160) and safe insets instead of a 360px cap.
     final media = MediaQuery.of(context);
     final maxHeight = (media.size.height -
             media.padding.top -
@@ -3689,6 +3727,8 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             160)
         .clamp(240.0, media.size.height * 0.78);
 
+    // Why: Private AI must not sit under Community Lounge — that header made
+    // members think the private guide was the same as Nigeria/UK Lounge.
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
@@ -3697,20 +3737,32 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         children: [
           _sectionHeader(
             context,
-            'Community Lounge',
-            sectionUnread: _sectionUnread(loungeRooms),
+            'Private AI',
+            subtitle: 'Just you and the guide · free',
+            sectionUnread: 0,
           ),
           _privateAiTile(context),
-          for (final r in loungeRooms) _roomTile(context, r),
           if (journeyRooms.isNotEmpty) ...[
+            _sectionDivider(context),
             _sectionHeader(
               context,
-              widget.isPlus
-                  ? 'Journey chat rooms'
-                  : 'Journey chat rooms (Plus)',
+              widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+              subtitle: 'Stage chat with peers on the same path',
               sectionUnread: _sectionUnread(journeyRooms),
             ),
             for (final r in journeyRooms) _roomTile(context, r),
+          ],
+          if (loungeRooms.isNotEmpty) ...[
+            _sectionDivider(context),
+            _sectionHeader(
+              context,
+              widget.isPlus
+                  ? 'Community Lounge'
+                  : 'Community Lounge · Plus',
+              subtitle: 'Open peer room for your corridor',
+              sectionUnread: _sectionUnread(loungeRooms),
+            ),
+            for (final r in loungeRooms) _roomTile(context, r),
           ],
         ],
       ),
