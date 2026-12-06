@@ -29,7 +29,10 @@ class NotificationsInboxBody extends StatefulWidget {
   /// Solid gold list — full-width rows, no white cards / Inbox label.
   final bool goldSheet;
 
-  /// Called after a row opens a destination (so the sheet can close).
+  /// Called before opening a row (gold sheet closes the overlay).
+  ///
+  /// Why: the sheet is a root-navigator dialog — popping it disposes this
+  /// body's context, so navigation must not depend on that context afterward.
   final VoidCallback? onItemOpened;
 
   /// Reports current unread length so the sheet can size itself.
@@ -88,8 +91,18 @@ class NotificationsInboxBodyState extends State<NotificationsInboxBody> {
       }
     }
     if (!mounted) return;
-    widget.onItemOpened?.call();
-    await openAppNotification(context, item);
+    final target = NotificationOpenTarget.fromAppNotification(item);
+    // Why: gold dropdown pops via [onItemOpened] first. That disposes this
+    // route's context, and shell `openAppNavTarget` uses rootNavigator:false
+    // so it cannot pop a root dialog. Hand off to [NotificationLaunch] so
+    // AppShell opens Chat (and ChatFocus) with a live shell context — same
+    // path as an OS notification tap.
+    if (widget.onItemOpened != null) {
+      widget.onItemOpened!();
+      NotificationLaunch.request(target);
+      return;
+    }
+    await openNotificationDestination(context, target);
   }
 
   Future<bool> _onSwipeMarkRead(AppNotification item) async {

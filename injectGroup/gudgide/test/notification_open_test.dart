@@ -75,4 +75,27 @@ void main() {
     expect(target.roomId, 'uk_lounge');
     expect(target.messageId, 'r2');
   });
+
+  test('chat reply target is accepted by NotificationLaunch after overlay pop',
+      () {
+    // Why: gold inbox closes first then hands off — launch must accept the
+    // same shape AppNotification → NotificationOpenTarget produces.
+    const item = AppNotification(
+      id: 'reply-1',
+      type: 'chat_reply',
+      title: 'Alex',
+      body: 'See you at the visa centre',
+      deepLink: 'chat.home',
+      targetRoomId: 'uk_launchpad',
+      targetMessageId: 'msg-9',
+    );
+    final target = NotificationOpenTarget.fromAppNotification(item);
+    NotificationLaunch.request(target);
+    final pending = NotificationLaunch.pending.value;
+    expect(pending, isNotNull);
+    expect(pending!.deepLink, 'chat.home');
+    expect(pending.roomId, 'uk_launchpad');
+    expect(pending.messageId, 'msg-9');
+    expect(pending.notificationId, 'reply-1');
+  });
 }
