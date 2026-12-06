@@ -6,6 +6,7 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/auth_service.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/sign_in_security_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -435,70 +436,123 @@ class _SignInSecurityMethodSectionState
   Widget build(BuildContext context) {
     final active = _active;
     final verified = session.profile.emailVerified;
+    final scheme = Theme.of(context).colorScheme;
+    final showAuthenticatorDetails =
+        _hasAuthenticator || _authProfile.hasLabel;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'An extra step after your password is required. Choose Email code '
-          'or Authenticator — you can switch later with confirmation.',
-          style: Theme.of(context).textTheme.bodySmall,
+          verified
+              ? 'Required after your password. Switch anytime — we will ask '
+                  'you to confirm before changing.'
+              : 'Verify your email before you can choose a method.',
+          style: GudGideChromeText.description(context),
+        ),
+        const SizedBox(height: 12),
+        Text('Method', style: GudGideChromeText.sectionTitle(context)),
+        const SizedBox(height: 8),
+        SegmentedButton<SignInSecurityMethod>(
+          segments: [
+            for (final method in kChoosableSignInSecurityMethods)
+              ButtonSegment<SignInSecurityMethod>(
+                value: method,
+                label: Text(method.settingsLabel),
+                icon: Icon(
+                  method == SignInSecurityMethod.emailOtp
+                      ? Icons.mark_email_read_outlined
+                      : Icons.phonelink_lock_outlined,
+                  size: 18,
+                ),
+              ),
+          ],
+          selected: {active},
+          onSelectionChanged: !verified || _busy
+              ? null
+              : (next) {
+                  if (next.isEmpty) return;
+                  _select(next.first);
+                },
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.comfortable,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
         ),
         const SizedBox(height: 8),
-        for (final method in kChoosableSignInSecurityMethods) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: widget.dense,
-            leading: Icon(
-              active == method
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
-              color: active == method
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outline,
-            ),
-            title: Text(method.settingsLabel),
-            subtitle: Text(
-              !verified
-                  ? 'Verify your email first to turn this on'
-                  : method == SignInSecurityMethod.authenticator &&
-                          _hasAuthenticator &&
-                          _authProfile.hasLabel
-                      ? '${method.settingsSubtitle}\n'
-                          'Saved: ${_authProfile.name}'
-                          '${_authProfile.description.isNotEmpty ? ' · ${_authProfile.description}' : ''}'
-                      : method.settingsSubtitle,
-            ),
-            isThreeLine: method == SignInSecurityMethod.authenticator &&
-                _hasAuthenticator &&
-                _authProfile.hasLabel,
-            enabled: !_busy && verified,
-            onTap: _busy || !verified ? null : () => _select(method),
+        Text(
+          !verified
+              ? 'Verify your email first to turn this on.'
+              : active.settingsSubtitle,
+          style: GudGideChromeText.description(context),
+        ),
+        if (showAuthenticatorDetails) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Your authenticator',
+            style: GudGideChromeText.sectionTitle(context),
           ),
-        ],
-        if (_hasAuthenticator || _authProfile.hasLabel) ...[
-          const SizedBox(height: 4),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: widget.dense,
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Edit authenticator name'),
-            subtitle: Text(
-              _authProfile.hasLabel
-                  ? [
-                      _authProfile.name,
-                      if (_authProfile.description.isNotEmpty)
-                        _authProfile.description,
-                    ].join(' · ')
-                  : 'Add a name and where the app lives',
+          const SizedBox(height: 8),
+          Material(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.phonelink_lock_outlined,
+                    size: 22,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _authProfile.hasLabel
+                              ? _authProfile.name
+                              : 'Unnamed authenticator',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _authProfile.description.isNotEmpty
+                              ? _authProfile.description
+                              : 'Add where the app lives so you can find it later.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                        ),
+                        if (_hasAuthenticator &&
+                            active != SignInSecurityMethod.authenticator) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Still set up — switch Method to Authenticator to use it again.',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: scheme.primary,
+                                ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit name and description',
+                    onPressed: _busy ? null : _editAuthenticatorLabels,
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                  ),
+                ],
+              ),
             ),
-            enabled: !_busy,
-            onTap: _busy ? null : _editAuthenticatorLabels,
           ),
         ],
         if (_busy)
           const Padding(
-            padding: EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: 12),
             child: LinearProgressIndicator(minHeight: 2),
           ),
       ],

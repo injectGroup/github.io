@@ -184,8 +184,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Settings',
                 storageKey: 'settings_intro',
                 child: const Text(
-                  'Change anytime — Guide details, appearance, alerts, AI, '
-                  'and sign-in security.',
+                  'Change anytime — Guide, appearance, alerts, AI, sign-in, '
+                  'and extra security.',
                 ),
               ),
               AppSectionCard(
@@ -515,7 +515,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               AppSectionCard(
-                title: 'Sign-in and security',
+                title: 'Sign-in',
                 child: Column(
                   children: [
                     ListTile(
@@ -531,7 +531,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () =>
                           ChangeEmailScreen.open(context, session: session),
                     ),
-                    SignInSecurityMethodSection(session: session),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Password'),
@@ -541,12 +540,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context,
                         session: session,
                       ),
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Full legal name'),
-                      subtitle: Text(_nameStatus()),
-                      trailing: const AppIcon(GudgideIcon.lock),
                     ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -563,6 +556,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             )
                           : const AppIcon(GudgideIcon.chevronRight),
                       onTap: _forgettingDevice ? null : _forgetThisDevice,
+                    ),
+                  ],
+                ),
+              ),
+              AppSectionCard(
+                title: 'Extra security',
+                child: SignInSecurityMethodSection(session: session),
+              ),
+              AppSectionCard(
+                title: 'Account',
+                bottomPadding: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Full legal name'),
+                      subtitle: Text(_nameStatus()),
+                      trailing: const AppIcon(GudgideIcon.lock),
                     ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -581,15 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   )}',
                       ),
                     ),
-                  ],
-                ),
-              ),
-              AppSectionCard(
-                title: 'Account',
-                bottomPadding: 14,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+                    const SizedBox(height: 8),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       switchInCurve: Curves.easeOut,
