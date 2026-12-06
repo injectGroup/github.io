@@ -207,12 +207,31 @@ class _SignInSecurityMethodSectionState
     }
   }
 
+  /// Password reauth; if authenticator MFA is enrolled, ask for that code too.
+  Future<void> _reauthenticateWithMfa(String password) async {
+    try {
+      await _security.reauthenticate(password);
+    } on AdminMfaChallengeException catch (challenge) {
+      if (!mounted) throw _Cancelled();
+      final code = await _askOtpCode(
+        title: 'Confirm authenticator',
+        helper: 'Enter the 6-digit code from your authenticator to confirm '
+            'this security change.',
+      );
+      if (code == null) throw _Cancelled();
+      await _security.completeReauthWithAuthenticator(
+        challenge: challenge,
+        oneTimePassword: code,
+      );
+    }
+  }
+
   Future<void> _enableEmailOtp({required SignInSecurityMethod from}) async {
     final password = await _askPassword(
       helper: 'Required before we email a confirmation code.',
     );
     if (password == null) throw _Cancelled();
-    await _security.reauthenticate(password);
+    await _reauthenticateWithMfa(password);
 
     final previousMethod = from;
     session.setEmailLoginOtpEnabled(true);
@@ -238,10 +257,7 @@ class _SignInSecurityMethodSectionState
         await _security.persistMethod(session, previousMethod);
         throw StateError('email_otp_confirm_failed');
       }
-      await _security.finalizeEmailOtpAfterVerifiedCode(
-        session: session,
-        password: password,
-      );
+      await _security.finalizeEmailOtpAfterVerifiedCode(session: session);
     } catch (e) {
       if (e is! _Cancelled) {
         session.setSignInSecurityMethod(previousMethod);
@@ -264,10 +280,10 @@ class _SignInSecurityMethodSectionState
     if (password == null) throw _Cancelled();
 
     if (_hasAuthenticator) {
-      await _security.reactivateAuthenticator(
-        session: session,
-        password: password,
-      );
+      await _reauthenticateWithMfa(password);
+      final enrolled = await _security.hasAuthenticatorEnrolled();
+      if (!enrolled) throw StateError('authenticator_not_enrolled');
+      await _security.persistMethod(session, SignInSecurityMethod.authenticator);
       return;
     }
 
@@ -318,6 +334,10 @@ class _SignInSecurityMethodSectionState
     }
     if (raw.contains('authenticator_not_enrolled')) {
       return 'No authenticator is enrolled yet. Set one up to continue.';
+    }
+    if (raw.contains('second-factor-required') ||
+        raw.contains('SECOND_FACTOR_REQUIRED')) {
+      return 'Confirm with your authenticator code to finish this change.';
     }
     if (raw.contains('invalid-verification-code')) {
       return 'That authenticator code was wrong. Previous security kept.';

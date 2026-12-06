@@ -30,6 +30,9 @@ class SignInSecurityService {
   }
 
   /// Reauthenticates with the account password (required before switch/enroll).
+  ///
+  /// Throws [AdminMfaChallengeException] when Auth MFA is enrolled — callers
+  /// must complete the authenticator challenge, then continue.
   Future<void> reauthenticate(String password) async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('not_signed_in');
@@ -39,7 +42,27 @@ class SignInSecurityService {
       email: email,
       password: password,
     );
-    await user.reauthenticateWithCredential(credential);
+    try {
+      await user.reauthenticateWithCredential(credential);
+    } on FirebaseAuthMultiFactorException catch (e) {
+      // Why: enrolled authenticator blocks password-only reauth on switch.
+      throw AdminMfaChallengeException(
+        resolver: e.resolver,
+        email: email.toLowerCase(),
+        password: password,
+      );
+    }
+  }
+
+  /// Completes [reauthenticate] after [AdminMfaChallengeException].
+  Future<void> completeReauthWithAuthenticator({
+    required AdminMfaChallengeException challenge,
+    required String oneTimePassword,
+  }) async {
+    await _mfa.resolveTotpSignIn(
+      resolver: challenge.resolver,
+      oneTimePassword: oneTimePassword,
+    );
   }
 
   Future<bool> hasAuthenticatorEnrolled() => _mfa.hasEnrolledFactors();
@@ -139,13 +162,11 @@ class SignInSecurityService {
 
   /// Enables Email OTP after the caller verified a fresh login code.
   ///
-  /// Why: does **not** unenroll Auth TOTP — authenticator stays set up so the
-  /// user can switch back with confirm only.
+  /// Caller must already have completed password (+ authenticator if enrolled)
+  /// reauth. Does **not** unenroll Auth TOTP — authenticator stays set up.
   Future<void> finalizeEmailOtpAfterVerifiedCode({
     required SessionState session,
-    required String password,
   }) async {
-    await reauthenticate(password);
     final previous = activeMethod(session);
     try {
       await persistMethod(session, SignInSecurityMethod.emailOtp);
