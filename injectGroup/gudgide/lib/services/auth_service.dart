@@ -10,6 +10,7 @@ import 'package:gudgide/core/deletion_survey.dart';
 import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
@@ -207,6 +208,9 @@ class FakeAccountAuth implements AccountAuthClient {
         email: key,
         emailVerified: verified,
         emailLoginOtpEnabled: loginOtpOn,
+        signInSecurityMethod: loginOtpOn
+            ? SignInSecurityMethod.emailOtp
+            : SignInSecurityMethod.none,
         fullLegalName: existingName.isNotEmpty ? existingName : 'Returning User',
       ),
     );
@@ -499,9 +503,10 @@ class AuthService implements AccountAuthClient {
       await cancelAccountDeletion(session);
     }
 
-    // Why: opt-in login email OTP — password succeeded but shell waits on code.
+    // Why: Email OTP method — password succeeded but shell waits on code.
+    // Authenticator MFA already resolved above via AdminMfaChallengeException.
     // Cold-start restore skips this (trusted session); only password sign-in.
-    if (session.profile.emailLoginOtpEnabled &&
+    if (session.profile.wantsLoginEmailOtp &&
         session.profile.emailVerified &&
         session.onboardingComplete) {
       session.beginLoginOtpChallenge();
@@ -742,6 +747,7 @@ class AuthService implements AccountAuthClient {
     }
     await _db.collection('users').doc(uid).set({
       'emailLoginOtpEnabled': session.profile.emailLoginOtpEnabled,
+      'signInSecurityMethod': session.profile.signInSecurityMethod.name,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

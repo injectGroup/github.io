@@ -2415,7 +2415,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final email = widget.session.profile.email;
     final verified = widget.session.profile.emailVerified;
     final loginOtpRequired = widget.session.loginOtpPending ||
-        (verified && widget.session.profile.emailLoginOtpEnabled);
+        (verified && widget.session.profile.wantsLoginEmailOtp);
     if (widget.session.deletionCancelledThisSession && mounted) {
       widget.session.deletionCancelledThisSession = false;
       TopNoticeMessenger.of(context).showSnackBar(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -658,6 +659,18 @@ class SessionState extends ChangeNotifier {
 
   void setEmailLoginOtpEnabled(bool value) {
     profile.emailLoginOtpEnabled = value;
+    // Why: keep method + legacy flag aligned when Settings toggles OTP.
+    if (value) {
+      profile.signInSecurityMethod = SignInSecurityMethod.emailOtp;
+    } else if (profile.signInSecurityMethod == SignInSecurityMethod.emailOtp) {
+      profile.signInSecurityMethod = SignInSecurityMethod.none;
+    }
+    notifyListeners();
+  }
+
+  void setSignInSecurityMethod(SignInSecurityMethod method) {
+    profile.signInSecurityMethod = method;
+    profile.emailLoginOtpEnabled = method == SignInSecurityMethod.emailOtp;
     notifyListeners();
   }
 

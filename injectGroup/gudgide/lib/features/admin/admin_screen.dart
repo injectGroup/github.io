@@ -131,7 +131,9 @@ class _AdminScreenState extends State<AdminScreen> {
       }
       return;
     }
-    final enrolled = await _mfa.hasEnrolledFactors();
+    // Why: staff may choose Email OTP instead of authenticator — either counts.
+    final enrolled = widget.session.profile.wantsLoginEmailOtp ||
+        await _mfa.hasEnrolledFactors();
     var trainingOk = true;
     // Why: super admin may use the dashboard without System onboarding.
     if (!_isSuper) {

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/phone_dial.dart';
+import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/services/companion_router.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 
@@ -117,6 +118,7 @@ class UserProfile {
     this.notificationVibrationEnabled = true,
     this.aiAppAgencyEnabled = true,
     this.emailLoginOtpEnabled = false,
+    this.signInSecurityMethod = SignInSecurityMethod.none,
     this.messageNotificationSoundId = 'tide',
     this.systemNotificationSoundId = 'haze',
     this.staffJobTitle = '',
@@ -219,9 +221,25 @@ class UserProfile {
   bool aiAppAgencyEnabled;
 
   /// When true, password sign-in also requires a 6-digit email confirmation
-  /// code (Settings → Sign-in and security). Opt-in; registration OTP stays
-  /// mandatory either way. Transactional — ignores [emailNotificationsEnabled].
+  /// code (Settings → Sign-in and security). Derived from
+  /// [signInSecurityMethod] == emailOtp for new writes; kept for older clients.
+  /// Registration OTP stays mandatory either way. Transactional — ignores
+  /// [emailNotificationsEnabled].
   bool emailLoginOtpEnabled;
+
+  /// Active either/or extra sign-in step (Email OTP or authenticator).
+  SignInSecurityMethod signInSecurityMethod;
+
+  /// True when returning password sign-in should email a login code.
+  bool get wantsLoginEmailOtp {
+    if (signInSecurityMethod == SignInSecurityMethod.emailOtp) return true;
+    // Legacy profiles before signInSecurityMethod existed.
+    if (signInSecurityMethod == SignInSecurityMethod.none &&
+        emailLoginOtpEnabled) {
+      return true;
+    }
+    return false;
+  }
 
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;
@@ -503,6 +521,7 @@ class UserProfile {
     'systemNotificationSoundId': systemNotificationSoundId,
     'aiAppAgencyEnabled': aiAppAgencyEnabled,
     'emailLoginOtpEnabled': emailLoginOtpEnabled,
+    'signInSecurityMethod': signInSecurityMethod.firestoreValue,
     'staffJobTitle': staffJobTitle,
     'staffDepartment': staffDepartment,
     'staffDepartmentId': staffDepartmentId,
@@ -608,6 +627,11 @@ class UserProfile {
       aiAppAgencyEnabled: data['aiAppAgencyEnabled'] != false,
       // Why: missing field = opt-out so existing members are not surprised.
       emailLoginOtpEnabled: data['emailLoginOtpEnabled'] == true,
+      signInSecurityMethod: resolveSignInSecurityMethod(
+        stored: data['signInSecurityMethod'] as String?,
+        emailLoginOtpEnabled: data['emailLoginOtpEnabled'] == true,
+        mfaEnrolledMarker: data['mfaEnrolledAt'] != null,
+      ),
       messageNotificationSoundId:
           (data['messageNotificationSoundId'] as String?)?.trim().isNotEmpty ==
                   true
@@ -693,6 +717,7 @@ class UserProfile {
     bool? notificationVibrationEnabled,
     bool? aiAppAgencyEnabled,
     bool? emailLoginOtpEnabled,
+    SignInSecurityMethod? signInSecurityMethod,
     String? messageNotificationSoundId,
     String? systemNotificationSoundId,
     String? staffJobTitle,
@@ -750,6 +775,8 @@ class UserProfile {
           this.notificationVibrationEnabled,
       aiAppAgencyEnabled: aiAppAgencyEnabled ?? this.aiAppAgencyEnabled,
       emailLoginOtpEnabled: emailLoginOtpEnabled ?? this.emailLoginOtpEnabled,
+      signInSecurityMethod:
+          signInSecurityMethod ?? this.signInSecurityMethod,
       messageNotificationSoundId:
           messageNotificationSoundId ?? this.messageNotificationSoundId,
       systemNotificationSoundId:

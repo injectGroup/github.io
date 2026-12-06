@@ -717,18 +717,41 @@ async function stripExpiredPrivileges(db) {
 }
 
 /**
- * Require a real Auth second factor on the ID token (TOTP / MFA).
+ * Require a second sign-in step: Firebase Auth MFA claim, or a short-lived
+ * staff Email OTP trust stamped after verifyLoginOtp when method is emailOtp.
  * Soft mfaSessionOkUntil is no longer accepted.
  */
-function requireAuthSecondFactor(request, message) {
+async function requireAuthSecondFactor(db, request, message) {
   const token = request.auth?.token || {};
   const firebaseClaim = token.firebase || {};
   const secondFactor = firebaseClaim.sign_in_second_factor;
   if (secondFactor) return;
+
+  const uid = request.auth?.uid;
+  if (uid && db) {
+    const snap = await db.collection("users").doc(uid).get();
+    const data = snap.exists ? snap.data() || {} : {};
+    const method =
+      data.signInSecurityMethod ||
+      (data.emailLoginOtpEnabled === true ? "emailOtp" : "");
+    const until = data.staffSecondStepOkUntil;
+    let untilMs = 0;
+    if (until && typeof until.toMillis === "function") {
+      untilMs = until.toMillis();
+    } else if (typeof until === "number") {
+      untilMs = until;
+    } else if (until && typeof until._seconds === "number") {
+      untilMs = until._seconds * 1000;
+    }
+    if (method === "emailOtp" && untilMs > Date.now()) {
+      return;
+    }
+  }
+
   throw new HttpsError(
     "failed-precondition",
     message ||
-      "Sign in with a second factor (authenticator / passkey) before this action"
+      "Sign in with a second factor (authenticator / email code) before this action"
   );
 }
 
@@ -738,7 +761,8 @@ function requireAuthSecondFactor(request, message) {
 async function requireSuperAdminMfa(db, request, actorUid) {
   const roles = await loadRoles(db, actorUid);
   if (!roles.includes("superAdmin")) return;
-  requireAuthSecondFactor(
+  await requireAuthSecondFactor(
+    db,
     request,
     "Super admin must enroll and use MFA before this action"
   );
@@ -757,7 +781,8 @@ async function requireStaffPiiMfa(db, request, actorUid) {
     hasPriv(privileges, "customerContactPii") ||
     hasPriv(privileges, "customerIdentityPii");
   if (!needs) return;
-  requireAuthSecondFactor(
+  await requireAuthSecondFactor(
+    db,
     request,
     "Staff must use MFA before viewing customer contact or identity details"
   );

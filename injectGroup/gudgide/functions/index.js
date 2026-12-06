@@ -2685,7 +2685,10 @@ exports.sendLoginOtp = onCall(
     const uid = request.auth.uid;
     const userSnap = await db.collection("users").doc(uid).get();
     const userData = userSnap.exists ? userSnap.data() || {} : {};
-    if (userData.emailLoginOtpEnabled !== true) {
+    const method =
+      userData.signInSecurityMethod ||
+      (userData.emailLoginOtpEnabled === true ? "emailOtp" : "");
+    if (method !== "emailOtp" && userData.emailLoginOtpEnabled !== true) {
       throw new HttpsError(
         "failed-precondition",
         "login_otp_not_enabled"
@@ -2792,6 +2795,35 @@ exports.verifyLoginOtp = onCall(async (request) => {
     return { verified: false, reason: "mismatch" };
   }
   await db.collection("emailOtps").doc(uid).delete();
+
+  // Why: staff/superAdmin who chose Email OTP need a server second-step trust
+  // so privileged Admin callables accept them without Auth TOTP.
+  try {
+    const userSnap = await db.collection("users").doc(uid).get();
+    const userData = userSnap.exists ? userSnap.data() || {} : {};
+    const method =
+      userData.signInSecurityMethod ||
+      (userData.emailLoginOtpEnabled === true ? "emailOtp" : "");
+    const roles = Array.isArray(userData.roles) ? userData.roles : [];
+    const isStaff =
+      roles.includes("staff") || roles.includes("superAdmin");
+    if (method === "emailOtp" && isStaff) {
+      const okUntil = Timestamp.fromMillis(Date.now() + 12 * 60 * 60 * 1000);
+      await db.collection("users").doc(uid).set(
+        {
+          staffSecondStepOkUntil: okUntil,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+  } catch (e) {
+    console.warn(
+      "verify_login_otp_staff_trust_failed",
+      e?.message || String(e)
+    );
+  }
+
   return { verified: true };
 });
 

@@ -30,6 +30,7 @@ import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:gudgide/widgets/sign_in_security_method_section.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Account, guide, appearance, privacy, and security settings.
@@ -530,20 +531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () =>
                           ChangeEmailScreen.open(context, session: session),
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Email sign-in confirmation'),
-                      subtitle: Text(
-                        session.profile.emailVerified
-                            ? 'Require a 6-digit code emailed to you after '
-                                'your password'
-                            : 'Verify your email first to turn this on',
-                      ),
-                      value: session.profile.emailLoginOtpEnabled,
-                      onChanged: !session.profile.emailVerified
-                          ? null
-                          : (on) => _saveEmailLoginOtpSwitch(on),
-                    ),
+                    SignInSecurityMethodSection(session: session),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Password'),
@@ -725,26 +713,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save AI app help. Try again.'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _saveEmailLoginOtpSwitch(bool enabled) async {
-    if (!session.profile.emailVerified) return;
-    final previous = session.profile.emailLoginOtpEnabled;
-    session.setEmailLoginOtpEnabled(enabled);
-    try {
-      await AuthService().persistEmailLoginOtpPref(session);
-    } catch (e) {
-      debugPrint('settings_email_login_otp_save_failed: ${e.runtimeType}');
-      session.setEmailLoginOtpEnabled(previous);
-      if (!mounted) return;
-      TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not save email sign-in confirmation. Try again.',
-          ),
         ),
       );
     }

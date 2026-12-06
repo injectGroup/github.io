@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/admin_security_policy.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -9,6 +9,7 @@ import 'package:gudgide/services/admin_passkey_web.dart';
 import 'package:gudgide/services/admin_security_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/mfa_backup_codes_dialog.dart';
+import 'package:gudgide/widgets/sign_in_security_method_section.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -375,6 +376,12 @@ class _StaffSecuritySectionState extends State<StaffSecuritySection> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
+              const SizedBox(height: 14),
+              SignInSecurityMethodSection(
+                session: widget.session,
+                dense: true,
+                onChanged: _reload,
+              ),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 8,
