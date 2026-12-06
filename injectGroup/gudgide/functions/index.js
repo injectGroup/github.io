@@ -181,6 +181,7 @@ const {
   createUserNotification,
   markNotificationsRead,
   deleteNotifications,
+  clearUserNotificationsBySource,
 } = require("./lib/notifications");
 const {
   applyStrike,
@@ -3833,6 +3834,13 @@ exports.auditJourneyTask = onCall(
     });
 
     if (audit.freeze) {
+      // Why: freeze replaces revise — drop the older actionable alert so the
+      // gold strip does not keep a stale "needs revision" row.
+      await clearUserNotificationsBySource(db, request.auth.uid, [
+        { type: "journey_task", sourceId: `journey_revise_${taskKey}` },
+      ]).catch((err) =>
+        console.warn("notif_journey_clear_revise_failed", err?.message || String(err))
+      );
       await createUserNotification(db, {
         uid: request.auth.uid,
         type: "journey_task",
@@ -3857,6 +3865,12 @@ exports.auditJourneyTask = onCall(
     }
 
     if (!audit.verified) {
+      // Why: revise replaces freeze for the same task.
+      await clearUserNotificationsBySource(db, request.auth.uid, [
+        { type: "journey_task", sourceId: `journey_freeze_${taskKey}` },
+      ]).catch((err) =>
+        console.warn("notif_journey_clear_freeze_failed", err?.message || String(err))
+      );
       await createUserNotification(db, {
         uid: request.auth.uid,
         type: "journey_task",
@@ -3875,6 +3889,15 @@ exports.auditJourneyTask = onCall(
         feedback: audit.feedback,
       };
     }
+
+    // Why: task is done — remove revise/freeze alerts even if the member never
+    // opened the notification window (gold strip must drop those rows).
+    await clearUserNotificationsBySource(db, request.auth.uid, [
+      { type: "journey_task", sourceId: `journey_revise_${taskKey}` },
+      { type: "journey_task", sourceId: `journey_freeze_${taskKey}` },
+    ]).catch((err) =>
+      console.warn("notif_journey_clear_actionable_failed", err?.message || String(err))
+    );
 
     // Why: keep verify feedback short — no Path A GOV.UK / payment disclaimer
     // chrome on the Journey sheet (Progress → companion only).

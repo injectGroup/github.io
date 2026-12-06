@@ -57,7 +57,12 @@ Room activity (Lounge / Journey posts) is **not** an inbox type — see [chat-un
 | --- | --- |
 | `createUserNotification` | Shared helper — honour `notificationsEnabled`, idempotent `type+sourceId`, bump meta |
 | `markNotificationsRead` | Callable — mark ids or all; decrement `unreadCount` |
+| `clearUserNotificationsBySource` | Server helper — delete by `type+sourceId` (stable ids) + recount unread |
 | Emitters | Journey audit, dossier invite create, Workspace rebuild (missed / falling behind), peer reputation, HITL open |
+
+### Clear-on-done (Journey task alerts)
+
+`journey_task` revise / freeze rows are **actionable**. When `auditJourneyTask` verifies the same task (or replaces revise↔freeze), Functions deletes the obsolete sourceIds so the gold strip / badge drop **without** the member opening the notification window. The success “Journey task verified” row is still created as a separate alert.
 
 ## OS bridge (process-alive)
 

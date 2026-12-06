@@ -270,6 +270,33 @@ async function deleteNotifications(db, uid, opts = {}) {
 }
 
 /**
+ * Delete inbox rows by type + sourceId (stable deterministic ids).
+ * Why: when a Journey task is done, obsolete revise/freeze alerts must leave
+ * the gold strip without the member opening the notification window.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string} uid
+ * @param {Array<{ type: string, sourceId: string }>} entries
+ */
+async function clearUserNotificationsBySource(db, uid, entries) {
+  const owner = String(uid || "").trim();
+  if (!owner) {
+    return { ok: false, error: "uid_required" };
+  }
+  const list = Array.isArray(entries) ? entries : [];
+  const ids = [];
+  for (const entry of list) {
+    const type = String(entry?.type || "").trim();
+    const sourceId = String(entry?.sourceId || "").trim();
+    if (!type || !sourceId) continue;
+    ids.push(stableNotificationId(type, sourceId));
+  }
+  if (!ids.length) {
+    return { ok: true, deleted: 0 };
+  }
+  return deleteNotifications(db, owner, { ids });
+}
+
+/**
  * Count unread inbox rows (readAt == null), capped for badge safety.
  * @param {FirebaseFirestore.CollectionReference} col
  */
@@ -283,6 +310,8 @@ module.exports = {
   sanitizeNotificationTarget,
   markNotificationsRead,
   deleteNotifications,
+  clearUserNotificationsBySource,
+  stableNotificationId,
   countUnreadNotifications,
   SCHEMA_VERSION,
 };
