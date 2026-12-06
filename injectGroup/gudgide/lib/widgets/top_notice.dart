@@ -1,6 +1,21 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Action chip rendered inside a top notice (package-local — not Flutter/material_ui
+/// [SnackBarAction], so both Material libraries can feed [TopNoticeMessenger]).
+@immutable
+class TopNoticeAction {
+  const TopNoticeAction({
+    required this.label,
+    required this.onPressed,
+    this.textColor,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final Color? textColor;
+}
 
 /// One notice waiting to be shown at the top of the screen.
 @immutable
@@ -16,7 +31,7 @@ class TopNoticeEntry {
   final int id;
   final Widget content;
   final Duration duration;
-  final SnackBarAction? action;
+  final TopNoticeAction? action;
   final Color? backgroundColor;
 }
 
@@ -26,6 +41,11 @@ class TopNoticeEntry {
 /// liquid-glass nav bar covers them, so members never saw confirmations or
 /// errors. This is a drop-in for `ScaffoldMessenger` — call sites keep passing
 /// a [SnackBar] so copy, duration and action stay declared where they were.
+///
+/// Why [Object] for [showSnackBar]: Flutter currently ships two Material libraries
+/// (`package:flutter/material.dart` and `package:material_ui`) with distinct
+/// `SnackBar` types. Call sites use either import; we only read content / duration /
+/// action / backgroundColor at this boundary.
 ///
 /// One notice at a time: a new one replaces the current one, which keeps a
 /// burst of taps (for example reactions) from queuing stale messages.
@@ -43,13 +63,14 @@ class TopNoticeMessenger extends ChangeNotifier {
 
   TopNoticeEntry? get current => _current;
 
-  void showSnackBar(SnackBar snackBar) {
+  void showSnackBar(Object snackBar) {
+    final fields = _snackBarFields(snackBar);
     _current = TopNoticeEntry(
       id: ++_seq,
-      content: snackBar.content,
-      duration: snackBar.duration,
-      action: snackBar.action,
-      backgroundColor: snackBar.backgroundColor,
+      content: fields.content,
+      duration: fields.duration,
+      action: fields.action,
+      backgroundColor: fields.backgroundColor,
     );
     notifyListeners();
   }
@@ -59,6 +80,36 @@ class TopNoticeMessenger extends ChangeNotifier {
     _current = null;
     notifyListeners();
   }
+}
+
+/// Reads the shared SnackBar shape from either Material package.
+({
+  Widget content,
+  Duration duration,
+  TopNoticeAction? action,
+  Color? backgroundColor,
+})
+_snackBarFields(Object snackBar) {
+  // Boundary adapter: both SnackBar types expose these getters but do not share a type.
+  // ignore: avoid_dynamic_calls
+  final dynamic bar = snackBar;
+  final Object? rawAction = bar.action;
+  TopNoticeAction? action;
+  if (rawAction != null) {
+    // ignore: avoid_dynamic_calls
+    final dynamic a = rawAction;
+    action = TopNoticeAction(
+      label: a.label as String,
+      onPressed: a.onPressed as VoidCallback,
+      textColor: a.textColor as Color?,
+    );
+  }
+  return (
+    content: bar.content as Widget,
+    duration: bar.duration as Duration,
+    action: action,
+    backgroundColor: bar.backgroundColor as Color?,
+  );
 }
 
 /// Fling speed (logical px/s, negative = upward) that counts as a dismiss swipe.
