@@ -1749,19 +1749,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _resendOtp(String aiText) async {
-    final debugCode = _awaitingLoginOtp
-        ? await _auth.sendLoginOtp(widget.session)
-        : await _auth.sendRegistrationOtp(widget.session);
-    if (!mounted) return;
-    final base = aiText.isNotEmpty
-        ? aiText
-        : 'I’ve sent a new confirmation number to '
-            '${widget.session.profile.email}.';
-    _pushAi(
-      debugCode != null && !base.contains(debugCode)
-          ? '$base (Dev preview code: $debugCode)'
-          : base,
-    );
+    try {
+      final String? debugCode;
+      if (_awaitingLoginOtp) {
+        // Why: pre-auth Email OTP keeps MFA factors enrolled — no Auth user
+        // yet, so sendLoginOtp (requires signed-in) fails with not_signed_in.
+        final preAuthPassword =
+            (widget.session.pendingLoginOtpPassword ?? '').isNotEmpty;
+        debugCode = preAuthPassword
+            ? await _auth.resendPreAuthLoginOtp(widget.session)
+            : await _auth.sendLoginOtp(widget.session);
+      } else {
+        debugCode = await _auth.sendRegistrationOtp(widget.session);
+      }
+      if (!mounted) return;
+      final base = aiText.isNotEmpty
+          ? aiText
+          : 'I’ve sent a new confirmation number to '
+              '${widget.session.profile.email}.';
+      _pushAi(
+        debugCode != null && !base.contains(debugCode)
+            ? '$base (Dev preview code: $debugCode)'
+            : base,
+      );
+    } catch (e, st) {
+      debugPrint('resend_otp_failed: $e\n$st');
+      if (!mounted) return;
+      _pushAi(
+        'I couldn’t resend the confirmation number just now. Wait a moment '
+        'and ask me to resend, or try the latest code from your inbox.',
+      );
+    }
   }
 
   /// The sign-up address was wrong: drop the unconfirmed account and re-ask for

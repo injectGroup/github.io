@@ -71,6 +71,11 @@ abstract class AccountAuthClient {
   /// Emails a sign-in confirmation number when login email OTP is enabled.
   Future<String?> sendLoginOtp(SessionState session);
 
+  /// Re-sends login OTP while still signed out (Auth MFA factors enrolled).
+  ///
+  /// Uses [SessionState.pendingLoginOtpPassword] + [beginEmailLoginOtpSignIn].
+  Future<String?> resendPreAuthLoginOtp(SessionState session);
+
   /// Confirms the login email code and clears [SessionState.loginOtpPending].
   Future<bool> verifyLoginOtp({
     required SessionState session,
@@ -298,6 +303,12 @@ class FakeAccountAuth implements AccountAuthClient {
 
   @override
   Future<String?> sendLoginOtp(SessionState session) async {
+    session.setPendingDebugOtp(debugOtp);
+    return debugOtp;
+  }
+
+  @override
+  Future<String?> resendPreAuthLoginOtp(SessionState session) async {
     session.setPendingDebugOtp(debugOtp);
     return debugOtp;
   }
@@ -736,6 +747,39 @@ class AuthService implements AccountAuthClient {
         session.setPendingDebugOtp(code);
         return code;
       }
+      rethrow;
+    }
+  }
+
+  /// Pre-auth resend when MFA factors block password sign-in (no Auth session).
+  @override
+  Future<String?> resendPreAuthLoginOtp(SessionState session) async {
+    final password = session.pendingLoginOtpPassword;
+    final email = session.profile.email.trim().toLowerCase();
+    if (password == null || password.isEmpty || email.isEmpty) {
+      throw StateError('preauth_login_otp_unavailable');
+    }
+    try {
+      final begin = _functions.httpsCallable('beginEmailLoginOtpSignIn');
+      final result = await begin.call(<String, dynamic>{
+        'email': email,
+        'password': password,
+        'firstName': RememberedAccountStore.firstNameOf(
+          session.profile.fullLegalName,
+        ),
+      });
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final debug = data['debugCode']?.toString();
+      if (debug != null && debug.isNotEmpty) {
+        session.setPendingDebugOtp(debug);
+        return debug;
+      }
+      session.setPendingDebugOtp(null);
+      return null;
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint(
+        'resend_preauth_login_otp_failed: ${e.code} ${e.message}',
+      );
       rethrow;
     }
   }

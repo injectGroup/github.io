@@ -2,7 +2,8 @@
  * Branded registration confirmation email (HTML + text + CID assets).
  * Why: first OTP mail is a brand moment; plain text alone is hard to copy on mobile.
  * Pathway-aware copy (diaspora categories) + gold brand palette from GudGideColors.
- * Email clients block JS clipboard — large selectable digits + copy-icon affordance.
+ * Email clients block JS clipboard — large selectable digits + long-press tip.
+ * Why: a PNG “copy” glyph looked like a brand logo and cannot run clipboard JS.
  */
 const path = require("path");
 const fs = require("fs");
@@ -29,7 +30,6 @@ const CID = {
   // Why: a confirmation code is a security mail, so it uses the guardian hero
   // (see HERO_VARIANTS.security in brandedEmail.js), not the cube bots.
   hero: "gudgide-warriors-hero@cid",
-  copy: "gudgide-copy-icon@cid",
 };
 
 /**
@@ -153,11 +153,6 @@ function emailAttachments() {
       filename: "gudgide-email-warriors-hero.jpg",
       cid: CID.hero,
       contentType: "image/jpeg",
-    },
-    {
-      filename: "gudgide-email-copy-icon.png",
-      cid: CID.copy,
-      contentType: "image/png",
     },
   ];
   return files.map((f) => {
@@ -287,16 +282,9 @@ function buildRegistrationConfirmationEmail(opts) {
                     <p style="margin:14px 0 0 0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:44px;line-height:1;letter-spacing:0.22em;color:#ffffff;font-weight:700;-webkit-user-select:all;user-select:all;">
                       ${safeGrouped}
                     </p>
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:18px auto 0 auto;background:${GOLD.bright};border-radius:999px;">
-                      <tr>
-                        <td style="padding:10px 18px;">
-                          <img src="cid:${CID.copy}" width="18" height="18" alt="" style="vertical-align:middle;border:0;margin-right:8px;">
-                          <span style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#ffffff;font-weight:600;vertical-align:middle;">
-                            Select digits · long-press to copy · ${safeCode}
-                          </span>
-                        </td>
-                      </tr>
-                    </table>
+                    <p style="margin:18px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#ffffff;font-weight:600;">
+                      Select the digits above · long-press to copy · ${safeCode}
+                    </p>
                     <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:${GOLD.creamDeep};">
                       Expires in ${expiresMinutes} minutes · enter it in the gudgide app
                     </p>

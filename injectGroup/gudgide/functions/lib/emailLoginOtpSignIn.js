@@ -185,6 +185,25 @@ async function completeEmailLoginOtpSignIn(
   if (data.hash !== hashOtp(otp)) {
     throw new HttpsError("permission-denied", "Invalid or expired code");
   }
+
+  // Why: mint the custom token BEFORE deleting the OTP. createCustomToken
+  // needs iam.serviceAccounts.signBlob — a failure used to burn a valid code.
+  let customToken;
+  try {
+    customToken = await getAuth().createCustomToken(uid, {
+      emailLoginOtp: true,
+    });
+  } catch (err) {
+    console.error(
+      "complete_email_login_otp_custom_token_failed",
+      err?.message || String(err)
+    );
+    throw new HttpsError(
+      "internal",
+      "Could not finish email sign-in. Try again in a moment."
+    );
+  }
+
   await db.collection("emailOtps").doc(uid).delete();
 
   const roles = Array.isArray(userData.roles) ? userData.roles : [];
@@ -200,9 +219,6 @@ async function completeEmailLoginOtpSignIn(
     );
   }
 
-  const customToken = await getAuth().createCustomToken(uid, {
-    emailLoginOtp: true,
-  });
   return { ok: true, customToken, uid };
 }
 
