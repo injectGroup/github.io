@@ -12,6 +12,7 @@ import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/iap_service.dart';
 import 'package:gudgide/services/payments.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -205,190 +206,226 @@ class _PlanScreenState extends State<PlanScreen> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Text(
-                _iosStore
-                    ? 'Choose Free or gudgide Plus. Plus is an auto-renewing '
-                        'App Store subscription. Cancel any time in Settings → '
-                        'Apple ID → Subscriptions.'
-                    : 'Choose how you want to use gudgide. Plus subscriptions '
-                        'are purchased in the iOS app via the App Store. '
-                        'Corridor: ${PaymentsService.label(gateway)}.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  title: const Text('Free'),
-                  subtitle: Text(
-                    'Onboarding, Journey Stage 1, Discover directory, Community '
-                    'Lounge peer chat, general AI facts, and '
-                    '${AiAllowance.starterCredits} one-time starter AI credits '
-                    '(then human-only Lounge until Plus).',
-                  ),
-                  isThreeLine: true,
-                  trailing: _PlanActionSwap(
-                    duration: animDuration,
-                    child: isPlus
-                        ? const SizedBox.shrink(key: ValueKey('free-hidden'))
-                        : _goldCurrentButton(
-                            key: const ValueKey('free-current'),
-                          ),
-                  ),
+              AppSectionIntro(
+                title: 'Plan',
+                storageKey: 'plan_intro',
+                child: Text(
+                  _iosStore
+                      ? 'Free covers Stage 1 and starter AI. Plus unlocks the '
+                          'full Journey and monthly AI via an App Store '
+                          'subscription you can cancel any time.'
+                      : 'Plus is purchased in the iOS app via the App Store. '
+                          'Billing guidance: ${PaymentsService.label(gateway)}.',
                 ),
               ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  title: const Text('gudgide Plus'),
-                  subtitle: Text(
-                    'Journey Stages 2–7, Journey chat rooms, Community Lounge, '
-                    '${AiAllowance.plusMonthlyMessages} AI guide messages a '
-                    'month, document checks, Smart Notes and reminders · '
-                    '$priceLine',
-                  ),
-                  isThreeLine: true,
-                  trailing: _PlanActionSwap(
-                    duration: animDuration,
-                    child: isPlus
-                        ? _goldCurrentButton(
-                            key: const ValueKey('plus-current'),
-                          )
-                        : _iosStore
-                            ? FilledButton(
-                                key: const ValueKey('plus-upgrade'),
-                                onPressed: _busy ? null : _openUpgradeConfirm,
-                                child: Text(
-                                  storePrice == null
-                                      ? 'Upgrade'
-                                      : 'Upgrade · $storePrice',
-                                ),
+              AppSectionCard(
+                title: 'Your plan',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Free'),
+                      subtitle: Text(
+                        'Stage 1, Discover, Lounge, and '
+                        '${AiAllowance.starterCredits} starter AI credits.',
+                      ),
+                      isThreeLine: true,
+                      trailing: _PlanActionSwap(
+                        duration: animDuration,
+                        child: isPlus
+                            ? const SizedBox.shrink(
+                                key: ValueKey('free-hidden'),
                               )
-                            : const OutlinedButton(
-                                key: ValueKey('plus-ios-only'),
-                                onPressed: null,
-                                child: Text('iOS App Store'),
+                            : _goldCurrentButton(
+                                key: const ValueKey('free-current'),
                               ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('gudgide Plus'),
+                      subtitle: Text(
+                        'Stages 2–7, Journey chat, '
+                        '${AiAllowance.plusMonthlyMessages} AI messages / month, '
+                        'document checks, Smart Notes · $priceLine',
+                      ),
+                      isThreeLine: true,
+                      trailing: _PlanActionSwap(
+                        duration: animDuration,
+                        child: isPlus
+                            ? _goldCurrentButton(
+                                key: const ValueKey('plus-current'),
+                              )
+                            : _iosStore
+                                ? FilledButton(
+                                    key: const ValueKey('plus-upgrade'),
+                                    onPressed:
+                                        _busy ? null : _openUpgradeConfirm,
+                                    child: Text(
+                                      storePrice == null
+                                          ? 'Upgrade'
+                                          : 'Upgrade · $storePrice',
+                                    ),
+                                  )
+                                : const OutlinedButton(
+                                    key: ValueKey('plus-ios-only'),
+                                    onPressed: null,
+                                    child: Text('iOS App Store'),
+                                  ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_statusLine != null || _busy) ...[
+                const SizedBox(height: 8),
+                if (_statusLine != null)
+                  Text(
+                    _statusLine!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                   ),
+                if (_busy) ...[
+                  const SizedBox(height: 8),
+                  const LinearProgressIndicator(),
+                ],
+              ],
+              AppSectionCard(
+                title: 'AI usage',
+                child: StreamBuilder<Map<String, dynamic>?>(
+                  stream: _usage,
+                  builder: (context, snap) {
+                    final left = AiAllowance.creditsLeft(
+                      session.profile.planTier,
+                      snap.data,
+                      now: DateTime.now(),
+                    );
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        isPlus
+                            ? 'Messages left this month'
+                            : 'Starter credits left',
+                      ),
+                      trailing: Text(
+                        '$left',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    );
+                  },
                 ),
               ),
               // Why: Guideline 3.1.2 — Privacy + Terms must be reachable from
               // the subscription surface before / after purchase.
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 0,
-                children: [
-                  TextButton(
-                    onPressed: () => LegalDocumentScreen.open(
-                      context,
-                      LegalDocKind.privacy,
-                    ),
-                    child: const Text('Privacy Policy'),
-                  ),
-                  TextButton(
-                    onPressed: () => LegalDocumentScreen.open(
-                      context,
-                      LegalDocKind.terms,
-                    ),
-                    child: const Text('Terms of Use'),
-                  ),
-                  if (_iosStore)
-                    TextButton(
-                      onPressed: _busy ? null : _restore,
-                      child: const Text('Restore purchases'),
-                    ),
-                  if (_iosStore && isPlus)
-                    TextButton(
-                      onPressed: _openManageSubscriptions,
-                      child: const Text('Manage subscription'),
-                    ),
-                ],
-              ),
-              if (_statusLine != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _statusLine!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+              AppSectionCard(
+                title: 'Subscription',
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Privacy Policy'),
+                      trailing: const AppIcon(GudgideIcon.chevronRight),
+                      onTap: () => LegalDocumentScreen.open(
+                        context,
+                        LegalDocKind.privacy,
                       ),
-                ),
-              ],
-              if (_busy) ...[
-                const SizedBox(height: 12),
-                const LinearProgressIndicator(),
-              ],
-              const SizedBox(height: 12),
-              StreamBuilder<Map<String, dynamic>?>(
-                stream: _usage,
-                builder: (context, snap) {
-                  final left = AiAllowance.creditsLeft(
-                    session.profile.planTier,
-                    snap.data,
-                    now: DateTime.now(),
-                  );
-                  return Text(
-                    isPlus
-                        ? 'AI messages left this month: $left'
-                        : 'Starter AI credits left: $left',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  );
-                },
-              ),
-              if (FeatureFlags.advisors) ...[
-                const SizedBox(height: 24),
-                Text(
-                  'Advisor session',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Book a paid human advisor checkpoint for personalised route questions. '
-                  'This is separate from Plus.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                FilledButton.tonal(
-                  onPressed: () async {
-                    final intent = PaymentsService.createCheckoutIntent(
-                      region: session.paymentRegion,
-                      product: 'advisor_session',
-                      amountMinor:
-                          session.paymentRegion == 'UK' ? 9900 : 7500000,
-                    );
-                    await PaymentsService().reportCheckoutEvent(
-                      intent: intent,
-                      email: session.profile.email,
-                      status: 'recorded',
-                    );
-                    if (!context.mounted) return;
-                    TopNoticeMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Advisor intent ready · ${intent['currency']} ${intent['amountMinor']}. '
-                          'Team notified at team@gudgide.com.',
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Terms of Use'),
+                      trailing: const AppIcon(GudgideIcon.chevronRight),
+                      onTap: () => LegalDocumentScreen.open(
+                        context,
+                        LegalDocKind.terms,
+                      ),
+                    ),
+                    if (_iosStore) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Restore purchases'),
+                        subtitle: const Text(
+                          'Use if you already bought Plus on this Apple ID',
                         ),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
+                        onTap: _busy ? null : _restore,
                       ),
-                    );
-                  },
-                  child: const Text('Book advisor'),
+                    ],
+                    if (_iosStore && isPlus) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Manage subscription'),
+                        subtitle: const Text('Opens Apple subscription settings'),
+                        trailing: const AppIcon(GudgideIcon.chevronRight),
+                        onTap: _openManageSubscriptions,
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-              const SizedBox(height: 24),
-              Text(
-                'Billing corridor',
-                style: Theme.of(context).textTheme.titleMedium,
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  session.corridor.name == 'uk' ? 'United Kingdom' : 'Nigeria',
+              if (FeatureFlags.advisors)
+                AppSectionCard(
+                  title: 'Advisor session',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Book a paid human advisor checkpoint. Separate from Plus.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.tonal(
+                        onPressed: () async {
+                          final intent = PaymentsService.createCheckoutIntent(
+                            region: session.paymentRegion,
+                            product: 'advisor_session',
+                            amountMinor: session.paymentRegion == 'UK'
+                                ? 9900
+                                : 7500000,
+                          );
+                          await PaymentsService().reportCheckoutEvent(
+                            intent: intent,
+                            email: session.profile.email,
+                            status: 'recorded',
+                          );
+                          if (!context.mounted) return;
+                          TopNoticeMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Advisor intent ready · ${intent['currency']} '
+                                '${intent['amountMinor']}. Team notified at '
+                                'team@gudgide.com.',
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Book advisor'),
+                      ),
+                    ],
+                  ),
                 ),
-                subtitle: Text(
-                  _iosStore
-                      ? 'App Store (Apple) · ${PaymentsService.label(gateway)} guidance'
-                      : PaymentsService.label(gateway),
+              AppSectionCard(
+                title: 'Billing',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    session.corridor.name == 'uk'
+                        ? 'United Kingdom'
+                        : 'Nigeria',
+                  ),
+                  subtitle: Text(
+                    _iosStore
+                        ? 'Charged through the App Store'
+                        : PaymentsService.label(gateway),
+                  ),
                 ),
               ),
             ],
@@ -460,15 +497,18 @@ class _PlusUpgradeConfirmSheet extends StatefulWidget {
 class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
   bool _startNowAck = false;
 
+  void _toggleAck() => setState(() => _startNowAck = !_startNowAck);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Material(
-        color: theme.colorScheme.surface,
+        color: scheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
@@ -479,40 +519,92 @@ class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
             children: [
               const AppSheetHeader(
                 title: 'Upgrade to Plus',
-                subtitle: 'Confirm before App Store payment',
+                subtitle: 'Review, then continue to Apple',
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'gudgide Plus · ${widget.priceLabel}',
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Auto-renewing App Store subscription. Cancel any time in '
-                      'Settings → Apple ID → Subscriptions.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.55,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'gudgide Plus',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.priceLabel,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Auto-renews monthly through the App Store. '
+                              'Cancel any time in Settings → Apple ID → '
+                              'Subscriptions.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _startNowAck,
-                      onChanged: (v) =>
-                          setState(() => _startNowAck = v ?? false),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        'Start Plus now. I understand that if I cancel within '
-                        '14 days, any refund is reduced by the days already '
-                        'used (App Store refunds follow Apple’s policy).',
-                        style: theme.textTheme.bodySmall,
+                    const SizedBox(height: 14),
+                    Material(
+                      color: _startNowAck
+                          ? scheme.primaryContainer.withValues(alpha: 0.45)
+                          : scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.35,
+                            ),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: _toggleAck,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Checkbox(
+                                value: _startNowAck,
+                                onChanged: (_) => _toggleAck(),
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    'Start Plus now. If I cancel within 14 days, '
+                                    'any refund is reduced by days already used '
+                                    '(App Store refunds follow Apple’s policy).',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _startNowAck
                           ? () => Navigator.of(context).pop(true)
@@ -522,7 +614,26 @@ class _PlusUpgradeConfirmSheetState extends State<_PlusUpgradeConfirmSheet> {
                     const SizedBox(height: 4),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Cancel'),
+                      child: const Text('Not now'),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () => LegalDocumentScreen.open(
+                            context,
+                            LegalDocKind.privacy,
+                          ),
+                          child: const Text('Privacy'),
+                        ),
+                        TextButton(
+                          onPressed: () => LegalDocumentScreen.open(
+                            context,
+                            LegalDocKind.terms,
+                          ),
+                          child: const Text('Terms'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
