@@ -129,13 +129,15 @@ class _AppSectionIntroState extends State<AppSectionIntro> {
 class AppSectionCard extends StatelessWidget {
   const AppSectionCard({
     super.key,
-    required this.title,
+    this.title,
     required this.child,
     this.bottomPadding = 8,
     this.trailing,
   });
 
-  final String title;
+  /// Section label (Profile / Journey chrome). Null skips the title row — same
+  /// cream card, for groups that only need the card surface (e.g. Chat Lounge).
+  final String? title;
   final Widget child;
 
   /// Inner bottom inset. Profile rows with ListTiles use 8; denser blocks may use 14.
@@ -147,6 +149,8 @@ class AppSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final label = title?.trim();
+    final showTitle = label != null && label.isNotEmpty;
     // Why: ListTiles paint ink on the nearest Material — a DecoratedBox color
     // above them hid splashes and tripped Flutter's ListTile assertion.
     return Padding(
@@ -161,23 +165,34 @@ class AppSectionCard extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 14, trailing == null ? 16 : 8, bottomPadding),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            showTitle ? 14 : 10,
+            trailing == null ? 16 : 8,
+            bottomPadding,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: GudGideChromeText.sectionTitle(context),
+              if (showTitle) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: GudGideChromeText.sectionTitle(context),
+                      ),
                     ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-              const SizedBox(height: 4),
+                    ?trailing,
+                  ],
+                ),
+                const SizedBox(height: 4),
+              ] else if (trailing != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: trailing!,
+                ),
               child,
             ],
           ),

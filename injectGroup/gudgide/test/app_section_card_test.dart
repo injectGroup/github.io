@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -46,6 +46,32 @@ void main() {
     expect(material.color, scheme.surfaceContainerLowest);
     final shape = material.shape! as RoundedRectangleBorder;
     expect(shape.borderRadius, BorderRadius.circular(16));
+  });
+
+  testWidgets('AppSectionCard without title keeps card chrome only', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AppSectionCard(
+            child: Text('lounge row'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('lounge row'), findsOneWidget);
+    expect(find.text('Community Lounge'), findsNothing);
+    final material = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byType(AppSectionCard),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(material.shape, isA<RoundedRectangleBorder>());
   });
 
   testWidgets('AppSectionCard trailing sits beside the title', (tester) async {

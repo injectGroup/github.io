@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
@@ -3544,43 +3545,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     return total > 99 ? 99 : total;
   }
 
-  Widget _privateAiTile(BuildContext context) {
-    final selected = _privateAiSelected;
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected
-          ? scheme.primaryContainer.withValues(alpha: 0.45)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: () => _pick(kPrivateAiChatId),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Private AI',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w600,
-                      ),
-                ),
-              ),
-              Text(
-                'Private',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _roomTile(BuildContext context, ChatRoomInfo r) {
     final selectedId = widget.selectedId ?? widget.homeRoomId;
     final selected = !_privateAiSelected && r.id == selectedId;
@@ -3658,8 +3622,8 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    // Why: use most of the free viewport so rows fit; leave a band for
-    // composer / nav (~160) and safe insets instead of a 360px cap.
+    // Why: use most of the free viewport so section cards fit; leave a band
+    // for composer / nav (~160) and safe insets instead of a 360px cap.
     final media = MediaQuery.of(context);
     final maxHeight = (media.size.height -
             media.padding.top -
@@ -3667,46 +3631,94 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             160)
         .clamp(240.0, media.size.height * 0.78);
     final journeyUnread = _sectionUnread(journeyRooms);
+    final loungeUnread = _sectionUnread(loungeRooms);
+    final scheme = Theme.of(context).colorScheme;
+    final privateSelected = _privateAiSelected;
 
-    // Why: one AppSectionCard-surface panel (Profile UK-details look). Private
-    // AI + Lounge are plain rows; only Journey keeps a muted section title.
+    // Why: restore Profile-style AppSectionCard blocks on scaffold surface —
+    // chrome tokens alone without section cards flattened the picker by
+    // mistake. Private AI keeps its title; Lounge uses card chrome, no header.
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         shrinkWrap: true,
         children: [
-          _privateAiTile(context),
-          if (journeyRooms.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
+          AppSectionCard(
+            title: 'Private AI',
+            bottomPadding: 8,
+            trailing: Padding(
+              padding: const EdgeInsets.only(right: 8, top: 2),
+              child: Text(
+                'Private',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+            child: Material(
+              color: privateSelected
+                  ? scheme.primaryContainer.withValues(alpha: 0.45)
+                  : Colors.transparent,
+              child: InkWell(
+                onTap: () => _pick(kPrivateAiChatId),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(
-                    widget.isPlus
-                        ? 'Journey rooms'
-                        : 'Journey rooms · Plus',
-                    style: GudGideChromeText.sectionTitle(context),
+                    privateSelected ? 'Selected' : 'Tap to open',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: privateSelected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                   ),
                 ),
-                if (journeyUnread > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: _ChatUnreadPill(
-                      count: journeyUnread,
-                      compact: true,
-                    ),
-                  ),
-              ],
+              ),
             ),
-            const SizedBox(height: 4),
-            for (final r in journeyRooms) _roomTile(context, r),
-          ],
-          if (loungeRooms.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            for (final r in loungeRooms) _roomTile(context, r),
-          ],
+          ),
+          if (journeyRooms.isNotEmpty)
+            AppSectionCard(
+              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+              bottomPadding: 8,
+              trailing: journeyUnread > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: _ChatUnreadPill(
+                        count: journeyUnread,
+                        compact: true,
+                      ),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in journeyRooms) _roomTile(context, r),
+                ],
+              ),
+            ),
+          if (loungeRooms.isNotEmpty)
+            AppSectionCard(
+              // Why: no Community Lounge header — room titles already name it.
+              bottomPadding: 8,
+              trailing: loungeUnread > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: _ChatUnreadPill(
+                        count: loungeUnread,
+                        compact: true,
+                      ),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in loungeRooms) _roomTile(context, r),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -3785,7 +3797,9 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     // Why: match AppSectionCard fill/radius/border so Chat does not invent a
     // second chrome recipe for the picker shell.
     return Material(
-      color: scheme.surfaceContainerLowest,
+      // Why: closed trigger matches a section card; open list uses scaffold
+      // surface so nested AppSectionCards read like Profile UK details.
+      color: expand ? scheme.surface : scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         // Why: flush with the Chat column (edge-to-edge); soft bottom corners
         // when open so the overlay does not look like a floating inset card.
@@ -3803,17 +3817,15 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _headerRow(context, interactive: interactive),
+          ColoredBox(
+            color: scheme.surfaceContainerLowest,
+            child: _headerRow(context, interactive: interactive),
+          ),
           AnimatedSize(
             duration: _expandDuration,
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
-            child: expand
-                // Why: keep surfaceContainerLowest through the open list so the
-                // picker reads as one Profile-style section card, not a nested
-                // surface with a different background.
-                ? _expandedList(context)
-                : const SizedBox.shrink(),
+            child: expand ? _expandedList(context) : const SizedBox.shrink(),
           ),
         ],
       ),
