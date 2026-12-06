@@ -91,20 +91,20 @@ service cloud.firestore {
     }
 
     // Write if active room, stage ≥ stageMin, and (Lounge or Plus Journey),
-    // or Private AI (owner / staff). Staff may write Journey rooms for support.
+    // or Private AI (owner / staff). Journey stays purchase-Plus only — staff
+    // dual-hat does not gift Journey chat without IAP (App Store paywall).
     function canWriteChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
         || (exists(/databases/$(database)/documents/chatRooms/$(roomId))
           && chatRoomDoc(roomId).get('active', false) == true
           && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
-          && (isLoungeChatRoom(roomId) || isPlusMember() || isStaff()));
+          && (isLoungeChatRoom(roomId) || isPlusMember()));
     }
 
     // Why: Journey rooms are Plus to read as well as to post; Lounge is Free;
-    // Private AI is owner + staff. Staff may read Journey without Plus (support).
+    // Private AI is owner + staff. No staff Journey bypass — Plus = Apple IAP.
     function canReadChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
-        || isStaff()
         || (!isJourneyChatRoom(roomId) || isPlusMember());
     }
 

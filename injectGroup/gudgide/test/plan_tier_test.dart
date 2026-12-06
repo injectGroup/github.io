@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/user_profile.dart';
+import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 
 void main() {
@@ -61,18 +62,45 @@ void main() {
     expect(FeatureFlags.plusForAllUntilPayments, isFalse);
   });
 
-  test('staff can access Journey chat without Plus entitlement', () {
+  test('Journey chat follows Plus entitlement only (no staff gift)', () {
     final free = UserProfile.fromFirestore({'planTier': 'free'}, uid: 'u1');
     expect(canAccessJourneyChatRooms(free, roles: const []), isFalse);
     expect(
       canAccessJourneyChatRooms(free, roles: const ['staff']),
-      isTrue,
+      isFalse,
     );
     expect(
       canAccessJourneyChatRooms(free, roles: const ['superAdmin']),
-      isTrue,
+      isFalse,
     );
     final plus = UserProfile.fromFirestore({'planTier': 'plus'}, uid: 'u2');
     expect(canAccessJourneyChatRooms(plus, roles: const []), isTrue);
+  });
+
+  test('Free members see Stages 2–7 as locked even if previously completed', () {
+    expect(
+      effectiveJourneyStageStatus(
+        stored: JourneyStageUiStatus.completed,
+        stageId: 'stage-7',
+        isPlus: false,
+      ),
+      JourneyStageUiStatus.locked,
+    );
+    expect(
+      effectiveJourneyStageStatus(
+        stored: JourneyStageUiStatus.completed,
+        stageId: 'stage-7',
+        isPlus: true,
+      ),
+      JourneyStageUiStatus.completed,
+    );
+    expect(
+      effectiveJourneyStageStatus(
+        stored: JourneyStageUiStatus.completed,
+        stageId: 'stage-1',
+        isPlus: false,
+      ),
+      JourneyStageUiStatus.completed,
+    );
   });
 }

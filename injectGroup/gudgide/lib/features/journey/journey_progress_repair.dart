@@ -137,6 +137,11 @@ bool repairJourneyStageStatuses(
       }
       if (next == null || next.comingSoon) continue;
       if (progress.statusFor(next.id) != JourneyStageUiStatus.locked) continue;
+      // Why: Free must not advance into Stages 2–7 after Plus-for-all off —
+      // keep the next stage locked until Apple IAP grants Plus.
+      if (!journeyStageUnlockedFor(stageId: next.id, isPlus: isPlus)) {
+        continue;
+      }
       progress.stageStatus[next.id] = JourneyStageUiStatus.active;
       if (JourneyCatalog.stageById(progress.activeStageId).number <
           next.number) {

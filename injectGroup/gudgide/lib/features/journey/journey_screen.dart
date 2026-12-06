@@ -762,11 +762,18 @@ class _StageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = progress.statusFor(stage.id);
+    final storedStatus = progress.statusFor(stage.id);
+    final status = effectiveJourneyStageStatus(
+      stored: storedStatus,
+      stageId: stage.id,
+      isPlus: isPlus,
+    );
     final tasks = progress.tasksForStage(stage.id);
     // Why: "Coming soon" stages are not sold as Plus; they stay coming soon.
+    // Free also locks Stages 2–7 even when stored status is Completed (prior
+    // Plus-for-all progress stays under the hood until IAP).
     final bool planLocked =
-        status != JourneyStageUiStatus.comingSoon &&
+        storedStatus != JourneyStageUiStatus.comingSoon &&
         !journeyStageUnlockedFor(stageId: stage.id, isPlus: isPlus);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;

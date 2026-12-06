@@ -481,7 +481,7 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        // Why: staff may watch Journey unread without Plus (Chat rules parity).
+        // Why: Journey unread only when Plus (Apple IAP) — Free watches Lounge.
         final chatPlus = canAccessJourneyChatRooms(
           session.profile,
           roles: session.roles.toList(),

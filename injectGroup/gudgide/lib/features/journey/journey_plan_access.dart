@@ -15,17 +15,32 @@ const String kJourneyFreePreviewStageId = 'stage-1';
 bool isPlusMember(UserProfile profile) =>
     FeatureFlags.plusForAllUntilPayments || profile.planTier == PlanTier.plus;
 
-/// Chat Journey rooms: paid Plus, or staff/superAdmin support dual-hat.
+/// Chat Journey rooms follow paid Plus only (Apple IAP / staff plan grant).
 ///
-/// Why separate from [isPlusMember]: Plan / Journey paywall stay purchase-based;
-/// Chat rules allow staff to read/write Journey without gifting Plus entitlement.
-bool canAccessJourneyChatRooms(UserProfile profile, {required List<String> roles}) =>
-    isPlusMember(profile) ||
-    roles.contains('staff') ||
-    roles.contains('superAdmin');
+/// Why not staff dual-hat: App Store paywall requires Free → Upgrade; staff
+/// still use Lounge as peers unless their `planTier` is Plus.
+bool canAccessJourneyChatRooms(
+  UserProfile profile, {
+  required List<String> roles,
+}) =>
+    isPlusMember(profile);
 
 bool journeyStageUnlockedFor({required String stageId, required bool isPlus}) =>
     isPlus || stageId == kJourneyFreePreviewStageId;
+
+/// Effective stage pill for Free: Stages 2–7 look locked (Plus) even when the
+/// stored journey was completed during Plus-for-all.
+JourneyStageUiStatus effectiveJourneyStageStatus({
+  required JourneyStageUiStatus stored,
+  required String stageId,
+  required bool isPlus,
+}) {
+  if (stored == JourneyStageUiStatus.comingSoon) return stored;
+  if (!journeyStageUnlockedFor(stageId: stageId, isPlus: isPlus)) {
+    return JourneyStageUiStatus.locked;
+  }
+  return stored;
+}
 
 /// Legacy stuck state: Stage 3 fully verified but Stage 4 still locked and
 /// arrival was never stamped (pre–confirm-arrived curriculum).
