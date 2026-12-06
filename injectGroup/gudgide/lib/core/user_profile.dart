@@ -231,15 +231,14 @@ class UserProfile {
   SignInSecurityMethod signInSecurityMethod;
 
   /// True when returning password sign-in should email a login code.
-  bool get wantsLoginEmailOtp {
-    if (signInSecurityMethod == SignInSecurityMethod.emailOtp) return true;
-    // Legacy profiles before signInSecurityMethod existed.
-    if (signInSecurityMethod == SignInSecurityMethod.none &&
-        emailLoginOtpEnabled) {
-      return true;
-    }
-    return false;
-  }
+  ///
+  /// Unset / legacy `none` resolves to Email OTP (required extra step).
+  bool get wantsLoginEmailOtp =>
+      resolveSignInSecurityMethod(
+        stored: signInSecurityMethod.name,
+        emailLoginOtpEnabled: emailLoginOtpEnabled,
+      ) ==
+      SignInSecurityMethod.emailOtp;
 
   /// Employment title shown on the Staff ID card (Admin profile).
   String staffJobTitle;

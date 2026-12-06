@@ -2460,7 +2460,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!widget.session.loginOtpPending) {
         widget.session.beginLoginOtpChallenge();
       }
-      final debugCode = await _auth.sendLoginOtp(widget.session);
+      // Why: pre-auth Email OTP path already emailed a code while Auth MFA
+      // factors remain enrolled — do not call sendLoginOtp (needs a session).
+      final preAuthPending =
+          (widget.session.pendingLoginOtpPassword ?? '').isNotEmpty;
+      final debugCode = preAuthPending
+          ? widget.session.pendingDebugOtp
+          : await _auth.sendLoginOtp(widget.session);
       if (!mounted) return;
       setState(() {
         _awaitingLoginOtp = true;

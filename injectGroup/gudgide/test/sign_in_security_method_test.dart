@@ -38,8 +38,22 @@ void main() {
       );
     });
 
-    test('defaults to none', () {
-      expect(resolveSignInSecurityMethod(), SignInSecurityMethod.none);
+    test('unset / none defaults to required emailOtp', () {
+      expect(resolveSignInSecurityMethod(), SignInSecurityMethod.emailOtp);
+      expect(
+        resolveSignInSecurityMethod(stored: 'none'),
+        SignInSecurityMethod.emailOtp,
+      );
+    });
+  });
+
+  group('choosable methods', () {
+    test('password-only is not choosable', () {
+      expect(SignInSecurityMethod.none.isChoosable, isFalse);
+      expect(kChoosableSignInSecurityMethods, [
+        SignInSecurityMethod.emailOtp,
+        SignInSecurityMethod.authenticator,
+      ]);
     });
   });
 
@@ -49,8 +63,8 @@ void main() {
       expect(p.wantsLoginEmailOtp, isTrue);
     });
 
-    test('true for legacy flag with none method', () {
-      final p = UserProfile(emailLoginOtpEnabled: true);
+    test('true for legacy none (required default)', () {
+      final p = UserProfile();
       expect(p.wantsLoginEmailOtp, isTrue);
     });
 
@@ -60,6 +74,20 @@ void main() {
         emailLoginOtpEnabled: true,
       );
       expect(p.wantsLoginEmailOtp, isFalse);
+    });
+  });
+
+  group('AuthenticatorProfile', () {
+    test('round-trips name and description', () {
+      const p = AuthenticatorProfile(
+        name: 'iPhone',
+        description: 'Google Authenticator · home',
+        factorUid: 'abc',
+      );
+      final back = AuthenticatorProfile.fromFirestore(p.toFirestore());
+      expect(back.name, 'iPhone');
+      expect(back.description, 'Google Authenticator · home');
+      expect(back.factorUid, 'abc');
     });
   });
 

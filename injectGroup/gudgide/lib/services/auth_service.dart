@@ -452,11 +452,46 @@ class AuthService implements AccountAuthClient {
         password: password,
       );
     } on FirebaseAuthMultiFactorException catch (e) {
-      // Why: staff/superAdmin with TOTP must finish the second factor before
-      // the session loads — callers catch [AdminMfaChallengeException].
+      // Why: if Email OTP is the active method, authenticator may still be
+      // enrolled (kept on switch). Prefer the Email OTP custom-token path.
+      final normalized = email.trim().toLowerCase();
+      try {
+        final begin = _functions.httpsCallable('beginEmailLoginOtpSignIn');
+        final result = await begin.call(<String, dynamic>{
+          'email': normalized,
+          'password': password,
+          'firstName': RememberedAccountStore.firstNameOf(
+            session.profile.fullLegalName,
+          ),
+        });
+        final data = Map<String, dynamic>.from(result.data as Map);
+        session.applyProfile(
+          session.profile.copyWith(
+            email: normalized,
+            // Why: Auth MFA enrollment already required a verified email.
+            emailVerified: true,
+            emailLoginOtpEnabled: true,
+            signInSecurityMethod: SignInSecurityMethod.emailOtp,
+          ),
+        );
+        session.pendingLoginOtpPassword = password;
+        session.beginLoginOtpChallenge();
+        final debug = data['debugCode']?.toString();
+        if (debug != null && debug.isNotEmpty) {
+          session.setPendingDebugOtp(debug);
+        }
+        return;
+      } on FirebaseFunctionsException catch (fe) {
+        if (fe.code != 'failed-precondition') {
+          debugPrint(
+            'begin_email_login_otp_sign_in_failed: ${fe.code} ${fe.message}',
+          );
+        }
+        // Fall through to authenticator MFA challenge.
+      }
       throw AdminMfaChallengeException(
         resolver: e.resolver,
-        email: email.trim().toLowerCase(),
+        email: normalized,
         password: password,
       );
     }
@@ -710,17 +745,43 @@ class AuthService implements AccountAuthClient {
     final trimmed = normalizeRegistrationOtp(code);
     if (trimmed == null) return false;
 
-    final user = _auth.currentUser;
-
     // Why: beginLoginOtpChallenge only runs when onboarding was already
     // complete, so a matched code always restores the shell.
     void accept() => session.clearLoginOtpChallenge(restoreShell: true);
+
+    // Why: Auth MFA may still be enrolled while Email OTP is active — complete
+    // via custom token using the password held only for this pending challenge.
+    final pendingPassword = session.pendingLoginOtpPassword;
+    if (pendingPassword != null && pendingPassword.isNotEmpty) {
+      try {
+        final callable =
+            _functions.httpsCallable('completeEmailLoginOtpSignIn');
+        final result = await callable.call(<String, dynamic>{
+          'email': session.profile.email.trim().toLowerCase(),
+          'password': pendingPassword,
+          'code': trimmed,
+        });
+        final data = Map<String, dynamic>.from(result.data as Map);
+        final token = '${data['customToken'] ?? ''}'.trim();
+        if (token.isEmpty) return false;
+        await _auth.signInWithCustomToken(token);
+        await loadProfileInto(session);
+        accept();
+        return true;
+      } on FirebaseFunctionsException catch (e) {
+        debugPrint(
+          'complete_email_login_otp_sign_in_failed: ${e.code} ${e.message}',
+        );
+        return false;
+      }
+    }
 
     if (session.pendingDebugOtp != null && session.pendingDebugOtp == trimmed) {
       accept();
       return true;
     }
 
+    final user = _auth.currentUser;
     if (user == null) return false;
 
     try {

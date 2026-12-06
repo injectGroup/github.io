@@ -2685,10 +2685,9 @@ exports.sendLoginOtp = onCall(
     const uid = request.auth.uid;
     const userSnap = await db.collection("users").doc(uid).get();
     const userData = userSnap.exists ? userSnap.data() || {} : {};
-    const method =
-      userData.signInSecurityMethod ||
-      (userData.emailLoginOtpEnabled === true ? "emailOtp" : "");
-    if (method !== "emailOtp" && userData.emailLoginOtpEnabled !== true) {
+    const emailLoginOtpSignIn = require("./lib/emailLoginOtpSignIn");
+    const method = emailLoginOtpSignIn.resolveMethod(userData);
+    if (method !== "emailOtp") {
       throw new HttpsError(
         "failed-precondition",
         "login_otp_not_enabled"
@@ -2766,6 +2765,84 @@ exports.sendLoginOtp = onCall(
     };
   }
 );
+
+/**
+ * Pre-auth Email OTP begin — password check + send code (MFA factors may exist).
+ */
+exports.beginEmailLoginOtpSignIn = onCall(
+  {
+    secrets: [mailPass],
+    timeoutSeconds: 30,
+  },
+  async (request) => {
+    const emailLoginOtpSignIn = require("./lib/emailLoginOtpSignIn");
+    // Why: same Web API key resolution as redeemStaffMfaBackupCode.
+    const apiKey =
+      process.env.GCLOUD_PROJECT === "gudgide" ||
+      process.env.GCP_PROJECT === "gudgide"
+        ? "AIzaSyDUvFsyHJOE04lOfD37oEI7Onrw6NoyfeI"
+        : String(process.env.FIREBASE_WEB_API_KEY || "").trim();
+    const prepared = await emailLoginOtpSignIn.beginEmailLoginOtpSignIn(db, {
+      email: request.data?.email,
+      password: request.data?.password,
+      apiKey,
+      firstName: request.data?.firstName,
+    });
+
+    let emailed = false;
+    let mailError = null;
+    try {
+      const pass = mailPass.value();
+      const branded = buildLoginConfirmationEmail({
+        code: prepared.code,
+        email: prepared.email,
+        firstName: prepared.firstName,
+        expiresMinutes: prepared.expiresMinutes,
+      });
+      await sendMail({
+        mailPass: pass,
+        to: prepared.email,
+        subject: branded.subject,
+        text: branded.text,
+        html: branded.html,
+        attachments: branded.attachments,
+        bccReporting: false,
+      });
+      emailed = true;
+    } catch (err) {
+      mailError = err?.message || String(err);
+      console.error("beginEmailLoginOtpSignIn_mail_failed", mailError);
+    }
+
+    const returnCode =
+      process.env.OTP_RETURN_CODE === "true" && emailed === false;
+    return {
+      sent: true,
+      emailed,
+      method: "emailOtp",
+      ...(mailError && !emailed ? { mailError: "delivery_failed" } : {}),
+      ...(returnCode ? { debugCode: prepared.code } : {}),
+    };
+  }
+);
+
+/**
+ * Pre-auth Email OTP complete → custom token (bypasses Auth MFA challenge).
+ */
+exports.completeEmailLoginOtpSignIn = onCall(async (request) => {
+  const emailLoginOtpSignIn = require("./lib/emailLoginOtpSignIn");
+  const apiKey =
+    process.env.GCLOUD_PROJECT === "gudgide" ||
+    process.env.GCP_PROJECT === "gudgide"
+      ? "AIzaSyDUvFsyHJOE04lOfD37oEI7Onrw6NoyfeI"
+      : String(process.env.FIREBASE_WEB_API_KEY || "").trim();
+  return emailLoginOtpSignIn.completeEmailLoginOtpSignIn(db, {
+    email: request.data?.email,
+    password: request.data?.password,
+    code: request.data?.code,
+    apiKey,
+  });
+});
 
 exports.verifyLoginOtp = onCall(async (request) => {
   if (!request.auth) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/core/session_state.dart';
@@ -10,7 +12,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 /// Either/or Email OTP ↔ authenticator picker with a full confirmed switch.
 ///
-/// Used from member Settings and Staff Settings → Security.
+/// Password-only is not offered. Authenticator enrollment is kept when
+/// switching to Email OTP so return is confirm-only when factors remain.
 class SignInSecurityMethodSection extends StatefulWidget {
   const SignInSecurityMethodSection({
     super.key,
@@ -33,22 +36,44 @@ class _SignInSecurityMethodSectionState
   final _security = SignInSecurityService();
   final _auth = AuthService();
   bool _busy = false;
+  bool _hasAuthenticator = false;
+  AuthenticatorProfile _authProfile = const AuthenticatorProfile();
 
   SessionState get session => widget.session;
 
-  SignInSecurityMethod get _active =>
-      resolveSignInSecurityMethod(
+  SignInSecurityMethod get _active => resolveSignInSecurityMethod(
         stored: session.profile.signInSecurityMethod.name,
         emailLoginOtpEnabled: session.profile.emailLoginOtpEnabled,
+        hasAuthenticatorFactors: _hasAuthenticator,
       );
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshAuthenticatorState());
+  }
+
+  Future<void> _refreshAuthenticatorState() async {
+    try {
+      final enrolled = await _security.hasAuthenticatorEnrolled();
+      final profile = await _security.loadAuthenticatorProfile();
+      if (!mounted) return;
+      setState(() {
+        _hasAuthenticator = enrolled;
+        _authProfile = profile;
+      });
+    } catch (e) {
+      debugPrint('sign_in_security_refresh_failed: $e');
+    }
+  }
+
   Future<void> _select(SignInSecurityMethod next) async {
-    if (_busy) return;
+    if (_busy || !next.isChoosable) return;
     final current = _active;
     if (next == current) return;
 
-    if (next.requiresVerifiedEmail && !session.profile.emailVerified) {
-      _snack('Verify your email first to turn this on.');
+    if (!session.profile.emailVerified) {
+      _snack('Verify your email first to change sign-in security.');
       return;
     }
 
@@ -57,13 +82,12 @@ class _SignInSecurityMethodSectionState
 
     setState(() => _busy = true);
     try {
-      if (next == SignInSecurityMethod.none) {
-        await _disableAll();
-      } else if (next == SignInSecurityMethod.emailOtp) {
+      if (next == SignInSecurityMethod.emailOtp) {
         await _enableEmailOtp(from: current);
       } else {
         await _enableAuthenticator(from: current);
       }
+      await _refreshAuthenticatorState();
       widget.onChanged?.call();
       if (mounted) {
         _snack('Sign-in security updated to ${next.settingsLabel}.');
@@ -85,22 +109,26 @@ class _SignInSecurityMethodSectionState
     required SignInSecurityMethod from,
     required SignInSecurityMethod to,
   }) {
-    final switching = from != SignInSecurityMethod.none;
+    final keepAuth = from == SignInSecurityMethod.authenticator &&
+        to == SignInSecurityMethod.emailOtp;
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(switching ? 'Change sign-in security?' : 'Turn on security?'),
+        title: const Text('Change sign-in security?'),
         content: Text(
-          switching
-              ? 'You are switching from ${from.settingsLabel} to '
-                  '${to.settingsLabel}. You will confirm your password and '
-                  'finish setup for the new method before the old one is '
-                  'turned off. Cancel anytime to keep ${from.settingsLabel}.'
-              : to == SignInSecurityMethod.none
-                  ? 'Turn off the extra sign-in step? You will sign in with '
-                      'email and password only.'
-                  : 'Turn on ${to.settingsLabel}? You will confirm your '
-                      'password and complete setup before it protects sign-in.',
+          keepAuth
+              ? 'Switch to Email code? Your authenticator stays set up'
+                  '${_authProfile.hasLabel ? ' (${_authProfile.name})' : ''}'
+                  ' so you can switch back later by confirming — no new QR '
+                  'scan if it is still enrolled.'
+              : _hasAuthenticator && to == SignInSecurityMethod.authenticator
+                  ? 'Make authenticator active again? You will confirm your '
+                      'password'
+                      '${_authProfile.hasLabel ? ' for ${_authProfile.name}' : ''}'
+                      ' — no new setup needed.'
+                  : 'Switch from ${from.settingsLabel} to ${to.settingsLabel}? '
+                      'You will confirm your password and finish setup for the '
+                      'new method. Cancel anytime to keep ${from.settingsLabel}.',
         ),
         actions: [
           TextButton(
@@ -109,7 +137,7 @@ class _SignInSecurityMethodSectionState
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(switching ? 'Continue' : 'Continue'),
+            child: const Text('Continue'),
           ),
         ],
       ),
@@ -198,15 +226,91 @@ class _SignInSecurityMethodSectionState
     return result.trim();
   }
 
-  Future<void> _disableAll() async {
-    final password = await _askPassword(
-      helper: 'Required to turn off extra sign-in security.',
+  Future<({String name, String description})?> _askAuthenticatorLabels({
+    String? initialName,
+    String? initialDescription,
+  }) async {
+    final nameController =
+        TextEditingController(text: initialName ?? 'Authenticator');
+    final descController =
+        TextEditingController(text: initialDescription ?? '');
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Name this authenticator'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'e.g. iPhone Authenticator',
+                  border: OutlineInputBorder(),
+                  helperText: 'A short name you will recognise later.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descController,
+                textCapitalization: TextCapitalization.sentences,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Where it is / description',
+                  hintText: 'e.g. Google Authenticator on work phone',
+                  border: OutlineInputBorder(),
+                  helperText:
+                      'App and device so you know where the codes live.',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
     );
-    if (password == null) throw _Cancelled();
-    await _security.disableExtraSecurity(
-      session: session,
-      password: password,
+    final name = nameController.text.trim();
+    final description = descController.text.trim();
+    nameController.dispose();
+    descController.dispose();
+    if (result != true || name.length < 2) return null;
+    return (name: name, description: description);
+  }
+
+  Future<void> _editAuthenticatorLabels() async {
+    final labels = await _askAuthenticatorLabels(
+      initialName: _authProfile.name.isEmpty ? 'Authenticator' : _authProfile.name,
+      initialDescription: _authProfile.description,
     );
+    if (labels == null) return;
+    setState(() => _busy = true);
+    try {
+      final next = _authProfile.copyWith(
+        name: labels.name,
+        description: labels.description,
+      );
+      await _security.saveAuthenticatorProfile(next);
+      if (!mounted) return;
+      setState(() => _authProfile = next);
+      _snack('Authenticator label saved.');
+      widget.onChanged?.call();
+    } catch (e) {
+      if (mounted) _snack('Could not save authenticator label.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _enableEmailOtp({required SignInSecurityMethod from}) async {
@@ -216,7 +320,6 @@ class _SignInSecurityMethodSectionState
     if (password == null) throw _Cancelled();
     await _security.reauthenticate(password);
 
-    // Why: sendLoginOtp requires the pref on; set temporarily then confirm.
     final previousMethod = from;
     session.setEmailLoginOtpEnabled(true);
     try {
@@ -260,41 +363,26 @@ class _SignInSecurityMethodSectionState
     required SignInSecurityMethod from,
   }) async {
     final password = await _askPassword(
-      helper: 'Required to start authenticator enrollment.',
+      helper: _hasAuthenticator
+          ? 'Required to make your existing authenticator active again.'
+          : 'Required to start authenticator enrollment.',
     );
     if (password == null) throw _Cancelled();
 
+    if (_hasAuthenticator) {
+      await _security.reactivateAuthenticator(
+        session: session,
+        password: password,
+      );
+      return;
+    }
+
     if (!mounted) throw _Cancelled();
-    final nicknameController = TextEditingController(text: 'Authenticator');
-    final nickname = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Name this authenticator'),
-        content: TextField(
-          controller: nicknameController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'e.g. iPhone Authenticator',
-            border: OutlineInputBorder(),
-          ),
-          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, nicknameController.text.trim()),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
+    final labels = await _askAuthenticatorLabels(
+      initialName: _authProfile.name.isEmpty ? null : _authProfile.name,
+      initialDescription: _authProfile.description,
     );
-    nicknameController.dispose();
-    if (nickname == null || nickname.length < 2) throw _Cancelled();
+    if (labels == null) throw _Cancelled();
 
     final draft = await _security.beginAuthenticatorEnrollment(
       password: password,
@@ -312,7 +400,8 @@ class _SignInSecurityMethodSectionState
       session: session,
       draft: draft,
       oneTimePassword: code,
-      displayName: nickname,
+      displayName: labels.name,
+      description: labels.description,
     );
   }
 
@@ -333,6 +422,9 @@ class _SignInSecurityMethodSectionState
     if (raw.contains('email_otp_confirm_failed')) {
       return 'That email code was wrong or expired. Previous security kept.';
     }
+    if (raw.contains('authenticator_not_enrolled')) {
+      return 'No authenticator is enrolled yet. Set one up to continue.';
+    }
     if (raw.contains('invalid-verification-code')) {
       return 'That authenticator code was wrong. Previous security kept.';
     }
@@ -348,12 +440,12 @@ class _SignInSecurityMethodSectionState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Choose one extra step after your password. You can change it '
-          'later — we will ask you to confirm before switching.',
+          'An extra step after your password is required. Choose Email code '
+          'or Authenticator — you can switch later with confirmation.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        for (final method in SignInSecurityMethod.values) ...[
+        for (final method in kChoosableSignInSecurityMethods) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: widget.dense,
@@ -367,15 +459,41 @@ class _SignInSecurityMethodSectionState
             ),
             title: Text(method.settingsLabel),
             subtitle: Text(
-              !verified && method.requiresVerifiedEmail
+              !verified
                   ? 'Verify your email first to turn this on'
-                  : method.settingsSubtitle,
+                  : method == SignInSecurityMethod.authenticator &&
+                          _hasAuthenticator &&
+                          _authProfile.hasLabel
+                      ? '${method.settingsSubtitle}\n'
+                          'Saved: ${_authProfile.name}'
+                          '${_authProfile.description.isNotEmpty ? ' · ${_authProfile.description}' : ''}'
+                      : method.settingsSubtitle,
             ),
-            enabled: !_busy &&
-                (verified || !method.requiresVerifiedEmail),
-            onTap: _busy || (!verified && method.requiresVerifiedEmail)
-                ? null
-                : () => _select(method),
+            isThreeLine: method == SignInSecurityMethod.authenticator &&
+                _hasAuthenticator &&
+                _authProfile.hasLabel,
+            enabled: !_busy && verified,
+            onTap: _busy || !verified ? null : () => _select(method),
+          ),
+        ],
+        if (_hasAuthenticator || _authProfile.hasLabel) ...[
+          const SizedBox(height: 4),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: widget.dense,
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text('Edit authenticator name'),
+            subtitle: Text(
+              _authProfile.hasLabel
+                  ? [
+                      _authProfile.name,
+                      if (_authProfile.description.isNotEmpty)
+                        _authProfile.description,
+                    ].join(' · ')
+                  : 'Add a name and where the app lives',
+            ),
+            enabled: !_busy,
+            onTap: _busy ? null : _editAuthenticatorLabels,
           ),
         ],
         if (_busy)

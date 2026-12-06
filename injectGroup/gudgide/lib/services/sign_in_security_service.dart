@@ -7,8 +7,8 @@ import 'package:gudgide/services/admin_mfa_service.dart';
 
 /// Orchestrates either/or Email OTP ↔ authenticator with fail-closed switches.
 ///
-/// UI collects password + enroll confirmation; this service persists method and
-/// disables the previous factor only after the new one is confirmed.
+/// Authenticator Auth factors are **kept** when switching to Email OTP so the
+/// user can return with a confirm (no new QR) when factors still exist.
 class SignInSecurityService {
   SignInSecurityService({
     FirebaseAuth? auth,
@@ -42,17 +42,45 @@ class SignInSecurityService {
     await user.reauthenticateWithCredential(credential);
   }
 
+  Future<bool> hasAuthenticatorEnrolled() => _mfa.hasEnrolledFactors();
+
+  Future<AuthenticatorProfile> loadAuthenticatorProfile() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return const AuthenticatorProfile();
+    final snap = await _db.collection('users').doc(uid).get();
+    final data = snap.data();
+    final raw = data?['authenticatorProfile'];
+    if (raw is Map) {
+      return AuthenticatorProfile.fromFirestore(
+        Map<String, dynamic>.from(raw),
+      );
+    }
+    return const AuthenticatorProfile();
+  }
+
+  Future<void> saveAuthenticatorProfile(AuthenticatorProfile profile) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw StateError('not_signed_in');
+    await _db.collection('users').doc(uid).set({
+      'authenticatorProfile': profile.toFirestore(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   Future<void> persistMethod(
     SessionState session,
     SignInSecurityMethod method,
   ) async {
+    if (!method.isChoosable) {
+      method = SignInSecurityMethod.emailOtp;
+    }
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) throw StateError('not_signed_in');
     session.setSignInSecurityMethod(method);
     await _db.collection('users').doc(uid).set({
       'signInSecurityMethod': method.firestoreValue,
       'emailLoginOtpEnabled': method == SignInSecurityMethod.emailOtp,
-      // Why: staff Email OTP trust must not survive a switch to authenticator/none.
+      // Why: staff Email OTP trust must not survive a switch to authenticator.
       if (method != SignInSecurityMethod.emailOtp)
         'staffSecondStepOkUntil': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -66,23 +94,53 @@ class SignInSecurityService {
     return _mfa.beginTotpEnrollment(password: password);
   }
 
-  /// Confirms TOTP, then disables Email OTP and persists authenticator method.
+  /// Confirms new TOTP enrollment, saves labels, sets method to authenticator.
   Future<void> confirmAuthenticatorEnrollment({
     required SessionState session,
     required AdminTotpEnrollmentDraft draft,
     required String oneTimePassword,
-    String displayName = 'Authenticator',
+    required String displayName,
+    String description = '',
   }) async {
     await _mfa.confirmTotpEnrollment(
       draft: draft,
       oneTimePassword: oneTimePassword,
       displayName: displayName,
     );
+    String factorUid = '';
+    try {
+      final factors = await _mfa.enrolledFactors();
+      if (factors.isNotEmpty) factorUid = factors.first.uid;
+    } catch (e) {
+      debugPrint('sign_in_security_factor_uid_failed: $e');
+    }
+    await saveAuthenticatorProfile(
+      AuthenticatorProfile(
+        name: displayName,
+        description: description,
+        factorUid: factorUid,
+      ),
+    );
     await persistMethod(session, SignInSecurityMethod.authenticator);
   }
 
-  /// Enables Email OTP when the caller already verified a fresh login code
-  /// (UI flow: send → enter code → call this). Unenrolls TOTP after success.
+  /// Reactivates an already-enrolled authenticator (no new QR).
+  Future<void> reactivateAuthenticator({
+    required SessionState session,
+    required String password,
+  }) async {
+    await reauthenticate(password);
+    final enrolled = await hasAuthenticatorEnrolled();
+    if (!enrolled) {
+      throw StateError('authenticator_not_enrolled');
+    }
+    await persistMethod(session, SignInSecurityMethod.authenticator);
+  }
+
+  /// Enables Email OTP after the caller verified a fresh login code.
+  ///
+  /// Why: does **not** unenroll Auth TOTP — authenticator stays set up so the
+  /// user can switch back with confirm only.
   Future<void> finalizeEmailOtpAfterVerifiedCode({
     required SessionState session,
     required String password,
@@ -90,43 +148,12 @@ class SignInSecurityService {
     await reauthenticate(password);
     final previous = activeMethod(session);
     try {
-      await _unenrollAllTotpFactors();
       await persistMethod(session, SignInSecurityMethod.emailOtp);
     } catch (e) {
       debugPrint('sign_in_security_finalize_email_otp_failed: $e');
       session.setSignInSecurityMethod(previous);
       await persistMethod(session, previous);
       rethrow;
-    }
-  }
-
-  /// Turns security off (password only) after password confirm + dialog.
-  Future<void> disableExtraSecurity({
-    required SessionState session,
-    required String password,
-  }) async {
-    await reauthenticate(password);
-    final previous = activeMethod(session);
-    try {
-      await _unenrollAllTotpFactors();
-      await persistMethod(session, SignInSecurityMethod.none);
-    } catch (e) {
-      debugPrint('sign_in_security_disable_failed: $e');
-      session.setSignInSecurityMethod(previous);
-      await persistMethod(session, previous);
-      rethrow;
-    }
-  }
-
-  Future<void> _unenrollAllTotpFactors() async {
-    final factors = await _mfa.enrolledFactors();
-    for (final f in factors) {
-      try {
-        await _mfa.unenrollFactor(f);
-      } catch (e) {
-        debugPrint('sign_in_security_unenroll_failed: $e');
-        rethrow;
-      }
     }
   }
 }

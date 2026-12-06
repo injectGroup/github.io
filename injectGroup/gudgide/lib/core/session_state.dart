@@ -130,6 +130,11 @@ class SessionState extends ChangeNotifier {
   /// the emailed login code has not been confirmed yet. Blocks the shell.
   bool loginOtpPending = false;
 
+  /// Password held only while [loginOtpPending] uses the pre-auth Email OTP
+  /// custom-token path (Auth MFA factors may still be enrolled). Cleared after
+  /// verify or cancel — never persisted.
+  String? pendingLoginOtpPassword;
+
   bool get canJoinCommunityChat =>
       identityLevel >= 100 && !banned && !vpnLocked;
 
@@ -310,6 +315,7 @@ class SessionState extends ChangeNotifier {
     registrationFlowStarted = false;
     profileRegistrationNudgeShown = false;
     pendingDebugOtp = null;
+    pendingLoginOtpPassword = null;
     loginOtpPending = false;
     accountStatus = null;
     deletionCancelledThisSession = false;
@@ -327,6 +333,7 @@ class SessionState extends ChangeNotifier {
   void clearLoginOtpChallenge({required bool restoreShell}) {
     loginOtpPending = false;
     pendingDebugOtp = null;
+    pendingLoginOtpPassword = null;
     if (restoreShell) {
       restoreCompletedOnboarding();
     } else {
@@ -669,8 +676,11 @@ class SessionState extends ChangeNotifier {
   }
 
   void setSignInSecurityMethod(SignInSecurityMethod method) {
-    profile.signInSecurityMethod = method;
-    profile.emailLoginOtpEnabled = method == SignInSecurityMethod.emailOtp;
+    // Why: password-only is not allowed — coerce legacy none to email OTP.
+    final next =
+        method.isChoosable ? method : SignInSecurityMethod.emailOtp;
+    profile.signInSecurityMethod = next;
+    profile.emailLoginOtpEnabled = next == SignInSecurityMethod.emailOtp;
     notifyListeners();
   }
 
