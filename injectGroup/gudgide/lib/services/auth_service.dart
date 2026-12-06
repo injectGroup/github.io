@@ -497,11 +497,6 @@ class AuthService implements AccountAuthClient {
         }
         throw StateError('email_login_otp_begin_failed:${fe.code}');
       }
-      throw AdminMfaChallengeException(
-        resolver: e.resolver,
-        email: normalized,
-        password: password,
-      );
     }
     final user = credential.user;
     if (user == null) {
