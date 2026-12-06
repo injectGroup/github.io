@@ -133,6 +133,7 @@ class AppSectionCard extends StatelessWidget {
     required this.child,
     this.bottomPadding = 8,
     this.trailing,
+    this.titleColor,
   });
 
   /// Section label (Profile / Journey chrome). Null skips the title row — same
@@ -146,11 +147,17 @@ class AppSectionCard extends StatelessWidget {
   /// Optional header action (e.g. dismiss on help cards).
   final Widget? trailing;
 
+  /// Override title color (e.g. primary/gold link for Private AI).
+  final Color? titleColor;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final label = title?.trim();
     final showTitle = label != null && label.isNotEmpty;
+    final titleStyle = GudGideChromeText.sectionTitle(context)?.copyWith(
+      color: titleColor,
+    );
     // Why: ListTiles paint ink on the nearest Material — a DecoratedBox color
     // above them hid splashes and tripped Flutter's ListTile assertion.
     return Padding(
@@ -179,10 +186,7 @@ class AppSectionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
-                        label,
-                        style: GudGideChromeText.sectionTitle(context),
-                      ),
+                      child: Text(label, style: titleStyle),
                     ),
                     ?trailing,
                   ],

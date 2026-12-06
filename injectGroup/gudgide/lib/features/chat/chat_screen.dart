@@ -3537,22 +3537,24 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     widget.onSelect(id);
   }
 
-  int _sectionUnread(Iterable<ChatRoomInfo> list) {
-    var total = 0;
-    for (final r in list) {
-      total += _unreadFor(r.id);
+  String _roomSubtitle(ChatRoomInfo r) {
+    if (r.isLounge) {
+      return widget.isPlus ? 'Peer community' : 'Peer community · Plus';
     }
-    return total > 99 ? 99 : total;
+    if (r.educationOnly) {
+      return 'Stages ${r.stageMin}–${r.stageMax} · education only';
+    }
+    return 'Stages ${r.stageMin}–${r.stageMax}';
   }
 
-  Widget _roomTile(BuildContext context, ChatRoomInfo r) {
+  Widget _roomTile(
+    BuildContext context,
+    ChatRoomInfo r, {
+    bool showUnread = true,
+  }) {
     final selectedId = widget.selectedId ?? widget.homeRoomId;
     final selected = !_privateAiSelected && r.id == selectedId;
-    final subtitle = r.isLounge
-        ? (widget.isPlus ? 'Peer community' : 'Peer community · Plus')
-        : r.educationOnly
-            ? 'Stages ${r.stageMin}–${r.stageMax} · education only'
-            : 'Stages ${r.stageMin}–${r.stageMax}';
+    final subtitle = _roomSubtitle(r);
     final unread = _unreadFor(r.id);
     final access = roomAccessBadge(
       roomAccessForStage(
@@ -3606,13 +3608,67 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
                           fontWeight: FontWeight.w600,
                         ),
                   ),
-                  if (unread > 0) ...[
+                  if (showUnread && unread > 0) ...[
                     const SizedBox(height: 6),
                     _ChatUnreadPill(count: unread, compact: true),
                   ],
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _journeyRoomCard(BuildContext context, ChatRoomInfo r) {
+    final selectedId = widget.selectedId ?? widget.homeRoomId;
+    final selected = !_privateAiSelected && r.id == selectedId;
+    final unread = _unreadFor(r.id);
+    final access = roomAccessBadge(
+      roomAccessForStage(
+        userStage: widget.userStage,
+        room: r,
+        isPlus: widget.isPlus,
+      ),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.35)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _pick(r.id),
+        borderRadius: BorderRadius.circular(16),
+        child: AppSectionCard(
+          title: r.title,
+          bottomPadding: 10,
+          trailing: Padding(
+            padding: const EdgeInsets.only(right: 8, top: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (unread > 0) ...[
+                  _ChatUnreadPill(count: unread, compact: true),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  access,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          child: Text(
+            _roomSubtitle(r),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
           ),
         ),
       ),
@@ -3630,21 +3686,16 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             media.padding.bottom -
             160)
         .clamp(240.0, media.size.height * 0.78);
-    final journeyUnread = _sectionUnread(journeyRooms);
-    final loungeUnread = _sectionUnread(loungeRooms);
     final scheme = Theme.of(context).colorScheme;
     final privateSelected = _privateAiSelected;
 
-    // Why: restore Profile-style AppSectionCard blocks on scaffold surface —
-    // chrome tokens alone without section cards flattened the picker by
-    // mistake. Private AI keeps its title; Lounge uses card chrome, no header.
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
         shrinkWrap: true,
         children: [
-          // Why: title + Private badge are enough — no Tap to open body line.
+          // Why: gold/primary link color for Private AI; Free replaces Private.
           Material(
             color: privateSelected
                 ? scheme.primaryContainer.withValues(alpha: 0.35)
@@ -3656,13 +3707,14 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               borderRadius: BorderRadius.circular(16),
               child: AppSectionCard(
                 title: 'Private AI',
+                titleColor: scheme.primary,
                 bottomPadding: 10,
                 trailing: Padding(
                   padding: const EdgeInsets.only(right: 8, top: 2),
                   child: Text(
-                    'Private',
+                    'Free',
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: scheme.primary,
+                          color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
                         ),
                   ),
@@ -3671,47 +3723,30 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               ),
             ),
           ),
-          // Why: Lounge stays above Journey — prior picker order members expect.
+          // Why: Lounge above Journey; no red section unread pill — header
+          // counter already covers aggregate unread.
           if (loungeRooms.isNotEmpty)
             AppSectionCard(
-              // Why: no Community Lounge header — room titles already name it.
               bottomPadding: 8,
-              trailing: loungeUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: loungeUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final r in loungeRooms) _roomTile(context, r),
+                  for (final r in loungeRooms)
+                    _roomTile(context, r, showUnread: false),
                 ],
               ),
             ),
-          if (journeyRooms.isNotEmpty)
-            AppSectionCard(
-              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-              bottomPadding: 8,
-              trailing: journeyUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: journeyUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final r in journeyRooms) _roomTile(context, r),
-                ],
+          if (journeyRooms.isNotEmpty) ...[
+            // Why: Journey Stages pattern — section title on page background.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+                style: GudGideChromeText.sectionTitle(context),
               ),
             ),
+            for (final r in journeyRooms) _journeyRoomCard(context, r),
+          ],
         ],
       ),
     );
