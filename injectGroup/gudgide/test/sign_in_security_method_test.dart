@@ -77,6 +77,48 @@ void main() {
     });
   });
 
+  group('SignInSecurityPending', () {
+    test('round-trips from/to and startedAtMs', () {
+      final pending = SignInSecurityPending(
+        from: SignInSecurityMethod.authenticator,
+        to: SignInSecurityMethod.emailOtp,
+        startedAt: DateTime.utc(2026, 12, 6, 12),
+      );
+      final back = SignInSecurityPending.fromFirestore(pending.toFirestore());
+      expect(back, isNotNull);
+      expect(back!.from, SignInSecurityMethod.authenticator);
+      expect(back.to, SignInSecurityMethod.emailOtp);
+      expect(back.startedAt?.millisecondsSinceEpoch,
+          pending.startedAt!.millisecondsSinceEpoch);
+      expect(back.isChoosableTarget, isTrue);
+      expect(back.isExpired, isFalse);
+    });
+
+    test('rejects same from/to and unknown methods', () {
+      expect(
+        SignInSecurityPending.fromFirestore({
+          'from': 'authenticator',
+          'to': 'authenticator',
+          'startedAtMs': 1,
+        }),
+        isNull,
+      );
+      expect(
+        SignInSecurityPending.fromFirestore({'from': 'x', 'to': 'emailOtp'}),
+        isNull,
+      );
+    });
+
+    test('marks older than ttl as expired', () {
+      final old = SignInSecurityPending(
+        from: SignInSecurityMethod.authenticator,
+        to: SignInSecurityMethod.emailOtp,
+        startedAt: DateTime.now().toUtc().subtract(const Duration(hours: 25)),
+      );
+      expect(old.isExpired, isTrue);
+    });
+  });
+
   group('AuthenticatorProfile', () {
     test('round-trips name and description', () {
       const p = AuthenticatorProfile(

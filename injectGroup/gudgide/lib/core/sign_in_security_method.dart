@@ -95,6 +95,58 @@ SignInSecurityMethod? signInSecurityMethodFromName(String? raw) {
   return null;
 }
 
+/// Incomplete Settings switch — active method must stay [from] until confirmed.
+///
+/// Why: writing Email OTP early let a refresh finish the switch without the
+/// emailed code. Pending is the only mid-flow marker.
+class SignInSecurityPending {
+  const SignInSecurityPending({
+    required this.from,
+    required this.to,
+    this.startedAt,
+  });
+
+  final SignInSecurityMethod from;
+  final SignInSecurityMethod to;
+  final DateTime? startedAt;
+
+  /// Abandon incomplete switches older than this (user must start again).
+  static const Duration ttl = Duration(hours: 24);
+
+  bool get isExpired {
+    final started = startedAt;
+    if (started == null) return false;
+    return DateTime.now().toUtc().difference(started.toUtc()) > ttl;
+  }
+
+  bool get isChoosableTarget => to.isChoosable && from.isChoosable && from != to;
+
+  Map<String, Object?> toFirestore() => {
+        'from': from.firestoreValue,
+        'to': to.firestoreValue,
+        'startedAtMs': (startedAt ?? DateTime.now().toUtc()).millisecondsSinceEpoch,
+      };
+
+  static SignInSecurityPending? fromFirestore(Object? raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, dynamic>.from(raw);
+    final from = signInSecurityMethodFromName(map['from'] as String?);
+    final to = signInSecurityMethodFromName(map['to'] as String?);
+    if (from == null || to == null || !from.isChoosable || !to.isChoosable) {
+      return null;
+    }
+    if (from == to) return null;
+    DateTime? startedAt;
+    final ms = map['startedAtMs'];
+    if (ms is int) {
+      startedAt = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    } else if (ms is num) {
+      startedAt = DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true);
+    }
+    return SignInSecurityPending(from: from, to: to, startedAt: startedAt);
+  }
+}
+
 /// Saved authenticator label so users know which app/device holds their codes.
 class AuthenticatorProfile {
   const AuthenticatorProfile({

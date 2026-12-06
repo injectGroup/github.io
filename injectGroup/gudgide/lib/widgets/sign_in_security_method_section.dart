@@ -41,6 +41,7 @@ class _SignInSecurityMethodSectionState
   bool _busy = false;
   bool _hasAuthenticator = false;
   AuthenticatorProfile _authProfile = const AuthenticatorProfile();
+  SignInSecurityPending? _pending;
 
   SessionState get session => widget.session;
 
@@ -53,7 +54,12 @@ class _SignInSecurityMethodSectionState
   @override
   void initState() {
     super.initState();
-    unawaited(_refreshAuthenticatorState());
+    unawaited(_bootstrap());
+  }
+
+  Future<void> _bootstrap() async {
+    await _refreshAuthenticatorState();
+    await _refreshPendingSwitch();
   }
 
   Future<void> _refreshAuthenticatorState() async {
@@ -67,6 +73,16 @@ class _SignInSecurityMethodSectionState
       });
     } catch (e) {
       debugPrint('sign_in_security_refresh_failed: $e');
+    }
+  }
+
+  Future<void> _refreshPendingSwitch() async {
+    try {
+      final pending = await _security.loadPendingSwitch();
+      if (!mounted) return;
+      setState(() => _pending = pending);
+    } catch (e) {
+      debugPrint('sign_in_security_pending_load_failed: $e');
     }
   }
 
@@ -218,46 +234,111 @@ class _SignInSecurityMethodSectionState
     }
   }
 
-  Future<void> _enableEmailOtp({required SignInSecurityMethod from}) async {
-    final password = await _askPassword(
-      helper: 'Required before we email a confirmation code.',
-    );
-    if (password == null) throw _Cancelled();
-    await _reauthenticateWithMfa(password);
-
-    final previousMethod = from;
-    session.setEmailLoginOtpEnabled(true);
-    try {
-      await _auth.persistEmailLoginOtpPref(session);
-      final debugCode = await _auth.sendLoginOtp(session);
-      if (!mounted) throw _Cancelled();
-      final code = await _askOtpCode(
-        title: 'Confirm email code',
-        helper: debugCode != null && debugCode.isNotEmpty
-            ? 'Enter the 6-digit code we emailed (debug: $debugCode).'
-            : 'Enter the 6-digit code we just emailed to prove you can '
-                'receive sign-in codes.',
+  Future<void> _enableEmailOtp({
+    required SignInSecurityMethod from,
+    bool skipPassword = false,
+  }) async {
+    // Why: never flip active method until the emailed code verifies — a
+    // refresh used to "complete" the switch via early persistEmailLoginOtpPref.
+    if (!skipPassword) {
+      final password = await _askPassword(
+        helper: 'Required before we email a confirmation code.',
       );
-      if (code == null) {
-        session.setSignInSecurityMethod(previousMethod);
-        await _security.persistMethod(session, previousMethod);
-        throw _Cancelled();
-      }
-      final ok = await _auth.verifyLoginOtp(session: session, code: code);
-      if (!ok) {
-        session.setSignInSecurityMethod(previousMethod);
-        await _security.persistMethod(session, previousMethod);
-        throw StateError('email_otp_confirm_failed');
-      }
-      await _security.finalizeEmailOtpAfterVerifiedCode(session: session);
+      if (password == null) throw _Cancelled();
+      await _reauthenticateWithMfa(password);
+    }
+
+    await _security.startPendingSwitch(
+      from: from,
+      to: SignInSecurityMethod.emailOtp,
+    );
+    if (mounted) {
+      setState(() {
+        _pending = SignInSecurityPending(
+          from: from,
+          to: SignInSecurityMethod.emailOtp,
+          startedAt: DateTime.now().toUtc(),
+        );
+      });
+    }
+
+    try {
+      await _confirmPendingEmailOtp();
     } catch (e) {
-      if (e is! _Cancelled) {
-        session.setSignInSecurityMethod(previousMethod);
-        try {
-          await _security.persistMethod(session, previousMethod);
-        } catch (_) {}
+      if (e is _Cancelled) {
+        await _security.clearPendingSwitch();
+        if (mounted) setState(() => _pending = null);
+        // Keep previous active method — do not write emailOtp.
+        rethrow;
       }
+      try {
+        await _security.clearPendingSwitch();
+      } catch (_) {}
+      if (mounted) setState(() => _pending = null);
       rethrow;
+    }
+  }
+
+  /// Sends + verifies the emailed code while pending; then finalizes method.
+  Future<void> _confirmPendingEmailOtp() async {
+    final debugCode = await _auth.sendLoginOtp(session);
+    if (!mounted) throw _Cancelled();
+    final code = await _askOtpCode(
+      title: 'Confirm email code',
+      helper: debugCode != null && debugCode.isNotEmpty
+          ? 'Enter the 6-digit code we emailed (debug: $debugCode).'
+          : 'Enter the 6-digit code we just emailed to prove you can '
+              'receive sign-in codes.',
+    );
+    if (code == null) throw _Cancelled();
+    final ok = await _auth.verifyLoginOtp(session: session, code: code);
+    if (!ok) throw StateError('email_otp_confirm_failed');
+    await _security.finalizeEmailOtpAfterVerifiedCode(session: session);
+    if (mounted) setState(() => _pending = null);
+  }
+
+  Future<void> _finishPendingSwitch() async {
+    final pending = _pending;
+    if (pending == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      if (pending.to == SignInSecurityMethod.emailOtp) {
+        await _enableEmailOtp(from: pending.from, skipPassword: false);
+      } else {
+        await _enableAuthenticator(from: pending.from);
+      }
+      await _refreshAuthenticatorState();
+      widget.onChanged?.call();
+      if (mounted) {
+        _snack('Sign-in security updated to ${pending.to.settingsLabel}.');
+      }
+    } catch (e) {
+      debugPrint('sign_in_security_finish_pending_failed: $e');
+      if (!mounted) return;
+      if (e is _Cancelled) {
+        _snack('Cancelled — previous security kept.');
+      } else {
+        _snack(_friendlyError(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _refreshPendingSwitch();
+    }
+  }
+
+  Future<void> _cancelPendingSwitch() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _security.clearPendingSwitch();
+      if (!mounted) return;
+      setState(() => _pending = null);
+      _snack('Switch cancelled — ${_active.settingsLabel} kept.');
+      widget.onChanged?.call();
+    } catch (e) {
+      if (mounted) _snack('Could not cancel the incomplete switch.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -392,6 +473,51 @@ class _SignInSecurityMethodSectionState
               : active.settingsSubtitle,
           style: GudGideChromeText.description(context),
         ),
+        if (_pending != null) ...[
+          const SizedBox(height: 16),
+          Material(
+            color: scheme.tertiaryContainer.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Finish switching to ${_pending!.to.settingsLabel}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'You started this change but did not confirm yet. '
+                    '${_active.settingsLabel} stays active until you finish.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onTertiaryContainer,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _busy ? null : _cancelPendingSwitch,
+                          child: const Text('Cancel switch'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: _busy ? null : _finishPendingSwitch,
+                          child: const Text('Finish'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         if (showAuthenticatorDetails) ...[
           const SizedBox(height: 16),
           Text(

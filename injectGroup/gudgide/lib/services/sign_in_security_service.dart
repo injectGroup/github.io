@@ -103,9 +103,57 @@ class SignInSecurityService {
     await _db.collection('users').doc(uid).set({
       'signInSecurityMethod': method.firestoreValue,
       'emailLoginOtpEnabled': method == SignInSecurityMethod.emailOtp,
+      // Why: completed switch clears any mid-flow marker.
+      'signInSecurityPending': FieldValue.delete(),
       // Why: staff Email OTP trust must not survive a switch to authenticator.
       if (method != SignInSecurityMethod.emailOtp)
         'staffSecondStepOkUntil': FieldValue.delete(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Loads an incomplete Settings switch, or null when none / expired.
+  Future<SignInSecurityPending?> loadPendingSwitch() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return null;
+    final snap = await _db.collection('users').doc(uid).get();
+    final pending = SignInSecurityPending.fromFirestore(
+      snap.data()?['signInSecurityPending'],
+    );
+    if (pending == null) return null;
+    if (pending.isExpired || !pending.isChoosableTarget) {
+      await clearPendingSwitch();
+      return null;
+    }
+    return pending;
+  }
+
+  /// Marks a switch in progress without changing the active method.
+  Future<void> startPendingSwitch({
+    required SignInSecurityMethod from,
+    required SignInSecurityMethod to,
+  }) async {
+    if (!from.isChoosable || !to.isChoosable || from == to) {
+      throw StateError('invalid_security_switch');
+    }
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw StateError('not_signed_in');
+    final pending = SignInSecurityPending(
+      from: from,
+      to: to,
+      startedAt: DateTime.now().toUtc(),
+    );
+    await _db.collection('users').doc(uid).set({
+      'signInSecurityPending': pending.toFirestore(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> clearPendingSwitch() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      'signInSecurityPending': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

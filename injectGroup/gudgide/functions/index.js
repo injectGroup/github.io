@@ -2687,7 +2687,14 @@ exports.sendLoginOtp = onCall(
     const userData = userSnap.exists ? userSnap.data() || {} : {};
     const emailLoginOtpSignIn = require("./lib/emailLoginOtpSignIn");
     const method = emailLoginOtpSignIn.resolveMethod(userData);
-    if (method !== "emailOtp") {
+    // Why: Settings can confirm Email OTP before flipping the active method —
+    // allow send while signInSecurityPending.to === emailOtp.
+    const pendingTo = String(
+      (userData.signInSecurityPending &&
+        userData.signInSecurityPending.to) ||
+        ""
+    ).trim();
+    if (method !== "emailOtp" && pendingTo !== "emailOtp") {
       throw new HttpsError(
         "failed-precondition",
         "login_otp_not_enabled"
