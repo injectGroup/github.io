@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 
 /// Framework sample art for digital passport pages (not a forgeable copy).

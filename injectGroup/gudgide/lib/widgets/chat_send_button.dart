@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 import '../core/icons/gudgide_icons.dart';

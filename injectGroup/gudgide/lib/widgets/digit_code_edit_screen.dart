@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/widgets/change_policy_note.dart';

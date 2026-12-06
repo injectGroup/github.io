@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_haptics.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_sample.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/theme.dart';
 
 /// Dimmed scrim with a rounded hole and gold accent ring around [hole].

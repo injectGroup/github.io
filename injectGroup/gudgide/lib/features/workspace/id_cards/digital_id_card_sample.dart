@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
 

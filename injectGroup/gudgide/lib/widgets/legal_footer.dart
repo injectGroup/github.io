@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/widgets/app_icon.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/features/workspace/workspace_focus.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';

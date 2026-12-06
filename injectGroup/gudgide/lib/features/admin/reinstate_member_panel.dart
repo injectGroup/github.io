@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/input_validators.dart';
 import 'package:gudgide/services/admin_member_directory.dart';
 import 'package:gudgide/services/moderation_flags_service.dart';

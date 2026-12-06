@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Soft fade + rise for Workspace sections; instant when reduced motion is on.
 class WorkspaceReveal extends StatefulWidget {

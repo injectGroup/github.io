@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/services/community_chat_service.dart';

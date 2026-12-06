@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Decides when a floating sheet header should overlay after the in-flow
 /// header has scrolled away.

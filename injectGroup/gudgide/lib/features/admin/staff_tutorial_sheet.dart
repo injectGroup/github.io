@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/staff_knowledge_catalog.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/staff_training_service.dart';

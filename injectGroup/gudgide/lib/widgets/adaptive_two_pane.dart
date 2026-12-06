@@ -1,5 +1,5 @@
 import 'package:dual_screen/dual_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/adaptive/adaptive.dart';
 
 /// List|detail (or section|content) that snaps to a hinge when present.

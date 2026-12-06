@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/help/rights_request_screen.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';

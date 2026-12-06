@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/legal/legal_documents.dart';
 
 enum LegalDocKind { terms, customerProtection, privacy, communityRules }

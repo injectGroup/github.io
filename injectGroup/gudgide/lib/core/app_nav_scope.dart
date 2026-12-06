@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/admin_nav_catalog.dart';
 import 'package:gudgide/core/app_nav_catalog.dart';
 import 'package:gudgide/core/session_state.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/ai_message_format.dart';
 
 /// Renders AI chat prose with gudgide [TextTheme] — Gemini-clean, not raw markdown.

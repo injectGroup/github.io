@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 
 /// Shared AI face presence: latest tap gaze + communication mood.
