@@ -3646,7 +3646,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         borderRadius: BorderRadius.circular(16),
         child: AppSectionCard(
           title: r.title,
-          titleColor: scheme.primary,
           bottomPadding: 10,
           trailing: Padding(
             padding: const EdgeInsets.only(right: 8, top: 2),
@@ -3747,9 +3746,8 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-                style: GudGideChromeText.sectionTitle(context)?.copyWith(
-                      color: scheme.primary,
-                    ),
+                // Why: muted chrome like Profile section labels — not gold.
+                style: GudGideChromeText.sectionTitle(context),
               ),
             ),
             for (final r in journeyRooms) _journeyRoomCard(context, r),
