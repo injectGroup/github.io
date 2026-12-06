@@ -9,6 +9,8 @@ import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/badge_unlock_celebration.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 /// Milestone celebration when a Journey stage flips to completed.
@@ -100,20 +102,23 @@ class StageCongratsSheet extends StatelessWidget {
       Navigator.of(context).pop();
       return;
     }
+    final needsIdentity = !session.canJoinCommunityChat && !result.posted;
+    final message = result.posted
+        ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
+        : sharingJustEnabled
+            ? (session.canJoinCommunityChat
+                ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
+                : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.')
+            : session.canJoinCommunityChat
+                ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
+                : 'Finish your identity on Profile to post in chat.';
     messenger.showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 7),
-        content: Text(
-          result.posted
-              ? 'Shared to that stage’s Journey chat room. Turn this off anytime under Journey → Actions.'
-              : sharingJustEnabled
-                  ? (session.canJoinCommunityChat
-                      ? 'Sharing is on for future wins. Finish catching up on skipped stages to post this one.'
-                      : 'Sharing is on for future wins. Finish your identity on Profile to post in chat.')
-                  : session.canJoinCommunityChat
-                      ? 'Could not post yet. Finish catching up on skipped stages, then try again.'
-                      : 'Finish your identity on Profile to post in chat.',
-        ),
+      inlineNoticeSnackBar(
+        context,
+        message: message,
+        kind: needsIdentity || !result.posted
+            ? InlineNoticeKind.error
+            : InlineNoticeKind.success,
       ),
     );
     if (result.posted) Navigator.of(context).pop();

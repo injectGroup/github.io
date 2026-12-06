@@ -23,6 +23,8 @@ import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/honour_badge_tile.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 class JourneyScreen extends StatefulWidget {
@@ -282,13 +284,14 @@ class _JourneyScreenState extends State<JourneyScreen>
                       value: progress.shareStageWinInChat,
                       onChanged: (v) async {
                         final messenger = TopNoticeMessenger.of(context);
+                        final scheme = Theme.of(context).colorScheme;
                         try {
                           final posted =
                               await _journeyService.setShareStageWinInChat(
                             session,
                             v,
                           );
-                          if (!mounted) return;
+                          if (!context.mounted) return;
                           final String body;
                           if (!v) {
                             body =
@@ -304,17 +307,21 @@ class _JourneyScreenState extends State<JourneyScreen>
                                 'Sharing is on. Your next new stage finish will post to its Journey chat room.';
                           }
                           messenger.showSnackBar(
-                            SnackBar(
-                              duration: const Duration(seconds: 7),
-                              content: Text(body),
+                            inlineNoticeSnackBarFromScheme(
+                              scheme,
+                              message: body,
+                              kind: !session.canJoinCommunityChat && v
+                                  ? InlineNoticeKind.error
+                                  : InlineNoticeKind.success,
                             ),
                           );
                         } catch (_) {
                           messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Finish catching up on skipped stages before you can share wins in chat.',
-                              ),
+                            inlineNoticeSnackBarFromScheme(
+                              scheme,
+                              message:
+                                  'Finish catching up on skipped stages before you can share wins in chat.',
+                              kind: InlineNoticeKind.error,
                             ),
                           );
                         }

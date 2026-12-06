@@ -7,6 +7,8 @@ import 'package:gudgide/features/discover/oisc_search_sheet.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/directory_service.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -337,7 +339,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                         ? 'Complete identity verification to request contact / booking.'
                         : 'Request noted for ${listing.name}. Agency desk will follow up.';
                     Navigator.of(context).pop();
-                    messenger.showSnackBar(SnackBar(content: Text(message)));
+                    messenger.showSnackBar(
+                      inlineNoticeSnackBar(
+                        context,
+                        message: message,
+                        kind: widget.gated
+                            ? InlineNoticeKind.error
+                            : InlineNoticeKind.success,
+                      ),
+                    );
                   },
                   child: Text(
                     widget.gated ? 'Verify to contact' : 'Request intro',

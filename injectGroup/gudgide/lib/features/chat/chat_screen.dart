@@ -55,6 +55,8 @@ import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -2121,9 +2123,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   horizontal: 16,
                   vertical: 6,
                 ),
-                child: Text(
-                  stateNotice,
-                  style: GudGideChromeText.description(context),
+                // Why: soft chrome hid “finish your profile”; same success/error
+                // banner tokens as Settings InlineNotice so both guides stay readable.
+                child: InlineNoticeBanner(
+                  notice: InlineNotice(
+                    id: 'chat-profile-gate',
+                    slotId: 'chat-profile-gate',
+                    kind: setupMode
+                        ? InlineNoticeKind.info
+                        : InlineNoticeKind.error,
+                    message: stateNotice,
+                    createdAt: DateTime.now(),
+                  ),
                 ),
               ),
             Expanded(

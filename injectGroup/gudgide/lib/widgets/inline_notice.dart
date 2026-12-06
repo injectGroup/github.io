@@ -50,93 +50,187 @@ class InlineNoticeHost extends StatelessWidget {
   }
 }
 
-/// Shared success / error / info / loading banner with Close (X).
+/// Shared success / error / info / loading banner with optional Close (X).
 class InlineNoticeBanner extends StatelessWidget {
   const InlineNoticeBanner({
     super.key,
     required this.notice,
-    required this.onClose,
+    this.onClose,
   });
 
   final InlineNotice notice;
-  final VoidCallback onClose;
+
+  /// When null, the banner stays put (no X) — used for standing gate notices.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-
-    late final Color bg;
-    late final Color fg;
-    late final Color outline;
-    late final Widget leading;
-
-    switch (notice.kind) {
-      case InlineNoticeKind.success:
-        bg = scheme.primaryContainer.withValues(alpha: 0.45);
-        fg = scheme.onPrimaryContainer;
-        outline = scheme.primary;
-        leading = AppIcon(
-          GudgideIcon.verified,
-          filled: true,
-          size: 22,
-          color: scheme.primary,
-        );
-      case InlineNoticeKind.error:
-        bg = scheme.errorContainer.withValues(alpha: 0.55);
-        fg = scheme.onErrorContainer;
-        outline = scheme.error;
-        leading = AppIcon(GudgideIcon.error, size: 22, color: scheme.error);
-      case InlineNoticeKind.info:
-        bg = scheme.surfaceContainerHighest.withValues(alpha: 0.85);
-        fg = scheme.onSurface;
-        outline = scheme.outline;
-        leading = AppIcon(GudgideIcon.info, size: 22, color: scheme.primary);
-      case InlineNoticeKind.loading:
-        bg = scheme.surfaceContainerHighest.withValues(alpha: 0.7);
-        fg = scheme.onSurface;
-        outline = scheme.outlineVariant;
-        leading = SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.4,
-            color: scheme.primary,
-          ),
-        );
-    }
+    final colors = inlineNoticeColors(scheme, notice.kind);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: bg,
+        color: colors.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: outline.withValues(alpha: 0.85), width: 1.25),
+        border: Border.all(
+          color: colors.outline.withValues(alpha: 0.85),
+          width: 1.25,
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+        padding: EdgeInsets.fromLTRB(12, 10, onClose == null ? 12 : 4, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: leading,
+              child: _InlineNoticeLeading(kind: notice.kind, colors: colors),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 notice.message,
-                style: textTheme.titleSmall?.copyWith(color: fg),
+                style: textTheme.titleSmall?.copyWith(color: colors.foreground),
               ),
             ),
-            IconButton(
-              tooltip: 'Close',
-              visualDensity: VisualDensity.compact,
-              onPressed: onClose,
-              icon: AppIcon(GudgideIcon.close, size: 18, color: fg),
-            ),
+            if (onClose != null)
+              IconButton(
+                tooltip: 'Close',
+                visualDensity: VisualDensity.compact,
+                onPressed: onClose,
+                icon: AppIcon(
+                  GudgideIcon.close,
+                  size: 18,
+                  color: colors.foreground,
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Colours shared by [InlineNoticeBanner] and top [SnackBar] gate notices.
+@immutable
+class InlineNoticeColors {
+  const InlineNoticeColors({
+    required this.background,
+    required this.foreground,
+    required this.outline,
+  });
+
+  final Color background;
+  final Color foreground;
+  final Color outline;
+}
+
+/// Why: Settings / Profile already use these tokens; Chat / Journey / Discover
+/// gate snackbars must match so success and error stay readable on every guide.
+InlineNoticeColors inlineNoticeColors(
+  ColorScheme scheme,
+  InlineNoticeKind kind,
+) {
+  switch (kind) {
+    case InlineNoticeKind.success:
+      return InlineNoticeColors(
+        background: scheme.primaryContainer.withValues(alpha: 0.9),
+        foreground: scheme.onPrimaryContainer,
+        outline: scheme.primary,
+      );
+    case InlineNoticeKind.error:
+      return InlineNoticeColors(
+        background: scheme.errorContainer.withValues(alpha: 0.95),
+        foreground: scheme.onErrorContainer,
+        outline: scheme.error,
+      );
+    case InlineNoticeKind.info:
+      return InlineNoticeColors(
+        background: scheme.surfaceContainerHighest,
+        foreground: scheme.onSurface,
+        outline: scheme.outline,
+      );
+    case InlineNoticeKind.loading:
+      return InlineNoticeColors(
+        background: scheme.surfaceContainerHighest.withValues(alpha: 0.9),
+        foreground: scheme.onSurface,
+        outline: scheme.outlineVariant,
+      );
+  }
+}
+
+/// Top-notice [SnackBar] using the same success/error contrast as inline banners.
+SnackBar inlineNoticeSnackBar(
+  BuildContext context, {
+  required String message,
+  required InlineNoticeKind kind,
+  Duration duration = const Duration(seconds: 7),
+  SnackBarAction? action,
+}) =>
+    inlineNoticeSnackBarFromScheme(
+      Theme.of(context).colorScheme,
+      message: message,
+      kind: kind,
+      duration: duration,
+      action: action,
+    );
+
+/// Same as [inlineNoticeSnackBar] when [ColorScheme] was captured before an await.
+SnackBar inlineNoticeSnackBarFromScheme(
+  ColorScheme scheme, {
+  required String message,
+  required InlineNoticeKind kind,
+  Duration duration = const Duration(seconds: 7),
+  SnackBarAction? action,
+}) {
+  final colors = inlineNoticeColors(scheme, kind);
+  return SnackBar(
+    duration: duration,
+    backgroundColor: colors.background,
+    content: Text(
+      message,
+      style: TextStyle(color: colors.foreground, fontWeight: FontWeight.w600),
+    ),
+    action: action == null
+        ? null
+        : SnackBarAction(
+            label: action.label,
+            textColor: action.textColor ?? colors.outline,
+            onPressed: action.onPressed,
+          ),
+  );
+}
+
+class _InlineNoticeLeading extends StatelessWidget {
+  const _InlineNoticeLeading({required this.kind, required this.colors});
+
+  final InlineNoticeKind kind;
+  final InlineNoticeColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (kind) {
+      case InlineNoticeKind.success:
+        return AppIcon(
+          GudgideIcon.verified,
+          filled: true,
+          size: 22,
+          color: colors.outline,
+        );
+      case InlineNoticeKind.error:
+        return AppIcon(GudgideIcon.error, size: 22, color: colors.outline);
+      case InlineNoticeKind.info:
+        return AppIcon(GudgideIcon.info, size: 22, color: colors.outline);
+      case InlineNoticeKind.loading:
+        return SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.4,
+            color: colors.outline,
+          ),
+        );
+    }
   }
 }
