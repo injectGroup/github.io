@@ -7,6 +7,8 @@ import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/diaspora_brief_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/app_tall_sheet.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -311,139 +313,144 @@ class _DiasporaBriefsPanelState extends State<DiasporaBriefsPanel> {
 
   Future<void> _openDetail(DiasporaBrief brief) async {
     final scheme = Theme.of(context).colorScheme;
-    await showModalBottomSheet<void>(
+    // Why: drag-handle alone fails often on phone/web with a scrolling body;
+    // AppSheetHeader gives an explicit Back/Close without Edit / Approve / Withdraw.
+    await showAppTallSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              4,
-              20,
-              20 + MediaQuery.viewInsetsOf(ctx).bottom,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSheetHeader(
+              title: 'Lounge brief',
+              subtitle: _statusLabel(brief),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          brief.title.isEmpty ? '(untitled)' : brief.title,
-                          style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            brief.title.isEmpty ? '(untitled)' : brief.title,
+                            style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
                         ),
-                      ),
-                      KnowledgeStatusTag(
-                        label: _statusLabel(brief),
-                        kind: _statusKind(brief),
+                        KnowledgeStatusTag(
+                          label: _statusLabel(brief),
+                          kind: _statusKind(brief),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _subtitle(brief),
+                      style: GudGideChromeText.description(ctx),
+                    ),
+                    if (brief.body.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        brief.body,
+                        style: Theme.of(ctx).textTheme.bodyLarge,
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _subtitle(brief),
-                    style: GudGideChromeText.description(ctx),
-                  ),
-                  if (brief.body.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(brief.body, style: Theme.of(ctx).textTheme.bodyLarge),
-                  ],
-                  if (brief.whyItMatters.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Why it matters',
-                      style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(brief.whyItMatters),
-                  ],
-                  if (brief.discussionPrompt.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Discussion',
-                      style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(brief.discussionPrompt),
-                  ],
-                  if (brief.primaryUrl.isNotEmpty ||
-                      brief.citations.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Sources',
-                      style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 6),
-                    if (brief.primaryUrl.isNotEmpty)
-                      _LinkRow(url: brief.primaryUrl),
-                    for (final c in brief.citations)
-                      _LinkRow(url: c.url, label: c.title),
-                  ],
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (brief.isDraft || brief.isApproved)
-                        FilledButton.tonal(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _loadIntoForm(brief);
-                          },
-                          child: const Text('Edit'),
-                        ),
-                      if (brief.isDraft)
-                        FilledButton(
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            await _approve(brief.id);
-                          },
-                          child: Text(
-                            brief.scheduledFor == null
-                                ? 'Approve (AI schedules)'
-                                : 'Approve',
-                          ),
-                        ),
-                      if (brief.isDraft && brief.isAiOrigin)
-                        TextButton(
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            await _dismiss(brief.id);
-                          },
-                          child: Text(
-                            'Dismiss',
-                            style: TextStyle(color: scheme.error),
-                          ),
-                        ),
-                      if (brief.isPublished || brief.isApproved)
-                        TextButton(
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            await _withdraw(brief.id);
-                          },
-                          child: Text(
-                            'Withdraw',
-                            style: TextStyle(color: scheme.error),
-                          ),
-                        ),
+                    if (brief.whyItMatters.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Why it matters',
+                        style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(brief.whyItMatters),
                     ],
-                  ),
-                ],
+                    if (brief.discussionPrompt.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Discussion',
+                        style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(brief.discussionPrompt),
+                    ],
+                    if (brief.primaryUrl.isNotEmpty ||
+                        brief.citations.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Sources',
+                        style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      if (brief.primaryUrl.isNotEmpty)
+                        _LinkRow(url: brief.primaryUrl),
+                      for (final c in brief.citations)
+                        _LinkRow(url: c.url, label: c.title),
+                    ],
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (brief.isDraft || brief.isApproved)
+                          FilledButton.tonal(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _loadIntoForm(brief);
+                            },
+                            child: const Text('Edit'),
+                          ),
+                        if (brief.isDraft)
+                          FilledButton(
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              await _approve(brief.id);
+                            },
+                            child: Text(
+                              brief.scheduledFor == null
+                                  ? 'Approve (AI schedules)'
+                                  : 'Approve',
+                            ),
+                          ),
+                        if (brief.isDraft && brief.isAiOrigin)
+                          TextButton(
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              await _dismiss(brief.id);
+                            },
+                            child: Text(
+                              'Dismiss',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ),
+                        if (brief.isPublished || brief.isApproved)
+                          TextButton(
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              await _withdraw(brief.id);
+                            },
+                            child: Text(
+                              'Withdraw',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         );
       },
     );

@@ -4,6 +4,8 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/knowledge_review_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/app_tall_sheet.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -50,103 +52,105 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
 
   Future<void> _openDetail(PendingKnowledgeReview item) async {
     final busy = _busyIds.contains(item.id);
-    await showModalBottomSheet<void>(
+    // Why: drag-handle alone fails often on phone/web with a scrolling body;
+    // AppSheetHeader gives an explicit Back/Close without Approve / Leave.
+    await showAppTallSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (ctx) {
         final theme = Theme.of(ctx);
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              4,
-              20,
-              20 + MediaQuery.viewInsetsOf(ctx).bottom,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSheetHeader(
+              title: 'Knowledge review',
+              subtitle: item.wasDeferred ? 'Deferred' : 'Pending approval',
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                      KnowledgeStatusTag(
-                        label: item.wasDeferred ? 'Deferred' : 'Pending',
-                        kind: item.wasDeferred
-                            ? KnowledgeStatusKind.inProgress
-                            : KnowledgeStatusKind.urgent,
+                        KnowledgeStatusTag(
+                          label: item.wasDeferred ? 'Deferred' : 'Pending',
+                          kind: item.wasDeferred
+                              ? KnowledgeStatusKind.inProgress
+                              : KnowledgeStatusKind.urgent,
+                        ),
+                      ],
+                    ),
+                    if (item.wasDeferred) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Left for now — still using the last approved version.',
+                        style: GudGideChromeText.description(ctx),
                       ),
                     ],
-                  ),
-                  if (item.wasDeferred) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Left for now — still using the last approved version.',
-                      style: GudGideChromeText.description(ctx),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Text(item.plainEnglish, style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: 12),
-                  Text(
-                    'What changed',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(item.changeSummary),
-                  if (item.sourceUrl != null) ...[
+                    const SizedBox(height: 14),
+                    Text(item.plainEnglish, style: theme.textTheme.bodyLarge),
                     const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => _openSource(item.sourceUrl),
-                        child: const Text('Open official page'),
+                    Text(
+                      'What changed',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  Navigator.pop(ctx);
-                                  await _runAction(item, approve: true);
-                                },
-                          child: Text(busy ? 'Working…' : 'Approve'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  Navigator.pop(ctx);
-                                  await _runAction(item, approve: false);
-                                },
-                          child: const Text('Leave for now'),
+                    const SizedBox(height: 4),
+                    Text(item.changeSummary),
+                    if (item.sourceUrl != null) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () => _openSource(item.sourceUrl),
+                          child: const Text('Open official page'),
                         ),
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    Navigator.pop(ctx);
+                                    await _runAction(item, approve: true);
+                                  },
+                            child: Text(busy ? 'Working…' : 'Approve'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    Navigator.pop(ctx);
+                                    await _runAction(item, approve: false);
+                                  },
+                            child: const Text('Leave for now'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         );
       },
     );
