@@ -6,8 +6,9 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
 import 'package:gudgide/services/auth_service.dart';
-import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/services/sign_in_security_service.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
+import 'package:gudgide/widgets/app_tall_sheet.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -112,44 +113,34 @@ class _SignInSecurityMethodSectionState
   }) {
     final keepAuth = from == SignInSecurityMethod.authenticator &&
         to == SignInSecurityMethod.emailOtp;
-    return showDialog<bool>(
+    final body = keepAuth
+        ? 'Switch to Email code? Your authenticator stays set up'
+            '${_authProfile.hasLabel ? ' (${_authProfile.name})' : ''}'
+            ' so you can switch back later by confirming — no new QR '
+            'scan if it is still enrolled.'
+        : _hasAuthenticator && to == SignInSecurityMethod.authenticator
+            ? 'Make authenticator active again? You will confirm your '
+                'password'
+                '${_authProfile.hasLabel ? ' for ${_authProfile.name}' : ''}'
+                ' — no new setup needed.'
+            : 'Switch from ${from.settingsLabel} to ${to.settingsLabel}? '
+                'You will confirm your password and finish setup for the '
+                'new method. Cancel anytime to keep ${from.settingsLabel}.';
+    return showAppTallSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change sign-in security?'),
-        content: Text(
-          keepAuth
-              ? 'Switch to Email code? Your authenticator stays set up'
-                  '${_authProfile.hasLabel ? ' (${_authProfile.name})' : ''}'
-                  ' so you can switch back later by confirming — no new QR '
-                  'scan if it is still enrolled.'
-              : _hasAuthenticator && to == SignInSecurityMethod.authenticator
-                  ? 'Make authenticator active again? You will confirm your '
-                      'password'
-                      '${_authProfile.hasLabel ? ' for ${_authProfile.name}' : ''}'
-                      ' — no new setup needed.'
-                  : 'Switch from ${from.settingsLabel} to ${to.settingsLabel}? '
-                      'You will confirm your password and finish setup for the '
-                      'new method. Cancel anytime to keep ${from.settingsLabel}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Continue'),
-          ),
-        ],
+      builder: (ctx) => _SecurityConfirmSheet(
+        title: 'Change sign-in security?',
+        body: body,
+        confirmLabel: 'Continue',
       ),
     );
   }
 
   Future<String?> _askPassword({required String helper}) async {
-    final result = await showDialog<String>(
+    final result = await showAppTallSheet<String>(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => _PasswordConfirmDialog(helper: helper),
+      isDismissible: false,
+      builder: (ctx) => _PasswordConfirmSheet(helper: helper),
     );
     if (result == null || result.isEmpty) return null;
     return result;
@@ -159,10 +150,10 @@ class _SignInSecurityMethodSectionState
     required String title,
     required String helper,
   }) async {
-    final result = await showDialog<String>(
+    final result = await showAppTallSheet<String>(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => _OtpCodeDialog(title: title, helper: helper),
+      isDismissible: false,
+      builder: (ctx) => _OtpCodeSheet(title: title, helper: helper),
     );
     if (result == null || result.trim().length < 6) return null;
     return result.trim();
@@ -172,11 +163,11 @@ class _SignInSecurityMethodSectionState
     String? initialName,
     String? initialDescription,
   }) async {
-    // Why: Stateful dialog owns TextEditingControllers so exit animation
+    // Why: Stateful sheet owns TextEditingControllers so exit animation
     // cannot touch disposed listeners (was crashing name/edit flow).
-    return showDialog<({String name, String description})>(
+    return showAppTallSheet<({String name, String description})>(
       context: context,
-      builder: (ctx) => _AuthenticatorLabelsDialog(
+      builder: (ctx) => _AuthenticatorLabelsSheet(
         initialName: initialName ?? 'Authenticator',
         initialDescription: initialDescription ?? '',
       ),
@@ -299,10 +290,10 @@ class _SignInSecurityMethodSectionState
     );
     if (!mounted) throw _Cancelled();
 
-    final code = await showDialog<String>(
+    final code = await showAppTallSheet<String>(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => _TotpSetupDialog(draft: draft),
+      isDismissible: false,
+      builder: (ctx) => _TotpSetupSheet(draft: draft),
     );
     if (code == null || code.trim().length < 6) throw _Cancelled();
 
@@ -475,16 +466,92 @@ class _SignInSecurityMethodSectionState
 
 class _Cancelled implements Exception {}
 
-class _PasswordConfirmDialog extends StatefulWidget {
-  const _PasswordConfirmDialog({required this.helper});
+/// Shared tall-sheet chrome: AppSheetHeader + scroll body + pinned actions.
+class _SecuritySheetScaffold extends StatelessWidget {
+  const _SecuritySheetScaffold({
+    required this.title,
+    this.subtitle,
+    required this.body,
+    required this.actions,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetHeader(title: title, subtitle: subtitle),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            children: [body],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Row(
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(child: actions[i]),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SecurityConfirmSheet extends StatelessWidget {
+  const _SecurityConfirmSheet({
+    required this.title,
+    required this.body,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String body;
+  final String confirmLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SecuritySheetScaffold(
+      title: title,
+      subtitle: 'Confirm before you continue',
+      body: Text(body, style: Theme.of(context).textTheme.bodyLarge),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _PasswordConfirmSheet extends StatefulWidget {
+  const _PasswordConfirmSheet({required this.helper});
 
   final String helper;
 
   @override
-  State<_PasswordConfirmDialog> createState() => _PasswordConfirmDialogState();
+  State<_PasswordConfirmSheet> createState() => _PasswordConfirmSheetState();
 }
 
-class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
+class _PasswordConfirmSheetState extends State<_PasswordConfirmSheet> {
   late final TextEditingController _controller = TextEditingController();
 
   @override
@@ -495,9 +562,10 @@ class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Confirm password'),
-      content: TextField(
+    return _SecuritySheetScaffold(
+      title: 'Confirm password',
+      subtitle: 'Required to change sign-in security',
+      body: TextField(
         controller: _controller,
         autofocus: true,
         obscureText: true,
@@ -509,11 +577,12 @@ class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
           labelText: 'Current password',
           border: const OutlineInputBorder(),
           helperText: widget.helper,
+          helperMaxLines: 4,
         ),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
@@ -526,17 +595,17 @@ class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
   }
 }
 
-class _OtpCodeDialog extends StatefulWidget {
-  const _OtpCodeDialog({required this.title, required this.helper});
+class _OtpCodeSheet extends StatefulWidget {
+  const _OtpCodeSheet({required this.title, required this.helper});
 
   final String title;
   final String helper;
 
   @override
-  State<_OtpCodeDialog> createState() => _OtpCodeDialogState();
+  State<_OtpCodeSheet> createState() => _OtpCodeSheetState();
 }
 
-class _OtpCodeDialogState extends State<_OtpCodeDialog> {
+class _OtpCodeSheetState extends State<_OtpCodeSheet> {
   late final TextEditingController _controller = TextEditingController();
 
   @override
@@ -547,9 +616,10 @@ class _OtpCodeDialogState extends State<_OtpCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
+    return _SecuritySheetScaffold(
+      title: widget.title,
+      subtitle: 'Enter the 6-digit code',
+      body: TextField(
         controller: _controller,
         autofocus: true,
         keyboardType: TextInputType.number,
@@ -562,11 +632,12 @@ class _OtpCodeDialogState extends State<_OtpCodeDialog> {
           labelText: '6-digit code',
           border: const OutlineInputBorder(),
           helperText: widget.helper,
+          helperMaxLines: 4,
         ),
         onSubmitted: (v) => Navigator.pop(context, v.trim()),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
@@ -579,8 +650,8 @@ class _OtpCodeDialogState extends State<_OtpCodeDialog> {
   }
 }
 
-class _AuthenticatorLabelsDialog extends StatefulWidget {
-  const _AuthenticatorLabelsDialog({
+class _AuthenticatorLabelsSheet extends StatefulWidget {
+  const _AuthenticatorLabelsSheet({
     required this.initialName,
     required this.initialDescription,
   });
@@ -589,11 +660,11 @@ class _AuthenticatorLabelsDialog extends StatefulWidget {
   final String initialDescription;
 
   @override
-  State<_AuthenticatorLabelsDialog> createState() =>
-      _AuthenticatorLabelsDialogState();
+  State<_AuthenticatorLabelsSheet> createState() =>
+      _AuthenticatorLabelsSheetState();
 }
 
-class _AuthenticatorLabelsDialogState extends State<_AuthenticatorLabelsDialog> {
+class _AuthenticatorLabelsSheetState extends State<_AuthenticatorLabelsSheet> {
   late final TextEditingController _nameController =
       TextEditingController(text: widget.initialName);
   late final TextEditingController _descController =
@@ -615,41 +686,41 @@ class _AuthenticatorLabelsDialogState extends State<_AuthenticatorLabelsDialog> 
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Name this authenticator'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                hintText: 'e.g. iPhone Authenticator',
-                border: OutlineInputBorder(),
-                helperText: 'A short name you will recognise later.',
-              ),
-              onSubmitted: (_) => _submit(),
+    return _SecuritySheetScaffold(
+      title: 'Name this authenticator',
+      subtitle: 'So you recognise it later',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Name',
+              hintText: 'e.g. iPhone Authenticator',
+              border: OutlineInputBorder(),
+              helperText: 'A short name you will recognise later.',
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _descController,
-              textCapitalization: TextCapitalization.sentences,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Where it is / description',
-                hintText: 'e.g. Google Authenticator on work phone',
-                border: OutlineInputBorder(),
-                helperText: 'App and device so you know where the codes live.',
-              ),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _descController,
+            textCapitalization: TextCapitalization.sentences,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Where it is / description',
+              hintText: 'e.g. Google Authenticator on work phone',
+              border: OutlineInputBorder(),
+              helperText: 'App and device so you know where the codes live.',
+              helperMaxLines: 3,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
@@ -662,16 +733,16 @@ class _AuthenticatorLabelsDialogState extends State<_AuthenticatorLabelsDialog> 
   }
 }
 
-class _TotpSetupDialog extends StatefulWidget {
-  const _TotpSetupDialog({required this.draft});
+class _TotpSetupSheet extends StatefulWidget {
+  const _TotpSetupSheet({required this.draft});
 
   final AdminTotpEnrollmentDraft draft;
 
   @override
-  State<_TotpSetupDialog> createState() => _TotpSetupDialogState();
+  State<_TotpSetupSheet> createState() => _TotpSetupSheetState();
 }
 
-class _TotpSetupDialogState extends State<_TotpSetupDialog> {
+class _TotpSetupSheetState extends State<_TotpSetupSheet> {
   final _controller = TextEditingController();
 
   @override
@@ -682,52 +753,55 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Set up authenticator'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Scan this QR code in your authenticator app, then enter '
-              'the 6-digit code to confirm.',
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: 180,
-              height: 180,
+    return _SecuritySheetScaffold(
+      title: 'Set up authenticator',
+      subtitle: 'Scan the QR code, then confirm',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Scan this QR code in your authenticator app, then enter '
+            'the 6-digit code to confirm.',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: SizedBox(
+              width: 220,
+              height: 220,
               child: QrImageView(
                 data: widget.draft.qrCodeUrl,
                 version: QrVersions.auto,
-                size: 180,
+                size: 220,
               ),
             ),
-            const SizedBox(height: 8),
-            SelectableText(
-              widget.draft.secret.secretKey,
-              style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          SelectableText(
+            widget.draft.secret.secretKey,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            autofillHints: const [AutofillHints.oneTimeCode],
+            decoration: const InputDecoration(
+              labelText: 'Authenticator code',
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
-              autofillHints: const [AutofillHints.oneTimeCode],
-              decoration: const InputDecoration(
-                labelText: 'Authenticator code',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (v) => Navigator.pop(context, v.trim()),
-            ),
-          ],
-        ),
+            onSubmitted: (v) => Navigator.pop(context, v.trim()),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
