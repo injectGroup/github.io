@@ -1,10 +1,18 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/typography.dart';
+import 'package:material_ui/material_ui.dart';
+
+double _contrastRatio(Color a, Color b) {
+  final l1 = a.computeLuminance();
+  final l2 = b.computeLuminance();
+  final lighter = l1 > l2 ? l1 : l2;
+  final darker = l1 > l2 ? l2 : l1;
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -121,6 +129,52 @@ void main() {
     expect(GudGideTypography.webCssFontStack, contains('Inter'));
     expect(GudGideTypography.webCssFontStack, contains('Roboto'));
     expect(GudGideTypography.webCssFontStack, contains('Outfit'));
+  });
+
+  test('dark chrome text blend is stronger than light for card contrast', () {
+    expect(GudGideChromeText.blendAlpha(Brightness.light), 0.42);
+    expect(GudGideChromeText.blendAlpha(Brightness.dark), 0.68);
+
+    // Why: assert the resolved dark chrome vs card fill clears ~WCAG AA body.
+    final onVariant = GudGideTheme.darkScheme.onSurfaceVariant;
+    final surface = GudGideTheme.darkScheme.surface;
+    final card = GudGideTheme.darkScheme.surfaceContainerLowest;
+    final chrome = Color.alphaBlend(
+      onVariant.withValues(alpha: GudGideChromeText.blendAlpha(Brightness.dark)),
+      surface,
+    );
+    expect(
+      _contrastRatio(chrome, card),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('forceLightSurface re-pairs onSurface under dark ambient theme',
+      (tester) async {
+    late Color onSurface;
+    late Brightness brightness;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GudGideTheme.dark(),
+        home: Builder(
+          builder: (context) {
+            return GudGideTheme.forceLightSurface(
+              context: context,
+              child: Builder(
+                builder: (inner) {
+                  final scheme = Theme.of(inner).colorScheme;
+                  onSurface = scheme.onSurface;
+                  brightness = Theme.of(inner).brightness;
+                  return const SizedBox.shrink();
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    expect(brightness, Brightness.light);
+    expect(onSurface, GudGideColors.primaryText);
   });
 
   test('fallbacks include platform-similar native faces', () {

@@ -754,139 +754,152 @@ class _HeroPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final shownProgress = progress;
     final ringValue = shownProgress == null
         ? null
         : (shownProgress <= 0 ? 0.02 : shownProgress.clamp(0.02, 1.0));
     final shownPointsLabel = pointsLabel;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            GudGideColors.accentCream.withValues(alpha: 0.95),
-            scheme.surfaceContainerLow,
-            GudGideColors.tertiaryContainerLight.withValues(alpha: 0.55),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ),
-        border: Border.all(
-          color: GudGideColors.goldBright.withValues(alpha: 0.28),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: GudGideColors.primary.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            width: 148,
-            height: 148,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (ringValue != null)
-                  SizedBox(
-                    width: 148,
-                    height: 148,
-                    child: CircularProgressIndicator(
-                      value: ringValue,
-                      strokeWidth: 9,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: scheme.surface.withValues(alpha: 0.7),
-                      color: GudGideColors.goldBright,
-                    ),
-                  ),
-                Container(
-                  width: 118,
-                  height: 118,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: scheme.surface.withValues(alpha: 0.9),
-                      width: 3,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: scheme.shadow.withValues(alpha: 0.12),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: ProfilePhotoAvatar(
-                    photoUrl: photoUrl,
-                    photoBytes: photoBytes,
-                    radius: 54,
-                  ),
+    // Why: cream hero stays light in dark mode — force light text tokens so
+    // name / chips are not cream-on-cream.
+    return GudGideTheme.forceLightSurface(
+      context: context,
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Container(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  GudGideColors.accentCream.withValues(alpha: 0.95),
+                  scheme.surfaceContainerLow,
+                  GudGideColors.tertiaryContainerLight.withValues(alpha: 0.55),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+              border: Border.all(
+                color: GudGideColors.goldBright.withValues(alpha: 0.28),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: GudGideColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            name,
-            textAlign: TextAlign.center,
-            style: textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (level != null)
-                _IdentityChip(icon: GudgideIcon.shield, label: 'Level $level'),
-              if (tierLabel != null)
-                _IdentityChip(
-                  icon: GudgideIcon.premium,
-                  label: tierLabel!,
-                  emphasize: true,
+            child: Column(
+              children: [
+                SizedBox(
+                  width: 148,
+                  height: 148,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (ringValue != null)
+                        SizedBox(
+                          width: 148,
+                          height: 148,
+                          child: CircularProgressIndicator(
+                            value: ringValue,
+                            strokeWidth: 9,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor:
+                                scheme.surface.withValues(alpha: 0.7),
+                            color: GudGideColors.goldBright,
+                          ),
+                        ),
+                      Container(
+                        width: 118,
+                        height: 118,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: scheme.surface.withValues(alpha: 0.9),
+                            width: 3,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: scheme.shadow.withValues(alpha: 0.12),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: ProfilePhotoAvatar(
+                          photoUrl: photoUrl,
+                          photoBytes: photoBytes,
+                          radius: 54,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              if (trustDisplay != null)
-                _IdentityChip(
-                  icon: GudgideIcon.verifiedUser,
-                  label: 'Trust $trustDisplay',
+                const SizedBox(height: 16),
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                 ),
-            ],
-          ),
-          if (ringValue != null && shownPointsLabel != null) ...[
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: ringValue,
-                minHeight: 6,
-                backgroundColor: scheme.surface.withValues(alpha: 0.75),
-                color: GudGideColors.goldBright,
-              ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (level != null)
+                      _IdentityChip(
+                        icon: GudgideIcon.shield,
+                        label: 'Level $level',
+                      ),
+                    if (tierLabel != null)
+                      _IdentityChip(
+                        icon: GudgideIcon.premium,
+                        label: tierLabel!,
+                        emphasize: true,
+                      ),
+                    if (trustDisplay != null)
+                      _IdentityChip(
+                        icon: GudgideIcon.verifiedUser,
+                        label: 'Trust $trustDisplay',
+                      ),
+                  ],
+                ),
+                if (ringValue != null && shownPointsLabel != null) ...[
+                  const SizedBox(height: 14),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: ringValue,
+                      minHeight: 6,
+                      backgroundColor: scheme.surface.withValues(alpha: 0.75),
+                      color: GudGideColors.goldBright,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    shownPointsLabel,
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: GudGideColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                streak,
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              shownPointsLabel,
-              textAlign: TextAlign.center,
-              style: textTheme.labelMedium?.copyWith(
-                color: GudGideColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          streak,
-        ],
+          );
+        },
       ),
     );
   }

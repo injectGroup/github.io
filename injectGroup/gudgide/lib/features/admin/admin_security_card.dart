@@ -75,7 +75,6 @@ class _AdminSecurityDashboardCardState
       return const SizedBox.shrink();
     }
 
-    final scheme = Theme.of(context).colorScheme;
     final isSuper = widget.session.roles.contains('superAdmin');
     final deviceCount = _state?.devices.length ?? 0;
     final maxDevices = _state?.maxDevices ??
@@ -85,111 +84,121 @@ class _AdminSecurityDashboardCardState
       padding: const EdgeInsets.only(bottom: 12),
       child: AppSectionCard(
         title: 'Sign-in security',
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                GudGideColors.accentCream.withValues(alpha: 0.95),
-                scheme.surfaceContainerLow,
-                GudGideColors.accentSoft.withValues(alpha: 0.7),
-              ],
-            ),
-            border: Border.all(
-              color: GudGideColors.goldBright.withValues(alpha: 0.35),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: scheme.errorContainer,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.shield_outlined,
-                      color: scheme.error,
-                    ),
+        // Why: cream nag panel keeps a light fill in dark mode — re-pair text.
+        child: GudGideTheme.forceLightSurface(
+          context: context,
+          child: Builder(
+            builder: (context) {
+              final scheme = Theme.of(context).colorScheme;
+              return Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      GudGideColors.accentCream.withValues(alpha: 0.95),
+                      scheme.surfaceContainerLow,
+                      GudGideColors.accentSoft.withValues(alpha: 0.7),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
+                  border: Border.all(
+                    color: GudGideColors.goldBright.withValues(alpha: 0.35),
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Action required',
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: GudGideColors.primaryText,
-                                  ),
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: scheme.errorContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.shield_outlined,
+                            color: scheme.error,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Enroll an authenticator before working queues. '
-                          'A passkey is optional. '
-                          '${AdminSecurityPolicy.limitLabel(isSuperAdmin: isSuper)}.',
-                          style: GudGideChromeText.description(context),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Action required',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Enroll an authenticator before working queues. '
+                                'A passkey is optional. '
+                                '${AdminSecurityPolicy.limitLabel(isSuperAdmin: isSuper)}.',
+                                style: GudGideChromeText.description(context),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _StatusChip(
-                    icon: Icons.key_outlined,
-                    label: (_state?.passkeys.isNotEmpty ?? false)
-                        ? '${_state!.passkeys.length} passkey'
-                        : 'No passkey',
-                    ok: _state?.passkeys.isNotEmpty ?? false,
-                  ),
-                  _StatusChip(
-                    icon: Icons.phonelink_lock_outlined,
-                    label: 'No authenticator',
-                    ok: false,
-                  ),
-                  _StatusChip(
-                    icon: Icons.devices_outlined,
-                    label: '$deviceCount / $maxDevices devices',
-                    ok: deviceCount > 0,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  FilledButton(
-                    onPressed: () async {
-                      await StaffSettingsScreen.open(
-                        context,
-                        session: widget.session,
-                      );
-                      await _load(notifyParent: true);
-                    },
-                    child: const Text('Protect this account'),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => _load(notifyParent: true),
-                    child: const Text('Refresh'),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _StatusChip(
+                          icon: Icons.key_outlined,
+                          label: (_state?.passkeys.isNotEmpty ?? false)
+                              ? '${_state!.passkeys.length} passkey'
+                              : 'No passkey',
+                          ok: _state?.passkeys.isNotEmpty ?? false,
+                        ),
+                        _StatusChip(
+                          icon: Icons.phonelink_lock_outlined,
+                          label: 'No authenticator',
+                          ok: false,
+                        ),
+                        _StatusChip(
+                          icon: Icons.devices_outlined,
+                          label: '$deviceCount / $maxDevices devices',
+                          ok: deviceCount > 0,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        FilledButton(
+                          onPressed: () async {
+                            await StaffSettingsScreen.open(
+                              context,
+                              session: widget.session,
+                            );
+                            await _load(notifyParent: true);
+                          },
+                          child: const Text('Protect this account'),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => _load(notifyParent: true),
+                          child: const Text('Refresh'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),

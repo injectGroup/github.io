@@ -6,11 +6,20 @@ import 'package:gudgide/core/typography.dart';
 /// Why: secondary headers/descriptions should nearly blend with the scaffold so
 /// nametags, messages, and actionable content read as the primary focus.
 abstract final class GudGideChromeText {
-  /// Near-background but still readable (~WCAG AA for large / short labels).
+  /// Soft blend of [ColorScheme.onSurfaceVariant] onto [ColorScheme.surface].
+  ///
+  /// Why: dark mode used the same 0.42 alpha as light, which muddied chrome to
+  /// ~2.9:1 on `surfaceContainerLowest` cards — titles looked “light” and vanished.
+  /// Dark uses a stronger blend so soft chrome still clears ~WCAG AA for body.
+  static double blendAlpha(Brightness brightness) =>
+      brightness == Brightness.dark ? 0.68 : 0.42;
+
+  /// Near-background but still readable (~WCAG AA for body / section labels).
   static Color color(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Color.alphaBlend(
-      scheme.onSurfaceVariant.withValues(alpha: 0.42),
+      scheme.onSurfaceVariant.withValues(alpha: blendAlpha(theme.brightness)),
       scheme.surface,
     );
   }
@@ -272,6 +281,52 @@ abstract final class GudGideTheme {
         inputFill: GudGideColors.darkSurface,
         chat: darkChat,
       );
+
+  /// Re-pairs text/icons to the light scheme when a subtree paints a light fill
+  /// while the ambient app theme is dark (cream heroes, light panels).
+  ///
+  /// Why: inherited `onSurface` stays cream in dark mode; without this override
+  /// cream-on-cream copy on forced-light cards is nearly invisible. Mirrors
+  /// component-specific light surfaces that must not inherit page dark tokens.
+  static Widget forceLightSurface({
+    required BuildContext context,
+    required Widget child,
+  }) {
+    final parent = Theme.of(context);
+    if (parent.brightness == Brightness.light) return child;
+    final scheme = lightScheme;
+    return Theme(
+      data: parent.copyWith(
+        brightness: Brightness.light,
+        colorScheme: scheme,
+        iconTheme: IconThemeData(color: scheme.onSurface),
+        primaryIconTheme: IconThemeData(color: scheme.onPrimary),
+        textTheme: parent.textTheme.apply(
+          bodyColor: scheme.onSurface,
+          displayColor: scheme.onSurface,
+        ),
+        primaryTextTheme: parent.primaryTextTheme.apply(
+          bodyColor: scheme.onSurface,
+          displayColor: scheme.onSurface,
+        ),
+        listTileTheme: ListTileThemeData(
+          iconColor: scheme.onSurfaceVariant,
+          textColor: scheme.onSurface,
+          subtitleTextStyle: GudGideTypography.body(
+            fontSize: GudGideTypeScale.listSubtitle,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      child: IconTheme.merge(
+        data: IconThemeData(color: scheme.onSurface),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: scheme.onSurface),
+          child: child,
+        ),
+      ),
+    );
+  }
 
   static ThemeData _build({
     required Brightness brightness,

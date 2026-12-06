@@ -534,113 +534,126 @@ class _CustomerHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Material(
-      color: scheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              GudGideColors.accentCream.withValues(alpha: 0.55),
-              scheme.surfaceContainerLowest,
-              GudGideColors.tertiaryContainerLight.withValues(alpha: 0.35),
-            ],
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Customer overview',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        title,
-                        style: textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                if (canViewPersonalDetails)
-                  ProfilePhotoAvatar(photoUrl: photoUrl, radius: 30)
-                else
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    child: AppIcon(
-                      GudgideIcon.groups,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // Why: status chips sit in a horizontal wrap — not a vertical stack.
-            // Why: Plan + corridor + identity + status always show — never an
-            // opaque member code. "Identity %" is completion, not a customer id.
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _Chip(label: 'Plan $planLabel'),
-                _Chip(label: 'Corridor $corridorLabel'),
-                _Chip(label: 'Identity $identityPercent%'),
-                _Chip(label: 'Status $statusLabel'),
-                if (banned)
-                  _Chip(
-                    label: 'Banned',
-                    foreground: scheme.onErrorContainer,
-                    background: scheme.errorContainer,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: identityPercent / 100,
-                minHeight: 8,
-                backgroundColor: scheme.surfaceContainerHighest,
-                color: GudGideColors.goldBright,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Why: cream wash + dark onSurface was cream-on-cream — force light tokens.
+    return GudGideTheme.forceLightSurface(
+      context: context,
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Material(
+            color: scheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
               ),
             ),
-          ],
-        ),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    GudGideColors.accentCream.withValues(
+                      alpha: isDark ? 0.9 : 0.55,
+                    ),
+                    scheme.surfaceContainerLow,
+                    GudGideColors.tertiaryContainerLight.withValues(
+                      alpha: isDark ? 0.65 : 0.35,
+                    ),
+                  ],
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Customer overview',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.35,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              title,
+                              style: textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              subtitle,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      if (canViewPersonalDetails)
+                        ProfilePhotoAvatar(photoUrl: photoUrl, radius: 30)
+                      else
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                          child: AppIcon(
+                            GudgideIcon.groups,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  // Why: status chips sit in a horizontal wrap — not a vertical stack.
+                  // Why: Plan + corridor + identity + status always show — never an
+                  // opaque member code. "Identity %" is completion, not a customer id.
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _Chip(label: 'Plan $planLabel'),
+                      _Chip(label: 'Corridor $corridorLabel'),
+                      _Chip(label: 'Identity $identityPercent%'),
+                      _Chip(label: 'Status $statusLabel'),
+                      if (banned)
+                        _Chip(
+                          label: 'Banned',
+                          foreground: scheme.onErrorContainer,
+                          background: scheme.errorContainer,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: identityPercent / 100,
+                      minHeight: 8,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      color: GudGideColors.goldBright,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -624,53 +624,61 @@ class _HeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            GudGideColors.accentCream,
-            scheme.surfaceContainerLow,
-          ],
-        ),
-        border: Border.all(
-          color: GudGideColors.goldBright.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                protected ? Icons.verified_user : Icons.shield_outlined,
-                color: protected ? GudGideColors.primary : scheme.error,
+    // Why: cream banner stays light in dark mode — force light text tokens.
+    return GudGideTheme.forceLightSurface(
+      context: context,
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  GudGideColors.accentCream,
+                  scheme.surfaceContainerLow,
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(
-                protected ? 'Protected' : 'Action required',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+              border: Border.all(
+                color: GudGideColors.goldBright.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      protected ? Icons.verified_user : Icons.shield_outlined,
+                      color: protected ? GudGideColors.primary : scheme.error,
                     ),
-              ),
-              const Spacer(),
-              if (loading)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                    const SizedBox(width: 8),
+                    Text(
+                      protected ? 'Protected' : 'Action required',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const Spacer(),
+                    if (loading)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(policyLabel, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Text(blurb, style: GudGideChromeText.description(context)),
-        ],
+                const SizedBox(height: 8),
+                Text(policyLabel, style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 4),
+                Text(blurb, style: GudGideChromeText.description(context)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

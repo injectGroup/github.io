@@ -597,8 +597,6 @@ class _PartnerHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final meta = [
       PartnerPipeline.label(PartnerPipeline.categoryLabels, partner.category),
       PartnerPipeline.label(
@@ -609,136 +607,152 @@ class _PartnerHero extends StatelessWidget {
       if (partner.hubs.isNotEmpty) partner.hubs.join('/'),
     ].join(' · ');
 
-    return Material(
-      color: scheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              GudGideColors.accentCream.withValues(alpha: 0.55),
-              scheme.surfaceContainerLowest,
-              GudGideColors.tertiaryContainerLight.withValues(alpha: 0.35),
-            ],
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Why: cream wash on dark cards made light onSurface copy nearly vanish —
+    // keep a light hero in dark mode and re-pair text tokens to match.
+    return GudGideTheme.forceLightSurface(
+      context: context,
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Material(
+            color: scheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    GudGideColors.accentCream.withValues(
+                      alpha: isDark ? 0.9 : 0.55,
+                    ),
+                    scheme.surfaceContainerLow,
+                    GudGideColors.tertiaryContainerLight.withValues(
+                      alpha: isDark ? 0.65 : 0.35,
+                    ),
+                  ],
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Partner overview',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Partner overview',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.35,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              partner.name,
+                              style: textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            if (partner.legalName.isNotEmpty &&
+                                partner.legalName != partner.name) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                partner.legalName,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 6),
+                            Text(
+                              meta,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        partner.name,
-                        style: textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      if (partner.legalName.isNotEmpty &&
-                          partner.legalName != partner.name) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          partner.legalName,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Text(
-                        meta,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.35,
+                      const SizedBox(width: 12),
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: scheme.primaryContainer,
+                        child: AppIcon(
+                          GudgideIcon.handshake,
+                          color: scheme.onPrimaryContainer,
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: scheme.primaryContainer,
-                  child: AppIcon(
-                    GudgideIcon.handshake,
-                    color: scheme.onPrimaryContainer,
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      PartnerStatusChip(
+                        status: partner.status,
+                        warn: partner.nextActionOverdue(DateTime.now()),
+                      ),
+                      if (partner.dataVerified)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: GudGideColors.tertiaryContainerLight,
+                          avatar: AppIcon(
+                            GudgideIcon.checkCircle,
+                            size: 16,
+                            color: GudGideColors.tertiary,
+                            forceSvg: true,
+                          ),
+                          label: const Text('Verified'),
+                        ),
+                      if (partner.publicEnabled)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: scheme.secondaryContainer,
+                          label: const Text('Directory when live'),
+                        ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                PartnerStatusChip(
-                  status: partner.status,
-                  warn: partner.nextActionOverdue(DateTime.now()),
-                ),
-                if (partner.dataVerified)
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: GudGideColors.tertiaryContainerLight,
-                    avatar: AppIcon(
-                      GudgideIcon.checkCircle,
-                      size: 16,
-                      color: GudGideColors.tertiary,
-                      forceSvg: true,
+                  if (partner.description.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      partner.description,
+                      style: textTheme.bodyMedium?.copyWith(height: 1.4),
                     ),
-                    label: const Text('Verified'),
-                  ),
-                if (partner.publicEnabled)
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: scheme.secondaryContainer,
-                    label: const Text('Directory when live'),
-                  ),
-              ],
+                  ],
+                  if (canRequest) ...[
+                    const SizedBox(height: 14),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.tonalIcon(
+                        onPressed: busy ? null : onRequest,
+                        icon: const AppIcon(GudgideIcon.mail),
+                        label: const Text('Send partnership request'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            if (partner.description.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                partner.description,
-                style: textTheme.bodyMedium?.copyWith(height: 1.4),
-              ),
-            ],
-            if (canRequest) ...[
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonalIcon(
-                  onPressed: busy ? null : onRequest,
-                  icon: const AppIcon(GudgideIcon.mail),
-                  label: const Text('Send partnership request'),
-                ),
-              ),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
