@@ -8,6 +8,8 @@ import 'package:gudgide/features/workspace/id_cards/digital_id_card_sample.dart'
 import 'package:gudgide/features/workspace/id_cards/digital_licence_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture_plan.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
@@ -717,44 +719,23 @@ Future<List<WorkspaceScanAssignment>?> _captureAssign(
   required int startTargetIndex,
 }) async {
   final messenger = TopNoticeMessenger.of(context);
-  final choice = await showModalBottomSheet<WorkspaceDocCaptureKind>(
-    context: context,
-    showDragHandle: true,
-    builder: (ctx) {
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: const Text('Scan document'),
-              subtitle: Text(
-                WorkspaceDocumentCapture.supportsNativeScan
-                    ? 'Live edge detect, auto-capture, multi-page — then assign'
-                    : 'Camera then crop, colour, and edges',
-              ),
-              onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take photo'),
-              subtitle: const Text('Single shot, then crop and filters'),
-              onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
-              subtitle: const Text(
-                'Images or PDF — pick a media type, then continue',
-              ),
-              onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.gallery),
-            ),
-          ],
-        ),
-      );
-    },
+  // Why: shared Upload document sheet (Scan / photo / video / gallery).
+  final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(context);
+  if (captureKind == null || !context.mounted) return null;
+  final choice = switch (captureKind) {
+    'scan' => WorkspaceDocCaptureKind.scan,
+    'camera' => WorkspaceDocCaptureKind.camera,
+    'video' => WorkspaceDocCaptureKind.video,
+    _ => WorkspaceDocCaptureKind.gallery,
+  };
+
+  // Why: licences / national IDs need Front then Back coaching in order.
+  final plan = DocumentCapturePlan.fromTargets(
+    targets,
+    documentTitle: editTitle,
+    startIndex: startTargetIndex,
+    forceFrontBackCopy: targets.length == 2,
   );
-  if (choice == null || !context.mounted) return null;
 
   try {
     return await WorkspaceDocumentScanFlow.captureAssignAndEdit(
@@ -763,6 +744,8 @@ Future<List<WorkspaceScanAssignment>?> _captureAssign(
       targets: targets,
       startTargetIndex: startTargetIndex,
       editTitle: editTitle,
+      plan: plan,
+      forceGuided: plan.isMultiStep,
     );
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Could not capture: $e')));

@@ -6,6 +6,8 @@ import 'package:gudgide/features/workspace/passport/digital_passport_flip_book.d
 import 'package:gudgide/features/workspace/passport/digital_passport_models.dart';
 import 'package:gudgide/features/workspace/passport/digital_passport_sample.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture_plan.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_document_viewer_screen.dart';
@@ -78,62 +80,43 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
   Future<void> _uploadPage(DigitalPassportBook book, int pageIndex) async {
     if (_uploading) return;
     final messenger = TopNoticeMessenger.of(context);
-    final choice = await showModalBottomSheet<WorkspaceDocCaptureKind>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.document_scanner_outlined),
-                title: const Text('Scan document'),
-                subtitle: Text(
-                  WorkspaceDocumentCapture.supportsNativeScan
-                      ? 'Live edge detect, auto-capture, multi-page — then assign'
-                      : 'Camera then crop, colour, and edges',
-                ),
-                onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.scan),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Take photo'),
-                subtitle: const Text('Single shot, then crop and filters'),
-                onTap: () => Navigator.pop(ctx, WorkspaceDocCaptureKind.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Choose from gallery'),
-                subtitle: const Text(
-                  'Images or PDF — pick a media type, then continue',
-                ),
-                onTap: () =>
-                    Navigator.pop(ctx, WorkspaceDocCaptureKind.gallery),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (choice == null || !mounted) return;
+    // Why: same Upload document sheet as Documents / Journey — never a forked menu.
+    final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(context);
+    if (captureKind == null || !mounted) return;
+    final choice = switch (captureKind) {
+      'scan' => WorkspaceDocCaptureKind.scan,
+      'camera' => WorkspaceDocCaptureKind.camera,
+      'video' => WorkspaceDocCaptureKind.video,
+      _ => WorkspaceDocCaptureKind.gallery,
+    };
 
     final start = book.pages.indexWhere((p) => p.index == pageIndex);
+    final startIndex = start < 0 ? 0 : start;
+    final targets = [
+      for (final p in book.pages)
+        WorkspaceScanTargetSlot(
+          id: 'passport_${book.id}_${p.index}',
+          label: p.title,
+          pageIndex: p.index,
+        ),
+    ];
+    // Why: opening from one page still coaches Cover → Bio → … → Back in order
+    // from that page onward so members follow the booklet sequence.
+    final plan = DocumentCapturePlan.fromTargets(
+      targets,
+      documentTitle: book.displayTitle,
+      startIndex: startIndex,
+    );
     late final List<WorkspaceScanAssignment> assignments;
     try {
       final result = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
         context,
         kind: choice,
-        targets: [
-          for (final p in book.pages)
-            WorkspaceScanTargetSlot(
-              id: 'passport_${book.id}_${p.index}',
-              label: p.title,
-              pageIndex: p.index,
-            ),
-        ],
-        startTargetIndex: start < 0 ? 0 : start,
+        targets: targets,
+        startTargetIndex: startIndex,
         editTitle: 'Assign passport pages',
+        plan: plan,
+        forceGuided: plan.isMultiStep,
       );
       if (result == null || result.isEmpty || !mounted) return;
       assignments = result;

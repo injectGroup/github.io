@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture_plan.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_assign.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/workspace_service.dart';
@@ -102,6 +104,63 @@ abstract final class JourneyChatDocumentAttach {
       'video' => WorkspaceDocCaptureKind.video,
       _ => WorkspaceDocCaptureKind.gallery,
     };
+
+    final dualPlan = DocumentCapturePlan.forCatalogItem(item);
+    if (dualPlan != null) {
+      final dualTargets = [
+        WorkspaceScanTargetSlot(
+          id: 'vault_${item.id}_front',
+          label: 'Front',
+          checklistItemId: item.id,
+          pageIndex: 0,
+        ),
+        WorkspaceScanTargetSlot(
+          id: 'vault_${item.id}_back',
+          label: 'Back',
+          checklistItemId: '${item.id}__back',
+          pageIndex: 1,
+        ),
+      ];
+      final assignments = await WorkspaceDocumentScanFlow.captureWithPlan(
+        context,
+        kind: kind,
+        plan: DocumentCapturePlan.frontAndBack(
+          documentTitle: item.title,
+          frontSlot: dualTargets[0],
+          backSlot: dualTargets[1],
+        ),
+      );
+      if (assignments == null || assignments.isEmpty || !context.mounted) {
+        return null;
+      }
+      WorkspaceDocument? last;
+      WorkspaceDocCatalogItem lastItem = item;
+      for (final a in assignments) {
+        final isBack = (a.slot.checklistItemId ?? '').endsWith('__back');
+        final catalogItem = isBack
+            ? WorkspaceDocCatalogItem(
+                id: '${item.id}__back',
+                title: '${item.title} (back)',
+                sectionTags: item.sectionTags,
+                hint: 'Back of ${item.title}',
+                memberPurpose: item.memberPurpose,
+                memberPurposeNote: item.memberPurposeNote,
+              )
+            : item;
+        last = await service.uploadDocument(
+          item: catalogItem,
+          bytes: a.bytes,
+          fileName: a.fileName ?? '${catalogItem.id}_refined.png',
+          contentType: a.contentType ?? 'image/png',
+          memberPurpose: catalogItem.memberPurpose,
+          memberPurposeNote: catalogItem.memberPurposeNote,
+          session: session,
+        );
+        lastItem = catalogItem;
+      }
+      if (last == null) return null;
+      return JourneyChatAttachResult(document: last, item: lastItem);
+    }
 
     final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
       context,

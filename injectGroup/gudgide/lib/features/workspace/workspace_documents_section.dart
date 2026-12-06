@@ -12,6 +12,7 @@ import 'package:gudgide/features/workspace/id_cards/digital_national_id_strip.da
 import 'package:gudgide/features/workspace/passport/digital_passport_strip.dart';
 import 'package:gudgide/features/workspace/workspace_document_analysis.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture_plan.dart';
 import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
@@ -473,61 +474,111 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
         'video' => WorkspaceDocCaptureKind.video,
         _ => WorkspaceDocCaptureKind.gallery,
       };
-      // Why: multi-page Scan from one checklist row fills that row then the
-      // next catalog slots in the same segment; member can rematch manually.
-      final catalog = WorkspaceDocumentCatalog.forMember(
-        pathway: session.pathway,
-        corridor: session.corridor,
-        destinationCountry: session.destinationCountry,
-      );
-      final segmentPeers = catalog.where((c) {
-        if (c.id == item.id) return false;
-        if (_segment == WorkspaceDocSection.all) return true;
-        return c.sectionTags.contains(_segment) ||
-            c.sectionTags.contains(WorkspaceDocSection.shared);
-      });
-      final ordered = <WorkspaceDocCatalogItem>[item, ...segmentPeers];
-      final targets = [
-        for (final it in ordered)
+
+      // Why: dual-sided identity papers coach Front → Back before anything else.
+      final dualPlan = DocumentCapturePlan.forCatalogItem(item);
+      late final List<WorkspaceScanAssignment> assignments;
+      if (dualPlan != null) {
+        final dualTargets = [
           WorkspaceScanTargetSlot(
-            id: 'vault_${it.id}',
-            label: it.title,
-            checklistItemId: it.id,
+            id: 'vault_${item.id}_front',
+            label: 'Front',
+            checklistItemId: item.id,
+            pageIndex: 0,
           ),
-      ];
-      const start = 0;
-      final assignments = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
-        context,
-        kind: kind,
-        targets: targets,
-        startTargetIndex: start,
-        editTitle: 'Assign ${item.title} scans',
-      );
-      if (assignments == null || assignments.isEmpty || !mounted) return;
+          WorkspaceScanTargetSlot(
+            id: 'vault_${item.id}_back',
+            label: 'Back',
+            checklistItemId: '${item.id}__back',
+            pageIndex: 1,
+          ),
+        ];
+        final dual = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
+          context,
+          kind: kind,
+          targets: dualTargets,
+          startTargetIndex: 0,
+          editTitle: item.title,
+          plan: DocumentCapturePlan.frontAndBack(
+            documentTitle: item.title,
+            frontSlot: dualTargets[0],
+            backSlot: dualTargets[1],
+          ),
+          forceGuided: true,
+        );
+        if (dual == null || dual.isEmpty || !mounted) return;
+        assignments = dual;
+      } else {
+        // Why: multi-page Scan from one checklist row fills that row then the
+        // next catalog slots in the same segment; member can rematch manually.
+        final catalog = WorkspaceDocumentCatalog.forMember(
+          pathway: session.pathway,
+          corridor: session.corridor,
+          destinationCountry: session.destinationCountry,
+        );
+        final segmentPeers = catalog.where((c) {
+          if (c.id == item.id) return false;
+          if (_segment == WorkspaceDocSection.all) return true;
+          return c.sectionTags.contains(_segment) ||
+              c.sectionTags.contains(WorkspaceDocSection.shared);
+        });
+        final ordered = <WorkspaceDocCatalogItem>[item, ...segmentPeers];
+        final targets = [
+          for (final it in ordered)
+            WorkspaceScanTargetSlot(
+              id: 'vault_${it.id}',
+              label: it.title,
+              checklistItemId: it.id,
+            ),
+        ];
+        final multi = await WorkspaceDocumentScanFlow.captureAssignAndEdit(
+          context,
+          kind: kind,
+          targets: targets,
+          startTargetIndex: 0,
+          editTitle: 'Assign ${item.title} scans',
+        );
+        if (multi == null || multi.isEmpty || !mounted) return;
+        assignments = multi;
+      }
       setState(() => _uploading = true);
 
       WorkspaceDocument? lastUploaded;
       for (final a in assignments) {
         final checklistId = a.slot.checklistItemId;
         if (checklistId == null) continue;
-        final catalog = WorkspaceDocumentCatalog.byId(checklistId) ??
-            (checklistId == item.id ? item : null);
-        if (catalog == null) continue;
+        final isBackFace = checklistId.endsWith('__back');
+        final baseId = isBackFace
+            ? checklistId.substring(0, checklistId.length - '__back'.length)
+            : checklistId;
+        final baseCatalog = WorkspaceDocumentCatalog.byId(baseId) ??
+            (baseId == item.id ? item : null);
+        if (baseCatalog == null) continue;
+        final catalogItem = isBackFace
+            ? WorkspaceDocCatalogItem(
+                id: checklistId,
+                title: '${baseCatalog.title} (back)',
+                sectionTags: baseCatalog.sectionTags,
+                hint: 'Back of ${baseCatalog.title}',
+                memberPurpose: baseCatalog.memberPurpose,
+                memberPurposeNote: baseCatalog.memberPurposeNote,
+              )
+            : baseCatalog;
         final fileName =
             a.fileName?.trim().isNotEmpty == true
                 ? a.fileName!.trim()
-                : '${catalog.id}_refined.png';
+                : '${catalogItem.id}_refined.png';
         final contentType =
             a.contentType?.trim().isNotEmpty == true
                 ? a.contentType!.trim()
                 : 'image/png';
         lastUploaded = await service.uploadDocument(
-          item: catalog,
+          item: catalogItem,
           bytes: a.bytes,
           fileName: fileName,
           contentType: contentType,
-          memberPurpose: catalog.memberPurpose,
-          memberPurposeNote: catalog.memberPurposeNote,
+          memberPurpose: catalogItem.memberPurpose,
+          memberPurposeNote: catalogItem.memberPurposeNote,
           session: session,
         );
       }

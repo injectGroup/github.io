@@ -18,6 +18,9 @@ import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/ai_resource_steps_store.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
@@ -41,7 +44,6 @@ import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/scroll_reveal_header.dart';
 import 'package:gudgide/widgets/top_notice.dart';
-import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 
 enum _CompanionRevealPhase { typing, text }
@@ -2046,25 +2048,33 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
       _busy = true;
     });
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2000,
-        imageQuality: 85,
-      );
-      if (picked == null) {
+      // Why: Journey file steps share the Upload document sheet with Documents.
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      if (captureKind == null || !mounted) {
         setState(() => _busy = false);
         return;
       }
-      final bytes = await picked.readAsBytes();
-      if (bytes.isEmpty) {
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        'video' => WorkspaceDocCaptureKind.video,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
+        context,
+        kind: kind,
+        editTitle: 'Edit attachment',
+      );
+      if (captured == null || captured.bytes.isEmpty || !mounted) {
         setState(() => _busy = false);
         return;
       }
       final url = await widget.journeyService.uploadVaultFile(
-        bytes: bytes,
+        bytes: captured.bytes,
         taskId: widget.task.id,
-        contentType: 'image/jpeg',
-        fileName: picked.name,
+        contentType: captured.contentType,
+        fileName: captured.fileName,
       );
       // Why: same vault as Workspace Documents — one store, two doors.
       // Lease feedback is conversation-only: companion / Private AI lists the
@@ -2073,7 +2083,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         await WorkspaceService().upsertFromJourneyUpload(
           taskId: widget.task.id,
           downloadUrl: url,
-          contentType: 'image/jpeg',
+          contentType: captured.contentType,
         );
       } catch (bridgeErr) {
         debugPrint('workspace_doc_bridge: $bridgeErr');

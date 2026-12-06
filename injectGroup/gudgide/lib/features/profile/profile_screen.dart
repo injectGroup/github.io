@@ -38,8 +38,10 @@ import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/change_locked_sheet.dart';
+import 'package:gudgide/features/workspace/workspace_document_capture.dart';
+import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
+import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
-import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -770,18 +772,41 @@ class ProfileScreen extends StatelessWidget {
     final slotId = 'upload-$label';
     final notices = InlineNoticeManager.instance;
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 75,
-        maxWidth: 1600,
+      // Why: identity tiles use the same Upload document sheet as Documents.
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      if (captureKind == null || !context.mounted) return;
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        'video' => WorkspaceDocCaptureKind.video,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
+      if (kind == WorkspaceDocCaptureKind.video) {
+        notices.error(
+          slotId,
+          'Use a photo or scan for $noun — video is for inventory evidence.',
+        );
+        return;
+      }
+      final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
+        context,
+        kind: kind,
+        editTitle: 'Edit $noun',
       );
-      if (picked == null) return;
+      if (captured == null || captured.bytes.isEmpty || !context.mounted) {
+        return;
+      }
+      if (!captured.isImage) {
+        notices.error(slotId, 'Use an image scan or photo for $noun');
+        return;
+      }
       notices.loading(slotId, 'Uploading ${noun.toLowerCase()}…');
-      final bytes = await picked.readAsBytes();
-      final mime = (picked.mimeType ?? '').trim().toLowerCase();
-      final contentType = mime.startsWith('image/') ? mime : 'image/jpeg';
+      final contentType = captured.contentType.startsWith('image/')
+          ? captured.contentType
+          : 'image/jpeg';
       final url = await IdentityUploadService().uploadIdentityImage(
-        bytes: bytes,
+        bytes: captured.bytes,
         label: label,
         contentType: contentType,
       );

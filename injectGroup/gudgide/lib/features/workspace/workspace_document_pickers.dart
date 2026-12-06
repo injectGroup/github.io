@@ -57,48 +57,50 @@ abstract final class WorkspaceDocumentPickers {
     return showWorkspaceTallSheet<String>(
       context: context,
       builder: (ctx) => ListView(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          const ListTile(
-            title: Text('Upload document'),
-            subtitle: Text(
-              'Scan finds the page and auto-captures; photo is separate; '
-              'record a short video for inventory or evidence; '
-              'gallery/files lets you pick Images, PDF, or Video.',
-            ),
+          Text(
+            'Upload document',
+            style: Theme.of(ctx).textTheme.titleLarge,
           ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.camera, size: 22),
-            title: const Text('Scan document'),
-            subtitle: Text(
-              WorkspaceDocumentCapture.supportsNativeScan
-                  ? 'Live edge detect, auto-capture, multi-page — then edit'
-                  : 'Camera then crop, colour, and edges',
-            ),
+          const SizedBox(height: 6),
+          Text(
+            'Scan finds the page and auto-captures; photo is separate; '
+            'record a short video for inventory or evidence; '
+            'gallery/files lets you pick Images, PDF, or Video.',
+            style: GudGideChromeText.description(ctx),
+          ),
+          const SizedBox(height: 16),
+          _CaptureKindTile(
+            icon: GudgideIcon.layers,
+            title: 'Scan document',
+            subtitle: WorkspaceDocumentCapture.supportsNativeScan
+                ? 'Live edge detect, auto-capture, multi-page — then edit'
+                : 'Camera then crop, colour, and edges',
             onTap: () => Navigator.pop(ctx, 'scan'),
           ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.camera, size: 22),
-            title: const Text('Take photo'),
-            subtitle: const Text('Single shot, then crop and filters'),
+          const SizedBox(height: 10),
+          _CaptureKindTile(
+            icon: GudgideIcon.camera,
+            title: 'Take photo',
+            subtitle: 'Single shot, then crop and filters',
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.play, size: 22),
-            title: const Text('Record video'),
-            subtitle: Text(
-              'Short clip up to '
-              '${kWorkspaceDocMaxVideoDuration.inSeconds} seconds '
-              '(keep under ~9 MB)',
-            ),
+          const SizedBox(height: 10),
+          _CaptureKindTile(
+            icon: GudgideIcon.play,
+            title: 'Record video',
+            subtitle:
+                'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
+                'seconds (keep under ~9 MB)',
             onTap: () => Navigator.pop(ctx, 'video'),
           ),
-          ListTile(
-            leading: const AppIcon(GudgideIcon.image, size: 22),
-            title: const Text('Choose from gallery'),
-            subtitle: const Text(
-              'Images, PDF, or Video — pick a media type, then continue',
-            ),
+          const SizedBox(height: 10),
+          _CaptureKindTile(
+            icon: GudgideIcon.folder,
+            title: 'Choose from gallery',
+            subtitle:
+                'Images, PDF, or Video — pick a media type, then continue',
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
         ],
@@ -249,6 +251,91 @@ class _CatalogTile extends StatelessWidget {
             )
           : null,
       onTap: onTap,
+    );
+  }
+}
+
+/// Sectioned capture-mode row for the Upload document sheet.
+///
+/// Why: flat ListTiles reused the camera glyph and bled together on cream;
+/// bordered tiles + distinct icons make Scan / Photo / Video / Gallery scannable.
+class _CaptureKindTile extends StatelessWidget {
+  const _CaptureKindTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final GudgideIcon icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: AppIcon(
+                  icon,
+                  size: 22,
+                  color: scheme.onPrimaryContainer,
+                  semanticLabel: title,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: GudGideChromeText.description(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              AppIcon(
+                GudgideIcon.chevronRight,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -24,6 +24,26 @@ void main() {
       reason: 'Gallery row must advertise media types including video',
     );
     expect(
+      source.contains('class _CaptureKindTile'),
+      isTrue,
+      reason: 'Capture kinds must be sectioned tiles, not a flat ListTile stack',
+    );
+    expect(
+      source.contains('GudgideIcon.layers'),
+      isTrue,
+      reason: 'Scan uses layers (multi-page), not the camera glyph',
+    );
+    expect(
+      source.contains('GudgideIcon.camera'),
+      isTrue,
+      reason: 'Take photo keeps the camera icon',
+    );
+    expect(
+      source.contains('GudgideIcon.folder'),
+      isTrue,
+      reason: 'Gallery uses folder so it is distinct from camera/image',
+    );
+    expect(
       source.contains('Suggested for this step'),
       isTrue,
       reason: 'Journey mapping is a hint chip, not an auto-select',
@@ -64,6 +84,52 @@ void main() {
     final destIdx = source.indexOf('promptDestination');
     final captureIdx = source.indexOf('promptCaptureKind');
     expect(destIdx, lessThan(captureIdx));
+  });
+
+  test('passport and ID cards reuse shared capture sheet', () {
+    for (final path in [
+      'lib/features/workspace/passport/digital_passport_screen.dart',
+      'lib/features/workspace/id_cards/digital_id_card_screen.dart',
+    ]) {
+      final source = File(path).readAsStringSync();
+      expect(
+        source.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+        isTrue,
+        reason: '$path must use shared Upload document sheet',
+      );
+      expect(
+        source.contains('showModalBottomSheet<WorkspaceDocCaptureKind>'),
+        isFalse,
+        reason: '$path must not keep a forked capture sheet',
+      );
+    }
+  });
+
+  test('Profile identity and Journey file pick reuse shared capture sheet', () {
+    final profile = File('lib/features/profile/profile_screen.dart')
+        .readAsStringSync();
+    expect(
+      profile.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+      isTrue,
+    );
+    expect(profile.contains('ImagePicker().pickImage'), isFalse);
+
+    final journey = File(
+      'lib/features/journey/task_workspace_sheet.dart',
+    ).readAsStringSync();
+    expect(
+      journey.contains('WorkspaceDocumentPickers.promptCaptureKind'),
+      isTrue,
+    );
+    expect(journey.contains('ImagePicker().pickImage'), isFalse);
+  });
+
+  test('Documents dual-side catalog uses guided front/back plan', () {
+    final source = File(
+      'lib/features/workspace/workspace_documents_section.dart',
+    ).readAsStringSync();
+    expect(source.contains('DocumentCapturePlan.forCatalogItem'), isTrue);
+    expect(source.contains('forceGuided: true'), isTrue);
   });
 
   test('housing lease mapping still resolves for Suggested chip', () {
