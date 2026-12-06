@@ -31,7 +31,8 @@ class InlineNoticeManager extends ChangeNotifier {
 
   static final InlineNoticeManager instance = InlineNoticeManager._();
 
-  static const Duration defaultAutoDismiss = Duration(seconds: 4);
+  // Why: ~2 minutes gives slower readers time; the banner X dismisses early.
+  static const Duration defaultAutoDismiss = Duration(minutes: 2);
 
   final Map<String, InlineNotice> _bySlot = {};
   final Map<String, Timer> _timers = {};
