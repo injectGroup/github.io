@@ -427,8 +427,13 @@ class _SignInSecurityMethodSectionState
     final active = _active;
     final verified = session.profile.emailVerified;
     final scheme = Theme.of(context).colorScheme;
-    final showAuthenticatorDetails =
-        _hasAuthenticator || _authProfile.hasLabel;
+    // Why: when Email code is active, do not show the saved authenticator
+    // name as if it were the current method — keep a quiet enrolled note only.
+    final authenticatorIsActive = active == SignInSecurityMethod.authenticator;
+    final showNamedAuthenticatorCard =
+        authenticatorIsActive && (_hasAuthenticator || _authProfile.hasLabel);
+    final showEnrolledQuietNote =
+        !authenticatorIsActive && (_hasAuthenticator || _authProfile.hasLabel);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -522,7 +527,17 @@ class _SignInSecurityMethodSectionState
             ),
           ),
         ],
-        if (showAuthenticatorDetails) ...[
+        if (showEnrolledQuietNote) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Authenticator stays enrolled for switch-back, but Email code '
+            'has no device name.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+        if (showNamedAuthenticatorCard) ...[
           const SizedBox(height: 16),
           Text(
             'Your authenticator',
@@ -562,16 +577,6 @@ class _SignInSecurityMethodSectionState
                                 color: scheme.onSurfaceVariant,
                               ),
                         ),
-                        if (_hasAuthenticator &&
-                            active != SignInSecurityMethod.authenticator) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            'Still set up — switch Method to Authenticator to use it again.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: scheme.primary,
-                                ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
