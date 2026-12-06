@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
-import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
@@ -3561,7 +3560,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             children: [
               Expanded(
                 child: Text(
-                  'Only you · free guide',
+                  'Private AI',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w600,
@@ -3659,72 +3658,55 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
   Widget _expandedList(BuildContext context) {
     final loungeRooms = widget.rooms.where((r) => r.isLounge).toList();
     final journeyRooms = widget.rooms.where((r) => r.isJourney).toList();
-    // Why: use most of the free viewport so AppSectionCards fit; leave a band
-    // for composer / nav (~160) and safe insets instead of a 360px cap.
+    // Why: use most of the free viewport so rows fit; leave a band for
+    // composer / nav (~160) and safe insets instead of a 360px cap.
     final media = MediaQuery.of(context);
     final maxHeight = (media.size.height -
             media.padding.top -
             media.padding.bottom -
             160)
         .clamp(240.0, media.size.height * 0.78);
-    final loungeUnread = _sectionUnread(loungeRooms);
     final journeyUnread = _sectionUnread(journeyRooms);
 
-    // Why: same AppSectionCard chrome as Profile / Journey / Admin — no
-    // one-off section headers. Private AI stays its own card (not Lounge).
+    // Why: one AppSectionCard-surface panel (Profile UK-details look). Private
+    // AI + Lounge are plain rows; only Journey keeps a muted section title.
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
         shrinkWrap: true,
         children: [
-          AppSectionCard(
-            title: 'Private AI',
-            bottomPadding: 8,
-            child: _privateAiTile(context),
-          ),
-          if (journeyRooms.isNotEmpty)
-            AppSectionCard(
-              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-              bottomPadding: 8,
-              trailing: journeyUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: journeyUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final r in journeyRooms) _roomTile(context, r),
-                ],
-              ),
+          _privateAiTile(context),
+          if (journeyRooms.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.isPlus
+                        ? 'Journey rooms'
+                        : 'Journey rooms · Plus',
+                    style: GudGideChromeText.sectionTitle(context),
+                  ),
+                ),
+                if (journeyUnread > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: _ChatUnreadPill(
+                      count: journeyUnread,
+                      compact: true,
+                    ),
+                  ),
+              ],
             ),
-          if (loungeRooms.isNotEmpty)
-            AppSectionCard(
-              title: widget.isPlus
-                  ? 'Community Lounge'
-                  : 'Community Lounge · Plus',
-              bottomPadding: 8,
-              trailing: loungeUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: loungeUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final r in loungeRooms) _roomTile(context, r),
-                ],
-              ),
-            ),
+            const SizedBox(height: 4),
+            for (final r in journeyRooms) _roomTile(context, r),
+          ],
+          if (loungeRooms.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final r in loungeRooms) _roomTile(context, r),
+          ],
         ],
       ),
     );
@@ -3737,7 +3719,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     // Why: closed trigger shows only the selected chat name — no extra
     // subtitle headers that fight the AppSectionCard titles when open.
     final title = _privateAiSelected
-        ? 'Private chat with AI'
+        ? 'Private AI'
         : (selected?.title ?? 'Select a room');
 
     return Padding(
@@ -3827,12 +3809,10 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
             child: expand
-                ? ColoredBox(
-                    // Why: section cards sit on scaffold-like fill inside the
-                    // open picker — same contrast pattern as Profile tabs.
-                    color: scheme.surface,
-                    child: _expandedList(context),
-                  )
+                // Why: keep surfaceContainerLowest through the open list so the
+                // picker reads as one Profile-style section card, not a nested
+                // surface with a different background.
+                ? _expandedList(context)
                 : const SizedBox.shrink(),
           ),
         ],
