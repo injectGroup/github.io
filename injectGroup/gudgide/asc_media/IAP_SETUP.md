@@ -2,8 +2,21 @@
 
 Product id (must match code): `com.gudgide.gudgide.plus.monthly`
 
-Client + `confirmApplePurchase` are already in the app. You only need App Store
-Connect product setup, then the shared secret on Firebase.
+Client + `confirmApplePurchase` are already in the app. Shared secret is live on
+Firebase. ASC subscription product was created **2026-12-06** (was missing —
+that caused device `iap_products_not_found` / StoreKit failures):
+
+| ASC object | Id / value |
+| --- | --- |
+| Subscription group | **gudgide Plus** (`22669183`) |
+| Subscription | **gudgide Plus Monthly** (`6843663840`) |
+| Product id | `com.gudgide.gudgide.plus.monthly` |
+| Price | USD 9.99 base (GBR £7.99 + worldwide equalizations) |
+| State | **Ready to Submit** (attach to the next app version for review) |
+
+If Plan → Upgrade still shows “not available from the store”, wait a few minutes
+for StoreKit propagation, use a **physical device** (not Simulator), and confirm
+Settings → App Store → Sandbox Account (or TestFlight).
 
 ---
 
