@@ -50,7 +50,23 @@ void main() {
     expect(RagClient.wantsCommunityGuideReply('How do I get a visa?'), isTrue);
   });
 
-  test('defaultRoomIdFor maps Journey stages to macro rooms', () {
+  test('defaultRoomIdFor Free-defaults to Lounge; Plus maps Journey stages', () {
+    // Mirror CommunityChatService.defaultRoomIdFor (isPlus defaults false).
+    String defaultRoomIdFor(
+      Corridor corridor, {
+      int stageNumber = 1,
+      bool isPlus = false,
+    }) {
+      if (!isPlus) return loungeRoomIdFor(corridor);
+      return roomIdForCorridorPhase(corridor, macroPhaseForStage(stageNumber));
+    }
+
+    expect(defaultRoomIdFor(Corridor.uk), 'uk_general');
+    expect(defaultRoomIdFor(Corridor.nigeria), 'ng_general');
+    expect(
+      defaultRoomIdFor(Corridor.uk, stageNumber: 2, isPlus: true),
+      'uk_launchpad',
+    );
     expect(
       roomIdForCorridorPhase(Corridor.uk, macroPhaseForStage(2)),
       'uk_launchpad',

@@ -876,6 +876,20 @@ class AuthService implements AccountAuthClient {
     }, SetOptions(merge: true));
   }
 
+  /// Lean write so Chat can unlock when local identity is already 100%.
+  ///
+  /// Why: full [persistProfile] rewrites protected contact/ID fields and can
+  /// fail rules (cooldown / lock / expression budget) while Chat only needs
+  /// `users/{uid}.identityLevel == 100` to read Community Lounge.
+  Future<void> persistIdentityLevelForChat(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      'identityLevel': session.identityLevel.clamp(0, 100),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   /// Saves only notification preference fields on `users/{uid}`.
   ///
   /// Why: Settings toggles used full [persistProfile], which also rewrites

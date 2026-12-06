@@ -729,34 +729,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     if (code != 'permission-denied') return false;
 
-    // Why: Free members must not stay on a Journey room after Plus-for-all off.
-    if (!_isPlus) {
-      final lounge = chat.defaultRoomIdFor(
-        widget.session.corridor,
-        stageNumber: _userStageNumber,
-        isPlus: false,
-      );
-      if (roomId != lounge) {
-        try {
-          await _switchRoom(lounge, userInitiated: false);
-          return true;
-        } catch (_) {
-          // Fall through to identity persist / snackbar.
-        }
+    // Why: after Plus-for-all off, any denial should prefer Community Lounge —
+    // Free (and stale Plus-home picks) must not keep retrying Journey rooms.
+    final lounge = chat.defaultRoomIdFor(
+      widget.session.corridor,
+      stageNumber: _userStageNumber,
+      isPlus: false,
+    );
+    if (roomId != lounge) {
+      try {
+        await _switchRoom(lounge, userInitiated: false);
+        return true;
+      } catch (_) {
+        // Fall through to lean identity sync / snackbar.
       }
     }
 
     // Why: local identity can hit 100% before users/{uid}.identityLevel is written.
+    // Lean write only — full persistProfile can fail on locked/cooldown fields.
     if (widget.session.identityLevel >= 100) {
       try {
-        await AuthService().persistProfile(widget.session);
+        await AuthService().persistIdentityLevelForChat(widget.session);
         await chat.ensureRooms();
-        final home = chat.defaultRoomIdFor(
-          widget.session.corridor,
-          stageNumber: _userStageNumber,
-          isPlus: _isPlus,
-        );
-        await _switchRoom(home, userInitiated: false);
+        await _switchRoom(lounge, userInitiated: false);
         return true;
       } catch (_) {
         return false;

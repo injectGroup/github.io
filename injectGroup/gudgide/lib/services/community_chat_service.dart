@@ -656,10 +656,13 @@ class CommunityChatService {
   }
 
   /// Soft-default room: Free → Community Lounge; Plus → Journey home phase.
+  ///
+  /// Why [isPlus] defaults to false: App Store / Free is the common path;
+  /// callers that know Plus must pass `isPlus: true` explicitly.
   String defaultRoomIdFor(
     Corridor corridor, {
     int stageNumber = 1,
-    bool isPlus = true,
+    bool isPlus = false,
   }) {
     if (!isPlus) return loungeRoomIdFor(corridor);
     final phase = macroPhaseForStage(stageNumber);
@@ -683,7 +686,7 @@ class CommunityChatService {
     String? roomId, {
     required Corridor corridor,
     int stageNumber = 1,
-    bool isPlus = true,
+    bool isPlus = false,
   }) {
     final home = defaultRoomIdFor(
       corridor,
