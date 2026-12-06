@@ -3671,26 +3671,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               ),
             ),
           ),
-          if (journeyRooms.isNotEmpty)
-            AppSectionCard(
-              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-              bottomPadding: 8,
-              trailing: journeyUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: journeyUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final r in journeyRooms) _roomTile(context, r),
-                ],
-              ),
-            ),
+          // Why: Lounge stays above Journey — prior picker order members expect.
           if (loungeRooms.isNotEmpty)
             AppSectionCard(
               // Why: no Community Lounge header — room titles already name it.
@@ -3708,6 +3689,26 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final r in loungeRooms) _roomTile(context, r),
+                ],
+              ),
+            ),
+          if (journeyRooms.isNotEmpty)
+            AppSectionCard(
+              title: widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+              bottomPadding: 8,
+              trailing: journeyUnread > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: _ChatUnreadPill(
+                        count: journeyUnread,
+                        compact: true,
+                      ),
+                    )
+                  : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in journeyRooms) _roomTile(context, r),
                 ],
               ),
             ),
