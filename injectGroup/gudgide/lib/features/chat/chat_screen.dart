@@ -3539,7 +3539,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
 
   String _roomSubtitle(ChatRoomInfo r) {
     if (r.isLounge) {
-      return widget.isPlus ? 'Peer community' : 'Peer community · Plus';
+      return widget.isPlus ? 'General chat' : 'General chat · Plus';
     }
     if (r.educationOnly) {
       return 'Stages ${r.stageMin}–${r.stageMax} · education only';
@@ -3583,6 +3583,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
                     Text(
                       r.title,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: scheme.primary,
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w600,
                           ),
@@ -3644,6 +3645,7 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         borderRadius: BorderRadius.circular(16),
         child: AppSectionCard(
           title: r.title,
+          titleColor: scheme.primary,
           bottomPadding: 10,
           trailing: Padding(
             padding: const EdgeInsets.only(right: 8, top: 2),
@@ -3742,7 +3744,9 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
-                style: GudGideChromeText.sectionTitle(context),
+                style: GudGideChromeText.sectionTitle(context)?.copyWith(
+                      color: scheme.primary,
+                    ),
               ),
             ),
             for (final r in journeyRooms) _journeyRoomCard(context, r),
