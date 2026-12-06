@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/iap_products.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
@@ -15,6 +16,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,13 +40,16 @@ class PlanScreen extends StatefulWidget {
 }
 
 class _PlanScreenState extends State<PlanScreen> {
+  static const _upgradeSlot = 'plan.upgrade';
+  static const _restoreSlot = 'plan.restore';
+
   late final Stream<Map<String, dynamic>?> _usage =
       AiUsageService().watchUsage();
   final IapService _iap = IapService();
   final AuthService _auth = AuthService();
+  final InlineNoticeManager _notices = InlineNoticeManager.instance;
 
   bool _busy = false;
-  String? _statusLine;
 
   SessionState get session => widget.session;
 
@@ -61,6 +66,8 @@ class _PlanScreenState extends State<PlanScreen> {
 
   @override
   void dispose() {
+    _notices.clear(_upgradeSlot);
+    _notices.clear(_restoreSlot);
     _iap.dispose();
     super.dispose();
   }
@@ -68,28 +75,25 @@ class _PlanScreenState extends State<PlanScreen> {
   Future<void> _onPurchaseUpdate(PurchaseDetails details) async {
     if (details.status == PurchaseStatus.pending) {
       if (!mounted) return;
-      setState(() {
-        _busy = true;
-        _statusLine = 'Waiting for the App Store…';
-      });
+      setState(() => _busy = true);
+      _notices.loading(_upgradeSlot, 'Waiting for the App Store…');
       return;
     }
     if (details.status == PurchaseStatus.error) {
       await _iap.completePurchase(details);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _statusLine = details.error?.message ?? 'Purchase failed.';
-      });
+      setState(() => _busy = false);
+      _notices.error(
+        _upgradeSlot,
+        details.error?.message ?? 'Purchase failed.',
+      );
       return;
     }
     if (details.status == PurchaseStatus.canceled) {
       await _iap.completePurchase(details);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _statusLine = null;
-      });
+      setState(() => _busy = false);
+      _notices.clear(_upgradeSlot);
       return;
     }
     if (details.status == PurchaseStatus.purchased ||
@@ -102,16 +106,14 @@ class _PlanScreenState extends State<PlanScreen> {
       await _iap.completePurchase(details);
       await _auth.loadProfileInto(session);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _statusLine = confirmed.ok
-            ? (confirmed.message ?? 'Plus is active.')
-            : (confirmed.message ?? 'Could not activate Plus.');
-      });
-      if (confirmed.ok && mounted) {
-        TopNoticeMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('gudgide Plus is active on your account.')),
-        );
+      setState(() => _busy = false);
+      final message = confirmed.ok
+          ? (confirmed.message ?? 'Plus is active on your account.')
+          : (confirmed.message ?? 'Could not activate Plus.');
+      if (confirmed.ok) {
+        _notices.success(_upgradeSlot, message);
+      } else {
+        _notices.error(_upgradeSlot, message);
       }
     }
   }
@@ -135,42 +137,42 @@ class _PlanScreenState extends State<PlanScreen> {
 
   Future<void> _buyPlus() async {
     if (!_iosStore) return;
-    setState(() {
-      _busy = true;
-      _statusLine = 'Opening the App Store…';
-    });
+    _notices.clear(_restoreSlot);
+    setState(() => _busy = true);
+    _notices.loading(_upgradeSlot, 'Opening the App Store…');
     final started = await _iap.buyPlusMonthly();
     if (!started && mounted) {
-      setState(() {
-        _busy = false;
-        _statusLine = _iap.lastError ??
-            'Could not start the purchase. Try Restore purchases.';
-      });
+      setState(() => _busy = false);
+      _notices.error(
+        _upgradeSlot,
+        _iap.lastError ??
+            'Could not start the purchase. Try Restore purchases.',
+      );
     }
   }
 
   Future<void> _restore() async {
     if (!_iosStore) return;
-    setState(() {
-      _busy = true;
-      _statusLine = 'Restoring purchases…';
-    });
+    _notices.clear(_upgradeSlot);
+    setState(() => _busy = true);
+    _notices.loading(_restoreSlot, 'Restoring purchases…');
     try {
       await _iap.restorePurchases();
       await _auth.loadProfileInto(session);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _statusLine = isPlusMember(session.profile)
-            ? 'Plus restored on this account.'
-            : 'No active Plus subscription found for this Apple ID.';
-      });
+      setState(() => _busy = false);
+      if (isPlusMember(session.profile)) {
+        _notices.success(_restoreSlot, 'Plus restored on this account.');
+      } else {
+        _notices.info(
+          _restoreSlot,
+          'No active Plus subscription found for this Apple ID.',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _statusLine = 'Restore failed. Try again later.';
-      });
+      setState(() => _busy = false);
+      _notices.error(_restoreSlot, 'Restore failed. Try again later.');
     }
   }
 
@@ -280,24 +282,12 @@ class _PlanScreenState extends State<PlanScreen> {
                                   ),
                       ),
                     ),
+                    // Why: Upgrade outcomes expand under the plan row that
+                    // started the App Store sheet.
+                    const InlineNoticeHost(slotId: _upgradeSlot),
                   ],
                 ),
               ),
-              if (_statusLine != null || _busy) ...[
-                const SizedBox(height: 8),
-                if (_statusLine != null)
-                  Text(
-                    _statusLine!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                if (_busy) ...[
-                  const SizedBox(height: 8),
-                  const LinearProgressIndicator(),
-                ],
-              ],
               AppSectionCard(
                 title: 'AI usage',
                 child: StreamBuilder<Map<String, dynamic>?>(
@@ -359,6 +349,8 @@ class _PlanScreenState extends State<PlanScreen> {
                         trailing: const AppIcon(GudgideIcon.chevronRight),
                         onTap: _busy ? null : _restore,
                       ),
+                      // Why: Restore outcomes sit under Restore, not Upgrade.
+                      const InlineNoticeHost(slotId: _restoreSlot),
                     ],
                     if (_iosStore && isPlus) ...[
                       const Divider(height: 1),

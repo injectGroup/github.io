@@ -70,7 +70,17 @@ class IapService {
     if (!_available) return;
     final response = await _store.queryProductDetails(IapProducts.all);
     if (response.error != null) {
-      _lastError = response.error!.message;
+      final code = response.error!.code;
+      // Why: Simulator / missing StoreKit config often returns storekit_no_response
+      // even when ASC has the product Ready to Submit.
+      if (code == 'storekit_no_response') {
+        _lastError =
+            'App Store did not respond. Use a physical iPhone (TestFlight) '
+            'or an Xcode run with Configuration.storekit — Simulator often '
+            'cannot load ${IapProducts.plusMonthly}.';
+      } else {
+        _lastError = response.error!.message;
+      }
       debugPrint('iap_query_failed: ${response.error}');
     }
     if (response.notFoundIDs.isNotEmpty) {
@@ -82,10 +92,15 @@ class IapService {
         _plusMonthly = p;
       }
     }
-    if (_plusMonthly == null && response.notFoundIDs.isNotEmpty) {
-      _lastError =
-          'Plus is not available from the store yet. Check the App Store '
-          'subscription product ${IapProducts.plusMonthly}.';
+    if (_plusMonthly != null) {
+      _lastError = null;
+      return;
+    }
+    if (response.notFoundIDs.isNotEmpty || response.error != null) {
+      _lastError ??=
+          'Plus is not available from the store yet. Product id must be '
+          '${IapProducts.plusMonthly} (Ready to Submit in App Store Connect). '
+          'On device wait a few minutes after ASC changes, or use TestFlight.';
     }
   }
 

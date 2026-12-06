@@ -18,6 +18,21 @@ If Plan → Upgrade still shows “not available from the store”, wait a few m
 for StoreKit propagation, use a **physical device** (not Simulator), and confirm
 Settings → App Store → Sandbox Account (or TestFlight).
 
+### Do you need a new App Store binary?
+
+| Change | New binary? |
+| --- | --- |
+| Creating / pricing the ASC subscription product | **No** — StoreKit loads the product id from ASC |
+| Plan status banner / client copy / StoreKit Configuration | **Yes** — ship a TestFlight / App Store build |
+| `confirmApplePurchase` Functions change | Deploy Functions only |
+
+**Simulator note:** live App Store Sandbox often fails with `storekit_no_response`.
+Xcode Debug uses `ios/Configuration.storekit` (wired in the Runner scheme) so
+local runs can load `com.gudgide.gudgide.plus.monthly`. TestFlight always uses
+the live ASC product — not the StoreKit config file.
+
+Exact product id (two `gudgide` segments): `com.gudgide.gudgide.plus.monthly`.
+
 ---
 
 ## A. App Store Connect — subscription product (your Chrome session)

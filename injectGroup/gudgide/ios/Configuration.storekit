@@ -1,0 +1,121 @@
+{
+  "identifier" : "gudgidePlus",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6835220815",
+    "_developerTeamID" : "69Q8G9XLBL",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 770000000.0,
+    "_locale" : "en_GB",
+    "_storefront" : "GBR",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "gudgide_plus_group",
+      "localizations" : [
+        {
+          "description" : "gudgide Plus",
+          "displayName" : "gudgide Plus",
+          "locale" : "en_GB"
+        },
+        {
+          "description" : "gudgide Plus",
+          "displayName" : "gudgide Plus",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "gudgide Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "7.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6843663840",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Journey stages + monthly AI. Cancel any time.",
+              "displayName" : "gudgide Plus",
+              "locale" : "en_GB"
+            },
+            {
+              "description" : "Journey stages + monthly AI. Cancel any time.",
+              "displayName" : "gudgide Plus",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.gudgide.gudgide.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "gudgide Plus Monthly",
+          "subscriptionGroupID" : "gudgide_plus_group",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
