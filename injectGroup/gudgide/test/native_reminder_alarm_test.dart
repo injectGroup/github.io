@@ -19,4 +19,20 @@ void main() {
     final ok = await NativeReminderAlarm.instance.requestAuthorization();
     expect(ok, isA<bool>());
   });
+
+  test('schedule returns false when channel is unbound', () async {
+    final ok = await NativeReminderAlarm.instance.schedule(
+      id: 1,
+      fireAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      title: 't',
+      body: 'b',
+      payload: '{}',
+    );
+    expect(ok, isFalse);
+  });
+
+  test('authorizationState soft-fails to unsupported/unknown', () async {
+    final state = await NativeReminderAlarm.instance.authorizationState();
+    expect(state, isNotEmpty);
+  });
 }

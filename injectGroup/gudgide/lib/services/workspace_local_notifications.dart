@@ -92,10 +92,18 @@ class WorkspaceLocalNotifications {
       for (var id = _deadlineIdStart; id <= _deadlineIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
-      // Why: Android AlarmClock slots are separate from plugin notification ids.
+      // Why: Android AlarmClock / iOS AlarmKit slots are separate from plugin ids.
       await NativeReminderAlarm.instance.cancelRange(
         fromId: _deadlineIdStart,
         toId: _deadlineIdEnd,
+      );
+      // Why: AlarmKit consent is separate from UNUserNotification — prompt on
+      // every sync so already-granted notification users still see Alarms.
+      final nativeReady =
+          await NativeReminderAlarm.instance.ensureAuthorized();
+      debugPrint(
+        'workspace_reminder_native_auth: $nativeReady '
+        'state=${await NativeReminderAlarm.instance.authorizationState()}',
       );
       // Why: recreate channel when the member changes system/alarm tone in Settings.
       await _sounds.ensureChannels(
@@ -141,27 +149,34 @@ class WorkspaceLocalNotifications {
           body: event.title,
         );
         final payload = encodeOsNotificationPayload(openTarget);
-        await _plugin.zonedSchedule(
-          id: i,
-          title: title,
-          body: event.title,
-          scheduledDate: when,
-          // Why: calendar reminders are alarm-class (full-screen until swipe).
-          notificationDetails: _sounds.detailsForAlarm(
-            alarmTone,
-            vibrationEnabled: vibrationEnabled,
-          ),
-          androidScheduleMode: scheduleMode,
-          payload: payload,
+        // Why: native AlarmKit / AlarmClock first. Local plugin banner is only
+        // a fallback — otherwise exited-app looks like "just a notification"
+        // even when native never scheduled.
+        final nativeOk = nativeReady &&
+            await NativeReminderAlarm.instance.schedule(
+              id: i,
+              fireAtUtc: remindUtc,
+              title: title,
+              body: event.title,
+              payload: payload,
+            );
+        debugPrint(
+          'workspace_reminder_slot=$i native=$nativeOk at=$remindUtc',
         );
-        // Why: AlarmClock + native FSI takes over the device like Muslim Pro.
-        await NativeReminderAlarm.instance.schedule(
-          id: i,
-          fireAtUtc: remindUtc,
-          title: title,
-          body: event.title,
-          payload: payload,
-        );
+        if (!nativeOk) {
+          await _plugin.zonedSchedule(
+            id: i,
+            title: title,
+            body: event.title,
+            scheduledDate: when,
+            notificationDetails: _sounds.detailsForAlarm(
+              alarmTone,
+              vibrationEnabled: vibrationEnabled,
+            ),
+            androidScheduleMode: scheduleMode,
+            payload: payload,
+          );
+        }
       }
     } catch (e) {
       debugPrint('workspace_local_notifications_sync: $e');

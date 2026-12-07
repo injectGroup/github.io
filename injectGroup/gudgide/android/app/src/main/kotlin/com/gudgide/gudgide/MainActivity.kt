@@ -36,6 +36,9 @@ class MainActivity : FlutterActivity() {
                     // exact/FSI are requested separately via the plugin.
                     result.success(true)
                 }
+                "authorizationState" -> {
+                    result.success("authorized")
+                }
                 "schedule" -> {
                     val id = call.argument<Int>("id")
                     val triggerAtMillis = call.argument<Number>("triggerAtMillis")

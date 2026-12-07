@@ -4,13 +4,11 @@ import UIKit
 #if !targetEnvironment(macCatalyst)
 import AlarmKit
 import SwiftUI
-import AppIntents
 #endif
 
 /// Why: iOS 26+ AlarmKit is the supported path for lock-screen full-screen
 /// Workspace reminder alerts (Silent/Focus break-through). Alert-only — no
-/// countdown Live Activity / Widget Extension. Shares MethodChannel name with
-/// Android AlarmClock so Dart stays one bridge.
+/// countdown Live Activity. Shares MethodChannel name with Android AlarmClock.
 final class ReminderAlarmKitChannel {
   static let channelName = "gudgide/reminder_alarm"
   fileprivate static let mapKey = "gudgide_reminder_alarm_id_map"
@@ -70,8 +68,6 @@ final class ReminderAlarmKitChannel {
     )
   }
 
-  /// Stash used when the Open action (or a future intent) lands while Flutter
-  /// is not yet listening — consumed via `takePending`.
   static func stashPending(
     title: String,
     body: String,
@@ -117,6 +113,8 @@ private enum ReminderAlarmKitImpl {
     switch call.method {
     case "isSupported":
       result(true)
+    case "authorizationState":
+      result(authStateString())
     case "requestAuthorization":
       await requestAuthorization(result: result)
     case "schedule":
@@ -127,6 +125,15 @@ private enum ReminderAlarmKitImpl {
       result(ReminderAlarmKitChannel.takePendingStash())
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private static func authStateString() -> String {
+    switch AlarmManager.shared.authorizationState {
+    case .authorized: return "authorized"
+    case .denied: return "denied"
+    case .notDetermined: return "notDetermined"
+    @unknown default: return "unknown"
     }
   }
 
@@ -142,13 +149,8 @@ private enum ReminderAlarmKitImpl {
         let state = try await manager.requestAuthorization()
         result(state == .authorized)
       } catch {
-        result(
-          FlutterError(
-            code: "AUTH_ERROR",
-            message: error.localizedDescription,
-            details: nil
-          )
-        )
+        NSLog("gudgide AlarmKit auth error: \(error.localizedDescription)")
+        result(false)
       }
     @unknown default:
       result(false)
@@ -166,6 +168,7 @@ private enum ReminderAlarmKitImpl {
       do {
         return try await manager.requestAuthorization() == .authorized
       } catch {
+        NSLog("gudgide AlarmKit auth error: \(error.localizedDescription)")
         return false
       }
     @unknown default:
@@ -178,6 +181,7 @@ private enum ReminderAlarmKitImpl {
     result: @escaping FlutterResult
   ) async {
     guard await ensureAuthorized() else {
+      NSLog("gudgide AlarmKit schedule skipped: not authorized")
       result(
         FlutterError(
           code: "NOT_AUTHORIZED",
@@ -200,44 +204,40 @@ private enum ReminderAlarmKitImpl {
       )
       return
     }
-    let title = (args["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let body = (args["body"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let title = (args["title"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let body = (args["body"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
     let payload = (args["payload"] as? String) ?? ""
     let label = (title?.isEmpty == false ? title! : (body ?? "gudgide reminder"))
     let date = Date(timeIntervalSince1970: triggerMs / 1000.0)
     if date.timeIntervalSinceNow < 1 {
-      result(nil)
+      result(false)
       return
     }
 
-    // Why: replace any prior UUID for this deadline slot before scheduling.
     await cancelSlot(slotId)
 
     let id = UUID()
+    // Why: match Apple / flutter_alarmkit one-shot shape — alert presentation
+    // only, no custom LiveActivityIntent (those can fail schedule if App
+    // Intents discovery is incomplete). System Stop is enough; Flutter
+    // catch-up opens the in-app alarm UI when the member returns.
     let stopButton = AlarmButton(
       text: "Stop",
       textColor: .white,
-      systemImageName: "stop.circle"
-    )
-    let openButton = AlarmButton(
-      text: "Open",
-      textColor: .white,
-      systemImageName: "arrow.up.forward.app"
+      systemImageName: "stop.circle.fill"
     )
 
     let alert: AlarmPresentation.Alert
     if #available(iOS 26.1, *) {
       alert = AlarmPresentation.Alert(
-        title: LocalizedStringResource(stringLiteral: label),
-        secondaryButton: openButton,
-        secondaryButtonBehavior: .custom
+        title: LocalizedStringResource(stringLiteral: label)
       )
     } else {
       alert = AlarmPresentation.Alert(
         title: LocalizedStringResource(stringLiteral: label),
-        stopButton: stopButton,
-        secondaryButton: openButton,
-        secondaryButtonBehavior: .custom
+        stopButton: stopButton
       )
     }
 
@@ -253,27 +253,19 @@ private enum ReminderAlarmKitImpl {
       tintColor: tint
     )
 
-    let openIntent = OpenGudgideReminderAlarmIntent(
-      alarmID: id.uuidString,
-      title: title ?? label,
-      body: body ?? "",
-      payload: payload
-    )
-    let stopIntent = StopGudgideReminderAlarmIntent(alarmID: id.uuidString)
-
     let configuration = AlarmManager.AlarmConfiguration(
       schedule: .fixed(date),
       attributes: attributes,
-      stopIntent: stopIntent,
-      secondaryIntent: openIntent,
       sound: .default
     )
 
     do {
       _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
-      storeMapping(slotId: slotId, uuid: id.uuidString)
-      result(id.uuidString)
+      storeMapping(slotId: slotId, uuid: id.uuidString, payload: payload, title: label, body: body ?? "")
+      NSLog("gudgide AlarmKit scheduled slot=\(slotId) uuid=\(id.uuidString) at=\(date)")
+      result(true)
     } catch {
+      NSLog("gudgide AlarmKit schedule error: \(error.localizedDescription)")
       result(
         FlutterError(
           code: "SCHEDULE_ERROR",
@@ -294,7 +286,7 @@ private enum ReminderAlarmKitImpl {
     for slot in fromId...toId {
       await cancelSlot(slot)
     }
-    result(nil)
+    result(true)
   }
 
   private static func cancelSlot(_ slotId: Int) async {
@@ -307,7 +299,7 @@ private enum ReminderAlarmKitImpl {
     do {
       try AlarmManager.shared.cancel(id: uuid)
     } catch {
-      // Already fired or missing — still drop the map entry.
+      // Already fired or missing.
     }
     removeMapping(slotId: slotId)
   }
@@ -316,16 +308,36 @@ private enum ReminderAlarmKitImpl {
     (UserDefaults.standard.dictionary(forKey: mapKey) as? [String: String]) ?? [:]
   }
 
-  private static func storeMapping(slotId: Int, uuid: String) {
+  private static func storeMapping(
+    slotId: Int,
+    uuid: String,
+    payload: String,
+    title: String,
+    body: String
+  ) {
     var map = mapping()
     map["\(slotId)"] = uuid
     UserDefaults.standard.set(map, forKey: mapKey)
+    // Why: when the alarm alerts and the member opens the app, catch-up can
+    // reconstruct the Flutter ReminderAlarmLaunch payload.
+    UserDefaults.standard.set(
+      [
+        "payload": payload,
+        "title": title,
+        "body": body,
+        "uuid": uuid,
+      ],
+      forKey: "\(ReminderAlarmKitChannel.pendingKey)_slot_\(slotId)"
+    )
   }
 
   private static func removeMapping(slotId: Int) {
     var map = mapping()
     map.removeValue(forKey: "\(slotId)")
     UserDefaults.standard.set(map, forKey: mapKey)
+    UserDefaults.standard.removeObject(
+      forKey: "\(ReminderAlarmKitChannel.pendingKey)_slot_\(slotId)"
+    )
   }
 
   private static func intArg(_ raw: Any?) -> Int? {
@@ -339,72 +351,6 @@ private enum ReminderAlarmKitImpl {
     if let n = raw as? Int { return Double(n) }
     if let n = raw as? NSNumber { return n.doubleValue }
     return nil
-  }
-}
-
-@available(iOS 26.0, *)
-private struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
-  static var title: LocalizedStringResource = "Stop"
-  static var description = IntentDescription("Stop a gudgide reminder alarm")
-
-  @Parameter(title: "alarmID")
-  var alarmID: String
-
-  init(alarmID: String) {
-    self.alarmID = alarmID
-  }
-
-  init() {
-    self.alarmID = ""
-  }
-
-  func perform() throws -> some IntentResult {
-    guard let uuid = UUID(uuidString: alarmID) else {
-      return .result()
-    }
-    try AlarmManager.shared.stop(id: uuid)
-    return .result()
-  }
-}
-
-@available(iOS 26.0, *)
-private struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
-  static var title: LocalizedStringResource = "Open"
-  static var description = IntentDescription("Open gudgide for a reminder alarm")
-
-  @Parameter(title: "alarmID")
-  var alarmID: String
-  @Parameter(title: "title")
-  var title: String
-  @Parameter(title: "body")
-  var body: String
-  @Parameter(title: "payload")
-  var payload: String
-
-  init(alarmID: String, title: String, body: String, payload: String) {
-    self.alarmID = alarmID
-    self.title = title
-    self.body = body
-    self.payload = payload
-  }
-
-  init() {
-    self.alarmID = ""
-    self.title = ""
-    self.body = ""
-    self.payload = ""
-  }
-
-  func perform() throws -> some IntentResult {
-    ReminderAlarmKitChannel.stashPending(
-      title: title,
-      body: body,
-      payload: payload
-    )
-    if let uuid = UUID(uuidString: alarmID) {
-      try AlarmManager.shared.stop(id: uuid)
-    }
-    return .result()
   }
 }
 

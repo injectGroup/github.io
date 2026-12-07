@@ -20,23 +20,40 @@ class NativeReminderAlarm {
         defaultTargetPlatform == TargetPlatform.iOS;
   }
 
-  /// iOS AlarmKit authorization (true on Android — exact/FSI requested
-  /// separately via flutter_local_notifications).
-  Future<bool> requestAuthorization() async {
-    if (kIsWeb) return false;
+  /// Prompts AlarmKit (iOS) / no-ops success on Android. Call on every calendar
+  /// sync so consent is not skipped when notifications were already granted.
+  Future<bool> ensureAuthorized() async {
+    if (!isSupported) return false;
     if (defaultTargetPlatform == TargetPlatform.android) return true;
-    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
-    // Why: soft-deny when OS < 26 returns UNSUPPORTED_VERSION — keep locals.
     try {
       final ok = await _channel.invokeMethod<bool>('requestAuthorization');
       return ok == true;
     } on PlatformException catch (e) {
       if (e.code == 'UNSUPPORTED_VERSION') return false;
-      debugPrint('native_reminder_alarm_auth: ${e.code}');
+      debugPrint('native_reminder_alarm_auth: ${e.code} ${e.message}');
       return false;
     } catch (e) {
-      debugPrint('native_reminder_alarm_auth: ${e.runtimeType}');
+      debugPrint('native_reminder_alarm_auth: $e');
       return false;
+    }
+  }
+
+  /// iOS AlarmKit authorization (true on Android — exact/FSI requested
+  /// separately via flutter_local_notifications).
+  Future<bool> requestAuthorization() => ensureAuthorized();
+
+  /// `authorized` / `denied` / `notDetermined` / `unsupported` / `unknown`.
+  Future<String> authorizationState() async {
+    if (!isSupported) return 'unsupported';
+    if (defaultTargetPlatform == TargetPlatform.android) return 'authorized';
+    try {
+      final raw = await _channel.invokeMethod<String>('authorizationState');
+      return raw ?? 'unknown';
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION') return 'unsupported';
+      return 'unknown';
+    } catch (_) {
+      return 'unknown';
     }
   }
 
@@ -49,35 +66,45 @@ class NativeReminderAlarm {
       });
     } on PlatformException catch (e) {
       if (e.code == 'UNSUPPORTED_VERSION') return;
-      debugPrint('native_reminder_alarm_cancel_range: ${e.code}');
+      debugPrint('native_reminder_alarm_cancel_range: ${e.code} ${e.message}');
     } catch (e) {
-      debugPrint('native_reminder_alarm_cancel_range: ${e.runtimeType}');
+      debugPrint('native_reminder_alarm_cancel_range: $e');
     }
   }
 
-  Future<void> schedule({
+  /// Returns `true` when the OS accepted the native alarm schedule.
+  Future<bool> schedule({
     required int id,
     required DateTime fireAtUtc,
     required String title,
     required String body,
     required String payload,
   }) async {
-    if (!isSupported) return;
+    if (!isSupported) return false;
     try {
-      await _channel.invokeMethod<void>('schedule', {
+      final raw = await _channel.invokeMethod<dynamic>('schedule', {
         'id': id,
         'triggerAtMillis': fireAtUtc.millisecondsSinceEpoch,
         'title': title,
         'body': body,
         'payload': payload,
       });
-    } on PlatformException catch (e) {
-      if (e.code == 'UNSUPPORTED_VERSION' || e.code == 'NOT_AUTHORIZED') {
-        return;
+      if (raw == true || raw == 1) return true;
+      // Android historically returned true via result.success(true).
+      if (raw == null) {
+        // Older handlers that return void — treat as success only on Android
+        // where we know the Kotlin path always succeeds the setAlarmClock call.
+        return defaultTargetPlatform == TargetPlatform.android;
       }
-      debugPrint('native_reminder_alarm_schedule: ${e.code}');
+      return false;
+    } on PlatformException catch (e) {
+      debugPrint(
+        'native_reminder_alarm_schedule: ${e.code} ${e.message}',
+      );
+      return false;
     } catch (e) {
-      debugPrint('native_reminder_alarm_schedule: ${e.runtimeType}');
+      debugPrint('native_reminder_alarm_schedule: $e');
+      return false;
     }
   }
 
@@ -112,7 +139,7 @@ class NativeReminderAlarm {
       debugPrint('native_reminder_alarm_consume: ${e.code}');
       return false;
     } catch (e) {
-      debugPrint('native_reminder_alarm_consume: ${e.runtimeType}');
+      debugPrint('native_reminder_alarm_consume: $e');
       return false;
     }
   }
