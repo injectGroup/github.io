@@ -182,20 +182,9 @@ private enum ReminderAlarmKitImpl {
     call: FlutterMethodCall,
     result: @escaping FlutterResult
   ) async {
-    // Why: iOS Simulator ToneLibrary aborts SpringBoard when AlarmKit alerts
-    // fire (TLAlertQueuePlayerController → doesNotRecognizeSelector → SIGABRT),
-    // which surfaces as Apple's "Click Report… send a report to Apple" dialog.
-    // Keep auth/cancel for testing; Dart falls back to local notifications +
-    // ReminderAlarmWatch. Physical devices keep the full AlarmKit path.
-    #if targetEnvironment(simulator)
-    if let args = call.arguments as? [String: Any],
-       let slotId = intArg(args["id"]) {
-      await cancelSlot(slotId)
-    }
-    NSLog("gudgide AlarmKit schedule skipped: simulator (ToneLibrary SpringBoard crash)")
-    result(false)
-    return
-    #endif
+    // Why: do NOT skip AlarmKit on the simulator — that falls back to the old
+    // local banner and loses the Dynamic Island shaking-clock chrome. If
+    // ToneLibrary misbehaves, prefer default system sound on sim only.
     guard await ensureAuthorized() else {
       NSLog("gudgide AlarmKit schedule skipped: not authorized")
       result(
@@ -328,7 +317,12 @@ private enum ReminderAlarmKitImpl {
 
   /// Why: AlarmKit plays from Library/Sounds via `.named` — bundle WAVs alone
   /// are ignored. Beacon is under 30s (Apple limit for custom alarm sounds).
+  /// Simulator uses `.default` — custom ToneLibrary playback has aborted
+  /// SpringBoard there; Island chrome still schedules with AlarmKit.
   private static func resolveAlarmSound() -> AlertConfiguration.AlertSound {
+    #if targetEnvironment(simulator)
+    return .default
+    #else
     let fileName = "gg_beacon.wav"
     let fileManager = FileManager.default
     guard let libraryUrl = fileManager.urls(
@@ -359,6 +353,7 @@ private enum ReminderAlarmKitImpl {
       }
     }
     return .named(fileName)
+    #endif
   }
 
   private static func cancelRange(
