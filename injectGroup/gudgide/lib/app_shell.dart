@@ -268,6 +268,7 @@ class _AppShellState extends State<AppShell> {
     final target = ReminderAlarmLaunch.take();
     if (target == null) return;
     _consumingReminderAlarm = true;
+    ReminderAlarmLaunch.presenting = true;
     try {
       final session = widget.session;
       final tone = GudgideNotificationSound.fromId(
@@ -294,7 +295,12 @@ class _AppShellState extends State<AppShell> {
         },
       );
     } finally {
+      ReminderAlarmLaunch.presenting = false;
       _consumingReminderAlarm = false;
+      // Why: a second due reminder may have queued while the first was open.
+      if (mounted && ReminderAlarmLaunch.pending.value != null) {
+        unawaited(_consumeReminderAlarm());
+      }
     }
   }
 

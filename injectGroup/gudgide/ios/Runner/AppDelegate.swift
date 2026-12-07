@@ -27,8 +27,9 @@ import flutter_local_notifications
 
   /// Why: assigning the delegate alone is not enough. Without returning
   /// presentation options here, iOS swallows background→foreground local
-  /// alerts. While the app is *active*, skip banner/list/sound so NC does
-  /// not keep a row the member already sees in-app (badge still updates).
+  /// alerts. Chat/inbox stay badge-only while active (in-app UI owns them).
+  /// Workspace reminder ids 1–40 still play sound/banner when active so a
+  /// due reminder is not silent if the in-app watch races the OS local.
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
@@ -36,7 +37,11 @@ import flutter_local_notifications
       @escaping (UNNotificationPresentationOptions) -> Void
   ) {
     let isActive = UIApplication.shared.applicationState == .active
-    if isActive {
+    let rawId = notification.request.identifier
+    let numericId = Int(rawId) ?? -1
+    // Why: WorkspaceLocalNotifications deadline slots are 1–40.
+    let isWorkspaceReminder = numericId >= 1 && numericId <= 40
+    if isActive && !isWorkspaceReminder {
       completionHandler([.badge])
       return
     }

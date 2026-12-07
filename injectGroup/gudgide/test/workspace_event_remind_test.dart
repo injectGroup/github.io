@@ -59,6 +59,27 @@ void main() {
         isNull,
       );
     });
+
+    test('falls back to due when default lead already passed', () {
+      final soonDue = now.add(const Duration(minutes: 10));
+      final when = effectiveRemindAt(
+        dueAt: soonDue,
+        critical: false,
+        now: now,
+      );
+      expect(when, soonDue);
+    });
+
+    test('returns null when due itself already passed', () {
+      expect(
+        effectiveRemindAt(
+          dueAt: now.subtract(const Duration(minutes: 1)),
+          critical: false,
+          now: now,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('isValidRemindAt', () {

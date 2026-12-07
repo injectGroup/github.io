@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
+import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
@@ -63,6 +64,12 @@ class WorkspaceLocalNotifications {
     String? systemSoundId,
     bool vibrationEnabled = true,
   }) async {
+    // Why: always (re)arm/clear the in-app watch — even when OS locals are off
+    // or web no-ops — so disabling notifications stops ringing immediately.
+    ReminderAlarmWatch.instance.reschedule(
+      events,
+      notificationsEnabled: notificationsEnabled && !kIsWeb,
+    );
     if (kIsWeb || !notificationsEnabled) return;
     final tone = GudgideNotificationSound.fromId(
       systemSoundId,
@@ -96,14 +103,17 @@ class WorkspaceLocalNotifications {
       var i = 0;
       for (final event in pending) {
         i += 1;
-        // Why: honour per-event remindAt when set; else ~2d critical / 12h.
+        // Why: honour per-event remindAt when set; else ~2d critical / 12h /
+        // due fallback when the default lead already passed.
         final remindUtc = effectiveRemindAt(
           dueAt: event.dueAt,
           critical: event.critical,
           remindAt: event.remindAt,
         );
         if (remindUtc == null) continue;
-        final when = tz.TZDateTime.from(remindUtc, tz.local);
+        // Why: use UTC location so absolute fire time does not depend on
+        // tz.local being configured to the device zone (often still UTC).
+        final when = tz.TZDateTime.from(remindUtc, tz.UTC);
         final dueLocal = event.dueAt.toLocal();
         final title =
             event.critical ? 'gudgide reminder' : 'gudgide deadline';

@@ -9,10 +9,12 @@ Duration defaultRemindLead({required bool critical}) => critical
     ? const Duration(days: 2)
     : const Duration(hours: 12);
 
-/// Instant the OS local notification should fire.
+/// Instant the OS local notification / in-app alarm should fire.
 ///
-/// Returns null when the computed/override time is not in the future relative
-/// to [now] (caller skips scheduling).
+/// Returns null when there is nothing left to fire. Explicit [remindAt] that is
+/// already past or not before [dueAt] is skipped. When [remindAt] is unset and
+/// the default lead is already past, falls back to [dueAt] so soon-due events
+/// still alarm (otherwise a due-in-10-minutes task would never schedule).
 DateTime? effectiveRemindAt({
   required DateTime dueAt,
   required bool critical,
@@ -21,11 +23,19 @@ DateTime? effectiveRemindAt({
 }) {
   final clock = now ?? DateTime.now().toUtc();
   final due = dueAt.toUtc();
-  final candidate = (remindAt ?? due.subtract(defaultRemindLead(critical: critical)))
-      .toUtc();
-  if (!candidate.isBefore(due)) return null;
-  if (!candidate.isAfter(clock)) return null;
-  return candidate;
+  if (!due.isAfter(clock)) return null;
+
+  if (remindAt != null) {
+    final override = remindAt.toUtc();
+    if (!override.isBefore(due)) return null;
+    if (!override.isAfter(clock)) return null;
+    return override;
+  }
+
+  final lead = due.subtract(defaultRemindLead(critical: critical)).toUtc();
+  if (lead.isAfter(clock) && lead.isBefore(due)) return lead;
+  // Why: default 12h/2d lead already elapsed — still ring at due.
+  return due;
 }
 
 /// Write-boundary check: remind must be strictly before due and not in the past.

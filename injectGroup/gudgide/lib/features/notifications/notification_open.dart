@@ -90,9 +90,18 @@ abstract final class ReminderAlarmLaunch {
   static final ValueNotifier<NotificationOpenTarget?> pending =
       ValueNotifier<NotificationOpenTarget?>(null);
 
+  /// True while [ReminderAlarmScreen] is on screen — drops duplicate fires.
+  static bool presenting = false;
+
   static void request(NotificationOpenTarget target) {
     if (!target.alarm) return;
     if (!target.hasRoute && !target.hasChatTarget) return;
+    // Why: while a full-screen alarm is up, queue at most one follow-up
+    // (OS tap + in-app watch can race). AppShell drains after dismiss.
+    if (presenting) {
+      pending.value ??= target;
+      return;
+    }
     pending.value = target;
   }
 
