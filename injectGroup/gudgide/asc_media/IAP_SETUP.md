@@ -26,10 +26,25 @@ Settings → App Store → Sandbox Account (or TestFlight).
 | Plan status banner / client copy / StoreKit Configuration | **Yes** — ship a TestFlight / App Store build |
 | `confirmApplePurchase` Functions change | Deploy Functions only |
 
-**Simulator note:** live App Store Sandbox often fails with `storekit_no_response`.
-Xcode Debug uses `ios/Configuration.storekit` (wired in the Runner scheme) so
-local runs can load `com.gudgide.gudgide.plus.monthly`. TestFlight always uses
-the live ASC product — not the StoreKit config file.
+**Simulator / `flutter run` note (important):**
+
+Live App Store Sandbox on Simulator often fails with `storekit_no_response` or
+`storekit2_products_error` (NSURLError -1008). Local StoreKit Testing only
+works when the app is launched with **Xcode → Product → Run** and the Runner
+scheme has StoreKit Configuration = `Configuration.storekit`.
+
+**`flutter run` does not apply** the scheme’s StoreKit file (known Flutter /
+Apple limitation). Cursor / CLI debug on Simulator will keep showing
+“App Store did not respond” even when `ios/Configuration.storekit` is correct.
+
+| How you launch | Plus product source |
+| --- | --- |
+| `flutter run` on Simulator | Live App Store → usually fails |
+| Xcode Product → Run (scheme StoreKit file set) | Local `Configuration.storekit` |
+| TestFlight / device Sandbox | Live ASC product `com.gudgide.gudgide.plus.monthly` |
+
+Scheme path (relative to the `.xcodeproj` bundle): `../Configuration.storekit`
+→ `ios/Configuration.storekit`.
 
 Exact product id (two `gudgide` segments): `com.gudgide.gudgide.plus.monthly`.
 

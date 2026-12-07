@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
@@ -70,17 +71,7 @@ class IapService {
     if (!_available) return;
     final response = await _store.queryProductDetails(IapProducts.all);
     if (response.error != null) {
-      final code = response.error!.code;
-      // Why: Simulator / missing StoreKit config often returns storekit_no_response
-      // even when ASC has the product Ready to Submit.
-      if (code == 'storekit_no_response') {
-        _lastError =
-            'App Store did not respond. Use a physical iPhone (TestFlight) '
-            'or an Xcode run with Configuration.storekit — Simulator often '
-            'cannot load ${IapProducts.plusMonthly}.';
-      } else {
-        _lastError = response.error!.message;
-      }
+      _lastError = _humanizeQueryError(response.error!);
       debugPrint('iap_query_failed: ${response.error}');
     }
     if (response.notFoundIDs.isNotEmpty) {
@@ -162,5 +153,46 @@ class IapService {
   Future<void> dispose() async {
     await _purchaseSub?.cancel();
     _purchaseSub = null;
+  }
+
+  /// Maps StoreKit / network codes to copy the member can act on.
+  ///
+  /// Why: Simulator without a working Configuration.storekit (or live Sandbox
+  /// offline) often returns storekit_no_response / storekit2_products_error
+  /// with NSURLError -1008 — raw codes are useless on Plan.
+  String _humanizeQueryError(IAPError error) {
+    final code = error.code;
+    final details = '${error.message} ${error.details ?? ''}'.toLowerCase();
+    final noResponse = code == 'storekit_no_response' ||
+        code == 'storekit2_products_error' ||
+        details.contains('nsurlerrordomain') ||
+        details.contains('-1008') ||
+        details.contains('-1009');
+    if (!noResponse) return error.message;
+
+    // Why: `flutter run` never applies the Xcode scheme StoreKit file — only
+    // Product → Run from Xcode does. Live Sandbox needs a physical device.
+    if (_runningOnIosSimulator) {
+      return 'App Store did not respond on Simulator. `flutter run` cannot '
+          'load Plus — open ios/Runner.xcworkspace in Xcode, confirm '
+          'Scheme → Run → Options → StoreKit Configuration = '
+          'Configuration.storekit, then Product → Run. Or install TestFlight '
+          'on a physical iPhone (${IapProducts.plusMonthly}).';
+    }
+    return 'App Store did not respond. On a physical iPhone use the latest '
+        'TestFlight build, wait a minute, and retry Upgrade. Product '
+        '${IapProducts.plusMonthly} must be Ready to Submit in App Store '
+        'Connect (Paid Apps agreement Active).';
+  }
+
+  /// True when this process is the iOS Simulator (not a physical device).
+  static bool get _runningOnIosSimulator {
+    if (kIsWeb) return false;
+    try {
+      return Platform.isIOS &&
+          Platform.environment.containsKey('SIMULATOR_DEVICE_NAME');
+    } catch (_) {
+      return false;
+    }
   }
 }

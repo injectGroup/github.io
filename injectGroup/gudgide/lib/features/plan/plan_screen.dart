@@ -61,7 +61,16 @@ class _PlanScreenState extends State<PlanScreen> {
   void initState() {
     super.initState();
     if (_iosStore) {
-      _iap.init(onPurchaseUpdate: _onPurchaseUpdate);
+      // Why: product price / lastError land after an async StoreKit query —
+      // rebuild so Upgrade shows the store price or the failure notice.
+      _iap.init(onPurchaseUpdate: _onPurchaseUpdate).then((_) {
+        if (!mounted) return;
+        setState(() {});
+        final err = _iap.lastError;
+        if (_iap.plusMonthly == null && err != null && err.isNotEmpty) {
+          _notices.error(_upgradeSlot, err);
+        }
+      });
     }
   }
 
