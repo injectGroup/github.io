@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:http/http.dart' as http;
@@ -143,6 +144,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       );
       _ready = true;
       await _consumeLaunchDetails();
+      // Why: Android AlarmClock may have stashed a full-screen alarm payload.
+      await NativeReminderAlarm.instance.consumePendingLaunch();
     } catch (e) {
       debugPrint('device_os_notifications_init: $e');
     }
@@ -239,6 +242,7 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       // Why: Dart timers pause while exited — catch overdue Workspace alarms
       // and show the full-screen ring UI as soon as we are foreground again.
       ReminderAlarmWatch.instance.onAppResumed();
+      unawaited(NativeReminderAlarm.instance.consumePendingLaunch());
     }
   }
 

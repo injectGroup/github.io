@@ -7,6 +7,7 @@ import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -91,6 +92,11 @@ class WorkspaceLocalNotifications {
       for (var id = _deadlineIdStart; id <= _deadlineIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
+      // Why: Android AlarmClock slots are separate from plugin notification ids.
+      await NativeReminderAlarm.instance.cancelRange(
+        fromId: _deadlineIdStart,
+        toId: _deadlineIdEnd,
+      );
       // Why: recreate channel when the member changes system/alarm tone in Settings.
       await _sounds.ensureChannels(
         messageTone: GudgideNotificationSound.messageDefault,
@@ -109,8 +115,8 @@ class WorkspaceLocalNotifications {
       var i = 0;
       for (final event in pending) {
         i += 1;
-        // Why: honour per-event remindAt when set; else ~2d critical / 12h /
-        // due fallback when the default lead already passed.
+        // Why: honour per-event remindAt when set; else ~2d critical /
+        // due-at-event for manual tasks.
         final remindUtc = effectiveRemindAt(
           dueAt: event.dueAt,
           critical: event.critical,
@@ -123,6 +129,18 @@ class WorkspaceLocalNotifications {
         final dueLocal = event.dueAt.toLocal();
         final title =
             event.critical ? 'gudgide reminder' : 'gudgide deadline';
+        final openTarget = NotificationOpenTarget(
+          deepLink: 'workspace.calendar',
+          calendarDay: DateTime(
+            dueLocal.year,
+            dueLocal.month,
+            dueLocal.day,
+          ),
+          alarm: true,
+          title: title,
+          body: event.title,
+        );
+        final payload = encodeOsNotificationPayload(openTarget);
         await _plugin.zonedSchedule(
           id: i,
           title: title,
@@ -134,20 +152,15 @@ class WorkspaceLocalNotifications {
             vibrationEnabled: vibrationEnabled,
           ),
           androidScheduleMode: scheduleMode,
-          // Why: tap/FSI opens Calendar on the event's due day, not "today".
-          payload: encodeOsNotificationPayload(
-            NotificationOpenTarget(
-              deepLink: 'workspace.calendar',
-              calendarDay: DateTime(
-                dueLocal.year,
-                dueLocal.month,
-                dueLocal.day,
-              ),
-              alarm: true,
-              title: title,
-              body: event.title,
-            ),
-          ),
+          payload: payload,
+        );
+        // Why: AlarmClock + native FSI takes over the device like Muslim Pro.
+        await NativeReminderAlarm.instance.schedule(
+          id: i,
+          fireAtUtc: remindUtc,
+          title: title,
+          body: event.title,
+          payload: payload,
         );
       }
     } catch (e) {

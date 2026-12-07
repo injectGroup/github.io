@@ -59,6 +59,15 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Why: AlarmClock-style Workspace full-screen alarms (Muslim Pro pattern). -->
+        <receiver
+            android:name=".ReminderAlarmReceiver"
+            android:exported="false"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="com.gudgide.gudgide.ACTION_REMINDER_ALARM" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

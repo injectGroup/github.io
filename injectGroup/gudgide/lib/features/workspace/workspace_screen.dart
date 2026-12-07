@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:gudgide/widgets/adaptive_two_pane.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
@@ -184,12 +185,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           '${alarmAt.hour.toString().padLeft(2, '0')}:'
           '${alarmAt.minute.toString().padLeft(2, '0')}';
       final notifsOn = session.profile.notificationsEnabled;
+      final isIos = !kIsWeb &&
+          Theme.of(context).platform == TargetPlatform.iOS;
       TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            notifsOn
-                ? 'Alarm set for $alarmLabel. Keep the app open or allow notifications.'
-                : 'Saved, but notifications are off — turn them on in Settings for the alarm.',
+            !notifsOn
+                ? 'Saved, but notifications are off — turn them on in Settings for the alarm.'
+                : isIos
+                    ? 'Alarm set for $alarmLabel. On iPhone Apple shows a banner — tap it for the full-screen swipe alarm.'
+                    : 'Alarm set for $alarmLabel. Android will open a full-screen swipe alarm at that time.',
           ),
         ),
       );
