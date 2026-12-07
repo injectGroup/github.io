@@ -12,11 +12,23 @@ that caused device `iap_products_not_found` / StoreKit failures):
 | Subscription | **gudgide Plus Monthly** (`6843663840`) |
 | Product id | `com.gudgide.gudgide.plus.monthly` |
 | Price | USD 9.99 base (GBR £7.99 + worldwide equalizations) |
-| State | **Ready to Submit** (attach to the next app version for review) |
+| State | **Ready to Submit** (subscriptionVersion **READY_FOR_REVIEW** with app version) |
 
-If Plan → Upgrade still shows “not available from the store”, wait a few minutes
-for StoreKit propagation, use a **physical device** (not Simulator), and confirm
-Settings → App Store → Sandbox Account (or TestFlight).
+### First subscription + device / TestFlight
+
+Apple requires the **first** subscription to be submitted **with an app version**
+(`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`). As of 2026-12-07:
+
+- App version **2026 gudgide** (build **83**) and Plus subscriptionVersion are on
+  the same ASC review submission → both **READY_FOR_REVIEW** (not submitted yet).
+- Cancelled the prior **UNRESOLVED_ISSUES** submission that had locked the version.
+- Do **not** Submit for Review until rejection notes are addressed — but attach is done.
+
+If Plan → Upgrade still shows “App Store did not respond” on TestFlight:
+
+1. Confirm **Agreements, Tax, and Banking → Paid Apps** is **Active**
+2. Force-quit gudgide, reopen, retry Plan → Upgrade (wait ~1–2 min after ASC changes)
+3. Optional: Settings → App Store → Sandbox Account (TestFlight already uses sandbox)
 
 ### Do you need a new App Store binary?
 

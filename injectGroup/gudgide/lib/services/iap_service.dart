@@ -69,30 +69,38 @@ class IapService {
 
   Future<void> refreshProducts() async {
     if (!_available) return;
-    final response = await _store.queryProductDetails(IapProducts.all);
-    if (response.error != null) {
-      _lastError = _humanizeQueryError(response.error!);
-      debugPrint('iap_query_failed: ${response.error}');
-    }
-    if (response.notFoundIDs.isNotEmpty) {
-      debugPrint('iap_products_not_found: ${response.notFoundIDs}');
-    }
-    _plusMonthly = null;
-    for (final p in response.productDetails) {
-      if (p.id == IapProducts.plusMonthly) {
-        _plusMonthly = p;
+    // Why: TestFlight / Sandbox often returns storekit_no_response on the first
+    // Product.products call right after launch; a short retry usually lands.
+    const attempts = 3;
+    for (var i = 0; i < attempts; i++) {
+      if (i > 0) {
+        await Future<void>.delayed(Duration(milliseconds: 700 * i));
       }
+      final response = await _store.queryProductDetails(IapProducts.all);
+      if (response.error != null) {
+        _lastError = _humanizeQueryError(response.error!);
+        debugPrint('iap_query_failed attempt=${i + 1}: ${response.error}');
+      }
+      if (response.notFoundIDs.isNotEmpty) {
+        debugPrint('iap_products_not_found attempt=${i + 1}: ${response.notFoundIDs}');
+      }
+      _plusMonthly = null;
+      for (final p in response.productDetails) {
+        if (p.id == IapProducts.plusMonthly) {
+          _plusMonthly = p;
+        }
+      }
+      if (_plusMonthly != null) {
+        _lastError = null;
+        return;
+      }
+      final shouldRetry = response.error != null || response.notFoundIDs.isNotEmpty;
+      if (!shouldRetry) break;
     }
-    if (_plusMonthly != null) {
-      _lastError = null;
-      return;
-    }
-    if (response.notFoundIDs.isNotEmpty || response.error != null) {
-      _lastError ??=
-          'Plus is not available from the store yet. Product id must be '
-          '${IapProducts.plusMonthly} (Ready to Submit in App Store Connect). '
-          'On device wait a few minutes after ASC changes, or use TestFlight.';
-    }
+    _lastError ??=
+        'Plus is not available from the store yet. Product id must be '
+        '${IapProducts.plusMonthly}. On TestFlight confirm Paid Apps is Active '
+        'in App Store Connect and that Plus is attached to the app version.';
   }
 
   Future<bool> buyPlusMonthly() async {
@@ -179,10 +187,10 @@ class IapService {
           'Configuration.storekit, then Product → Run. Or install TestFlight '
           'on a physical iPhone (${IapProducts.plusMonthly}).';
     }
-    return 'App Store did not respond. On a physical iPhone use the latest '
-        'TestFlight build, wait a minute, and retry Upgrade. Product '
-        '${IapProducts.plusMonthly} must be Ready to Submit in App Store '
-        'Connect (Paid Apps agreement Active).';
+    return 'App Store did not respond. Force-quit and retry on TestFlight. '
+        'Confirm Paid Apps is Active, and that Plus '
+        '(${IapProducts.plusMonthly}) is on the same App Store version '
+        'submission as the build (first subscription rule).';
   }
 
   /// True when this process is the iOS Simulator (not a physical device).
