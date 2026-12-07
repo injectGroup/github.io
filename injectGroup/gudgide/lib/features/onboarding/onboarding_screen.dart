@@ -328,16 +328,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       stage == _AccessGateStage.signIn ||
       stage == _AccessGateStage.existingAccount;
 
-  /// Assign [_gateStage]. When moving into a password step from a non-password
-  /// step, remount the composer so iOS cannot keep an email keyboard that
-  /// hides `#` and other symbols. Call only from `setState`.
+  /// Soft keyboard for the account composer.
+  ///
+  /// Why / DO NOT REGRESS: never [TextInputType.name]. On iOS that maps to
+  /// `UIKeyboardTypeNamePhonePad` (dialer with letters under digits). Build 85
+  /// still showed that pad on the email step because name→email changed
+  /// `keyboardType` without remounting. Prefer [TextInputType.text] for names
+  /// and [TextInputType.emailAddress] for email; password steps stay text +
+  /// soft-obscure (see `.cursor/rules/gudgide-password-keyboard.mdc`).
+  TextInputType _composerKeyboardType({
+    _AccessGateStage? stage,
+    bool? chatMode,
+  }) {
+    final s = stage ?? _gateStage;
+    final chat = chatMode ?? _chatMode;
+    if (chat || _stageIsSecret(s) || s == _AccessGateStage.awaitOtp) {
+      return TextInputType.text;
+    }
+    if (s == _AccessGateStage.email ||
+        s == _AccessGateStage.signInEmail ||
+        s == _AccessGateStage.destinationNotifyEmail) {
+      return TextInputType.emailAddress;
+    }
+    return TextInputType.text;
+  }
+
+  /// Assign [_gateStage]. Remount the composer when the soft-keyboard family
+  /// changes (or when entering a password step) so iOS cannot keep
+  /// NamePhonePad / email layouts stuck across steps. Call only from `setState`.
   void _applyGateStage(_AccessGateStage next) {
+    // Why: callers usually clear chatMode in the same setState after this;
+    // compare the stage's intended keyboard, not a stale chat overlay.
+    final prevKeyboard = _composerKeyboardType(chatMode: false);
+    final nextKeyboard =
+        _composerKeyboardType(stage: next, chatMode: false);
     final enteringSecret =
         _stageIsSecret(next) && !_stageIsSecret(_gateStage);
+    final keyboardChanged = prevKeyboard != nextKeyboard;
     _gateStage = next;
-    if (!enteringSecret) return;
-    _showSecret = false;
-    _composerFieldEpoch++;
+    if (enteringSecret) {
+      _showSecret = false;
+    }
+    if (enteringSecret || keyboardChanged) {
+      _composerFieldEpoch++;
+    }
   }
 
   void _focusComposerAfterFrame() {
@@ -1965,7 +1999,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (!mounted) return;
       if (e.code == 'invalid-email') {
-        setState(() => _gateStage = _AccessGateStage.email);
+        setState(() => _applyGateStage(_AccessGateStage.email));
       }
       _pushAi(text);
       return;
@@ -2286,7 +2320,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     setState(() {
-      _gateStage = _AccessGateStage.signInEmail;
+      _applyGateStage(_AccessGateStage.signInEmail);
       _chatMode = false;
       _detailsConfirmed = false;
     });
@@ -2324,7 +2358,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _chooseDifferentSignInEmail() {
     _pushUser('Use a different email');
     setState(() {
-      _gateStage = _AccessGateStage.signInEmail;
+      _applyGateStage(_AccessGateStage.signInEmail);
       _chatMode = false;
     });
     _pushAi('Which email do you sign in with?');
@@ -3047,7 +3081,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _beginDestinationNotifyEmail() {
     if (_gateStage != _AccessGateStage.destinationSoftGate) return;
     _pushUser('Notify me by email');
-    setState(() => _gateStage = _AccessGateStage.destinationNotifyEmail);
+    setState(() => _applyGateStage(_AccessGateStage.destinationNotifyEmail));
     _pushAi(
       'Share the email we should use for that launch notification '
       '(you can still open an account afterward).',
@@ -3798,23 +3832,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         _isSecretStage && !_chatMode
                                             ? SmartQuotesType.disabled
                                             : SmartQuotesType.enabled,
-                                    // Why: the confirmation step also accepts
-                                    // words ("didn't get it", "wrong email"),
-                                    // so no number pad. Password steps must
-                                    // use text (not email / not
-                                    // visiblePassword) so 123 → #+= shows #.
-                                    keyboardType: _chatMode ||
-                                            _isSecretStage ||
-                                            _gateStage ==
-                                                _AccessGateStage.awaitOtp
-                                        ? TextInputType.text
-                                        : _gateStage ==
-                                                    _AccessGateStage.email ||
-                                                _gateStage ==
-                                                    _AccessGateStage
-                                                        .signInEmail
-                                            ? TextInputType.emailAddress
-                                            : TextInputType.name,
+                                    // Why: never TextInputType.name (iOS
+                                    // NamePhonePad dialer). See
+                                    // _composerKeyboardType.
+                                    keyboardType: _composerKeyboardType(),
                                     textCapitalization:
                                         TextCapitalization.none,
                                     textInputAction: TextInputAction.send,

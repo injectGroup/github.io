@@ -427,7 +427,8 @@ void main() {
     await _reachFirstNameStep(tester, _happyPathGuide());
     TextField composer() => tester.widget<TextField>(find.byType(TextField));
 
-    expect(composer().keyboardType, TextInputType.name);
+    // Why: never TextInputType.name — iOS maps it to NamePhonePad (dialer).
+    expect(composer().keyboardType, TextInputType.text);
     expect(find.byTooltip('Show password'), findsNothing);
 
     await _typeComposer(tester, 'Ada Okafor');
