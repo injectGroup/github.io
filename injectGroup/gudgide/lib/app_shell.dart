@@ -12,7 +12,6 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/fcm_push_service.dart';
-import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
@@ -293,11 +292,8 @@ class _AppShellState extends State<AppShell> {
         barrierColor: GudGideColors.secondaryBackground,
         useRootNavigator: true,
         pageBuilder: (dialogContext, animation, secondaryAnimation) {
-          // Why: dismiss Island only after swipe UI is on screen — stopping
-          // earlier left members with silence and no full-screen if present failed.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            unawaited(NativeReminderAlarm.instance.stopActive());
-          });
+          // Why: ReminderAlarmScreen starts Flutter audio then stopActive —
+          // do not stop Island here (silent gap / race with Open handoff).
           return ReminderAlarmScreen(
             target: target,
             tone: tone,

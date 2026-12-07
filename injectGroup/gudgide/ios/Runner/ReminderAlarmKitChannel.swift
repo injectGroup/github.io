@@ -5,6 +5,7 @@ import UIKit
 import ActivityKit
 import AlarmKit
 import AppIntents
+import AVFoundation
 import SwiftUI
 #endif
 
@@ -32,6 +33,13 @@ final class ReminderAlarmKitChannel {
     let instance = ReminderAlarmKitChannel()
     sharedBind = instance
     instance.bind(to: messenger)
+#if !targetEnvironment(macCatalyst)
+    if #available(iOS 26.0, *) {
+      // Why: observe alerting as soon as the engine is up so Island can play
+      // Beacon via AVAudio (Alert volume / unlocked path often stays silent).
+      GudgideAlarmRinger.startObserving()
+    }
+#endif
   }
 
   private func bind(to messenger: FlutterBinaryMessenger) {
@@ -211,6 +219,9 @@ private enum ReminderAlarmKitImpl {
       cancelDueMappedSlots(into: &dismissedUUIDs)
     }
     removeMappings(uuids: dismissedUUIDs)
+    // Why: Flutter ReminderAlarmController already owns the tone by the time
+    // stopActive runs — drop the native Island loop to avoid double audio.
+    GudgideAlarmRinger.stop()
   }
 
   private static func cancelDueMappedSlots(into dismissed: inout Set<String>) {
@@ -575,6 +586,109 @@ private enum ReminderAlarmKitImpl {
   }
 }
 
+/// Why: AlarmKit system `.default` uses the (often quiet) Ringtone & Alerts
+/// volume and can stay silent on an unlocked Island. Loop Beacon with
+/// `.playback` so fire / Open are audible; Flutter takes over on stopActive.
+@available(iOS 26.0, *)
+enum GudgideAlarmRinger {
+  private static var player: AVAudioPlayer?
+  private static var observeTask: Task<Void, Never>?
+  private static var ringing = false
+
+  static func startObserving() {
+    guard observeTask == nil else { return }
+    observeTask = Task {
+      await syncFromCurrentAlarms()
+      for await alarms in AlarmManager.shared.alarmUpdates {
+        let alerting = alarms.contains { $0.state == .alerting }
+        if alerting {
+          start()
+        } else {
+          // Why: Open leaves AlarmKit alerting — we only stop when nothing is
+          // alerting anymore (Stop / Flutter stopActive), never on Open alone.
+          stop()
+        }
+      }
+    }
+  }
+
+  private static func syncFromCurrentAlarms() async {
+    do {
+      if try AlarmManager.shared.alarms.contains(where: { $0.state == .alerting }) {
+        start()
+      }
+    } catch {
+      NSLog(
+        "gudgide AlarmKit ringer seed failed: \(error.localizedDescription)"
+      )
+    }
+  }
+
+  static func start() {
+    let work = {
+      guard !ringing else { return }
+      guard let url = Bundle.main.url(
+        forResource: "gg_beacon",
+        withExtension: "wav"
+      ) else {
+        NSLog("gudgide AlarmKit ringer: gg_beacon.wav missing from bundle")
+        return
+      }
+      do {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(
+          .playback,
+          mode: .default,
+          options: [.duckOthers]
+        )
+        try session.setActive(true)
+        let audio = try AVAudioPlayer(contentsOf: url)
+        audio.numberOfLoops = -1
+        audio.volume = 1
+        guard audio.play() else {
+          NSLog("gudgide AlarmKit ringer: AVAudioPlayer.play() returned false")
+          return
+        }
+        player = audio
+        ringing = true
+        NSLog("gudgide AlarmKit ringer: Beacon loop started")
+      } catch {
+        NSLog(
+          "gudgide AlarmKit ringer start failed: \(error.localizedDescription)"
+        )
+      }
+    }
+    if Thread.isMainThread {
+      work()
+    } else {
+      DispatchQueue.main.async(execute: work)
+    }
+  }
+
+  static func stop() {
+    let work = {
+      guard ringing || player != nil else { return }
+      player?.stop()
+      player = nil
+      ringing = false
+      do {
+        try AVAudioSession.sharedInstance().setActive(
+          false,
+          options: .notifyOthersOnDeactivation
+        )
+      } catch {
+        // Other audio may still hold the session.
+      }
+      NSLog("gudgide AlarmKit ringer: stopped")
+    }
+    if Thread.isMainThread {
+      work()
+    } else {
+      DispatchQueue.main.async(execute: work)
+    }
+  }
+}
+
 /// Why: must be public + LiveActivityIntent so AlarmKit can discover the
 /// secondary Open control (private intents never run from Dynamic Island).
 @available(iOS 26.0, *)
@@ -609,11 +723,11 @@ struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 }
 
-/// Why: stash-only Open — never stop here (that silences before handoff).
-/// `supportedModes` foreground+immediate replaces unreliable openAppWhenRun
-/// so the app is visible before perform; then notify Flutter to drain stash.
+/// Why: stash-only Open — never stop AlarmKit here (that silences before
+/// handoff and previously opened calendar / nothing). AudioPlaybackIntent lets
+/// us start the Beacon loop while foregrounding ReminderAlarmScreen.
 @available(iOS 26.0, *)
-struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
+struct OpenGudgideReminderAlarmIntent: LiveActivityIntent, AudioPlaybackIntent {
   static var title: LocalizedStringResource = "Open"
   static var description = IntentDescription("Open gudgide full-screen reminder alarm")
   static var openAppWhenRun: Bool { true }
@@ -656,9 +770,11 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
       body: body,
       payload: safePayload
     )
+    // Why: start / keep Beacon before Flutter mounts — do NOT AlarmManager.stop.
+    GudgideAlarmRinger.start()
     ReminderAlarmKitChannel.notifyFlutterOfPending()
     NSLog(
-      "gudgide AlarmKit Open intent stashed alarmID=\(alarmID) (system keeps ringing)"
+      "gudgide AlarmKit Open intent stashed alarmID=\(alarmID) (Beacon continues)"
     )
     return .result()
   }

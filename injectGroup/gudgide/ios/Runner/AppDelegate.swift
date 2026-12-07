@@ -16,6 +16,13 @@ import flutter_local_notifications
     Self.claimNotificationCenterDelegate(self)
     // Why: APNs device token → FCM so killed-app pushes can reach this phone.
     application.registerForRemoteNotifications()
+#if !targetEnvironment(macCatalyst)
+    if #available(iOS 26.0, *) {
+      // Why: start AlarmKit alerting observer before Flutter binds so an
+      // unlocked Island can begin the Beacon loop as soon as the process wakes.
+      GudgideAlarmRinger.startObserving()
+    }
+#endif
     return ok
   }
 

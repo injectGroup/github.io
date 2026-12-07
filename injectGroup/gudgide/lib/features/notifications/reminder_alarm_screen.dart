@@ -7,6 +7,7 @@ import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/notifications/reminder_alarm_controller.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 
 /// Full-screen Workspace reminder alarm; rings until the member swipes open.
@@ -50,14 +51,16 @@ class _ReminderAlarmScreenState extends State<ReminderAlarmScreen> {
       _owned = ReminderAlarmController();
       _controller = _owned!;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      unawaited(
-        _controller.start(
-          tone: widget.tone,
-          vibrationEnabled: widget.vibrationEnabled,
-        ),
+      // Why: start Flutter tone first, then dismiss Island / native Beacon loop
+      // — stopping earlier left a silent gap; Open path stays stash→screen.
+      await _controller.start(
+        tone: widget.tone,
+        vibrationEnabled: widget.vibrationEnabled,
       );
+      if (!mounted) return;
+      await NativeReminderAlarm.instance.stopActive();
     });
   }
 

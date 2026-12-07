@@ -83,11 +83,13 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- Why: FCM → APNs only. Do not declare background fetch — unused and
-	     Guideline 2.5.4 rejects undeclared/unnecessary background modes. -->
+	<!-- Why: remote-notification = FCM. audio = Workspace AlarmKit Island /
+	     Open Beacon loop (AVAudio playback) while the reminder is alerting.
+	     Do not add background fetch — Guideline 2.5.4 rejects unused modes. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>audio</string>
 	</array>
 	<!-- Why: standard HTTPS/Firebase only — declare so App Store Connect skips the encryption questionnaire. -->
 	<key>ITSAppUsesNonExemptEncryption</key>

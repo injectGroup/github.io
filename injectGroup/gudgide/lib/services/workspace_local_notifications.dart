@@ -163,20 +163,23 @@ class WorkspaceLocalNotifications {
         debugPrint(
           'workspace_reminder_slot=$i native=$nativeOk at=$remindUtc',
         );
-        if (!nativeOk) {
-          await _plugin.zonedSchedule(
-            id: i,
-            title: title,
-            body: event.title,
-            scheduledDate: when,
-            notificationDetails: _sounds.detailsForAlarm(
-              alarmTone,
-              vibrationEnabled: vibrationEnabled,
-            ),
-            androidScheduleMode: scheduleMode,
-            payload: payload,
-          );
-        }
+        // Why: always arm a local alarm tone too. AlarmKit Island chrome can
+        // stay silent (Alert volume / unlocked path); the one-shot Beacon makes
+        // fire time audible. Payload keeps alarm:true so taps still open
+        // ReminderAlarmScreen — not calendar-only. Native Island / lock UI
+        // remains the primary chrome when nativeOk.
+        await _plugin.zonedSchedule(
+          id: i,
+          title: title,
+          body: event.title,
+          scheduledDate: when,
+          notificationDetails: _sounds.detailsForAlarm(
+            alarmTone,
+            vibrationEnabled: vibrationEnabled,
+          ),
+          androidScheduleMode: scheduleMode,
+          payload: payload,
+        );
       }
     } catch (e) {
       debugPrint('workspace_local_notifications_sync: $e');
