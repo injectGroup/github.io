@@ -29,10 +29,15 @@ class NotificationSoundService {
 
   static const messageChannelId = 'gudgide_messages';
   static const systemChannelId = 'gudgide_system';
+  static const alarmChannelId = 'gudgide_alarms';
 
   /// Short double-pulse so OS banners feel tactile (Android channel + details).
   static final Int64List _vibrationPattern =
       Int64List.fromList(const <int>[0, 180, 80, 180]);
+
+  /// Longer alarm pulse for Workspace reminder full-screen intents.
+  static final Int64List _alarmVibrationPattern =
+      Int64List.fromList(const <int>[0, 600, 200, 600, 200, 600]);
 
   Future<void> play(
     GudgideNotificationSound tone, {
@@ -96,6 +101,7 @@ class NotificationSoundService {
       }
       await android.deleteNotificationChannel(channelId: messageChannelId);
       await android.deleteNotificationChannel(channelId: systemChannelId);
+      await android.deleteNotificationChannel(channelId: alarmChannelId);
       await android.createNotificationChannel(
         AndroidNotificationChannel(
           messageChannelId,
@@ -124,6 +130,22 @@ class NotificationSoundService {
           enableVibration: vibrationEnabled,
           vibrationPattern: vibrationEnabled ? _vibrationPattern : null,
           showBadge: true,
+        ),
+      );
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          alarmChannelId,
+          'Workspace reminders',
+          description: 'Full-screen Workspace deadline and reminder alarms',
+          importance: Importance.max,
+          sound: RawResourceAndroidNotificationSound(
+            systemTone.platformFileName,
+          ),
+          playSound: true,
+          enableVibration: vibrationEnabled,
+          vibrationPattern: vibrationEnabled ? _alarmVibrationPattern : null,
+          showBadge: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
         ),
       );
       _channelsReady = true;
@@ -176,6 +198,55 @@ class NotificationSoundService {
         presentSound: true,
         presentBadge: true,
         badgeNumber: badgeNumber,
+        interruptionLevel: _darwinLevel,
+      ),
+    );
+  }
+
+  /// Full-screen Workspace reminder alarm (Android FSI + max importance).
+  ///
+  /// Why: soft system banners are easy to miss; alarm-class locals wake the
+  /// lock screen. Continuous ring/vibe continues in [ReminderAlarmController]
+  /// after the Flutter route opens — OS sound alone is one-shot.
+  NotificationDetails detailsForAlarm(
+    GudgideNotificationSound tone, {
+    bool vibrationEnabled = true,
+  }) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        alarmChannelId,
+        'Workspace reminders',
+        channelDescription: 'Full-screen Workspace deadline and reminder alarms',
+        importance: Importance.max,
+        priority: Priority.max,
+        sound: RawResourceAndroidNotificationSound(tone.platformFileName),
+        playSound: true,
+        enableVibration: vibrationEnabled,
+        vibrationPattern: vibrationEnabled ? _alarmVibrationPattern : null,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: true,
+        visibility: NotificationVisibility.public,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        ongoing: true,
+        autoCancel: false,
+        channelShowBadge: true,
+      ),
+      iOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+        presentBadge: true,
+        interruptionLevel: _darwinLevel,
+      ),
+      macOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+        presentBadge: true,
         interruptionLevel: _darwinLevel,
       ),
     );

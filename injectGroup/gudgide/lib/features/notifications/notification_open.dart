@@ -20,6 +20,9 @@ class NotificationOpenTarget {
     this.messageId,
     this.calendarDay,
     this.documentId,
+    this.alarm = false,
+    this.title,
+    this.body,
   });
 
   final String? notificationId;
@@ -32,6 +35,15 @@ class NotificationOpenTarget {
 
   /// Vault document id for Documents expiry reminders.
   final String? documentId;
+
+  /// When true, open [ReminderAlarmLaunch] before the deep link.
+  final bool alarm;
+
+  /// Short headline shown on the full-screen alarm (optional).
+  final String? title;
+
+  /// Supporting line on the full-screen alarm (optional).
+  final String? body;
 
   bool get hasRoute {
     final link = deepLink?.trim() ?? '';
@@ -73,6 +85,33 @@ abstract final class NotificationLaunch {
   }
 }
 
+/// Full-screen Workspace reminder alarm session (ring until swipe-to-open).
+abstract final class ReminderAlarmLaunch {
+  static final ValueNotifier<NotificationOpenTarget?> pending =
+      ValueNotifier<NotificationOpenTarget?>(null);
+
+  static void request(NotificationOpenTarget target) {
+    if (!target.alarm) return;
+    if (!target.hasRoute && !target.hasChatTarget) return;
+    pending.value = target;
+  }
+
+  static NotificationOpenTarget? take() {
+    final next = pending.value;
+    pending.value = null;
+    return next;
+  }
+}
+
+/// Routes an OS payload to alarm session or soft deep link.
+void routeOsNotificationOpen(NotificationOpenTarget target) {
+  if (target.alarm) {
+    ReminderAlarmLaunch.request(target);
+    return;
+  }
+  NotificationLaunch.request(target);
+}
+
 /// Compact JSON for `flutter_local_notifications` payloads (size-capped OS).
 String encodeOsNotificationPayload(NotificationOpenTarget target) {
   final map = <String, String>{};
@@ -81,12 +120,17 @@ String encodeOsNotificationPayload(NotificationOpenTarget target) {
   final roomId = target.roomId?.trim();
   final messageId = target.messageId?.trim();
   final documentId = target.documentId?.trim();
+  final title = target.title?.trim();
+  final body = target.body?.trim();
   final day = target.calendarDay;
   if (id != null && id.isNotEmpty) map['id'] = id;
   if (deepLink != null && deepLink.isNotEmpty) map['d'] = deepLink;
   if (roomId != null && roomId.isNotEmpty) map['r'] = roomId;
   if (messageId != null && messageId.isNotEmpty) map['m'] = messageId;
   if (documentId != null && documentId.isNotEmpty) map['g'] = documentId;
+  if (title != null && title.isNotEmpty) map['t'] = title;
+  if (body != null && body.isNotEmpty) map['b'] = body;
+  if (target.alarm) map['a'] = '1';
   if (day != null) {
     map['c'] =
         '${day.year.toString().padLeft(4, '0')}-'
@@ -129,6 +173,9 @@ NotificationOpenTarget? decodeOsNotificationPayload(String? raw) {
       messageId: pick('m'),
       documentId: pick('g'),
       calendarDay: day,
+      alarm: pick('a') == '1',
+      title: pick('t'),
+      body: pick('b'),
     );
     if (!target.hasRoute && !target.hasChatTarget) {
       return null;

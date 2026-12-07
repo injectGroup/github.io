@@ -92,6 +92,7 @@ class WorkspaceLocalNotifications {
               // Why: expiry docs get a dedicated daily scheduler; skip one-shot.
               !WorkspaceDocumentExpiry.isExpiryCalendarEventId(e.id))
           .take(40);
+      final scheduleMode = await _alarmScheduleMode();
       var i = 0;
       for (final event in pending) {
         i += 1;
@@ -104,17 +105,20 @@ class WorkspaceLocalNotifications {
         if (remindUtc == null) continue;
         final when = tz.TZDateTime.from(remindUtc, tz.local);
         final dueLocal = event.dueAt.toLocal();
+        final title =
+            event.critical ? 'gudgide reminder' : 'gudgide deadline';
         await _plugin.zonedSchedule(
           id: i,
-          title: event.critical ? 'gudgide reminder' : 'gudgide deadline',
+          title: title,
           body: event.title,
           scheduledDate: when,
-          notificationDetails: _sounds.detailsForSystem(
+          // Why: calendar reminders are alarm-class (full-screen until swipe).
+          notificationDetails: _sounds.detailsForAlarm(
             tone,
             vibrationEnabled: vibrationEnabled,
           ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          // Why: tap opens Calendar on the event's due day, not "today".
+          androidScheduleMode: scheduleMode,
+          // Why: tap/FSI opens Calendar on the event's due day, not "today".
           payload: encodeOsNotificationPayload(
             NotificationOpenTarget(
               deepLink: 'workspace.calendar',
@@ -123,6 +127,9 @@ class WorkspaceLocalNotifications {
                 dueLocal.month,
                 dueLocal.day,
               ),
+              alarm: true,
+              title: title,
+              body: event.title,
             ),
           ),
         );
@@ -233,5 +240,20 @@ class WorkspaceLocalNotifications {
     } catch (e) {
       debugPrint('workspace_local_notifications_expiry: $e');
     }
+  }
+
+  /// Exact when the OS allows it; otherwise inexact (still fires eventually).
+  Future<AndroidScheduleMode> _alarmScheduleMode() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final canExact = await android?.canScheduleExactNotifications();
+      if (canExact == true) {
+        return AndroidScheduleMode.exactAllowWhileIdle;
+      }
+    } catch (e) {
+      debugPrint('workspace_exact_alarm_probe: $e');
+    }
+    return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 }

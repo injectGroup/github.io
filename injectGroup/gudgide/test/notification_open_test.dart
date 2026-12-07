@@ -6,6 +6,7 @@ import 'package:gudgide/services/community_chat_service.dart';
 void main() {
   tearDown(() {
     NotificationLaunch.pending.value = null;
+    ReminderAlarmLaunch.pending.value = null;
     ChatFocus.pending.value = null;
   });
 
@@ -17,6 +18,9 @@ void main() {
       messageId: 'm9',
       calendarDay: DateTime(2026, 12, 3),
       documentId: 'doc_42',
+      alarm: true,
+      title: 'gudgide reminder',
+      body: 'Biometrics',
     );
     final raw = encodeOsNotificationPayload(target);
     final decoded = decodeOsNotificationPayload(raw);
@@ -27,6 +31,31 @@ void main() {
     expect(decoded.messageId, 'm9');
     expect(decoded.documentId, 'doc_42');
     expect(decoded.calendarDay, DateTime(2026, 12, 3));
+    expect(decoded.alarm, isTrue);
+    expect(decoded.title, 'gudgide reminder');
+    expect(decoded.body, 'Biometrics');
+  });
+
+  test('routeOsNotificationOpen sends alarms to ReminderAlarmLaunch', () {
+    routeOsNotificationOpen(
+      const NotificationOpenTarget(
+        deepLink: 'workspace.calendar',
+        alarm: true,
+        title: 'gudgide reminder',
+      ),
+    );
+    expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
+    expect(NotificationLaunch.pending.value, isNull);
+
+    ReminderAlarmLaunch.pending.value = null;
+    routeOsNotificationOpen(
+      const NotificationOpenTarget(deepLink: 'profile.notifications'),
+    );
+    expect(ReminderAlarmLaunch.pending.value, isNull);
+    expect(
+      NotificationLaunch.pending.value?.deepLink,
+      'profile.notifications',
+    );
   });
 
   test('decode rejects empty or garbage payloads', () {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -147,7 +148,12 @@ class DeviceOsNotifications with WidgetsBindingObserver {
   void _onNotificationResponse(NotificationResponse response) {
     final target = decodeOsNotificationPayload(response.payload);
     if (target == null) return;
-    NotificationLaunch.request(target);
+    // Why: cancel ongoing alarm shade row once the member engages the session.
+    final id = response.id;
+    if (target.alarm && id != null) {
+      unawaited(_plugin.cancel(id: id));
+    }
+    routeOsNotificationOpen(target);
   }
 
   /// Cold start: OS opened the app from a shade tap before Dart was ready.
@@ -157,11 +163,14 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     try {
       final details = await _plugin.getNotificationAppLaunchDetails();
       if (details?.didNotificationLaunchApp != true) return;
-      final target = decodeOsNotificationPayload(
-        details!.notificationResponse?.payload,
-      );
+      final response = details!.notificationResponse;
+      final target = decodeOsNotificationPayload(response?.payload);
       if (target == null) return;
-      NotificationLaunch.request(target);
+      final id = response?.id;
+      if (target.alarm && id != null) {
+        unawaited(_plugin.cancel(id: id));
+      }
+      routeOsNotificationOpen(target);
     } catch (e) {
       debugPrint('device_os_launch_details_failed: ${e.runtimeType}');
     }
@@ -175,6 +184,17 @@ class DeviceOsNotifications with WidgetsBindingObserver {
           AndroidFlutterLocalNotificationsPlugin>();
       final androidOk = await android?.requestNotificationsPermission();
       if (androidOk == true) granted = true;
+      // Why: Workspace reminder alarms need exact fire + full-screen intent.
+      try {
+        await android?.requestExactAlarmsPermission();
+      } catch (e) {
+        debugPrint('android_exact_alarm_permission_failed: ${e.runtimeType}');
+      }
+      try {
+        await android?.requestFullScreenIntentPermission();
+      } catch (e) {
+        debugPrint('android_fsi_permission_failed: ${e.runtimeType}');
+      }
     } catch (e) {
       debugPrint('android_notification_permission_failed: ${e.runtimeType}');
     }

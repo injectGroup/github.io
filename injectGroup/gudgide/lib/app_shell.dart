@@ -25,6 +25,7 @@ import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/notifications/inbox_unread_strip.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
+import 'package:gudgide/features/notifications/reminder_alarm_screen.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -86,6 +87,7 @@ class _AppShellState extends State<AppShell> {
   bool _inboxUnreadReady = false;
   bool _osNotificationsPrimed = false;
   bool _consumingNotificationLaunch = false;
+  bool _consumingReminderAlarm = false;
 
   /// Drop cached unread watches when the member loses community chat access.
   void _clearChatUnreadWatch() {
@@ -183,6 +185,7 @@ class _AppShellState extends State<AppShell> {
       onSelectTab: selectTab,
     );
     NotificationLaunch.pending.addListener(_onNotificationLaunchRequested);
+    ReminderAlarmLaunch.pending.addListener(_onReminderAlarmRequested);
     // Why: offline / widget tests have no Auth persistence — paint after the
     // brand beat only. Content-ready seeding needs Firebase (see restore path).
     if (!widget.firebaseReady) {
@@ -229,6 +232,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     NotificationLaunch.pending.removeListener(_onNotificationLaunchRequested);
+    ReminderAlarmLaunch.pending.removeListener(_onReminderAlarmRequested);
     _coachTour.dispose();
     _appNav.dispose();
     DeviceOsNotifications.instance.dispose();
@@ -239,6 +243,13 @@ class _AppShellState extends State<AppShell> {
     if (!mounted || !widget.session.onboardingComplete) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_consumeNotificationLaunch());
+    });
+  }
+
+  void _onReminderAlarmRequested() {
+    if (!mounted || !widget.session.onboardingComplete) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_consumeReminderAlarm());
     });
   }
 
@@ -262,6 +273,43 @@ class _AppShellState extends State<AppShell> {
       await openNotificationDestination(context, target);
     } finally {
       _consumingNotificationLaunch = false;
+    }
+  }
+
+  /// Full-screen alarm → swipe-to-open → deep link (stops ring/vibe first).
+  Future<void> _consumeReminderAlarm() async {
+    if (_consumingReminderAlarm || !mounted) return;
+    if (!widget.session.onboardingComplete) return;
+    final target = ReminderAlarmLaunch.take();
+    if (target == null) return;
+    _consumingReminderAlarm = true;
+    try {
+      final session = widget.session;
+      final tone = GudgideNotificationSound.fromId(
+        session.profile.systemNotificationSoundId,
+        fallback: GudgideNotificationSound.systemDefault,
+      );
+      if (!mounted) return;
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: GudGideColors.secondaryBackground,
+        useRootNavigator: true,
+        pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          return ReminderAlarmScreen(
+            target: target,
+            tone: tone,
+            vibrationEnabled: session.profile.notificationVibrationEnabled,
+            onOpened: () async {
+              Navigator.of(dialogContext, rootNavigator: true).pop();
+              if (!mounted) return;
+              await openNotificationDestination(context, target);
+            },
+          );
+        },
+      );
+    } finally {
+      _consumingReminderAlarm = false;
     }
   }
 
@@ -784,7 +832,11 @@ class _AppShellState extends State<AppShell> {
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
         // Why: OS tap may have arrived before onboarding finished painting.
-        if (NotificationLaunch.pending.value != null) {
+        if (ReminderAlarmLaunch.pending.value != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_consumeReminderAlarm());
+          });
+        } else if (NotificationLaunch.pending.value != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) unawaited(_consumeNotificationLaunch());
           });
