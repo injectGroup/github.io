@@ -31,6 +31,11 @@ class MainActivity : FlutterActivity() {
             alarmChannel,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "requestAuthorization" -> {
+                    // Why: Dart calls this after notification consent; Android
+                    // exact/FSI are requested separately via the plugin.
+                    result.success(true)
+                }
                 "schedule" -> {
                     val id = call.argument<Int>("id")
                     val triggerAtMillis = call.argument<Number>("triggerAtMillis")

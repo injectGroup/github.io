@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 
-/// Android AlarmClock bridge for device-level full-screen reminder alarms.
+/// Device-level full-screen reminder alarms.
 ///
-/// Why: flutter_local_notifications fullScreenIntent often becomes a heads-up
-/// chip when unlocked. [AlarmManager.setAlarmClock] + native FSI is the
-/// Clock / Muslim Pro pattern. No-ops on iOS/web (platform limit).
+/// - **Android:** [AlarmManager.setAlarmClock] + native FSI (Clock / Muslim Pro).
+/// - **iOS 26+:** AlarmKit alert-only schedule (lock-screen system alarm UI).
+/// - **Elsewhere:** no-op; [ReminderAlarmWatch] + local notifications remain.
 class NativeReminderAlarm {
   NativeReminderAlarm._();
 
@@ -14,8 +14,31 @@ class NativeReminderAlarm {
 
   static const _channel = MethodChannel('gudgide/reminder_alarm');
 
-  bool get isSupported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get isSupported {
+    if (kIsWeb) return false;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  /// iOS AlarmKit authorization (true on Android — exact/FSI requested
+  /// separately via flutter_local_notifications).
+  Future<bool> requestAuthorization() async {
+    if (kIsWeb) return false;
+    if (defaultTargetPlatform == TargetPlatform.android) return true;
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    // Why: soft-deny when OS < 26 returns UNSUPPORTED_VERSION — keep locals.
+    try {
+      final ok = await _channel.invokeMethod<bool>('requestAuthorization');
+      return ok == true;
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION') return false;
+      debugPrint('native_reminder_alarm_auth: ${e.code}');
+      return false;
+    } catch (e) {
+      debugPrint('native_reminder_alarm_auth: ${e.runtimeType}');
+      return false;
+    }
+  }
 
   Future<void> cancelRange({int fromId = 1, int toId = 40}) async {
     if (!isSupported) return;
@@ -24,6 +47,9 @@ class NativeReminderAlarm {
         'fromId': fromId,
         'toId': toId,
       });
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION') return;
+      debugPrint('native_reminder_alarm_cancel_range: ${e.code}');
     } catch (e) {
       debugPrint('native_reminder_alarm_cancel_range: ${e.runtimeType}');
     }
@@ -45,6 +71,11 @@ class NativeReminderAlarm {
         'body': body,
         'payload': payload,
       });
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION' || e.code == 'NOT_AUTHORIZED') {
+        return;
+      }
+      debugPrint('native_reminder_alarm_schedule: ${e.code}');
     } catch (e) {
       debugPrint('native_reminder_alarm_schedule: ${e.runtimeType}');
     }
@@ -76,6 +107,10 @@ class NativeReminderAlarm {
       );
       routeOsNotificationOpen(titled);
       return true;
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION') return false;
+      debugPrint('native_reminder_alarm_consume: ${e.code}');
+      return false;
     } catch (e) {
       debugPrint('native_reminder_alarm_consume: ${e.runtimeType}');
       return false;

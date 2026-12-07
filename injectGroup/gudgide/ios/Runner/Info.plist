@@ -103,5 +103,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Why: AlarmKit (iOS 26+) Workspace reminder alerts — separate from push. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>gudgide schedules Workspace reminder alarms so they can alert you even when the phone is locked or Focus is on.</string>
 </dict>
 </plist>

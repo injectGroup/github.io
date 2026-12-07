@@ -77,6 +77,7 @@ import flutter_local_notifications
     // ("Communicating on a dead channel").
     let messenger = engineBridge.applicationRegistrar.messenger()
     LocationGateChannel.register(messenger: messenger)
+    ReminderAlarmKitChannel.register(messenger: messenger)
     Self.registerAppBadgeChannel(messenger: messenger)
     // Why: plugin registration can steal the notification center again —
     // reclaim so willPresent (banner/list/sound/badge) stays ours.

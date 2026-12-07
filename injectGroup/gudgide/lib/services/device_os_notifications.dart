@@ -213,6 +213,12 @@ class DeviceOsNotifications with WidgetsBindingObserver {
         sound: true,
       );
       if (iosOk == true) granted = true;
+      // Why: AlarmKit is a separate iOS 26+ consent from UNUserNotification.
+      try {
+        await NativeReminderAlarm.instance.requestAuthorization();
+      } catch (e) {
+        debugPrint('ios_alarmkit_permission_failed: ${e.runtimeType}');
+      }
     } catch (e) {
       debugPrint('ios_notification_permission_failed: ${e.runtimeType}');
     }
