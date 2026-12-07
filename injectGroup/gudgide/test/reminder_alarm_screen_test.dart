@@ -50,7 +50,7 @@ void main() {
             title: 'gudgide reminder',
             body: 'Visa appointment',
           ),
-          tone: GudgideNotificationSound.haze,
+          tone: GudgideNotificationSound.alarmDefault,
           vibrationEnabled: false,
           controller: controller,
           onOpened: () async {

@@ -10,6 +10,7 @@
 		A1GGSOUND1001 /* gg_tide.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1GGSOUND0001 /* gg_tide.wav */; };
 		A1GGSOUND1002 /* gg_haze.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1GGSOUND0002 /* gg_haze.wav */; };
 		A1GGSOUND1003 /* gg_ember.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1GGSOUND0003 /* gg_ember.wav */; };
+		A1GGSOUND1004 /* gg_beacon.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1GGSOUND0004 /* gg_beacon.wav */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -63,6 +64,7 @@
 		A1GGSOUND0001 /* gg_tide.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = gg_tide.wav; path = gg_tide.wav; sourceTree = "<group>"; };
 		A1GGSOUND0002 /* gg_haze.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = gg_haze.wav; path = gg_haze.wav; sourceTree = "<group>"; };
 		A1GGSOUND0003 /* gg_ember.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = gg_ember.wav; path = gg_ember.wav; sourceTree = "<group>"; };
+		A1GGSOUND0004 /* gg_beacon.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = gg_beacon.wav; path = gg_beacon.wav; sourceTree = "<group>"; };
 		77AD313413E890F43AFDFC52 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		A7C1E9010F1A2B3C4D5E6F71 /* LocationGateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationGateChannel.swift; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 				A1GGSOUND0001 /* gg_tide.wav */,
 				A1GGSOUND0002 /* gg_haze.wav */,
 				A1GGSOUND0003 /* gg_ember.wav */,
+				A1GGSOUND0004 /* gg_beacon.wav */,
 				A7C1E9010F1A2B3C4D5E6F71 /* LocationGateChannel.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -299,6 +302,7 @@
 				A1GGSOUND1001 /* gg_tide.wav in Resources */,
 				A1GGSOUND1002 /* gg_haze.wav in Resources */,
 				A1GGSOUND1003 /* gg_ember.wav in Resources */,
+				A1GGSOUND1004 /* gg_beacon.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

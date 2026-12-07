@@ -18,6 +18,26 @@ void main() {
       );
     });
 
+    test('alarm default is Beacon and not a soft tone', () {
+      expect(
+        GudgideNotificationSound.alarmDefault,
+        GudgideNotificationSound.beacon,
+      );
+      expect(GudgideNotificationSound.beacon.isSoftTone, isFalse);
+      expect(
+        GudgideNotificationSound.softSelectable,
+        isNot(contains(GudgideNotificationSound.beacon)),
+      );
+      expect(
+        GudgideNotificationSound.softSelectable.toSet(),
+        {
+          GudgideNotificationSound.tide,
+          GudgideNotificationSound.haze,
+          GudgideNotificationSound.ember,
+        },
+      );
+    });
+
     test('fromId falls back when unknown', () {
       expect(
         GudgideNotificationSound.fromId(
@@ -32,6 +52,13 @@ void main() {
           fallback: GudgideNotificationSound.haze,
         ),
         GudgideNotificationSound.tide,
+      );
+      expect(
+        GudgideNotificationSound.fromId(
+          'beacon',
+          fallback: GudgideNotificationSound.haze,
+        ),
+        GudgideNotificationSound.beacon,
       );
     });
 

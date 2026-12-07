@@ -778,7 +778,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? 'Chat message sound'
           : 'System alert sound',
       options: [
-        for (final tone in GudgideNotificationSound.values)
+        for (final tone in GudgideNotificationSound.softSelectable)
           PickerOption(
             value: tone,
             label: '${tone.label} — ${tone.subtitle}',

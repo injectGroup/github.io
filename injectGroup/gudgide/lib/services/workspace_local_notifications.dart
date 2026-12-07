@@ -122,9 +122,8 @@ class WorkspaceLocalNotifications {
           title: title,
           body: event.title,
           scheduledDate: when,
-          // Why: calendar reminders are alarm-class (full-screen until swipe).
+          // Why: calendar reminders are alarm-class (Beacon, full-screen until swipe).
           notificationDetails: _sounds.detailsForAlarm(
-            tone,
             vibrationEnabled: vibrationEnabled,
           ),
           androidScheduleMode: scheduleMode,

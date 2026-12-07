@@ -88,8 +88,10 @@ class NotificationSoundService {
     bool vibrationEnabled = true,
   }) async {
     if (kIsWeb) return;
+    final alarmTone = GudgideNotificationSound.alarmDefault;
+    // Why: include Beacon so shipping a new alarm asset recreates the channel.
     final fingerprint =
-        '${messageTone.id}|${systemTone.id}|$vibrationEnabled';
+        '${messageTone.id}|${systemTone.id}|${alarmTone.id}|$vibrationEnabled';
     if (_channelsReady && _channelFingerprint == fingerprint) return;
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
@@ -139,7 +141,7 @@ class NotificationSoundService {
           description: 'Full-screen Workspace deadline and reminder alarms',
           importance: Importance.max,
           sound: RawResourceAndroidNotificationSound(
-            systemTone.platformFileName,
+            alarmTone.platformFileName,
           ),
           playSound: true,
           enableVibration: vibrationEnabled,
@@ -208,10 +210,13 @@ class NotificationSoundService {
   /// Why: soft system banners are easy to miss; alarm-class locals wake the
   /// lock screen. Continuous ring/vibe continues in [ReminderAlarmController]
   /// after the Flutter route opens — OS sound alone is one-shot.
-  NotificationDetails detailsForAlarm(
-    GudgideNotificationSound tone, {
+  ///
+  /// Always uses [GudgideNotificationSound.alarmDefault] (Beacon). Soft
+  /// Tide/Haze/Ember stay for chat/system; calendar needs a real alarm.
+  NotificationDetails detailsForAlarm({
     bool vibrationEnabled = true,
   }) {
+    final tone = GudgideNotificationSound.alarmDefault;
     return NotificationDetails(
       android: AndroidNotificationDetails(
         alarmChannelId,
