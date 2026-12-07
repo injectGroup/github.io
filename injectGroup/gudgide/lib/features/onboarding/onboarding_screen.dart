@@ -181,10 +181,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Follow a clear step-by-step Journey — from planning your move to settling in and thriving abroad.',
       imageAsset: 'assets/onboarding/welcome_journey_steps.jpg',
     ),
-    // Why: trust before location/age/VPN — protections only; filings stay in Legal.
-    _WelcomeBeat(
-      text: GudGideLegal.onboardingTrustMessage,
-    ),
   ];
 
   /// -1 = AI welcome sequence; 0..3 = access gate → pathway → readiness → handoff.

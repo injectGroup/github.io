@@ -243,9 +243,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('step-by-step Journey'), findsOneWidget);
-    expect(find.textContaining('You are protected'), findsOneWidget);
-    expect(find.textContaining('Customer Protection'), findsOneWidget);
-    // Why: company filings belong in Legal docs, not the welcome trust beat.
+    // Why: no product trust parade — filings / protection copy live in Legal.
+    expect(find.textContaining('You are protected'), findsNothing);
     expect(find.textContaining(GudGideLegal.ukCompanyNumber), findsNothing);
     expect(find.textContaining(GudGideLegal.ngRcNumber), findsNothing);
     expect(find.text('Companies House (UK)'), findsNothing);

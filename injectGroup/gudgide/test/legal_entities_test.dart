@@ -55,31 +55,7 @@ void main() {
     expect(protection, contains(GudGideLegal.tradingName));
   });
 
-  test('product trust copy omits filings; registry links stay for legal docs',
-      () {
-    expect(GudGideLegal.onboardingTrustMessage, contains('You are protected'));
-    expect(GudGideLegal.onboardingTrustMessage, contains('Customer Protection'));
-    expect(
-      GudGideLegal.onboardingTrustMessage,
-      isNot(contains(GudGideLegal.ukCompanyNumber)),
-    );
-    expect(
-      GudGideLegal.onboardingTrustMessage,
-      isNot(contains(GudGideLegal.ngRcNumber)),
-    );
-    expect(
-      GudGideLegal.onboardingTrustMessage,
-      isNot(contains(GudGideLegal.ukCompanyName)),
-    );
-    expect(
-      GudGideLegal.onboardingTrustMessage,
-      isNot(contains(GudGideLegal.ngCompanyName)),
-    );
-    expect(GudGideLegal.profileTrustMessage, contains('You are protected'));
-    expect(
-      GudGideLegal.profileTrustMessage,
-      isNot(contains(GudGideLegal.ukCompanyNumber)),
-    );
+  test('registry verify links stay on legal operator cards only', () {
     expect(
       GudGideLegal.ukCompaniesHouseUrl,
       contains(GudGideLegal.ukCompanyNumber),

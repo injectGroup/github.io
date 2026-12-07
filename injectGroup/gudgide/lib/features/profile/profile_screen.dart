@@ -14,7 +14,6 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
-import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
@@ -393,8 +392,6 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  _TrustStrip(scheme: scheme),
                 ],
               ),
             ),
@@ -1228,51 +1225,6 @@ class _ProfileHeaderWaveClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _TrustStrip extends StatelessWidget {
-  const _TrustStrip({required this.scheme});
-
-  final ColorScheme scheme;
-
-  @override
-  Widget build(BuildContext context) {
-    // Why: filings stay in Legal; this strip only signals protection + deep-link.
-    return Material(
-      color: scheme.primaryContainer.withValues(alpha: 0.45),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => LegalDocumentScreen.open(
-          context,
-          LegalDocKind.customerProtection,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIcon(GudgideIcon.shield, size: 28, color: scheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  GudGideLegal.profileTrustMessage,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                      ),
-                ),
-              ),
-              AppIcon(
-                GudgideIcon.chevronRight,
-                size: 20,
-                color: scheme.onPrimaryContainer,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _EditableTile extends StatelessWidget {
