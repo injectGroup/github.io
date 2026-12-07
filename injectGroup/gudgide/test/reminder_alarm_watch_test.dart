@@ -120,4 +120,39 @@ void main() {
     expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
     expect(ReminderAlarmLaunch.pending.value?.deepLink, 'workspace.calendar');
   });
+
+  test('promoteToAlarmIfOverdue upgrades soft calendar open to alarm', () {
+    final now = DateTime.utc(2026, 12, 7, 10);
+    final remindAt = DateTime.utc(2026, 12, 7, 9, 55);
+    final due = DateTime.utc(2026, 12, 8, 12);
+    ReminderAlarmLaunch.pending.value = null;
+
+    // Seed slots without presenting (acknowledge window via clock before fire).
+    ReminderAlarmWatch.instance.reschedule(
+      [
+        WorkspaceCalendarEvent(
+          id: 'manual_promote',
+          title: 'Protect your data and identity',
+          dueAt: due,
+          source: WorkspaceEventSource.manual,
+          critical: false,
+          remindAt: remindAt,
+        ),
+      ],
+      notificationsEnabled: true,
+      now: remindAt.subtract(const Duration(minutes: 1)),
+    );
+    ReminderAlarmLaunch.pending.value = null;
+
+    final promoted = ReminderAlarmWatch.instance.promoteToAlarmIfOverdue(
+      const NotificationOpenTarget(
+        deepLink: 'workspace.calendar',
+        body: 'Protect your data and identity',
+      ),
+      now: now,
+    );
+    expect(promoted, isTrue);
+    expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
+    expect(ReminderAlarmLaunch.pending.value?.body, 'Protect your data and identity');
+  });
 }

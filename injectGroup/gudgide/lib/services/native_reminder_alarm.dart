@@ -115,23 +115,25 @@ class NativeReminderAlarm {
       final raw = await _channel.invokeMethod<dynamic>('takePending');
       if (raw is! Map) return false;
       final payload = raw['payload']?.toString();
-      final target = decodeOsNotificationPayload(payload);
-      if (target == null) return false;
+      final decoded = decodeOsNotificationPayload(payload);
+      final title = raw['title']?.toString().trim();
+      final body = raw['body']?.toString().trim();
+      // Why: force alarm:true even when payload decode is thin — Island open
+      // must never fall through as a soft calendar NotificationLaunch.
       final titled = NotificationOpenTarget(
-        notificationId: target.notificationId,
-        deepLink: target.deepLink,
-        roomId: target.roomId,
-        messageId: target.messageId,
-        calendarDay: target.calendarDay,
-        documentId: target.documentId,
+        notificationId: decoded?.notificationId,
+        deepLink: (decoded?.deepLink?.trim().isNotEmpty ?? false)
+            ? decoded!.deepLink
+            : 'workspace.calendar',
+        roomId: decoded?.roomId,
+        messageId: decoded?.messageId,
+        calendarDay: decoded?.calendarDay,
+        documentId: decoded?.documentId,
         alarm: true,
-        title: (raw['title']?.toString().trim().isNotEmpty ?? false)
-            ? raw['title'].toString()
-            : target.title,
-        body: (raw['body']?.toString().trim().isNotEmpty ?? false)
-            ? raw['body'].toString()
-            : target.body,
+        title: (title != null && title.isNotEmpty) ? title : decoded?.title,
+        body: (body != null && body.isNotEmpty) ? body : decoded?.body,
       );
+      if (!titled.hasRoute && !titled.hasChatTarget) return false;
       routeOsNotificationOpen(titled);
       return true;
     } on PlatformException catch (e) {

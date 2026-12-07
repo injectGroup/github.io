@@ -99,6 +99,60 @@ class ReminderAlarmWatch {
     return presented;
   }
 
+  /// Soft calendar open → full-screen alarm when a matching overdue slot exists.
+  ///
+  /// Returns true when [ReminderAlarmLaunch] was requested.
+  bool promoteToAlarmIfOverdue(NotificationOpenTarget target, {DateTime? now}) {
+    if (!_enabled || kIsWeb) return false;
+    if (ReminderAlarmLaunch.presenting) return true;
+    final clock = now ?? DateTime.now().toUtc();
+    final body = target.body?.trim() ?? '';
+    final day = target.calendarDay;
+    _AlarmSlot? match;
+    for (final slot in _slots) {
+      if (_acknowledged.contains(slot.key) ||
+          _acknowledged.contains(slot.stableKey)) {
+        continue;
+      }
+      if (slot.fireAt.isAfter(clock)) continue;
+      final slotBody = slot.target.body?.trim() ?? '';
+      final bodyOk = body.isEmpty || slotBody == body;
+      final dayOk = day == null ||
+          (slot.target.calendarDay != null &&
+              slot.target.calendarDay!.year == day.year &&
+              slot.target.calendarDay!.month == day.month &&
+              slot.target.calendarDay!.day == day.day);
+      if (bodyOk && dayOk) {
+        match = slot;
+        break;
+      }
+    }
+    if (match == null) {
+      for (final slot in _slots) {
+        if (_acknowledged.contains(slot.key) ||
+            _acknowledged.contains(slot.stableKey)) {
+          continue;
+        }
+        if (!slot.fireAt.isAfter(clock)) {
+          match = slot;
+          break;
+        }
+      }
+    }
+    if (match == null) return false;
+    _slots = _slots.where((s) => s.key != match!.key).toList(growable: false);
+    final alarmTarget = NotificationOpenTarget(
+      notificationId: target.notificationId ?? match.target.notificationId,
+      deepLink: match.target.deepLink ?? 'workspace.calendar',
+      calendarDay: match.target.calendarDay ?? target.calendarDay,
+      alarm: true,
+      title: match.target.title ?? target.title,
+      body: match.target.body ?? target.body,
+    );
+    ReminderAlarmLaunch.request(alarmTarget);
+    return true;
+  }
+
   /// Present the earliest overdue (or due-now) slot that is not acknowledged.
   bool checkOverdue({DateTime? now}) {
     if (!_enabled || kIsWeb) return false;

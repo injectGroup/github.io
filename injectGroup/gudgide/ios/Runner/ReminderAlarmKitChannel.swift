@@ -86,14 +86,39 @@ final class ReminderAlarmKitChannel {
   }
 
   static func takePendingStash() -> [String: String]? {
-    guard let raw = UserDefaults.standard.dictionary(forKey: pendingKey)
-    else { return nil }
-    UserDefaults.standard.removeObject(forKey: pendingKey)
+    if let raw = UserDefaults.standard.dictionary(forKey: pendingKey) {
+      UserDefaults.standard.removeObject(forKey: pendingKey)
+      if let out = stringMap(from: raw), !out.isEmpty {
+        return out
+      }
+    }
+    // Why: tapping Island body (not Open) opens the app without running
+    // secondaryIntent — recover the latest scheduled slot so Flutter can
+    // still present ReminderAlarmScreen instead of only Workspace calendar.
+    return takeLatestSlotStash()
+  }
+
+  private static func stringMap(from raw: [String: Any]) -> [String: String]? {
     var out: [String: String] = [:]
-    if let title = raw["title"] as? String { out["title"] = title }
-    if let body = raw["body"] as? String { out["body"] = body }
-    if let payload = raw["payload"] as? String { out["payload"] = payload }
+    if let title = raw["title"] as? String, !title.isEmpty { out["title"] = title }
+    if let body = raw["body"] as? String, !body.isEmpty { out["body"] = body }
+    if let payload = raw["payload"] as? String, !payload.isEmpty {
+      out["payload"] = payload
+    }
     return out.isEmpty ? nil : out
+  }
+
+  private static func takeLatestSlotStash() -> [String: String]? {
+    let defaults = UserDefaults.standard
+    let prefix = "\(pendingKey)_slot_"
+    let keys = defaults.dictionaryRepresentation().keys
+      .filter { $0.hasPrefix(prefix) }
+      .sorted()
+    guard let key = keys.last,
+          let raw = defaults.dictionary(forKey: key)
+    else { return nil }
+    defaults.removeObject(forKey: key)
+    return stringMap(from: raw)
   }
 }
 

@@ -247,6 +247,14 @@ class _AppShellState extends State<AppShell> {
     if (target == null) return;
     _consumingNotificationLaunch = true;
     try {
+      // Why: Island / soft calendar opens must not skip the swipe alarm when a
+      // Workspace reminder is overdue — promote before navigating calendar.
+      final link = target.deepLink?.trim() ?? '';
+      if (link == 'workspace.calendar' &&
+          ReminderAlarmWatch.instance.promoteToAlarmIfOverdue(target)) {
+        if (mounted) unawaited(_consumeReminderAlarm());
+        return;
+      }
       final notifId = target.notificationId?.trim();
       if (notifId != null && notifId.isNotEmpty) {
         try {
