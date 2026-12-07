@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 
 #if !targetEnvironment(macCatalyst)
+import ActivityKit
 import AlarmKit
 import AppIntents
 import SwiftUI
