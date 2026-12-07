@@ -19,26 +19,6 @@ void main() {
     expect(source.contains('What is this for?'), isTrue);
     expect(source.contains('memberPurpose'), isTrue);
     expect(
-      source.contains('AppSheetHeader'),
-      isTrue,
-      reason: 'Attach modals use shared Back/Close sheet chrome',
-    );
-    expect(
-      source.contains("_SheetSectionTitle('Capture')"),
-      isTrue,
-      reason: 'Capture modes stay under a Capture section',
-    );
-    expect(
-      source.contains("_SheetSectionTitle('From library')"),
-      isTrue,
-      reason: 'Gallery stays under From library',
-    );
-    expect(
-      source.contains("_SheetSectionTitle('Files')"),
-      isTrue,
-      reason: 'PDF row stays under Files',
-    );
-    expect(
       source.contains('Photos or videos from your library'),
       isTrue,
       reason: 'Gallery row is images/video only — no PDF type-filter copy',
@@ -66,17 +46,17 @@ void main() {
     expect(
       source.contains('class _CaptureKindTile'),
       isTrue,
-      reason: 'Capture kinds must be sectioned tiles, not a flat ListTile stack',
+      reason: 'Each capture option is its own bordered card',
     );
     expect(
-      source.contains('class _AttachOptionCard'),
-      isTrue,
-      reason: 'Destination + capture rows share one bordered card chrome',
-    );
-    expect(
-      RegExp(r'return ListTile\(').hasMatch(source),
+      source.contains('AppSheetHeader'),
       isFalse,
-      reason: 'Attach option rows must be cards, not bare ListTiles',
+      reason: 'Do not redesign attach sheets with AppSheetHeader',
+    );
+    expect(
+      source.contains("_SheetSectionTitle('Capture')"),
+      isFalse,
+      reason: 'Do not regroup capture into Capture/Library/Files headings',
     );
     expect(
       source.contains('GudgideIcon.layers'),
