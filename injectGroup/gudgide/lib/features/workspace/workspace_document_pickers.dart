@@ -53,19 +53,7 @@ abstract final class WorkspaceDocumentPickers {
   }
 
   /// Same capture-kind sheet as Documents (“Upload document”).
-  ///
-  /// [allowVideo] / [allowDocuments]: chat and profile photo flows stay
-  /// image-only so Record video never throws a cryptic Bad state there.
-  static Future<String?> promptCaptureKind(
-    BuildContext context, {
-    bool allowVideo = true,
-    bool allowDocuments = true,
-  }) {
-    final intro = allowVideo || allowDocuments
-        ? 'Scan finds the page; photo and gallery for images'
-            '${allowVideo ? '; record or pick a short video for inventory' : ''}'
-            '${allowDocuments ? '; Attach document for PDF and other files' : ''}.'
-        : 'Scan, take a photo, or choose an image from your gallery.';
+  static Future<String?> promptCaptureKind(BuildContext context) {
     return showWorkspaceTallSheet<String>(
       context: context,
       builder: (ctx) => ListView(
@@ -77,7 +65,9 @@ abstract final class WorkspaceDocumentPickers {
           ),
           const SizedBox(height: 6),
           Text(
-            intro,
+            'Scan finds the page and auto-captures; photo is separate; '
+            'record a short video for inventory or evidence; '
+            'gallery/files lets you pick Images, PDF, or Video.',
             style: GudGideChromeText.description(ctx),
           ),
           const SizedBox(height: 16),
@@ -96,35 +86,23 @@ abstract final class WorkspaceDocumentPickers {
             subtitle: 'Single shot, then crop and filters',
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
-          if (allowVideo) ...[
-            const SizedBox(height: 10),
-            _CaptureKindTile(
-              icon: GudgideIcon.play,
-              title: 'Record video',
-              subtitle:
-                  'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
-                  'seconds (keep under ~9 MB)',
-              onTap: () => Navigator.pop(ctx, 'video'),
-            ),
-          ],
+          const SizedBox(height: 10),
+          _CaptureKindTile(
+            icon: GudgideIcon.play,
+            title: 'Record video',
+            subtitle:
+                'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
+                'seconds (keep under ~9 MB)',
+            onTap: () => Navigator.pop(ctx, 'video'),
+          ),
           const SizedBox(height: 10),
           _CaptureKindTile(
             icon: GudgideIcon.folder,
             title: 'Choose from gallery',
-            subtitle: allowVideo
-                ? 'Images or videos from your library'
-                : 'Images from your library',
+            subtitle:
+                'Images, PDF, or Video — pick a media type, then continue',
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
-          if (allowDocuments) ...[
-            const SizedBox(height: 10),
-            _CaptureKindTile(
-              icon: GudgideIcon.document,
-              title: 'Attach document',
-              subtitle: 'PDF, Word, Excel, PowerPoint, text, and more',
-              onTap: () => Navigator.pop(ctx, 'document'),
-            ),
-          ],
         ],
       ),
     );

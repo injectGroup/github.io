@@ -88,13 +88,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     setState(() => _attachError = null);
     try {
       // Why: same Upload options sheet as chat/Documents — never bare Photos.
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowDocuments: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !mounted) return;
-      final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (captureKind == 'video') {
+        setState(
+          () => _attachError =
+              'Use a photo or scan for screenshots — not video.',
+        );
+        return;
+      }
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

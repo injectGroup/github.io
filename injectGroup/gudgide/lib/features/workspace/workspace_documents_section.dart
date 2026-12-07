@@ -468,7 +468,12 @@ class _WorkspaceDocumentsSectionState extends State<WorkspaceDocumentsSection> {
 
     final messenger = TopNoticeMessenger.of(context);
     try {
-      final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        'video' => WorkspaceDocCaptureKind.video,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
 
       // Why: dual-sided identity papers coach Front → Back before anything else.
       final dualPlan = DocumentCapturePlan.forCatalogItem(item);

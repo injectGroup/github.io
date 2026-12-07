@@ -720,13 +720,14 @@ Future<List<WorkspaceScanAssignment>?> _captureAssign(
 }) async {
   final messenger = TopNoticeMessenger.of(context);
   // Why: shared Upload document sheet (Scan / photo / video / gallery).
-  final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-    context,
-    allowVideo: false,
-    allowDocuments: false,
-  );
+  final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(context);
   if (captureKind == null || !context.mounted) return null;
-  final choice = workspaceDocCaptureKindFromChoice(captureKind);
+  final choice = switch (captureKind) {
+    'scan' => WorkspaceDocCaptureKind.scan,
+    'camera' => WorkspaceDocCaptureKind.camera,
+    'video' => WorkspaceDocCaptureKind.video,
+    _ => WorkspaceDocCaptureKind.gallery,
+  };
 
   // Why: licences / national IDs need Front then Back coaching in order.
   final plan = DocumentCapturePlan.fromTargets(

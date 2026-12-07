@@ -98,7 +98,12 @@ abstract final class JourneyChatDocumentAttach {
     );
     if (captureKind == null || !context.mounted) return null;
 
-    final kind = workspaceDocCaptureKindFromChoice(captureKind);
+    final kind = switch (captureKind) {
+      'scan' => WorkspaceDocCaptureKind.scan,
+      'camera' => WorkspaceDocCaptureKind.camera,
+      'video' => WorkspaceDocCaptureKind.video,
+      _ => WorkspaceDocCaptureKind.gallery,
+    };
 
     final dualPlan = DocumentCapturePlan.forCatalogItem(item);
     if (dualPlan != null) {

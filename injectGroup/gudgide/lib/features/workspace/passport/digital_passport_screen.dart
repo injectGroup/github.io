@@ -81,13 +81,14 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     if (_uploading) return;
     final messenger = TopNoticeMessenger.of(context);
     // Why: same Upload document sheet as Documents / Journey — never a forked menu.
-    final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-      context,
-      allowVideo: false,
-      allowDocuments: false,
-    );
+    final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(context);
     if (captureKind == null || !mounted) return;
-    final choice = workspaceDocCaptureKindFromChoice(captureKind);
+    final choice = switch (captureKind) {
+      'scan' => WorkspaceDocCaptureKind.scan,
+      'camera' => WorkspaceDocCaptureKind.camera,
+      'video' => WorkspaceDocCaptureKind.video,
+      _ => WorkspaceDocCaptureKind.gallery,
+    };
 
     final start = book.pages.indexWhere((p) => p.index == pageIndex);
     final startIndex = start < 0 ? 0 : start;

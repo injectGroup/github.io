@@ -30,18 +30,18 @@ class ChatMediaUpload {
   /// Shared Upload options sheet first, then capture/upload.
   ///
   /// Why: never jump straight to the iOS Photos picker — members must choose
-  /// Scan / Take photo / Gallery. Chat is image-only (no video/docs) so the
-  /// sheet hides those rows instead of throwing Bad state after Record video.
+  /// Scan / Take photo / Gallery (video is rejected for chat v1).
   Future<ChatMediaItem?> promptAndUpload({
     required BuildContext context,
     required String roomId,
   }) async {
-    final choice = await WorkspaceDocumentPickers.promptCaptureKind(
-      context,
-      allowVideo: false,
-      allowDocuments: false,
-    );
+    final choice = await WorkspaceDocumentPickers.promptCaptureKind(context);
     if (choice == null || !context.mounted) return null;
+    if (choice == 'video') {
+      throw StateError(
+        'Chat supports photos only — use Scan, Take photo, or Gallery',
+      );
+    }
     if (choice == 'scan') {
       return _uploadFromScan(roomId: roomId);
     }

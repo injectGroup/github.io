@@ -19,24 +19,9 @@ void main() {
     expect(source.contains('What is this for?'), isTrue);
     expect(source.contains('memberPurpose'), isTrue);
     expect(
-      source.contains('Images or videos from your library'),
+      source.contains('Images, PDF, or Video'),
       isTrue,
-      reason: 'Gallery row is images/videos only — no PDF media-type step',
-    );
-    expect(
-      source.contains('Attach document'),
-      isTrue,
-      reason: 'PDF and office files use a dedicated Attach document row',
-    );
-    expect(
-      source.contains('pick a media type'),
-      isFalse,
-      reason: 'Remove the confusing media-type continue hint',
-    );
-    expect(
-      source.contains('allowVideo'),
-      isTrue,
-      reason: 'Chat/photo surfaces must be able to hide Record video',
+      reason: 'Gallery row must advertise media types including video',
     );
     expect(
       source.contains('class _CaptureKindTile'),

@@ -38,13 +38,21 @@ abstract final class ProfilePhotoEditor {
   ) async {
     final notices = InlineNoticeManager.instance;
     try {
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowDocuments: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !context.mounted) return;
-      final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (captureKind == 'video') {
+        notices.error(
+          noticeSlotId,
+          'Use a photo or scan for your profile picture',
+        );
+        return;
+      }
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

@@ -2055,7 +2055,12 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         setState(() => _busy = false);
         return;
       }
-      final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      final kind = switch (captureKind) {
+        'scan' => WorkspaceDocCaptureKind.scan,
+        'camera' => WorkspaceDocCaptureKind.camera,
+        'video' => WorkspaceDocCaptureKind.video,
+        _ => WorkspaceDocCaptureKind.gallery,
+      };
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,
