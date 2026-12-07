@@ -152,10 +152,10 @@ private enum ReminderAlarmKitImpl {
     case "stopActive":
       await stopActive(result: result)
     case "takePending":
-      // Why: Island tap must dismiss AlarmKit chrome as we hand off to Flutter.
-      let stash = ReminderAlarmKitChannel.takePendingStash()
-      await stopActiveAlarms()
-      result(stash)
+      // Why: read stash only here. Do NOT stop/cancel AlarmKit yet — early
+      // cancel killed Island sound and wiped slot recovery so Open became
+      // calendar-only. Flutter stopActive runs once ReminderAlarmScreen shows.
+      result(ReminderAlarmKitChannel.takePendingStash())
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -164,34 +164,31 @@ private enum ReminderAlarmKitImpl {
   /// Stops alerting AlarmKit alarms so Dynamic Island chrome dismisses when
   /// the in-app full-screen ReminderAlarmScreen takes over.
   private static func stopActive(result: @escaping FlutterResult) async {
-    await stopActiveAlarms()
+    await stopActiveAlarms(cancelDueMapped: true)
     result(true)
   }
 
-  private static func stopActiveAlarms() async {
+  private static func stopActiveAlarms(cancelDueMapped: Bool) async {
     var dismissedUUIDs = Set<String>()
     do {
       for alarm in try AlarmManager.shared.alarms {
-        // Why: dismiss Island/lock chrome that is already ringing.
+        // Why: dismiss Island/lock chrome that is already ringing only.
         guard alarm.state == .alerting else { continue }
         do {
           try AlarmManager.shared.stop(id: alarm.id)
         } catch {
           // May already have been stopped by Open intent.
         }
-        do {
-          try AlarmManager.shared.cancel(id: alarm.id)
-        } catch {
-          // Already gone.
-        }
         dismissedUUIDs.insert(alarm.id.uuidString)
       }
     } catch {
       NSLog("gudgide AlarmKit stopActive list failed: \(error.localizedDescription)")
     }
-    // Why: in-app ReminderAlarmScreen can win before AlarmKit flips to
-    // .alerting — cancel only mapped slots whose fireAt is due/past.
-    cancelDueMappedSlots(into: &dismissedUUIDs)
+    // Why: only when Flutter owns ReminderAlarmScreen — cancel due one-shots
+    // so Island cannot re-alert. Never wipe slot stashes before takePending.
+    if cancelDueMapped {
+      cancelDueMappedSlots(into: &dismissedUUIDs)
+    }
     removeMappings(uuids: dismissedUUIDs)
   }
 
@@ -216,11 +213,8 @@ private enum ReminderAlarmKitImpl {
         // Already gone.
       }
       dismissed.insert(uuidString)
-      if let slotId = Int(slotKey) {
-        UserDefaults.standard.removeObject(
-          forKey: "\(ReminderAlarmKitChannel.pendingKey)_slot_\(slotId)"
-        )
-      }
+      // Keep `_slot_` recovery payloads until takePending consumes them —
+      // only clear UUID maps here.
     }
   }
 
@@ -646,23 +640,17 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 
   func perform() throws -> some IntentResult {
+    // Why: stash before stop so Flutter always has ReminderAlarmLaunch data
+    // even if AlarmKit tears down Island chrome immediately.
     ReminderAlarmKitChannel.stashPending(
       title: title,
       body: body,
       payload: payload
     )
-    // Why: Island Open must dismiss AlarmKit chrome immediately; Flutter then
-    // owns ReminderAlarmScreen. Prefer stop; cancel if already stopped.
     if let uuid = UUID(uuidString: alarmID) {
-      do {
-        try AlarmManager.shared.stop(id: uuid)
-      } catch {
-        do {
-          try AlarmManager.shared.cancel(id: uuid)
-        } catch {
-          // Already dismissed.
-        }
-      }
+      // Why: stop only — cancel here raced with handoff and left members on
+      // calendar without sound / full-screen.
+      try AlarmManager.shared.stop(id: uuid)
     }
     return .result()
   }
