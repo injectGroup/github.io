@@ -24,7 +24,7 @@ enum GudgideNotificationSound {
         GudgideNotificationSound.haze => 'Gentle low tone — default for system',
         GudgideNotificationSound.ember => 'Warm mid chime',
         GudgideNotificationSound.beacon =>
-          'Loud dual-tone alarm — default for calendar',
+          'Marimba-style alarm — default for calendar',
       };
 
   /// Soft chat/system pickers only — Beacon is offered under Calendar alarm.

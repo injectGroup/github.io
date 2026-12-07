@@ -29,7 +29,9 @@ class NotificationSoundService {
 
   static const messageChannelId = 'gudgide_messages';
   static const systemChannelId = 'gudgide_system';
-  static const alarmChannelId = 'gudgide_alarms';
+  // Why: bump when replacing gg_beacon.wav bytes so Android recreates the
+  // channel instead of keeping a cached decode of the old siren asset.
+  static const alarmChannelId = 'gudgide_alarms_v2';
 
   /// Short double-pulse so OS banners feel tactile (Android channel + details).
   static final Int64List _vibrationPattern =
