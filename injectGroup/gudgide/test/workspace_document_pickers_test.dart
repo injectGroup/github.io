@@ -99,7 +99,7 @@ void main() {
     );
   });
 
-  test('chat attach always prompts destination before capture', () {
+  test('chat attach captures media before Save to Documents', () {
     final source = File(
       'lib/features/journey/journey_chat_document_attach.dart',
     ).readAsStringSync();
@@ -111,9 +111,23 @@ void main() {
       source.contains('WorkspaceDocumentPickers.promptCaptureKind'),
       isTrue,
     );
-    final destIdx = source.indexOf('promptDestination');
+    expect(
+      source.contains('captureAndEdit'),
+      isTrue,
+    );
     final captureIdx = source.indexOf('promptCaptureKind');
-    expect(destIdx, lessThan(captureIdx));
+    final captureEditIdx = source.indexOf('captureAndEdit');
+    final destIdx = source.indexOf('promptDestination');
+    expect(
+      captureIdx,
+      lessThan(captureEditIdx),
+      reason: 'Pick Scan/Photo/… before opening the camera/picker',
+    );
+    expect(
+      captureEditIdx,
+      lessThan(destIdx),
+      reason: 'Capture media before Save to Documents',
+    );
   });
 
   test('passport and ID cards reuse shared capture sheet', () {

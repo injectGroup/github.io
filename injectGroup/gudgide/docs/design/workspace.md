@@ -179,7 +179,7 @@ Pending proposals: `users/{uid}/workspacePending/{id}` (Functions write; owner r
 
 ### Journey bridge
 
-`submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; doors: Documents tab, Journey Draft upload, and **Reply here paperclip** (`JourneyChatDocumentAttach` → shared `WorkspaceDocumentPickers` destination then capture → `uploadDocument`). Chat always picks checklist category or **Add other** (typed name) before upload — same sheets as Documents.
+`submit_file` still sets `attachedFileUrl` on the Journey task and stores under the Relocation vault path. When the task maps to a checklist item, it also **upserts** `workspaceDocuments` (same download URL). One logical store from the member’s view; doors: Documents tab, Journey Draft upload, and **Reply here / chat paperclip** (`JourneyChatDocumentAttach` → capture-first: Upload document → capture → Save to Documents → `uploadDocument`). Documents tab keeps category-then-capture because the checklist row is already chosen.
 
 Stage 3 task `s3-documents-vault` explicitly steers members to Workspace → Documents (`workspace.documents` chip) and requires a confirmation that important papers are saved digitally before the step completes.
 
