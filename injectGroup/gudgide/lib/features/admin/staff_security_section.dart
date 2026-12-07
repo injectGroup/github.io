@@ -860,7 +860,7 @@ class _TotpEnrollDialogState extends State<_TotpEnrollDialog> {
                   await widget.onOpenPasskeyManager();
                 } catch (_) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    TopNoticeMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Could not open password manager.'),
                       ),

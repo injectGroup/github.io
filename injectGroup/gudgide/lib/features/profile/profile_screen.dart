@@ -34,6 +34,7 @@ import 'package:gudgide/widgets/digit_code_edit_screen.dart';
 import 'package:gudgide/widgets/edit_text_screen.dart';
 import 'package:gudgide/widgets/feedback_screen.dart';
 import 'package:gudgide/widgets/inline_notice.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
 import 'package:gudgide/widgets/phone_edit_screen.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -1389,7 +1390,7 @@ class _DestinationLaunchBannerState extends State<_DestinationLaunchBanner> {
     final email = widget.session.profile.email.trim();
     if (code == null || code.length != 2 || !email.contains('@')) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Add an email on your account to get launch notify.'),
         ),
@@ -1404,7 +1405,7 @@ class _DestinationLaunchBannerState extends State<_DestinationLaunchBanner> {
     );
     if (!mounted) return;
     setState(() => _optingIn = false);
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           ok

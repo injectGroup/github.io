@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Shows one-time MFA backup codes with Copy — call once after issue.
 Future<void> showMfaBackupCodesDialog({
@@ -22,7 +23,7 @@ class _MfaBackupCodesDialog extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: issue.copyBlock));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Backup codes copied')),
     );
   }

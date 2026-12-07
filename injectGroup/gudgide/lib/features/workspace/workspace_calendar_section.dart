@@ -9,6 +9,7 @@ import 'package:gudgide/features/workspace/workspace_event_editor.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Flat agenda body for Workspace (stats, actions, event tiles) — no card chrome.
 class WorkspaceCalendarSection extends StatelessWidget {
@@ -188,7 +189,7 @@ Future<void> openWorkspaceEvent(
                     Navigator.pop(ctx);
                     await workspace.markEventDone(monthId, event.id);
                     if (context.mounted) {
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                      TopNoticeMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Marked done.')),
                       );
                     }
@@ -267,13 +268,13 @@ Future<void> _editWorkspaceEvent(
       clearRemindAt: draft.clearRemindAt,
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Calendar item updated.')),
     );
   } catch (e) {
     debugPrint('workspace_edit_event: $e');
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           e is ArgumentError
@@ -312,13 +313,13 @@ Future<void> _deleteWorkspaceEvent(
   try {
     await service.deleteCalendarEvent(session: session, event: event);
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Calendar item deleted.')),
     );
   } catch (e) {
     debugPrint('workspace_delete_event: $e');
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    TopNoticeMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Could not delete item.')),
     );
   }

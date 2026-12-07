@@ -11,6 +11,7 @@ import 'package:gudgide/services/knowledge_library_service.dart';
 import 'package:gudgide/services/staff_training_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 enum _LibraryFilter { all, missing, reading, completed }
@@ -52,7 +53,7 @@ class _KnowledgeLibraryPanelState extends State<KnowledgeLibraryPanel> {
   Future<void> _openTutorial(StaffTutorial tutorial) async {
     final uid = widget.session?.profile.uid;
     if (uid == null || uid.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sign in to track reading progress.')),
       );
       return;

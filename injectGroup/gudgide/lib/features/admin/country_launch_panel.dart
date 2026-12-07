@@ -7,6 +7,7 @@ import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/option_picker_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Admin Customers — launch a destination and review campaign stats.
 class CountryLaunchPanel extends StatefulWidget {
@@ -132,7 +133,7 @@ class _CountryLaunchPanelState extends State<CountryLaunchPanel> {
       if (!mounted) return;
       final summary = result?['summary'];
       final campaignId = '${result?['campaignId'] ?? ''}';
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             summary is Map
@@ -147,12 +148,12 @@ class _CountryLaunchPanelState extends State<CountryLaunchPanel> {
       if (campaignId.isNotEmpty) await _loadStats(campaignId);
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message ?? 'Launch failed (${e.code})')),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Launch failed: $e')),
       );
     } finally {

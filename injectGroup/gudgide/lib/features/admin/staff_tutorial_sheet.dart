@@ -5,6 +5,7 @@ import 'package:gudgide/core/staff_knowledge_catalog.dart';
 import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/services/staff_training_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Modal sheet to read a staff tutorial and mark progress.
 Future<void> showStaffTutorialSheet(
@@ -128,7 +129,7 @@ class _StaffTutorialSheetState extends State<_StaffTutorialSheet>
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not save progress: $e')),
         );
       }

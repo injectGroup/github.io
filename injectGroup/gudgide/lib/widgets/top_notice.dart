@@ -205,10 +205,12 @@ class _TopNoticeLayerState extends State<_TopNoticeLayer>
         if (entry == null || _controller.isDismissed) {
           return const SizedBox.shrink();
         }
+        // Why: viewPadding keeps the banner clear of notches / status bars even
+        // when an ancestor SafeArea has already zeroed MediaQuery.padding.top.
         return Padding(
           padding: EdgeInsets.fromLTRB(
             16,
-            MediaQuery.paddingOf(context).top + 8,
+            MediaQuery.viewPaddingOf(context).top + 8,
             16,
             0,
           ),

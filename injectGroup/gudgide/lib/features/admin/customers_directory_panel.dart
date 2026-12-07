@@ -10,6 +10,7 @@ import 'package:gudgide/services/customer_directory_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Admin Customers directory — company stats + tappable summary cards.
 class CustomersDirectoryPanel extends StatefulWidget {
@@ -134,7 +135,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     if (q.isEmpty) return;
     if (!widget.canViewPersonalDetails) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
             'Staff search is code/filter only. Email lookup is super-admin.',
@@ -150,7 +151,7 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     final row = await _service.byEmail(q);
     if (!mounted) return;
     if (row == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No customer with that email')),
       );
       return;

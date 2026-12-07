@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/workspace/workspace_document_refine_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// A destination face/page/checklist slot a scan can fill.
 class WorkspaceScanTargetSlot {
@@ -138,7 +139,7 @@ class _WorkspaceDocumentScanAssignScreenState
       final t = _targetForScan[i];
       if (t == null) continue;
       if (used.contains(t)) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        TopNoticeMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               'Two scans point at ${widget.targets[t].label}. '
@@ -157,7 +158,7 @@ class _WorkspaceDocumentScanAssignScreenState
       );
     }
     if (out.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      TopNoticeMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Assign at least one scan to a document part.')),
       );
       return;
