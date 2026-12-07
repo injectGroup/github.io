@@ -182,6 +182,20 @@ private enum ReminderAlarmKitImpl {
     call: FlutterMethodCall,
     result: @escaping FlutterResult
   ) async {
+    // Why: iOS Simulator ToneLibrary aborts SpringBoard when AlarmKit alerts
+    // fire (TLAlertQueuePlayerController → doesNotRecognizeSelector → SIGABRT),
+    // which surfaces as Apple's "Click Report… send a report to Apple" dialog.
+    // Keep auth/cancel for testing; Dart falls back to local notifications +
+    // ReminderAlarmWatch. Physical devices keep the full AlarmKit path.
+    #if targetEnvironment(simulator)
+    if let args = call.arguments as? [String: Any],
+       let slotId = intArg(args["id"]) {
+      await cancelSlot(slotId)
+    }
+    NSLog("gudgide AlarmKit schedule skipped: simulator (ToneLibrary SpringBoard crash)")
+    result(false)
+    return
+    #endif
     guard await ensureAuthorized() else {
       NSLog("gudgide AlarmKit schedule skipped: not authorized")
       result(
@@ -356,6 +370,21 @@ private enum ReminderAlarmKitImpl {
     for slot in fromId...toId {
       await cancelSlot(slot)
     }
+    #if targetEnvironment(simulator)
+    // Why: wipe any orphaned AlarmKit alarms left from earlier sim runs so
+    // ToneLibrary cannot fire them and crash SpringBoard again.
+    do {
+      for alarm in try AlarmManager.shared.alarms {
+        do {
+          try AlarmManager.shared.cancel(id: alarm.id)
+        } catch {
+          // Already fired or missing.
+        }
+      }
+    } catch {
+      NSLog("gudgide AlarmKit: failed to list alarms — \(error.localizedDescription)")
+    }
+    #endif
     result(true)
   }
 
