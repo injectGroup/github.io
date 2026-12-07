@@ -3,6 +3,7 @@ import UIKit
 
 #if !targetEnvironment(macCatalyst)
 import AlarmKit
+import AppIntents
 import SwiftUI
 #endif
 
@@ -219,43 +220,61 @@ private enum ReminderAlarmKitImpl {
     await cancelSlot(slotId)
 
     let id = UUID()
-    // Why: match Apple / flutter_alarmkit one-shot shape — alert presentation
-    // only, no custom LiveActivityIntent (those can fail schedule if App
-    // Intents discovery is incomplete). System Stop is enough; Flutter
-    // catch-up opens the in-app alarm UI when the member returns.
+    // Why: GudGideColors.primary (#7B5800) — brand gold, not a foreign green.
+    let tint = Color(
+      red: 123 / 255,
+      green: 88 / 255,
+      blue: 0 / 255
+    )
     let stopButton = AlarmButton(
       text: "Stop",
       textColor: .white,
       systemImageName: "stop.circle.fill"
     )
+    // Why: unlocked Dynamic Island → Open must stash payload so Flutter shows
+    // ReminderAlarmScreen instead of dropping straight into Workspace calendar.
+    let openButton = AlarmButton(
+      text: "Open",
+      textColor: .white,
+      systemImageName: "arrow.up.forward.app"
+    )
 
     let alert: AlarmPresentation.Alert
     if #available(iOS 26.1, *) {
       alert = AlarmPresentation.Alert(
-        title: LocalizedStringResource(stringLiteral: label)
+        title: LocalizedStringResource(stringLiteral: label),
+        secondaryButton: openButton,
+        secondaryButtonBehavior: .custom
       )
     } else {
       alert = AlarmPresentation.Alert(
         title: LocalizedStringResource(stringLiteral: label),
-        stopButton: stopButton
+        stopButton: stopButton,
+        secondaryButton: openButton,
+        secondaryButtonBehavior: .custom
       )
     }
 
     let presentation = AlarmPresentation(alert: alert)
-    let tint = Color(
-      red: 26 / 255,
-      green: 95 / 255,
-      blue: 74 / 255
-    )
     let attributes = AlarmAttributes<GudgideReminderAlarmMetadata>(
       presentation: presentation,
       metadata: GudgideReminderAlarmMetadata(),
       tintColor: tint
     )
 
+    let openIntent = OpenGudgideReminderAlarmIntent(
+      alarmID: id.uuidString,
+      title: title ?? label,
+      body: body ?? "",
+      payload: payload
+    )
+    let stopIntent = StopGudgideReminderAlarmIntent(alarmID: id.uuidString)
+
     let configuration = AlarmManager.AlarmConfiguration(
       schedule: .fixed(date),
       attributes: attributes,
+      stopIntent: stopIntent,
+      secondaryIntent: openIntent,
       sound: .default
     )
 
@@ -265,14 +284,28 @@ private enum ReminderAlarmKitImpl {
       NSLog("gudgide AlarmKit scheduled slot=\(slotId) uuid=\(id.uuidString) at=\(date)")
       result(true)
     } catch {
-      NSLog("gudgide AlarmKit schedule error: \(error.localizedDescription)")
-      result(
-        FlutterError(
-          code: "SCHEDULE_ERROR",
-          message: error.localizedDescription,
-          details: nil
-        )
+      // Why: if App Intent wiring fails on a given OS build, still schedule a
+      // plain alert-only alarm so lock-screen takeover works.
+      NSLog("gudgide AlarmKit schedule with intents failed: \(error.localizedDescription); retrying alert-only")
+      let fallback = AlarmManager.AlarmConfiguration(
+        schedule: .fixed(date),
+        attributes: attributes,
+        sound: .default
       )
+      do {
+        _ = try await AlarmManager.shared.schedule(id: id, configuration: fallback)
+        storeMapping(slotId: slotId, uuid: id.uuidString, payload: payload, title: label, body: body ?? "")
+        result(true)
+      } catch {
+        NSLog("gudgide AlarmKit schedule error: \(error.localizedDescription)")
+        result(
+          FlutterError(
+            code: "SCHEDULE_ERROR",
+            message: error.localizedDescription,
+            details: nil
+          )
+        )
+      }
     }
   }
 
@@ -351,6 +384,72 @@ private enum ReminderAlarmKitImpl {
     if let n = raw as? Int { return Double(n) }
     if let n = raw as? NSNumber { return n.doubleValue }
     return nil
+  }
+}
+
+@available(iOS 26.0, *)
+private struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Stop"
+  static var description = IntentDescription("Stop a gudgide reminder alarm")
+
+  @Parameter(title: "alarmID")
+  var alarmID: String
+
+  init(alarmID: String) {
+    self.alarmID = alarmID
+  }
+
+  init() {
+    self.alarmID = ""
+  }
+
+  func perform() throws -> some IntentResult {
+    guard let uuid = UUID(uuidString: alarmID) else {
+      return .result()
+    }
+    try AlarmManager.shared.stop(id: uuid)
+    return .result()
+  }
+}
+
+@available(iOS 26.0, *)
+private struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Open"
+  static var description = IntentDescription("Open gudgide full-screen reminder alarm")
+
+  @Parameter(title: "alarmID")
+  var alarmID: String
+  @Parameter(title: "title")
+  var title: String
+  @Parameter(title: "body")
+  var body: String
+  @Parameter(title: "payload")
+  var payload: String
+
+  init(alarmID: String, title: String, body: String, payload: String) {
+    self.alarmID = alarmID
+    self.title = title
+    self.body = body
+    self.payload = payload
+  }
+
+  init() {
+    self.alarmID = ""
+    self.title = ""
+    self.body = ""
+    self.payload = ""
+  }
+
+  func perform() throws -> some IntentResult {
+    ReminderAlarmKitChannel.stashPending(
+      title: title,
+      body: body,
+      payload: payload
+    )
+    if let uuid = UUID(uuidString: alarmID) {
+      try AlarmManager.shared.stop(id: uuid)
+    }
+    return .result()
   }
 }
 

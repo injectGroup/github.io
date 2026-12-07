@@ -94,4 +94,30 @@ void main() {
     expect(again, isFalse);
     expect(ReminderAlarmLaunch.pending.value, isNull);
   });
+
+  test('catch-up presents past remindAt while due is still future', () {
+    final now = DateTime.utc(2026, 12, 7, 9, 10);
+    final remindAt = DateTime.utc(2026, 12, 7, 9, 5);
+    final due = DateTime.utc(2026, 12, 8, 12);
+    ReminderAlarmLaunch.pending.value = null;
+
+    ReminderAlarmWatch.instance.reschedule(
+      [
+        WorkspaceCalendarEvent(
+          id: 'manual_early',
+          title: 'Protect your data and identity',
+          dueAt: due,
+          source: WorkspaceEventSource.manual,
+          critical: false,
+          remindAt: remindAt,
+        ),
+      ],
+      notificationsEnabled: true,
+      now: now,
+    );
+
+    expect(ReminderAlarmLaunch.pending.value?.body, 'Protect your data and identity');
+    expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
+    expect(ReminderAlarmLaunch.pending.value?.deepLink, 'workspace.calendar');
+  });
 }

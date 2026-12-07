@@ -247,8 +247,16 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       unawaited(_clearShadeOnForeground());
       // Why: Dart timers pause while exited — catch overdue Workspace alarms
       // and show the full-screen ring UI as soon as we are foreground again.
-      ReminderAlarmWatch.instance.onAppResumed();
-      unawaited(NativeReminderAlarm.instance.consumePendingLaunch());
+      // Why: AlarmKit Open intent stash first — otherwise catch-up can miss
+      // past remindAt while due is still future, and the shell lands on
+      // calendar without the full-screen alarm.
+      unawaited(() async {
+        final fromNative =
+            await NativeReminderAlarm.instance.consumePendingLaunch();
+        if (!fromNative) {
+          ReminderAlarmWatch.instance.onAppResumed();
+        }
+      }());
     }
   }
 

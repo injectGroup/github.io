@@ -138,13 +138,20 @@ class ReminderAlarmWatch {
     );
     if (planned != null) return planned;
 
-    // Why: while the app was exited, due may already be past — still catch up
-    // for pending events inside the window so resume can full-screen ring.
+    // Why: remindAt often elapses while due is still future (e.g. early
+    // Workspace alarm). effectiveRemindAt returns null once remind is past —
+    // still catch up inside the window so resume / Island-tap can full-screen.
     final due = event.dueAt.toUtc();
-    if (due.isAfter(clock)) return null;
-    final age = clock.difference(due);
-    if (age > catchUpWindow) return null;
-    return due;
+    DateTime? elapsed;
+    final remind = event.remindAt?.toUtc();
+    if (remind != null && remind.isBefore(due) && !remind.isAfter(clock)) {
+      elapsed = remind;
+    } else if (!due.isAfter(clock)) {
+      elapsed = due;
+    }
+    if (elapsed == null) return null;
+    if (clock.difference(elapsed) > catchUpWindow) return null;
+    return elapsed;
   }
 
   _AlarmSlot _slotFor(
