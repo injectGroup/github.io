@@ -86,7 +86,7 @@ class WorkspaceCalendarSection extends StatelessWidget {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: dueSoon.take(6).length,
+              itemCount: dueSoon.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final e = dueSoon[i];

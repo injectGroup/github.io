@@ -33,13 +33,31 @@ class WorkspaceCalendarChrome extends StatelessWidget {
     final monthLabel =
         '${_monthName(selectedDay.month)} ${selectedDay.year}';
 
+    // Why: the title is the month, so these arrows always change month.
+    // Day and week strips still pick a day inside the month on screen.
+    final shiftBack = shiftCalendarFocus(
+      day: selectedDay,
+      view: WorkspaceCalendarView.month,
+      direction: -1,
+    );
+    final shiftForward = shiftCalendarFocus(
+      day: selectedDay,
+      view: WorkspaceCalendarView.month,
+      direction: 1,
+    );
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              IconButton(
+                tooltip: 'Previous month',
+                onPressed: () => onSelectDay(shiftBack),
+                icon: const Icon(Icons.chevron_left),
+              ),
               Expanded(
                 child: Text(
                   monthLabel,
@@ -47,6 +65,11 @@ class WorkspaceCalendarChrome extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Next month',
+                onPressed: () => onSelectDay(shiftForward),
+                icon: const Icon(Icons.chevron_right),
               ),
               if (streakLabel != null) ...[
                 Container(
@@ -239,21 +262,24 @@ class _MonthGrid extends StatelessWidget {
                       builder: (context) {
                         final index = row * 7 + col;
                         final dayNum = index - leading + 1;
-                        if (dayNum < 1 || dayNum > daysInMonth) {
-                          return const SizedBox(height: 40);
-                        }
+                        // Why: DateTime normalises day 0 / day 32 into the
+                        // neighbouring month so those cells can be opened.
                         final day = DateTime(
                           selectedDay.year,
                           selectedDay.month,
                           dayNum,
                         );
+                        final inMonth = dayNum >= 1 && dayNum <= daysInMonth;
                         return _DayCell(
                           day: day,
-                          selected: _sameDay(day, selectedDay),
+                          selected: inMonth && _sameDay(day, selectedDay),
                           hasEvents: eventDays.contains(_dayKey(day)),
                           scheme: scheme,
                           compact: true,
-                          onTap: () => onSelectDay(day),
+                          muted: !inMonth,
+                          onTap: () => onSelectDay(
+                            DateTime(day.year, day.month, day.day),
+                          ),
                         );
                       },
                     ),
@@ -274,6 +300,7 @@ class _DayCell extends StatelessWidget {
     required this.scheme,
     required this.onTap,
     this.compact = false,
+    this.muted = false,
   });
 
   final DateTime day;
@@ -282,12 +309,17 @@ class _DayCell extends StatelessWidget {
   final ColorScheme scheme;
   final VoidCallback onTap;
   final bool compact;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
     const labels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     final label = labels[day.weekday % 7];
-    final fg = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final fg = muted
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+        : selected
+            ? scheme.onSurface
+            : scheme.onSurfaceVariant;
 
     return InkWell(
       onTap: onTap,
@@ -373,6 +405,29 @@ class WorkspaceSelectedDaySchedule extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Moves the focused civil day by one day, one week, or one month.
+///
+/// Month steps keep the same day-of-month and clamp when the target month
+/// is shorter (31 Jan → 28/29 Feb).
+DateTime shiftCalendarFocus({
+  required DateTime day,
+  required WorkspaceCalendarView view,
+  required int direction,
+}) {
+  final d = DateTime(day.year, day.month, day.day);
+  switch (view) {
+    case WorkspaceCalendarView.day:
+      return d.add(Duration(days: direction));
+    case WorkspaceCalendarView.week:
+      return d.add(Duration(days: 7 * direction));
+    case WorkspaceCalendarView.month:
+      final target = DateTime(d.year, d.month + direction, 1);
+      final lastDay = DateTime(target.year, target.month + 1, 0).day;
+      final dayNum = d.day > lastDay ? lastDay : d.day;
+      return DateTime(target.year, target.month, dayNum);
   }
 }
 

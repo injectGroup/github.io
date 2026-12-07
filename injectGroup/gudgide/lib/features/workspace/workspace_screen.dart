@@ -263,30 +263,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }).toList();
   }
 
-  List<WorkspaceCalendarEvent> _eventsForWeek(
-    List<WorkspaceCalendarEvent> all,
-    DateTime day,
-  ) {
-    final start = DateTime(day.year, day.month, day.day)
-        .subtract(Duration(days: day.weekday % 7));
-    final end = start.add(const Duration(days: 7));
-    return all.where((e) {
-      final local = e.dueAt.toLocal();
-      final d = DateTime(local.year, local.month, local.day);
-      return !d.isBefore(start) && d.isBefore(end);
-    }).toList();
-  }
-
-  List<WorkspaceCalendarEvent> _visibleEvents(
-    List<WorkspaceCalendarEvent> all,
-  ) {
-    return switch (_view) {
-      WorkspaceCalendarView.day => _eventsForDay(all, _selectedDay),
-      WorkspaceCalendarView.week => _eventsForWeek(all, _selectedDay),
-      WorkspaceCalendarView.month => all,
-    };
-  }
-
   Widget _buildCalendar() {
     return StreamBuilder<WorkspaceMetaState>(
       stream: _service.watchMeta(),
@@ -300,7 +276,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   monthId: WorkspaceMonthDoc.monthIdFor(_month),
                 );
             final dayEvents = _eventsForDay(doc.events, _selectedDay);
-            final visible = _visibleEvents(doc.events);
             final streakLabel = meta.consistencyStreak > 0 || meta.streakPaused
                 ? (meta.streakPaused
                     ? 'Paused · ${meta.consistencyStreak}d'
@@ -313,65 +288,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    WorkspaceCalendarChrome(
-                      selectedDay: _selectedDay,
-                      view: _view,
-                      events: doc.events,
-                      streakLabel: streakLabel,
-                      streakPaused: meta.streakPaused,
-                      onSelectDay: _selectDay,
-                      onViewChanged: (v) => setState(() => _view = v),
-                    ),
-                    WorkspaceSelectedDaySchedule(
-                      events: dayEvents,
-                      onEventTap: (e) => openWorkspaceEvent(
-                        context,
-                        session,
-                        e,
-                        service: _service,
-                      ),
-                    ),
-                    if (meta.isFallingBehind)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: AppSectionCard(
-                          title: 'Falling behind',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: scheme.errorContainer
-                                      .withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  meta.rescueCopy ??
-                                      'You have missed critical calendar deadlines. '
-                                          'Move the dates that slipped and ask the guide '
-                                          'to help you re-plan.',
-                                  style:
-                                      Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ),
-                              if (FeatureFlags.advisors) ...[
-                                const SizedBox(height: 10),
-                                FilledButton.icon(
-                                  onPressed: () => PlanScreen.open(
-                                    context,
-                                    session,
-                                  ),
-                                  icon: const AppIcon(GudgideIcon.supportAgent),
-                                  label: const Text(
-                                    'Book 15-minute rescue call',
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
                     Expanded(
                       child: !_bootstrapped && !monthSnap.hasData
                           ? const Center(child: CircularProgressIndicator())
@@ -380,18 +296,92 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                               child: ListView(
                                 physics:
                                     const AlwaysScrollableScrollPhysics(),
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  12,
-                                  16,
-                                  12,
-                                ),
+                                padding: const EdgeInsets.only(bottom: 12),
                                 children: [
-                                  WorkspaceCalendarSection(
-                                    session: session,
-                                    doc: doc,
-                                    visibleEvents: visible,
-                                    service: _service,
+                                  WorkspaceCalendarChrome(
+                                    selectedDay: _selectedDay,
+                                    view: _view,
+                                    events: doc.events,
+                                    streakLabel: streakLabel,
+                                    streakPaused: meta.streakPaused,
+                                    onSelectDay: _selectDay,
+                                    onViewChanged: (v) =>
+                                        setState(() => _view = v),
+                                  ),
+                                  WorkspaceSelectedDaySchedule(
+                                    events: dayEvents,
+                                    onEventTap: (e) => openWorkspaceEvent(
+                                      context,
+                                      session,
+                                      e,
+                                      service: _service,
+                                    ),
+                                  ),
+                                  if (meta.isFallingBehind)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        8,
+                                        12,
+                                        0,
+                                      ),
+                                      child: AppSectionCard(
+                                        title: 'Falling behind',
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(12),
+                                              decoration: BoxDecoration(
+                                                color: scheme.errorContainer
+                                                    .withValues(alpha: 0.45),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                meta.rescueCopy ??
+                                                    'You have missed critical calendar deadlines. '
+                                                        'Move the dates that slipped and ask the guide '
+                                                        'to help you re-plan.',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodyMedium,
+                                              ),
+                                            ),
+                                            if (FeatureFlags.advisors) ...[
+                                              const SizedBox(height: 10),
+                                              FilledButton.icon(
+                                                onPressed: () =>
+                                                    PlanScreen.open(
+                                                  context,
+                                                  session,
+                                                ),
+                                                icon: const AppIcon(
+                                                  GudgideIcon.supportAgent,
+                                                ),
+                                                label: const Text(
+                                                  'Book 15-minute rescue call',
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      0,
+                                    ),
+                                    child: WorkspaceCalendarSection(
+                                      session: session,
+                                      doc: doc,
+                                      visibleEvents: doc.events,
+                                      service: _service,
+                                    ),
                                   ),
                                 ],
                               ),
