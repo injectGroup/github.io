@@ -14,6 +14,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
@@ -772,13 +773,23 @@ class ProfileScreen extends StatelessWidget {
     final notices = InlineNoticeManager.instance;
     try {
       // Why: identity tiles use the same Upload document sheet as Documents.
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowFiles: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !context.mounted) return;
       final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (kind == WorkspaceDocCaptureKind.video ||
+          kind == WorkspaceDocCaptureKind.files) {
+        final result = await JourneyChatDocumentAttach.promptAndUpload(
+          context,
+          session: session,
+          preselectedCaptureKind: captureKind,
+        );
+        if (!context.mounted || result == null) return;
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.confirmationLabel)),
+        );
+        return;
+      }
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

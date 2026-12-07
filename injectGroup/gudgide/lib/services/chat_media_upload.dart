@@ -27,25 +27,28 @@ class ChatMediaUpload {
   final ImagePicker _picker;
   final _uuid = const Uuid();
 
-  /// Shared Upload options sheet first, then capture/upload.
+  /// Legacy chat-inline image upload (Storage `chatMedia/`).
   ///
-  /// Why: never jump straight to the iOS Photos picker — members must choose
-  /// Scan / Take photo / Gallery. Video and PDF rows are hidden for chat v1.
+  /// Prefer [JourneyChatDocumentAttach.promptAndUpload] so paperclip saves
+  /// into Workspace Documents. Kept for any caller that still stamps
+  /// [ChatMediaItem] on a room message.
   Future<ChatMediaItem?> promptAndUpload({
     required BuildContext context,
     required String roomId,
   }) async {
-    final choice = await WorkspaceDocumentPickers.promptCaptureKind(
-      context,
-      allowVideo: false,
-      allowFiles: false,
-    );
+    final choice = await WorkspaceDocumentPickers.promptCaptureKind(context);
     if (choice == null || !context.mounted) return null;
     if (choice == 'scan') {
       return _uploadFromScan(roomId: roomId);
     }
     if (choice == 'camera') {
       return pickAndUpload(roomId: roomId, source: ImageSource.camera);
+    }
+    if (choice == 'video' || choice == 'files') {
+      throw StateError(
+        'Use Documents for video or PDF — open Attach again from chat to '
+        'save into your Documents vault',
+      );
     }
     return pickAndUpload(roomId: roomId, source: ImageSource.gallery);
   }

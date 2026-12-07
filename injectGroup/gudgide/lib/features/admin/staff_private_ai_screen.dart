@@ -338,6 +338,7 @@ class _StaffPrivateAiScreenState extends State<StaffPrivateAiScreen> {
             top: false,
             child: ChatRoomComposer(
               roomId: _roomId,
+              session: widget.session,
               busy: _sending,
               enabled: _roomId != null && !_loading,
               hintText: 'Reply as staff, @ to mention…',

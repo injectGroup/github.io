@@ -70,20 +70,25 @@ WorkspaceDocCatalogItem? resolveCatalogItemForJourneyTask(String journeyTaskId) 
   return WorkspaceDocumentCatalog.byId(checklistId);
 }
 
-/// Attach from Journey companion chat → same vault as Workspace Documents.
+/// Attach from any chat (Journey Reply here, Lounge, Private AI) → Documents.
 ///
 /// Flow matches Documents: choose checklist category (or Add other + name),
-/// then Upload document (scan / photo / gallery). Suggested Journey mapping is
-/// highlighted only — never auto-selected.
+/// then Upload document (scan / photo / video / gallery / file). Suggested
+/// Journey mapping is highlighted only when [journeyTaskId] maps — never
+/// auto-selected.
 abstract final class JourneyChatDocumentAttach {
   static Future<JourneyChatAttachResult?> promptAndUpload(
     BuildContext context, {
     required SessionState session,
-    required String journeyTaskId,
+    String? journeyTaskId,
+    /// When the capture sheet was already shown (e.g. profile → video/PDF).
+    String? preselectedCaptureKind,
     WorkspaceService? workspaceService,
   }) async {
     final service = workspaceService ?? WorkspaceService();
-    final suggestedId = checklistIdForJourneyTask(journeyTaskId);
+    final taskId = (journeyTaskId ?? '').trim();
+    final suggestedId =
+        taskId.isEmpty ? null : checklistIdForJourneyTask(taskId);
 
     final item = await WorkspaceDocumentPickers.promptDestination(
       context,
@@ -93,9 +98,8 @@ abstract final class JourneyChatDocumentAttach {
     );
     if (item == null || !context.mounted) return null;
 
-    final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-      context,
-    );
+    final captureKind = preselectedCaptureKind ??
+        await WorkspaceDocumentPickers.promptCaptureKind(context);
     if (captureKind == null || !context.mounted) return null;
 
     final kind = workspaceDocCaptureKindFromChoice(captureKind);

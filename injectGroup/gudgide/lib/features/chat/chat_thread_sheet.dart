@@ -191,6 +191,7 @@ class _ChatThreadSheetState extends State<ChatThreadSheet> {
             top: false,
             child: ChatRoomComposer(
               roomId: widget.roomId,
+              session: widget.session,
               busy: _sending,
               hintText: 'Reply in thread, @ to tag…',
               enableMentions: true,

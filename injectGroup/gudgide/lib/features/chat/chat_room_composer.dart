@@ -2,15 +2,17 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
+import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/chat/composer_tokens.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
-import 'package:gudgide/services/chat_media_upload.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
+
 /// Payload from [ChatRoomComposer] when the member taps Send.
 class ChatRoomComposerSend {
   const ChatRoomComposerSend({
@@ -22,15 +24,17 @@ class ChatRoomComposerSend {
   final List<ChatMediaItem> media;
 }
 
-/// Shared room composer: optional @/# tagging, image attach, send.
+/// Shared room composer: optional @/# tagging, Documents attach, send.
 ///
 /// Used by Member Private AI, thread sheets, and any surface that should match
-/// Lounge chat affordances without forking mention logic.
+/// Lounge chat affordances without forking mention logic. Paperclip saves into
+/// Workspace Documents (same vault as the Documents UI).
 class ChatRoomComposer extends StatefulWidget {
   const ChatRoomComposer({
     super.key,
     required this.roomId,
     required this.onSend,
+    this.session,
     this.controller,
     this.focusNode,
     this.enabled = true,
@@ -46,6 +50,9 @@ class ChatRoomComposer extends StatefulWidget {
 
   final String? roomId;
   final Future<void> Function(ChatRoomComposerSend draft) onSend;
+
+  /// When set with [enableMedia], paperclip uses Documents vault attach.
+  final SessionState? session;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final bool enabled;
@@ -68,7 +75,6 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
   late final FocusNode _focus = widget.focusNode ?? FocusNode();
   var _ownsFocus = false;
   ComposerTrigger? _tagBrowse;
-  ChatMediaItem? _pendingMedia;
   var _attachBusy = false;
   var _sending = false;
 
@@ -160,25 +166,26 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
   }
 
   Future<void> _attach() async {
-    final roomId = widget.roomId;
+    final session = widget.session;
     if (!widget.enableMedia ||
         !widget.enabled ||
         _attachBusy ||
         widget.busy ||
-        roomId == null) {
+        session == null) {
       return;
     }
     setState(() => _attachBusy = true);
     try {
-      final item = await ChatMediaUpload().promptAndUpload(
-        context: context,
-        roomId: roomId,
+      final result = await JourneyChatDocumentAttach.promptAndUpload(
+        context,
+        session: session,
       );
       if (!mounted) return;
-      setState(() {
-        _attachBusy = false;
-        if (item != null) _pendingMedia = item;
-      });
+      setState(() => _attachBusy = false);
+      if (result == null) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.confirmationLabel)),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _attachBusy = false);
@@ -190,16 +197,13 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
 
   bool get _canSend {
     if (!widget.enabled || widget.busy || _sending || _attachBusy) return false;
-    final hasText = _controller.text.trim().isNotEmpty;
-    final hasMedia = _pendingMedia != null;
-    return hasText || hasMedia;
+    return _controller.text.trim().isNotEmpty;
   }
 
   Future<void> _send() async {
     if (!_canSend) return;
     final draft = ChatRoomComposerSend(
       text: _controller.text.trim(),
-      media: _pendingMedia == null ? const [] : [_pendingMedia!],
     );
     setState(() => _sending = true);
     try {
@@ -207,7 +211,6 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
       if (!mounted) return;
       _controller.clear();
       setState(() {
-        _pendingMedia = null;
         _tagBrowse = null;
         _sending = false;
       });
@@ -245,42 +248,6 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
             suggestions: suggestions,
             onPick: (value) => _applySuggestion(token, value),
           ),
-        if (_pendingMedia != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    _pendingMedia!.downloadUrl,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(Icons.image_outlined),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Photo attached',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Remove photo',
-                  onPressed: widget.busy
-                      ? null
-                      : () => setState(() => _pendingMedia = null),
-                  icon: const AppIcon(GudgideIcon.close, size: 20),
-                ),
-              ],
-            ),
-          ),
         Padding(
           padding: EdgeInsets.fromLTRB(
             12,
@@ -291,15 +258,13 @@ class _ChatRoomComposerState extends State<ChatRoomComposer> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (widget.enableMedia)
+              if (widget.enableMedia && widget.session != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: IconButton(
-                    tooltip: _attachBusy ? 'Uploading…' : 'Attach photo',
-                    onPressed: widget.enabled &&
-                            !_attachBusy &&
-                            !widget.busy &&
-                            widget.roomId != null
+                    tooltip:
+                        _attachBusy ? 'Uploading…' : 'Attach to Documents',
+                    onPressed: widget.enabled && !_attachBusy && !widget.busy
                         ? () => unawaited(_attach())
                         : null,
                     icon: _attachBusy

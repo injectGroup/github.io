@@ -6,11 +6,13 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/public_profile_service.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:gudgide/widgets/profile_photo_cropper_screen.dart';
+import 'package:gudgide/widgets/top_notice.dart';
 
 /// Shared pick / crop / upload for the single account [UserProfile.profilePhotoUrl].
 ///
@@ -38,13 +40,23 @@ abstract final class ProfilePhotoEditor {
   ) async {
     final notices = InlineNoticeManager.instance;
     try {
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowFiles: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !context.mounted) return;
       final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (kind == WorkspaceDocCaptureKind.video ||
+          kind == WorkspaceDocCaptureKind.files) {
+        final result = await JourneyChatDocumentAttach.promptAndUpload(
+          context,
+          session: session,
+          preselectedCaptureKind: captureKind,
+        );
+        if (!context.mounted || result == null) return;
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.confirmationLabel)),
+        );
+        return;
+      }
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

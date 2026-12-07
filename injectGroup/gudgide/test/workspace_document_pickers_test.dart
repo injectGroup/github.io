@@ -161,18 +161,22 @@ void main() {
     );
     expect(
       upload.contains('allowVideo: false'),
-      isTrue,
-      reason: 'Chat v1 must not offer Record video (Bad state dead-end)',
-    );
-    expect(
-      upload.contains('allowFiles: false'),
-      isTrue,
-      reason: 'Chat v1 is photos only — hide Choose a file',
-    );
-    expect(
-      upload.contains("choice == 'video'"),
       isFalse,
-      reason: 'Do not throw StateError after a video row the sheet no longer shows',
+      reason: 'All five capture kinds show everywhere',
+    );
+    expect(
+      File('lib/features/chat/chat_screen.dart')
+          .readAsStringSync()
+          .contains('JourneyChatDocumentAttach.promptAndUpload'),
+      isTrue,
+      reason: 'Chat paperclip saves into Documents vault',
+    );
+    expect(
+      File('lib/features/chat/chat_room_composer.dart')
+          .readAsStringSync()
+          .contains('JourneyChatDocumentAttach.promptAndUpload'),
+      isTrue,
+      reason: 'Thread/composer paperclip saves into Documents vault',
     );
 
     final chat = File('lib/features/chat/chat_screen.dart').readAsStringSync();

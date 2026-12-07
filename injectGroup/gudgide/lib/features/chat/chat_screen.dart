@@ -26,8 +26,8 @@ import 'package:gudgide/features/chat/member_report_sheet.dart';
 import 'package:gudgide/features/chat/message_caution_sheet.dart';
 import 'package:gudgide/features/chat/chat_thread_sheet.dart';
 import 'package:gudgide/features/chat/tag_search_sheet.dart';
-import 'package:gudgide/services/chat_media_upload.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
@@ -1430,15 +1430,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     setState(() => _attachBusy = true);
     try {
-      final item = await ChatMediaUpload().promptAndUpload(
-        context: context,
-        roomId: id,
+      // Why: paperclip saves into Workspace Documents (same vault as Documents
+      // UI) — Scan / photo / video / gallery / PDF, not chat-only Storage.
+      final result = await JourneyChatDocumentAttach.promptAndUpload(
+        context,
+        session: widget.session,
       );
       if (!mounted) return;
-      setState(() {
-        _attachBusy = false;
-        if (item != null) _pendingMedia = item;
-      });
+      setState(() => _attachBusy = false);
+      if (result == null) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.confirmationLabel)),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _attachBusy = false);
@@ -2410,7 +2413,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           roomId != null &&
                           !_attachBusy;
                       return IconButton(
-                        tooltip: _attachBusy ? 'Uploading…' : 'Attach photo',
+                        tooltip: _attachBusy
+                            ? 'Uploading…'
+                            : 'Attach to Documents',
                         onPressed: canAttach
                             ? () => unawaited(_attachChatMedia())
                             : null,

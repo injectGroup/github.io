@@ -168,13 +168,20 @@ class _ProfilePhotoCropperScreenState extends State<ProfilePhotoCropperScreen> {
 
   Future<void> _pickPhoto() async {
     try {
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowFiles: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !mounted) return;
       final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (kind == WorkspaceDocCaptureKind.video ||
+          kind == WorkspaceDocCaptureKind.files) {
+        // Cropper has no SessionState — member should attach from chat/Documents.
+        setState(
+          () => _error =
+              'Save video or PDF from chat attach or Workspace → Documents. '
+              'Use Scan, Take photo, or Gallery for your profile picture.',
+        );
+        return;
+      }
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

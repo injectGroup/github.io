@@ -6,6 +6,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/feedback_service.dart';
+import 'package:gudgide/features/journey/journey_chat_document_attach.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
@@ -88,13 +89,25 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     setState(() => _attachError = null);
     try {
       // Why: same Upload options sheet as chat/Documents — never bare Photos.
-      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
-        context,
-        allowVideo: false,
-        allowFiles: false,
-      );
+      final captureKind =
+          await WorkspaceDocumentPickers.promptCaptureKind(context);
       if (captureKind == null || !mounted) return;
       final kind = workspaceDocCaptureKindFromChoice(captureKind);
+      if (kind == WorkspaceDocCaptureKind.video ||
+          kind == WorkspaceDocCaptureKind.files) {
+        final result = await JourneyChatDocumentAttach.promptAndUpload(
+          context,
+          session: widget.session,
+          preselectedCaptureKind: captureKind,
+        );
+        if (!mounted) return;
+        if (result != null) {
+          TopNoticeMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(result.confirmationLabel)),
+          );
+        }
+        return;
+      }
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,
