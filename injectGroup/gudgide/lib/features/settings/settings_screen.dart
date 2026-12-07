@@ -462,6 +462,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         kind: _NotificationSoundKind.system,
                       ),
                     ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Calendar alarm sound'),
+                      subtitle: Text(
+                        GudgideNotificationSound.fromId(
+                          session.profile.alarmNotificationSoundId,
+                          fallback: GudgideNotificationSound.alarmDefault,
+                        ).label,
+                      ),
+                      trailing: const AppIcon(GudgideIcon.edit),
+                      onTap: () => _pickNotificationSound(
+                        kind: _NotificationSoundKind.alarm,
+                      ),
+                    ),
                     if (!kIsWeb)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -743,6 +757,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             session.profile.systemNotificationSoundId,
             fallback: GudgideNotificationSound.systemDefault,
           ),
+          alarmTone: GudgideNotificationSound.fromId(
+            session.profile.alarmNotificationSoundId,
+            fallback: GudgideNotificationSound.alarmDefault,
+          ),
           vibrationEnabled: enabled,
         ),
       );
@@ -763,22 +781,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required _NotificationSoundKind kind,
   }) async {
     final sounds = NotificationSoundService();
-    final currentId = kind == _NotificationSoundKind.message
-        ? session.profile.messageNotificationSoundId
-        : session.profile.systemNotificationSoundId;
+    final currentId = switch (kind) {
+      _NotificationSoundKind.message =>
+        session.profile.messageNotificationSoundId,
+      _NotificationSoundKind.system =>
+        session.profile.systemNotificationSoundId,
+      _NotificationSoundKind.alarm => session.profile.alarmNotificationSoundId,
+    };
     final current = GudgideNotificationSound.fromId(
       currentId,
-      fallback: kind == _NotificationSoundKind.message
-          ? GudgideNotificationSound.messageDefault
-          : GudgideNotificationSound.systemDefault,
+      fallback: switch (kind) {
+        _NotificationSoundKind.message =>
+          GudgideNotificationSound.messageDefault,
+        _NotificationSoundKind.system => GudgideNotificationSound.systemDefault,
+        _NotificationSoundKind.alarm => GudgideNotificationSound.alarmDefault,
+      },
     );
+    final selectable = kind == _NotificationSoundKind.alarm
+        ? GudgideNotificationSound.alarmSelectable
+        : GudgideNotificationSound.softSelectable;
     final picked = await OptionPickerScreen.open<GudgideNotificationSound>(
       context,
-      title: kind == _NotificationSoundKind.message
-          ? 'Chat message sound'
-          : 'System alert sound',
+      title: switch (kind) {
+        _NotificationSoundKind.message => 'Chat message sound',
+        _NotificationSoundKind.system => 'System alert sound',
+        _NotificationSoundKind.alarm => 'Calendar alarm sound',
+      },
       options: [
-        for (final tone in GudgideNotificationSound.softSelectable)
+        for (final tone in selectable)
           PickerOption(
             value: tone,
             label: '${tone.label} — ${tone.subtitle}',
@@ -792,10 +822,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     await sounds.play(picked, notificationsEnabled: true);
     final previous = currentId;
-    if (kind == _NotificationSoundKind.message) {
-      session.setMessageNotificationSoundId(picked.id);
-    } else {
-      session.setSystemNotificationSoundId(picked.id);
+    switch (kind) {
+      case _NotificationSoundKind.message:
+        session.setMessageNotificationSoundId(picked.id);
+      case _NotificationSoundKind.system:
+        session.setSystemNotificationSoundId(picked.id);
+      case _NotificationSoundKind.alarm:
+        session.setAlarmNotificationSoundId(picked.id);
     }
     try {
       await AuthService().persistNotificationPrefs(session);
@@ -809,15 +842,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             session.profile.systemNotificationSoundId,
             fallback: GudgideNotificationSound.systemDefault,
           ),
+          alarmTone: GudgideNotificationSound.fromId(
+            session.profile.alarmNotificationSoundId,
+            fallback: GudgideNotificationSound.alarmDefault,
+          ),
           vibrationEnabled: session.profile.notificationVibrationEnabled,
         ),
       );
     } catch (e) {
       debugPrint('settings_sound_save_failed: ${e.runtimeType}');
-      if (kind == _NotificationSoundKind.message) {
-        session.setMessageNotificationSoundId(previous);
-      } else {
-        session.setSystemNotificationSoundId(previous);
+      switch (kind) {
+        case _NotificationSoundKind.message:
+          session.setMessageNotificationSoundId(previous);
+        case _NotificationSoundKind.system:
+          session.setSystemNotificationSoundId(previous);
+        case _NotificationSoundKind.alarm:
+          session.setAlarmNotificationSoundId(previous);
       }
       if (mounted) {
         TopNoticeMessenger.of(context).showSnackBar(
@@ -1224,4 +1264,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-enum _NotificationSoundKind { message, system }
+enum _NotificationSoundKind { message, system, alarm }

@@ -1,9 +1,9 @@
 /// Built-in gudgide notification tones.
 ///
 /// Why: members pick message vs system tones in Settings; OS channels and
-/// in-app preview share the same soft ids (`tide` / `haze` / `ember`).
-/// Workspace calendar reminders use [alarmDefault] (`beacon`) — a louder,
-/// dual-tone alarm that is not offered for chat/system picks.
+/// in-app preview share the soft ids (`tide` / `haze` / `ember`). Workspace
+/// calendar reminders use a separate Settings pick (default [alarmDefault]
+/// `beacon`) so the loud alarm is findable without forcing it onto chat banners.
 enum GudgideNotificationSound {
   tide,
   haze,
@@ -24,10 +24,10 @@ enum GudgideNotificationSound {
         GudgideNotificationSound.haze => 'Gentle low tone — default for system',
         GudgideNotificationSound.ember => 'Warm mid chime',
         GudgideNotificationSound.beacon =>
-          'Loud dual-tone alarm — calendar reminders',
+          'Loud dual-tone alarm — default for calendar',
       };
 
-  /// Soft chat/system pickers only — Beacon is alarm-class, not a banner chime.
+  /// Soft chat/system pickers only — Beacon is offered under Calendar alarm.
   bool get isSoftTone => this != GudgideNotificationSound.beacon;
 
   /// Flutter asset path for in-app preview / foreground play.
@@ -41,13 +41,16 @@ enum GudgideNotificationSound {
   static const GudgideNotificationSound systemDefault =
       GudgideNotificationSound.haze;
 
-  /// Fixed Workspace calendar / deadline alarm (not member-selectable yet).
+  /// Default Workspace calendar / deadline alarm.
   static const GudgideNotificationSound alarmDefault =
       GudgideNotificationSound.beacon;
 
   /// Tones shown in Settings for message and system notification picks.
   static Iterable<GudgideNotificationSound> get softSelectable =>
       values.where((tone) => tone.isSoftTone);
+
+  /// Tones shown in Settings for calendar reminder alarms (includes Beacon).
+  static Iterable<GudgideNotificationSound> get alarmSelectable => values;
 
   static GudgideNotificationSound fromId(
     String? raw, {

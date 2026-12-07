@@ -121,6 +121,7 @@ class UserProfile {
     this.signInSecurityMethod = SignInSecurityMethod.none,
     this.messageNotificationSoundId = 'tide',
     this.systemNotificationSoundId = 'haze',
+    this.alarmNotificationSoundId = 'beacon',
     this.staffJobTitle = '',
     this.staffDepartment = '',
     this.staffDepartmentId = '',
@@ -214,6 +215,9 @@ class UserProfile {
 
   /// Built-in tone id for Journey / Workspace / inbox system alerts.
   String systemNotificationSoundId;
+
+  /// Built-in tone id for Workspace calendar reminder alarms (default `beacon`).
+  String alarmNotificationSoundId;
 
   /// When true (default), every member AI persona may act across in-app
   /// capabilities (Workspace, Profile fields, deep links). Off = advise +
@@ -518,6 +522,7 @@ class UserProfile {
     'notificationVibrationEnabled': notificationVibrationEnabled,
     'messageNotificationSoundId': messageNotificationSoundId,
     'systemNotificationSoundId': systemNotificationSoundId,
+    'alarmNotificationSoundId': alarmNotificationSoundId,
     'aiAppAgencyEnabled': aiAppAgencyEnabled,
     'emailLoginOtpEnabled': emailLoginOtpEnabled,
     'signInSecurityMethod': signInSecurityMethod.firestoreValue,
@@ -641,6 +646,11 @@ class UserProfile {
                   true
               ? (data['systemNotificationSoundId'] as String).trim()
               : 'haze',
+      alarmNotificationSoundId:
+          (data['alarmNotificationSoundId'] as String?)?.trim().isNotEmpty ==
+                  true
+              ? (data['alarmNotificationSoundId'] as String).trim()
+              : 'beacon',
       staffJobTitle: (data['staffJobTitle'] as String?) ?? '',
       staffDepartment: (data['staffDepartment'] as String?) ?? '',
       staffDepartmentId: (data['staffDepartmentId'] as String?) ?? '',
@@ -719,6 +729,7 @@ class UserProfile {
     SignInSecurityMethod? signInSecurityMethod,
     String? messageNotificationSoundId,
     String? systemNotificationSoundId,
+    String? alarmNotificationSoundId,
     String? staffJobTitle,
     String? staffDepartment,
     String? staffDepartmentId,
@@ -780,6 +791,8 @@ class UserProfile {
           messageNotificationSoundId ?? this.messageNotificationSoundId,
       systemNotificationSoundId:
           systemNotificationSoundId ?? this.systemNotificationSoundId,
+      alarmNotificationSoundId:
+          alarmNotificationSoundId ?? this.alarmNotificationSoundId,
       staffJobTitle: staffJobTitle ?? this.staffJobTitle,
       staffDepartment: staffDepartment ?? this.staffDepartment,
       staffDepartmentId: staffDepartmentId ?? this.staffDepartmentId,

@@ -62,6 +62,7 @@ class WorkspaceLocalNotifications {
     List<WorkspaceCalendarEvent> events, {
     required bool notificationsEnabled,
     String? systemSoundId,
+    String? alarmSoundId,
     bool vibrationEnabled = true,
   }) async {
     // Why: always (re)arm/clear the in-app watch — even when OS locals are off
@@ -75,6 +76,10 @@ class WorkspaceLocalNotifications {
       systemSoundId,
       fallback: GudgideNotificationSound.systemDefault,
     );
+    final alarmTone = GudgideNotificationSound.fromId(
+      alarmSoundId,
+      fallback: GudgideNotificationSound.alarmDefault,
+    );
     await ensureInitialized(
       systemTone: tone,
       vibrationEnabled: vibrationEnabled,
@@ -86,10 +91,11 @@ class WorkspaceLocalNotifications {
       for (var id = _deadlineIdStart; id <= _deadlineIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
-      // Why: recreate channel when the member changes system tone in Settings.
+      // Why: recreate channel when the member changes system/alarm tone in Settings.
       await _sounds.ensureChannels(
         messageTone: GudgideNotificationSound.messageDefault,
         systemTone: tone,
+        alarmTone: alarmTone,
         vibrationEnabled: vibrationEnabled,
       );
       final pending = events
@@ -122,8 +128,9 @@ class WorkspaceLocalNotifications {
           title: title,
           body: event.title,
           scheduledDate: when,
-          // Why: calendar reminders are alarm-class (Beacon, full-screen until swipe).
+          // Why: calendar reminders are alarm-class (full-screen until swipe).
           notificationDetails: _sounds.detailsForAlarm(
+            alarmTone,
             vibrationEnabled: vibrationEnabled,
           ),
           androidScheduleMode: scheduleMode,

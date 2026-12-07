@@ -398,6 +398,7 @@ class WorkspaceService {
       merged,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      alarmSoundId: session.profile.alarmNotificationSoundId,
       vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
   }
@@ -784,6 +785,7 @@ class WorkspaceService {
       existing,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      alarmSoundId: session.profile.alarmNotificationSoundId,
       vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
   }
@@ -1014,6 +1016,7 @@ class WorkspaceService {
       existing,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      alarmSoundId: session.profile.alarmNotificationSoundId,
       vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
     return event;
@@ -1095,6 +1098,7 @@ class WorkspaceService {
       monthEvents,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      alarmSoundId: session.profile.alarmNotificationSoundId,
       vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
     return next;
@@ -1113,6 +1117,7 @@ class WorkspaceService {
       monthEvents,
       notificationsEnabled: session.profile.notificationsEnabled,
       systemSoundId: session.profile.systemNotificationSoundId,
+      alarmSoundId: session.profile.alarmNotificationSoundId,
       vibrationEnabled: session.profile.notificationVibrationEnabled,
     );
   }

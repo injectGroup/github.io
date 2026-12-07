@@ -694,6 +694,11 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setAlarmNotificationSoundId(String soundId) {
+    profile.alarmNotificationSoundId = soundId.trim();
+    notifyListeners();
+  }
+
   /// Mark the shell coach tour done so it does not auto-start again.
   void markShellTourComplete() {
     if (profile.shellTourComplete) return;

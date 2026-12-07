@@ -271,8 +271,11 @@ class _AppShellState extends State<AppShell> {
     ReminderAlarmLaunch.presenting = true;
     try {
       final session = widget.session;
-      // Why: calendar full-screen ring uses Beacon, not soft system chimes.
-      final tone = GudgideNotificationSound.alarmDefault;
+      // Why: calendar full-screen ring uses the Settings alarm tone (default Beacon).
+      final tone = GudgideNotificationSound.fromId(
+        session.profile.alarmNotificationSoundId,
+        fallback: GudgideNotificationSound.alarmDefault,
+      );
       if (!mounted) return;
       await showGeneralDialog<void>(
         context: context,

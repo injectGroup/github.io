@@ -1025,6 +1025,7 @@ class AuthService implements AccountAuthClient {
         'notificationVibrationEnabled': profile.notificationVibrationEnabled,
         'messageNotificationSoundId': profile.messageNotificationSoundId,
         'systemNotificationSoundId': profile.systemNotificationSoundId,
+        'alarmNotificationSoundId': profile.alarmNotificationSoundId,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (e) {
@@ -1060,6 +1061,7 @@ class AuthService implements AccountAuthClient {
   static bool? _heldNotificationVibrationEnabled;
   static String? _heldMessageNotificationSoundId;
   static String? _heldSystemNotificationSoundId;
+  static String? _heldAlarmNotificationSoundId;
 
   static DateTime? _aiAppAgencyHoldUntil;
   static SessionState? _aiAppAgencyHoldSession;
@@ -1077,6 +1079,7 @@ class AuthService implements AccountAuthClient {
         session.profile.messageNotificationSoundId;
     _heldSystemNotificationSoundId =
         session.profile.systemNotificationSoundId;
+    _heldAlarmNotificationSoundId = session.profile.alarmNotificationSoundId;
   }
 
   void _clearNotificationPrefsHold() {
@@ -1087,6 +1090,7 @@ class AuthService implements AccountAuthClient {
     _heldNotificationVibrationEnabled = null;
     _heldMessageNotificationSoundId = null;
     _heldSystemNotificationSoundId = null;
+    _heldAlarmNotificationSoundId = null;
   }
 
   void _holdAiAppAgency(SessionState session) {
@@ -1135,6 +1139,8 @@ class AuthService implements AccountAuthClient {
           _heldMessageNotificationSoundId ?? loaded.messageNotificationSoundId,
       systemNotificationSoundId:
           _heldSystemNotificationSoundId ?? loaded.systemNotificationSoundId,
+      alarmNotificationSoundId:
+          _heldAlarmNotificationSoundId ?? loaded.alarmNotificationSoundId,
     );
   }
 

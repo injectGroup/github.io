@@ -36,6 +36,14 @@ void main() {
           GudgideNotificationSound.ember,
         },
       );
+      expect(
+        GudgideNotificationSound.alarmSelectable,
+        contains(GudgideNotificationSound.beacon),
+      );
+      expect(
+        GudgideNotificationSound.alarmSelectable.length,
+        GudgideNotificationSound.values.length,
+      );
     });
 
     test('fromId falls back when unknown', () {
