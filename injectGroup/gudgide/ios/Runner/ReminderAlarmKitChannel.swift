@@ -19,6 +19,14 @@ final class ReminderAlarmKitChannel {
 
   private var channel: FlutterMethodChannel?
 
+  /// Why: Open intent may stash after Flutter already handled resume — nudge
+  /// Dart to drain takePending without waiting for the next lifecycle event.
+  static func notifyFlutterOfPending() {
+    DispatchQueue.main.async {
+      sharedBind?.channel?.invokeMethod("pendingAlarm", arguments: nil)
+    }
+  }
+
   static func register(messenger: FlutterBinaryMessenger) {
     sharedBind?.detach()
     let instance = ReminderAlarmKitChannel()
@@ -456,20 +464,11 @@ private enum ReminderAlarmKitImpl {
     }
   }
 
-  /// Why: AlarmKit looks up named sounds when the app is not running — file
-  /// must be in the app bundle (not Flutter assets). Wakr/WWDC: use the
-  /// bundled WAV name. Avoid Library/Sounds copies that ToneLibrary rejected
-  /// as silent on some builds. Simulator stays on `.default`.
+  /// Why: AlarmKit `.named(...)` custom files often schedule "successfully"
+  /// but play silent / error-beep on iOS 26.x. System `.default` is audible
+  /// through Silent/Focus; ReminderAlarmScreen plays Beacon after Open.
   private static func resolveAlarmSound() -> AlertConfiguration.AlertSound {
-    #if targetEnvironment(simulator)
-    return .default
-    #else
-    if Bundle.main.url(forResource: "gg_beacon", withExtension: "wav") != nil {
-      return .named("gg_beacon.wav")
-    }
-    NSLog("gudgide AlarmKit: gg_beacon.wav missing from bundle; using default")
-    return .default
-    #endif
+    .default
   }
 
   private static func cancelRange(
@@ -610,15 +609,17 @@ struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 }
 
-/// Why: WWDC Open pattern — `openAppWhenRun` + stash only. Never stop here:
-/// AlarmKit silences on stop before the app gains control, so Open looked
-/// like a dead tap and the Island went quiet. Flutter `stopActive` runs once
-/// ReminderAlarmScreen is on screen.
+/// Why: stash-only Open — never stop here (that silences before handoff).
+/// `supportedModes` foreground+immediate replaces unreliable openAppWhenRun
+/// so the app is visible before perform; then notify Flutter to drain stash.
 @available(iOS 26.0, *)
 struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Open"
   static var description = IntentDescription("Open gudgide full-screen reminder alarm")
   static var openAppWhenRun: Bool { true }
+  static var supportedModes: IntentModes {
+    [.foreground(.immediate)]
+  }
 
   @Parameter(title: "alarmID")
   var alarmID: String
@@ -643,7 +644,7 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
     self.payload = ""
   }
 
-  func perform() throws -> some IntentResult {
+  func perform() async throws -> some IntentResult {
     let safeTitle = title.isEmpty ? "gudgide reminder" : title
     // Why: empty App Intent parameters still need a calendar alarm payload so
     // Flutter routes ReminderAlarmLaunch instead of a soft open.
@@ -655,6 +656,7 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
       body: body,
       payload: safePayload
     )
+    ReminderAlarmKitChannel.notifyFlutterOfPending()
     NSLog(
       "gudgide AlarmKit Open intent stashed alarmID=\(alarmID) (system keeps ringing)"
     )

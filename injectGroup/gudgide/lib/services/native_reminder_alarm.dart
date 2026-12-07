@@ -14,16 +14,30 @@ class NativeReminderAlarm {
 
   static const _channel = MethodChannel('gudgide/reminder_alarm');
 
+  bool _incomingBound = false;
+
   bool get isSupported {
     if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }
 
+  /// Native Open intent → `pendingAlarm` after stash (resume race).
+  void ensureIncomingBound() {
+    if (_incomingBound || !isSupported) return;
+    _incomingBound = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'pendingAlarm') {
+        await consumePendingLaunch();
+      }
+    });
+  }
+
   /// Prompts AlarmKit (iOS) / no-ops success on Android. Call on every calendar
   /// sync so consent is not skipped when notifications were already granted.
   Future<bool> ensureAuthorized() async {
     if (!isSupported) return false;
+    ensureIncomingBound();
     if (defaultTargetPlatform == TargetPlatform.android) return true;
     try {
       final ok = await _channel.invokeMethod<bool>('requestAuthorization');
@@ -128,6 +142,7 @@ class NativeReminderAlarm {
   /// Consumes a pending native alarm stash and routes it to the Flutter UI.
   Future<bool> consumePendingLaunch() async {
     if (!isSupported) return false;
+    ensureIncomingBound();
     try {
       final raw = await _channel.invokeMethod<dynamic>('takePending');
       if (raw is! Map) return false;

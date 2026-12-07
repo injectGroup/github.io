@@ -143,8 +143,12 @@ class DeviceOsNotifications with WidgetsBindingObserver {
         vibrationEnabled: vibrationEnabled,
       );
       _ready = true;
+      NativeReminderAlarm.instance.ensureIncomingBound();
       await _consumeLaunchDetails();
-      // Why: Android AlarmClock may have stashed a full-screen alarm payload.
+      // Why: Android AlarmClock / iOS AlarmKit Open may have stashed a payload.
+      await NativeReminderAlarm.instance.consumePendingLaunch();
+      // Why: Open intent can stash after first drain when foregrounding.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
       await NativeReminderAlarm.instance.consumePendingLaunch();
     } catch (e) {
       debugPrint('device_os_notifications_init: $e');
@@ -250,6 +254,9 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       // Why: always drain native stash AND catch-up. Island body taps often
       // open the app without Open intent; either/or left members on calendar.
       unawaited(() async {
+        await NativeReminderAlarm.instance.consumePendingLaunch();
+        // Why: Island Open may stash after lifecycle resume (foreground race).
+        await Future<void>.delayed(const Duration(milliseconds: 450));
         await NativeReminderAlarm.instance.consumePendingLaunch();
         ReminderAlarmWatch.instance.onAppResumed();
       }());
