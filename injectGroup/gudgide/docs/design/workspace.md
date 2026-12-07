@@ -140,7 +140,11 @@ Extend `verifiedRules/{id}` with optional:
 
 **Deterministic plot:** `dueAt = targetArrivalAt - leadTimeDays`. Vertex may explain; it must not invent cutoffs.
 
-Journey “sprint” = **active stage tasks** mirrored onto the calendar (no separate Sprint entity).
+Journey “sprint” on the calendar = **active stage tasks with a confirmed due**
+(`completedAt`, or a future explicit Journey `dueAt`) — never hash-invented
+placeholder dates. Pending stage work stays on Journey until the member
+schedules or completes it. Arrival **`ai_rule`** rows still plot when
+`targetArrivalAt` is set.
 
 Also on `journeys/{uid}`: `targetArrivalAt` (Timestamp) + existing `targetRelocationLabel`.
 

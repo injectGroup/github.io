@@ -98,16 +98,10 @@ async function rebuildWorkspaceCalendar(db, uid) {
     // push the member into "falling behind".
     if (t.kind === "advisorCheckpoint" && !ADVISORS_ENABLED) continue;
     const mapped = taskStatusToEvent(t.status);
-    let due = parseDate(t.completedAt) || parseDate(t.dueAt);
-    if (!due) {
-      const day = (Math.abs(hashCode(doc.id)) % 27) + 1;
-      due = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), day, 12)
-      );
-      if (due < now && mapped.status === "pending") {
-        due = new Date(now.getTime() + 3 * 86400000);
-      }
-    }
+    // Why: never invent hash-day dues — brand-new calendars looked pre-filled
+    // before the member confirmed a timeline. Plot only completedAt / dueAt.
+    const due = parseDate(t.completedAt) || parseDate(t.dueAt);
+    if (!due) continue;
     if (mapped.status === "pending" && due < now) {
       mapped.status = "missed";
       mapped.colorState = "missed";
@@ -311,14 +305,6 @@ async function rebuildWorkspaceCalendar(db, uid) {
     consistencyStreak,
     fallingBehind,
   };
-}
-
-function hashCode(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) {
-    h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
-  }
-  return h;
 }
 
 /** Collapse spacing/punctuation so "U K Study" matches "UK Study". */

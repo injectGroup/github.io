@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/features/workspace/journey_calendar_due.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_id_card_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_licence_models.dart';
 import 'package:gudgide/features/workspace/id_cards/digital_national_id_models.dart';
@@ -323,7 +324,10 @@ class WorkspaceService {
     });
   }
 
-  /// Ensure month doc exists; mirror active Journey stage tasks locally.
+  /// Ensure month doc exists; mirror only Journey tasks with a confirmed due.
+  ///
+  /// Why: hash-invented dues filled brand-new calendars before the member
+  /// confirmed any timeline. Pending stage tasks stay on Journey until then.
   Future<void> ensureMonthAndMirrorJourney(
     SessionState session, {
     DateTime? month,
@@ -349,42 +353,73 @@ class WorkspaceService {
     }
 
     final progress = session.journey;
-    final merged = List<WorkspaceCalendarEvent>.from(existing);
-    if (progress != null) {
-      final activeId = progress.activeStageId;
-      final stageTasks = progress.tasksForStage(activeId);
-      final now = DateTime.now().toUtc();
-      for (final task in stageTasks) {
-        final eventId = 'journey_${task.id}';
-        final idx = merged.indexWhere((e) => e.id == eventId);
-        final status = _statusFromTask(task.status);
-        final due = _defaultDueForTask(task, now, m);
-        final color = status == WorkspaceEventStatus.missed
-            ? 'missed'
-            : status == WorkspaceEventStatus.done
-                ? 'done'
-                : 'normal';
-        final prev = idx >= 0 ? merged[idx] : null;
-        // Why: keep member title/due/remind edits across mirror refresh;
-        // status/critical still track the Journey task.
-        final event = WorkspaceCalendarEvent(
-          id: eventId,
-          title: prev?.title.isNotEmpty == true ? prev!.title : task.def.title,
-          dueAt: prev?.dueAt ?? due,
-          source: WorkspaceEventSource.journey,
-          journeyTaskId: task.id,
-          status: status,
-          critical: task.def.kind == JourneyTaskKind.advisorCheckpoint ||
-              task.def.kind == JourneyTaskKind.submitFile,
-          colorState: color,
-          delayCause: prev?.delayCause,
-          remindAt: prev?.remindAt,
-        );
-        if (idx >= 0) {
-          merged[idx] = event;
-        } else if (due.year == m.year && due.month == m.month) {
-          merged.add(event);
-        }
+    final stageTasks = progress == null
+        ? const <JourneyTaskState>[]
+        : progress.tasksForStage(progress.activeStageId);
+    final byTaskId = <String, JourneyTaskState>{
+      for (final task in stageTasks) task.id: task,
+    };
+
+    // Drop synthetic journey mirrors; keep manuals, rules, and member reminders.
+    final merged = <WorkspaceCalendarEvent>[];
+    for (final event in existing) {
+      if (event.source != WorkspaceEventSource.journey) {
+        merged.add(event);
+        continue;
+      }
+      final taskId = event.journeyTaskId?.trim().isNotEmpty == true
+          ? event.journeyTaskId!.trim()
+          : event.id.startsWith('journey_')
+              ? event.id.substring('journey_'.length)
+              : '';
+      final task = byTaskId[taskId];
+      final confirmed = confirmedJourneyCalendarDue(
+        completedAt: task?.completedAt,
+      );
+      if (!keepJourneyCalendarEventOnMirror(
+        confirmedDue: confirmed,
+        remindAt: event.remindAt,
+      )) {
+        continue;
+      }
+      merged.add(event);
+    }
+
+    for (final task in stageTasks) {
+      final confirmed = confirmedJourneyCalendarDue(
+        completedAt: task.completedAt,
+      );
+      if (confirmed == null) continue;
+      if (confirmed.year != m.year || confirmed.month != m.month) continue;
+
+      final eventId = 'journey_${task.id}';
+      final idx = merged.indexWhere((e) => e.id == eventId);
+      final status = _statusFromTask(task.status);
+      final color = status == WorkspaceEventStatus.missed
+          ? 'missed'
+          : status == WorkspaceEventStatus.done
+              ? 'done'
+              : 'normal';
+      final prev = idx >= 0 ? merged[idx] : null;
+      // Why: keep member title/due/remind edits across mirror refresh;
+      // status/critical still track the Journey task.
+      final event = WorkspaceCalendarEvent(
+        id: eventId,
+        title: prev?.title.isNotEmpty == true ? prev!.title : task.def.title,
+        dueAt: prev?.dueAt ?? confirmed,
+        source: WorkspaceEventSource.journey,
+        journeyTaskId: task.id,
+        status: status,
+        critical: task.def.kind == JourneyTaskKind.advisorCheckpoint ||
+            task.def.kind == JourneyTaskKind.submitFile,
+        colorState: color,
+        delayCause: prev?.delayCause,
+        remindAt: prev?.remindAt,
+      );
+      if (idx >= 0) {
+        merged[idx] = event;
+      } else {
+        merged.add(event);
       }
     }
 
@@ -1185,22 +1220,6 @@ class WorkspaceService {
       default:
         return WorkspaceEventStatus.pending;
     }
-  }
-
-  DateTime _defaultDueForTask(
-    JourneyTaskState task,
-    DateTime now,
-    DateTime month,
-  ) {
-    if (task.completedAt != null) return task.completedAt!.toUtc();
-    // Spread active tasks across the visible month so the agenda is usable.
-    final day = (task.id.hashCode.abs() % 27) + 1;
-    final candidate = DateTime.utc(month.year, month.month, day, 12);
-    if (candidate.isBefore(now) &&
-        task.status != JourneyTaskStatus.verified) {
-      return now.add(const Duration(days: 3));
-    }
-    return candidate;
   }
 
   DateTime? _parseTs(dynamic value) {
