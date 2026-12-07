@@ -12,6 +12,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/services/device_os_notifications.dart';
 import 'package:gudgide/services/fcm_push_service.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/features/admin/admin_screen.dart';
 import 'package:gudgide/features/chat/chat_screen.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
@@ -278,6 +279,8 @@ class _AppShellState extends State<AppShell> {
     if (target == null) return;
     _consumingReminderAlarm = true;
     ReminderAlarmLaunch.presenting = true;
+    // Why: dismiss Dynamic Island / FSI as soon as the swipe UI owns the ring.
+    unawaited(NativeReminderAlarm.instance.stopActive());
     try {
       final session = widget.session;
       // Why: calendar full-screen ring uses the Settings alarm tone (default Beacon).

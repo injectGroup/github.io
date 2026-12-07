@@ -132,6 +132,7 @@ private struct GudgideReminderAlarmMetadata: AlarmMetadata {
 @available(iOS 26.0, *)
 private enum ReminderAlarmKitImpl {
   private static let mapKey = ReminderAlarmKitChannel.mapKey
+  private static let fireAtMapKey = "gudgide.alarmkit.slotFireAt"
 
   static func handle(
     _ call: FlutterMethodCall,
@@ -148,10 +149,96 @@ private enum ReminderAlarmKitImpl {
       await schedule(call: call, result: result)
     case "cancelRange":
       await cancelRange(call: call, result: result)
+    case "stopActive":
+      await stopActive(result: result)
     case "takePending":
-      result(ReminderAlarmKitChannel.takePendingStash())
+      // Why: Island tap must dismiss AlarmKit chrome as we hand off to Flutter.
+      let stash = ReminderAlarmKitChannel.takePendingStash()
+      await stopActiveAlarms()
+      result(stash)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Stops alerting AlarmKit alarms so Dynamic Island chrome dismisses when
+  /// the in-app full-screen ReminderAlarmScreen takes over.
+  private static func stopActive(result: @escaping FlutterResult) async {
+    await stopActiveAlarms()
+    result(true)
+  }
+
+  private static func stopActiveAlarms() async {
+    var dismissedUUIDs = Set<String>()
+    do {
+      for alarm in try AlarmManager.shared.alarms {
+        // Why: dismiss Island/lock chrome that is already ringing.
+        guard alarm.state == .alerting else { continue }
+        do {
+          try AlarmManager.shared.stop(id: alarm.id)
+        } catch {
+          // May already have been stopped by Open intent.
+        }
+        do {
+          try AlarmManager.shared.cancel(id: alarm.id)
+        } catch {
+          // Already gone.
+        }
+        dismissedUUIDs.insert(alarm.id.uuidString)
+      }
+    } catch {
+      NSLog("gudgide AlarmKit stopActive list failed: \(error.localizedDescription)")
+    }
+    // Why: in-app ReminderAlarmScreen can win before AlarmKit flips to
+    // .alerting — cancel only mapped slots whose fireAt is due/past.
+    cancelDueMappedSlots(into: &dismissedUUIDs)
+    removeMappings(uuids: dismissedUUIDs)
+  }
+
+  private static func cancelDueMappedSlots(into dismissed: inout Set<String>) {
+    let now = Date().timeIntervalSince1970
+    let map = mapping()
+    let atMap = fireAtMapping()
+    for (slotKey, uuidString) in map {
+      guard let fireAt = atMap[slotKey],
+            fireAt <= now + 2,
+            let uuid = UUID(uuidString: uuidString),
+            !dismissed.contains(uuidString)
+      else { continue }
+      do {
+        try AlarmManager.shared.stop(id: uuid)
+      } catch {
+        // Not alerting yet.
+      }
+      do {
+        try AlarmManager.shared.cancel(id: uuid)
+      } catch {
+        // Already gone.
+      }
+      dismissed.insert(uuidString)
+      if let slotId = Int(slotKey) {
+        UserDefaults.standard.removeObject(
+          forKey: "\(ReminderAlarmKitChannel.pendingKey)_slot_\(slotId)"
+        )
+      }
+    }
+  }
+
+  private static func removeMappings(uuids: Set<String>) {
+    guard !uuids.isEmpty else { return }
+    var map = mapping()
+    var atMap = fireAtMapping()
+    let keys = map.filter { uuids.contains($0.value) }.map(\.key)
+    for key in keys {
+      map.removeValue(forKey: key)
+      atMap.removeValue(forKey: key)
+    }
+    if map.isEmpty {
+      UserDefaults.standard.removeObject(forKey: mapKey)
+      UserDefaults.standard.removeObject(forKey: fireAtMapKey)
+    } else {
+      UserDefaults.standard.set(map, forKey: mapKey)
+      UserDefaults.standard.set(atMap, forKey: fireAtMapKey)
     }
   }
 
@@ -311,7 +398,14 @@ private enum ReminderAlarmKitImpl {
 
     do {
       _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
-      storeMapping(slotId: slotId, uuid: id.uuidString, payload: payload, title: label, body: body ?? "")
+      storeMapping(
+        slotId: slotId,
+        uuid: id.uuidString,
+        fireAt: date.timeIntervalSince1970,
+        payload: payload,
+        title: label,
+        body: body ?? ""
+      )
       NSLog("gudgide AlarmKit scheduled slot=\(slotId) uuid=\(id.uuidString) at=\(date)")
       result(true)
     } catch {
@@ -325,7 +419,14 @@ private enum ReminderAlarmKitImpl {
       )
       do {
         _ = try await AlarmManager.shared.schedule(id: id, configuration: fallback)
-        storeMapping(slotId: slotId, uuid: id.uuidString, payload: payload, title: label, body: body ?? "")
+        storeMapping(
+          slotId: slotId,
+          uuid: id.uuidString,
+          fireAt: date.timeIntervalSince1970,
+          payload: payload,
+          title: label,
+          body: body ?? ""
+        )
         result(true)
       } catch {
         NSLog("gudgide AlarmKit schedule error: \(error.localizedDescription)")
@@ -428,9 +529,14 @@ private enum ReminderAlarmKitImpl {
     (UserDefaults.standard.dictionary(forKey: mapKey) as? [String: String]) ?? [:]
   }
 
+  private static func fireAtMapping() -> [String: Double] {
+    (UserDefaults.standard.dictionary(forKey: fireAtMapKey) as? [String: Double]) ?? [:]
+  }
+
   private static func storeMapping(
     slotId: Int,
     uuid: String,
+    fireAt: Double,
     payload: String,
     title: String,
     body: String
@@ -438,6 +544,9 @@ private enum ReminderAlarmKitImpl {
     var map = mapping()
     map["\(slotId)"] = uuid
     UserDefaults.standard.set(map, forKey: mapKey)
+    var atMap = fireAtMapping()
+    atMap["\(slotId)"] = fireAt
+    UserDefaults.standard.set(atMap, forKey: fireAtMapKey)
     // Why: when the alarm alerts and the member opens the app, catch-up can
     // reconstruct the Flutter ReminderAlarmLaunch payload.
     UserDefaults.standard.set(
@@ -455,6 +564,9 @@ private enum ReminderAlarmKitImpl {
     var map = mapping()
     map.removeValue(forKey: "\(slotId)")
     UserDefaults.standard.set(map, forKey: mapKey)
+    var atMap = fireAtMapping()
+    atMap.removeValue(forKey: "\(slotId)")
+    UserDefaults.standard.set(atMap, forKey: fireAtMapKey)
     UserDefaults.standard.removeObject(
       forKey: "\(ReminderAlarmKitChannel.pendingKey)_slot_\(slotId)"
     )
@@ -539,8 +651,18 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
       body: body,
       payload: payload
     )
+    // Why: Island Open must dismiss AlarmKit chrome immediately; Flutter then
+    // owns ReminderAlarmScreen. Prefer stop; cancel if already stopped.
     if let uuid = UUID(uuidString: alarmID) {
-      try AlarmManager.shared.stop(id: uuid)
+      do {
+        try AlarmManager.shared.stop(id: uuid)
+      } catch {
+        do {
+          try AlarmManager.shared.cancel(id: uuid)
+        } catch {
+          // Already dismissed.
+        }
+      }
     }
     return .result()
   }

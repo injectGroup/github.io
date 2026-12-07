@@ -35,4 +35,11 @@ void main() {
     final state = await NativeReminderAlarm.instance.authorizationState();
     expect(state, isNotEmpty);
   });
+
+  test('stopActive soft-fails when channel is unbound', () async {
+    await expectLater(
+      NativeReminderAlarm.instance.stopActive(),
+      completes,
+    );
+  });
 }

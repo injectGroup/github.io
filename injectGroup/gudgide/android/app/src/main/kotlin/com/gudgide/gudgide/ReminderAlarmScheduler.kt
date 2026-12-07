@@ -1,6 +1,7 @@
 package com.gudgide.gudgide
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -61,6 +62,21 @@ object ReminderAlarmScheduler {
             cancel(context, id)
         }
     }
+
+    /**
+     * Clears FSI / alarm notifications once the in-app swipe UI owns the ring.
+     * Why: unlocked heads-up must not stay beside ReminderAlarmScreen.
+     */
+    fun dismissActiveChrome(context: Context, fromId: Int = 1, toId: Int = 40) {
+        val app = context.applicationContext
+        val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        for (id in fromId..toId) {
+            nm.cancel(NOTIFICATION_BASE + id)
+        }
+    }
+
+    // Keep in sync with ReminderAlarmReceiver.NOTIFICATION_BASE.
+    private const val NOTIFICATION_BASE = 940000
 
     fun storePending(
         context: Context,

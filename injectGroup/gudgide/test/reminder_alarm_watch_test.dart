@@ -4,6 +4,8 @@ import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   tearDown(() {
     ReminderAlarmWatch.instance.clear();
     ReminderAlarmLaunch.pending.value = null;

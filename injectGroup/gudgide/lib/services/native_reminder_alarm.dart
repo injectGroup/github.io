@@ -72,6 +72,23 @@ class NativeReminderAlarm {
     }
   }
 
+  /// Dismisses OS AlarmKit / FSI chrome when the in-app full-screen alarm owns
+  /// the session (Island should not keep alerting beside ReminderAlarmScreen).
+  Future<void> stopActive() async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod<void>('stopActive');
+    } on MissingPluginException {
+      return;
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED_VERSION') return;
+      debugPrint('native_reminder_alarm_stop_active: ${e.code} ${e.message}');
+    } catch (e) {
+      // Why: pure unit tests may fire ReminderAlarmWatch before a binding exists.
+      debugPrint('native_reminder_alarm_stop_active: $e');
+    }
+  }
+
   /// Returns `true` when the OS accepted the native alarm schedule.
   Future<bool> schedule({
     required int id,

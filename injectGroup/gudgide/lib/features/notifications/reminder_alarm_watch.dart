@@ -5,6 +5,7 @@ import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 
 /// In-process Workspace reminder alarm timer + resume catch-up.
 ///
@@ -149,7 +150,7 @@ class ReminderAlarmWatch {
       title: match.target.title ?? target.title,
       body: match.target.body ?? target.body,
     );
-    ReminderAlarmLaunch.request(alarmTarget);
+    _requestInAppAlarm(alarmTarget);
     return true;
   }
 
@@ -172,7 +173,7 @@ class ReminderAlarmWatch {
     if (due == null) return false;
     _slots = _slots.where((s) => s.key != due!.key).toList(growable: false);
     try {
-      ReminderAlarmLaunch.request(due.target);
+      _requestInAppAlarm(due.target);
       return true;
     } catch (e) {
       debugPrint('reminder_alarm_watch_overdue_failed: ${e.runtimeType}');
@@ -288,11 +289,17 @@ class ReminderAlarmWatch {
     }
     _slots = _slots.where((s) => s.key != slot.key).toList(growable: false);
     try {
-      ReminderAlarmLaunch.request(slot.target);
+      _requestInAppAlarm(slot.target);
     } catch (e) {
       debugPrint('reminder_alarm_watch_fire_failed: ${e.runtimeType}');
     }
     _armNext(clock: DateTime.now().toUtc());
+  }
+
+  /// In-app full-screen owns the session — dismiss Island / FSI chrome first.
+  void _requestInAppAlarm(NotificationOpenTarget target) {
+    unawaited(NativeReminderAlarm.instance.stopActive());
+    ReminderAlarmLaunch.request(target);
   }
 }
 

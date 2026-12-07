@@ -76,7 +76,13 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "takePending" -> {
+                    // Why: FSI notification must clear as Flutter takes the swipe UI.
+                    ReminderAlarmScheduler.dismissActiveChrome(this)
                     result.success(ReminderAlarmScheduler.takePending(this))
+                }
+                "stopActive" -> {
+                    ReminderAlarmScheduler.dismissActiveChrome(this)
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }
