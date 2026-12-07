@@ -60,7 +60,7 @@ class InlineNoticeBanner extends StatelessWidget {
 
   final InlineNotice notice;
 
-  /// When null, the banner stays put (no X) — used for standing gate notices.
+  /// When null, the banner stays put (no Close control).
   final VoidCallback? onClose;
 
   @override
@@ -80,14 +80,26 @@ class InlineNoticeBanner extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(12, 10, onClose == null ? 12 : 4, 10),
+        // Why: status glyphs on the left competed with Close and added no
+        // action — kind is already clear from the banner colours. Keep only
+        // the loading spinner so in-progress notices still show motion.
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: _InlineNoticeLeading(kind: notice.kind, colors: colors),
-            ),
-            const SizedBox(width: 10),
+            if (notice.kind == InlineNoticeKind.loading) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: colors.outline,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: Text(
                 notice.message,
@@ -200,39 +212,4 @@ SnackBar inlineNoticeSnackBarFromScheme(
             onPressed: action.onPressed,
           ),
   );
-}
-
-class _InlineNoticeLeading extends StatelessWidget {
-  const _InlineNoticeLeading({required this.kind, required this.colors});
-
-  final InlineNoticeKind kind;
-  final InlineNoticeColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    switch (kind) {
-      case InlineNoticeKind.success:
-        return AppIcon(
-          GudgideIcon.verified,
-          filled: true,
-          size: 22,
-          color: colors.outline,
-        );
-      case InlineNoticeKind.error:
-        // Why: gg_error is an X-in-circle; next to Close it looks like a second
-        // dismiss control. Warning keeps the red tokens without the double-X.
-        return AppIcon(GudgideIcon.warning, size: 22, color: colors.outline);
-      case InlineNoticeKind.info:
-        return AppIcon(GudgideIcon.info, size: 22, color: colors.outline);
-      case InlineNoticeKind.loading:
-        return SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.4,
-            color: colors.outline,
-          ),
-        );
-    }
-  }
 }
