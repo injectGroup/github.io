@@ -141,6 +141,58 @@ void main() {
     });
   });
 
+  group('actionableChatUnreadTotal', () {
+    test('Free excludes Plus-locked lounge unread from shell/OS totals', () {
+      expect(
+        actionableChatUnreadTotal(
+          byRoom: const {
+            'uk_general': 3,
+            'pai_member1': 1,
+          },
+          isPlus: false,
+          corridor: 'UK',
+        ),
+        1,
+      );
+    });
+
+    test('Plus counts lounge + private AI', () {
+      expect(
+        actionableChatUnreadTotal(
+          byRoom: const {
+            'uk_general': 2,
+            'pai_member1': 1,
+          },
+          isPlus: true,
+          corridor: 'UK',
+        ),
+        3,
+      );
+    });
+
+    test('primaryActionableUnreadRoomId skips locked Free rooms', () {
+      expect(
+        primaryActionableUnreadRoomId(
+          byRoom: const {
+            'uk_general': 5,
+            'pai_member1': 1,
+          },
+          isPlus: false,
+          corridor: 'UK',
+        ),
+        'pai_member1',
+      );
+      expect(
+        primaryActionableUnreadRoomId(
+          byRoom: const {'uk_general': 5},
+          isPlus: false,
+          corridor: 'UK',
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('chatUnreadBaselineGate', () {
     test('shouldBaselineWatermarks requires reads ready and full room set', () {
       expect(

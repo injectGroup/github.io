@@ -71,6 +71,68 @@ String formatChatUnreadLabel(int count) {
   return '$count';
 }
 
+/// Unread that should drive Chat nav + app-icon / OS badge totals.
+///
+/// Why: Free keeps Plus-locked Lounge/Journey tiles in the picker as teasers,
+/// but those rooms cannot be opened — counting them left a permanent `1` on
+/// Chat and the launcher even when the inbox was empty
+/// ([docs/design/chat-unread-and-refresh.md](docs/design/chat-unread-and-refresh.md)).
+@visibleForTesting
+int actionableChatUnreadTotal({
+  required Map<String, int> byRoom,
+  required bool isPlus,
+  String corridor = 'UK',
+}) {
+  var total = 0;
+  for (final entry in byRoom.entries) {
+    final count = entry.value;
+    if (count <= 0) continue;
+    final roomId = entry.key;
+    if (isPrivateAiRoomId(roomId)) {
+      total += count;
+      continue;
+    }
+    final room = chatRoomById(roomId, corridor: corridor);
+    if (room == null) {
+      // Why: unknown ids still count — better a brief badge than a missed cue.
+      total += count;
+      continue;
+    }
+    if (!canOpenCommunityTranscript(room: room, isPlus: isPlus)) continue;
+    total += count;
+  }
+  if (total > 99) return 99;
+  return total;
+}
+
+/// Highest-unread openable room (stable tie-break by id). Null when none.
+@visibleForTesting
+String? primaryActionableUnreadRoomId({
+  required Map<String, int> byRoom,
+  required bool isPlus,
+  String corridor = 'UK',
+}) {
+  String? bestId;
+  var bestCount = 0;
+  for (final entry in byRoom.entries) {
+    final count = entry.value;
+    if (count <= 0) continue;
+    final roomId = entry.key;
+    if (!isPrivateAiRoomId(roomId)) {
+      final room = chatRoomById(roomId, corridor: corridor);
+      if (room == null) continue;
+      if (!canOpenCommunityTranscript(room: room, isPlus: isPlus)) continue;
+    }
+    if (bestId == null ||
+        count > bestCount ||
+        (count == bestCount && roomId.compareTo(bestId) < 0)) {
+      bestId = roomId;
+      bestCount = count;
+    }
+  }
+  return bestId;
+}
+
 /// Whether first-run watermark baseline may write `chatReadState` rows.
 ///
 /// Why: room activity can arrive before read watermarks; baselining too early

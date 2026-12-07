@@ -73,6 +73,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
   bool _launchDetailsConsumed = false;
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
   int _lastBadge = -1;
+  int _cachedBadgeTotal = 0;
+  bool _cachedNotificationsEnabled = true;
   final Set<int> _postedInboxOsIds = <int>{};
 
   /// When non-null, overrides [isBackgrounded] (OS smoke harness / tests only).
@@ -227,7 +229,25 @@ class DeviceOsNotifications with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasBackgrounded = isBackgrounded;
     _lifecycle = state;
+    // Why: shade rows posted while away must not stick after the member
+    // returns — icon badge still reflects unread via [syncBadge].
+    if (wasBackgrounded && !isBackgrounded) {
+      unawaited(_clearShadeOnForeground());
+    }
+  }
+
+  Future<void> _clearShadeOnForeground() async {
+    if (kIsWeb || !_ready) return;
+    if (!_cachedNotificationsEnabled) {
+      await clearChatAndInboxOsAlerts();
+      await syncBadge(0);
+      return;
+    }
+    await clearChatOsAlert();
+    await clearInboxOsAlerts();
+    await syncBadge(_cachedBadgeTotal);
   }
 
   /// Posts or refreshes the single chat unread OS row; cancels when count is 0.
@@ -245,6 +265,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     bool onChatTab = false,
     NotificationOpenTarget? openTarget,
   }) async {
+    _cachedBadgeTotal = badgeTotal < 0 ? 0 : badgeTotal;
+    _cachedNotificationsEnabled = notificationsEnabled;
     if (kIsWeb || !notificationsEnabled) {
       await clearChatOsAlert();
       await syncBadge(0);
@@ -271,9 +293,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       return;
     }
 
-    // Why: focused window → badge only. Quiet on-Chat refreshes used to keep
-    // a presentList row that lingered in NC after the member already heard it.
+    // Why: focused window → badge only. Cancel any shade row posted while
+    // away so NC does not keep a sticky chat alert after the member returns.
     if (!isBackgrounded) {
+      await clearChatOsAlert();
       await syncBadge(badgeTotal);
       return;
     }
@@ -313,6 +336,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     String? personPhotoUrl,
     NotificationOpenTarget? openTarget,
   }) async {
+    _cachedBadgeTotal = badgeTotal < 0 ? 0 : badgeTotal;
+    _cachedNotificationsEnabled = notificationsEnabled;
     if (kIsWeb || !notificationsEnabled) {
       await clearInboxOsAlerts();
       await syncBadge(0);
@@ -339,7 +364,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       return;
     }
 
+    // Why: focused window → gold strip + icon badge only; drop shade rows so
+    // a backgrounded inbox banner cannot stick after the member is back.
     if (!isBackgrounded) {
+      await clearInboxOsAlerts();
       await syncBadge(badgeTotal);
       return;
     }
@@ -440,6 +468,8 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     final chat = chatUnread < 0 ? 0 : chatUnread;
     final inbox = inboxUnread < 0 ? 0 : inboxUnread;
     final total = chat + inbox;
+    _cachedBadgeTotal = total;
+    _cachedNotificationsEnabled = notificationsEnabled;
     if (!notificationsEnabled) {
       await clearChatAndInboxOsAlerts();
       await syncBadge(0);

@@ -123,22 +123,6 @@ class _AppShellState extends State<AppShell> {
     return _inboxUnreadStream ??= _notificationService.watchUnreadCount();
   }
 
-  /// Room with the most unread activity (stable tie-break by id).
-  String? _primaryUnreadRoomId(Map<String, int> byRoom) {
-    String? bestId;
-    var bestCount = 0;
-    for (final entry in byRoom.entries) {
-      if (entry.value <= 0) continue;
-      if (bestId == null ||
-          entry.value > bestCount ||
-          (entry.value == bestCount && entry.key.compareTo(bestId) < 0)) {
-        bestId = entry.key;
-        bestCount = entry.value;
-      }
-    }
-    return bestId;
-  }
-
   /// Session-only: every cold start before onboarding shows the AI launch.
   bool _aiLaunchSeen = false;
 
@@ -615,14 +599,19 @@ class _AppShellState extends State<AppShell> {
                   // Why: while Chat is open, unread lives on the room dropdown
                   // — the nav badge is only for "you're elsewhere".
                   final byRoom = snap.data ?? const <String, int>{};
-                  // Why: sum per-room message deltas so the nav badge counts
-                  // down by each message read (not just by room count).
-                  var messagesUnread = 0;
-                  for (final count in byRoom.values) {
-                    messagesUnread += count;
-                  }
-                  if (messagesUnread > 99) messagesUnread = 99;
-                  final unreadRoomId = _primaryUnreadRoomId(byRoom);
+                  // Why: shell + OS badge only count rooms the member can open.
+                  // Free teaser unread on Plus-locked tiles stays in the picker
+                  // — counting it here stuck Chat + app icon at 1 forever.
+                  final messagesUnread = actionableChatUnreadTotal(
+                    byRoom: byRoom,
+                    isPlus: chatPlus,
+                    corridor: corridorCode(session.corridor),
+                  );
+                  final unreadRoomId = primaryActionableUnreadRoomId(
+                    byRoom: byRoom,
+                    isPlus: chatPlus,
+                    corridor: corridorCode(session.corridor),
+                  );
                   final previous = _lastChatUnread;
                   final firstChatReady = !_chatUnreadReady;
                   _chatUnreadReady = true;
