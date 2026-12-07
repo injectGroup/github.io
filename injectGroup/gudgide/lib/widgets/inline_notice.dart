@@ -219,7 +219,9 @@ class _InlineNoticeLeading extends StatelessWidget {
           color: colors.outline,
         );
       case InlineNoticeKind.error:
-        return AppIcon(GudgideIcon.error, size: 22, color: colors.outline);
+        // Why: gg_error is an X-in-circle; next to Close it looks like a second
+        // dismiss control. Warning keeps the red tokens without the double-X.
+        return AppIcon(GudgideIcon.warning, size: 22, color: colors.outline);
       case InlineNoticeKind.info:
         return AppIcon(GudgideIcon.info, size: 22, color: colors.outline);
       case InlineNoticeKind.loading:
