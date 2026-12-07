@@ -192,34 +192,28 @@ class _DestinationSheet extends StatelessWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                child: Text(
-                  'Pick a checklist category first, or add another document '
-                  'with your own name — then you will upload.',
-                  style: GudGideChromeText.description(context),
-                ),
+              Text(
+                'Pick a checklist category first, or add another document '
+                'with your own name — then you will upload.',
+                style: GudGideChromeText.description(context),
               ),
               if (suggested != null) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(8, 4, 8, 8),
-                  child: _SheetSectionTitle('Suggested for this step'),
-                ),
+                const SizedBox(height: 16),
+                const _SheetSectionTitle('Suggested for this step'),
+                const SizedBox(height: 8),
                 _CatalogTile(
                   item: suggested!,
                   suggested: true,
                   onTap: () => Navigator.pop(context, suggested),
                 ),
-                const SizedBox(height: 12),
               ],
               for (final section in _sectionOrder) ...[
                 if (bySection[section]!.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                    child: _SheetSectionTitle(section.label),
-                  ),
+                  const SizedBox(height: 12),
+                  _SheetSectionTitle(section.label),
+                  const SizedBox(height: 8),
                   for (final item in bySection[section]!)
                     _CatalogTile(
                       item: item,
@@ -284,36 +278,35 @@ class _CatalogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: AppIcon(
-        GudgideIcon.document,
-        size: 22,
-        color: suggested ? scheme.primary : null,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _AttachOptionCard(
+        icon: GudgideIcon.document,
+        title: item.title,
+        subtitle: item.hint,
+        onTap: onTap,
+        trailing: suggested
+            ? Builder(
+                builder: (context) {
+                  final scheme = Theme.of(context).colorScheme;
+                  return Chip(
+                    label: const Text('Suggested'),
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: scheme.primaryContainer,
+                    labelStyle: TextStyle(color: scheme.onPrimaryContainer),
+                  );
+                },
+              )
+            : null,
       ),
-      title: Text(item.title),
-      subtitle: Text(
-        item.hint,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: suggested
-          ? Chip(
-              label: const Text('Suggested'),
-              visualDensity: VisualDensity.compact,
-              backgroundColor: scheme.primaryContainer,
-              labelStyle: TextStyle(color: scheme.onPrimaryContainer),
-            )
-          : null,
-      onTap: onTap,
     );
   }
 }
 
 /// Sectioned capture-mode row for the Upload document sheet.
 ///
-/// Why: flat ListTiles reused the camera glyph and bled together on cream;
-/// bordered tiles + distinct icons make Scan / Photo / Video / Gallery scannable.
+/// Why: flat ListTiles bled together on cream; each option must be its own
+/// bordered card (icon well + title + subtitle + chevron).
 class _CaptureKindTile extends StatelessWidget {
   const _CaptureKindTile({
     required this.icon,
@@ -329,12 +322,44 @@ class _CaptureKindTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _AttachOptionCard(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      onTap: onTap,
+    );
+  }
+}
+
+/// Shared attach-option card chrome (destination rows + capture kinds).
+///
+/// Matches the Documents Upload design: cream sheet, white rounded card,
+/// peach icon well, bold title, muted subtitle, trailing chevron.
+class _AttachOptionCard extends StatelessWidget {
+  const _AttachOptionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final GudgideIcon icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Material(
       color: scheme.surfaceContainerLowest,
+      elevation: 0,
+      shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
@@ -376,11 +401,17 @@ class _CaptureKindTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: GudGideChromeText.description(context),
                     ),
                   ],
                 ),
               ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
               const SizedBox(width: 4),
               AppIcon(
                 GudgideIcon.chevronRight,

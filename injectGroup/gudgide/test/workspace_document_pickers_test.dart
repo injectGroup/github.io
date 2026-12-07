@@ -69,6 +69,16 @@ void main() {
       reason: 'Capture kinds must be sectioned tiles, not a flat ListTile stack',
     );
     expect(
+      source.contains('class _AttachOptionCard'),
+      isTrue,
+      reason: 'Destination + capture rows share one bordered card chrome',
+    );
+    expect(
+      RegExp(r'return ListTile\(').hasMatch(source),
+      isFalse,
+      reason: 'Attach option rows must be cards, not bare ListTiles',
+    );
+    expect(
       source.contains('GudgideIcon.layers'),
       isTrue,
       reason: 'Scan uses layers (multi-page), not the camera glyph',
