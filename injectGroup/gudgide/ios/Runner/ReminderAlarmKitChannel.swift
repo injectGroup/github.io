@@ -93,12 +93,12 @@ final class ReminderAlarmKitChannel {
       }
     }
     // Why: tapping Island body (not Open) opens the app without running
-    // secondaryIntent — recover the latest scheduled slot so Flutter can
-    // still present ReminderAlarmScreen instead of only Workspace calendar.
+    // secondaryIntent — recover the newest due slot so Flutter can still
+    // present ReminderAlarmScreen instead of only Workspace calendar.
     return takeLatestSlotStash()
   }
 
-  private static func stringMap(from raw: [String: Any]) -> [String: String]? {
+  fileprivate static func stringMap(from raw: [String: Any]) -> [String: String]? {
     var out: [String: String] = [:]
     if let title = raw["title"] as? String, !title.isEmpty { out["title"] = title }
     if let body = raw["body"] as? String, !body.isEmpty { out["body"] = body }
@@ -111,13 +111,26 @@ final class ReminderAlarmKitChannel {
   private static func takeLatestSlotStash() -> [String: String]? {
     let defaults = UserDefaults.standard
     let prefix = "\(pendingKey)_slot_"
+    let fireAtMap =
+      (defaults.dictionary(forKey: "gudgide.alarmkit.slotFireAt") as? [String: Double])
+      ?? [:]
     let keys = defaults.dictionaryRepresentation().keys
       .filter { $0.hasPrefix(prefix) }
-      .sorted()
-    guard let key = keys.last,
-          let raw = defaults.dictionary(forKey: key)
+    // Why: alphabetical `_slot_1`/`_slot_10` order is wrong — pick the most
+    // recently due (or soonest) slot by fireAt, then fall back to any stash.
+    let now = Date().timeIntervalSince1970
+    let ranked = keys.compactMap { key -> (key: String, score: Double)? in
+      let slot = String(key.dropFirst(prefix.count))
+      let fireAt = fireAtMap[slot] ?? 0
+      // Prefer due/alerting slots (fireAt <= now+2), then newest fireAt.
+      let dueBoost = fireAt <= now + 2 ? 1_000_000_000.0 : 0
+      return (key, dueBoost + fireAt)
+    }
+    .sorted { $0.score > $1.score }
+    guard let best = ranked.first,
+          let raw = defaults.dictionary(forKey: best.key)
     else { return nil }
-    defaults.removeObject(forKey: key)
+    defaults.removeObject(forKey: best.key)
     return stringMap(from: raw)
   }
 }
@@ -382,7 +395,9 @@ private enum ReminderAlarmKitImpl {
     let stopIntent = StopGudgideReminderAlarmIntent(alarmID: id.uuidString)
 
     let sound = resolveAlarmSound()
-    let configuration = AlarmManager.AlarmConfiguration(
+    // Why: use the `.alarm` factory (WWDC / docs) — traditional fixed alert,
+    // not a countdown/timer configuration that expects Live Activity chrome.
+    let configuration = AlarmManager.AlarmConfiguration.alarm(
       schedule: .fixed(date),
       attributes: attributes,
       stopIntent: stopIntent,
@@ -400,15 +415,17 @@ private enum ReminderAlarmKitImpl {
         title: label,
         body: body ?? ""
       )
-      NSLog("gudgide AlarmKit scheduled slot=\(slotId) uuid=\(id.uuidString) at=\(date)")
+      NSLog(
+        "gudgide AlarmKit scheduled slot=\(slotId) uuid=\(id.uuidString) at=\(date)"
+      )
       result(true)
     } catch {
-      // Why: if App Intent wiring fails on a given OS build, still schedule a
-      // plain alert-only alarm so lock-screen takeover works.
-      NSLog("gudgide AlarmKit schedule with intents failed: \(error.localizedDescription); retrying with Open intent + default sound")
-      // Why: keep secondaryIntent so Island Open still works; dropping it
-      // made taps appear to do nothing.
-      let fallback = AlarmManager.AlarmConfiguration(
+      // Why: if App Intent + named sound fails, keep Open intent and retry
+      // with system default so Island Open still works.
+      NSLog(
+        "gudgide AlarmKit schedule failed: \(error.localizedDescription); retrying Open + default sound"
+      )
+      let fallback = AlarmManager.AlarmConfiguration.alarm(
         schedule: .fixed(date),
         attributes: attributes,
         stopIntent: stopIntent,
@@ -439,12 +456,20 @@ private enum ReminderAlarmKitImpl {
     }
   }
 
-  /// Why: prefer AlarmKit `.default` so Island always rings. Custom
-  /// `.named("….wav")` has failed silent on some OS builds (ToneLibrary
-  /// rejects the file → alerting with no audio). Beacon can return later
-  /// once named-without-extension is verified on device.
+  /// Why: AlarmKit looks up named sounds when the app is not running — file
+  /// must be in the app bundle (not Flutter assets). Wakr/WWDC: use the
+  /// bundled WAV name. Avoid Library/Sounds copies that ToneLibrary rejected
+  /// as silent on some builds. Simulator stays on `.default`.
   private static func resolveAlarmSound() -> AlertConfiguration.AlertSound {
+    #if targetEnvironment(simulator)
     return .default
+    #else
+    if Bundle.main.url(forResource: "gg_beacon", withExtension: "wav") != nil {
+      return .named("gg_beacon.wav")
+    }
+    NSLog("gudgide AlarmKit: gg_beacon.wav missing from bundle; using default")
+    return .default
+    #endif
   }
 
   private static func cancelRange(
@@ -585,17 +610,15 @@ struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 }
 
-/// Why: `supportedModes: .foreground(.immediate)` replaces deprecated
-/// `openAppWhenRun` so the Open/arrow control brings gudgide forward and
-/// Flutter can present ReminderAlarmScreen from the stashed payload.
+/// Why: WWDC Open pattern — `openAppWhenRun` + stash only. Never stop here:
+/// AlarmKit silences on stop before the app gains control, so Open looked
+/// like a dead tap and the Island went quiet. Flutter `stopActive` runs once
+/// ReminderAlarmScreen is on screen.
 @available(iOS 26.0, *)
 struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Open"
   static var description = IntentDescription("Open gudgide full-screen reminder alarm")
-  // Why: both signals — some OS builds honour supportedModes, others still
-  // need openAppWhenRun for Island Open to foreground Flutter.
   static var openAppWhenRun: Bool { true }
-  static var supportedModes: IntentModes { .foreground(.immediate) }
 
   @Parameter(title: "alarmID")
   var alarmID: String
@@ -621,18 +644,6 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 
   func perform() throws -> some IntentResult {
-    // Why: `.custom` secondary leaves the alarm alerting until we stop it.
-    // Never `try` stop uncaught — a thrown Intent aborts foreground open and
-    // members see Island tap do nothing.
-    if let uuid = UUID(uuidString: alarmID) {
-      do {
-        try AlarmManager.shared.stop(id: uuid)
-      } catch {
-        NSLog(
-          "gudgide AlarmKit Open stop failed: \(error.localizedDescription)"
-        )
-      }
-    }
     let safeTitle = title.isEmpty ? "gudgide reminder" : title
     // Why: empty App Intent parameters still need a calendar alarm payload so
     // Flutter routes ReminderAlarmLaunch instead of a soft open.
@@ -643,6 +654,9 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
       title: safeTitle,
       body: body,
       payload: safePayload
+    )
+    NSLog(
+      "gudgide AlarmKit Open intent stashed alarmID=\(alarmID) (system keeps ringing)"
     )
     return .result()
   }
