@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Prefer painting bullets instead of Flutter [TextField.obscureText] on phones.
 ///
-/// Why: `obscureText: true` asks the OS for a password InputType. On many
-/// iOS/Android keyboards that layout only offers letters and numbers — the
-/// symbols pane is missing or empty — so members cannot type `#`, `@`, `!`.
-/// Web keeps platform obscure so password managers still see `type=password`.
+/// Why: `obscureText: true` asks the OS for a password InputType (and on Flutter
+/// web, `type=password`). On many iOS/Android keyboards — native apps and mobile
+/// browsers — that layout only offers letters and numbers; the symbols pane is
+/// missing or empty, so members cannot type `#`, `@`, `!`. Desktop web keeps
+/// platform obscure so password managers still see `type=password`.
 bool preferSoftPasswordObscure() {
-  if (kIsWeb) return false;
+  // Why: on Flutter web, [defaultTargetPlatform] follows the browser UA
+  // (iPhone Safari → iOS, Android Chrome → android). Do not special-case
+  // `kIsWeb` to false — that left mobile web on a symbols-poor password keyboard.
   return defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.android;
 }

@@ -278,8 +278,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? _pendingClarifyValue;
   final Set<String> _selectedNationalities = {};
   final Set<String> _selectedTravelPassports = {};
-  // Why: ObscuringTextController can soft-mask on iOS/Android so the OS never
-  // gets a password InputType that hides the symbols pane.
+  // Why: ObscuringTextController can soft-mask on phones (native + mobile web)
+  // so the OS never gets a password InputType that hides the symbols pane.
   final _composer = ObscuringTextController();
   final _composerFocus = FocusNode(debugLabel: 'onboardingComposer');
   LocationFix? _locationFix;
@@ -3743,10 +3743,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 Expanded(
                                   child: Builder(
                                     builder: (context) {
-                                    // Why: soft-obscure on iOS/Android so the
-                                    // OS never gets a password InputType that
-                                    // hides #+=. Web keeps platform obscure
-                                    // for password managers.
+                                    // Why: soft-obscure on phones (native +
+                                    // mobile web) so the OS never gets a
+                                    // password InputType / type=password that
+                                    // hides #+=. Desktop web keeps platform
+                                    // obscure for password managers.
                                     final wantMask = _isSecretStage &&
                                         !_chatMode &&
                                         !_showSecret;

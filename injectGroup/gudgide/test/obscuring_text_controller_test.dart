@@ -8,8 +8,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  test('preferSoftPasswordObscure is true on iOS and Android, false on desktop',
-      () {
+  test('preferSoftPasswordObscure is true on phone OS, false on desktop', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     expect(preferSoftPasswordObscure(), isTrue);
 
@@ -17,6 +16,9 @@ void main() {
     expect(preferSoftPasswordObscure(), isTrue);
 
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    expect(preferSoftPasswordObscure(), isFalse);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     expect(preferSoftPasswordObscure(), isFalse);
   });
 

@@ -12,6 +12,7 @@ import 'package:gudgide/services/sign_in_security_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/app_tall_sheet.dart';
+import 'package:gudgide/widgets/obscuring_text_controller.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -845,7 +846,7 @@ class _PasswordConfirmSheet extends StatefulWidget {
 }
 
 class _PasswordConfirmSheetState extends State<_PasswordConfirmSheet> {
-  late final TextEditingController _controller = TextEditingController();
+  late final ObscuringTextController _controller = ObscuringTextController();
 
   @override
   void dispose() {
@@ -856,6 +857,9 @@ class _PasswordConfirmSheetState extends State<_PasswordConfirmSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Why: soft-obscure on phones so the symbols pane stays available.
+    final soft = preferSoftPasswordObscure();
+    _controller.applySoftObscure(soft);
     return _SecuritySheetScaffold(
       title: 'Confirm password',
       subtitle: 'Required to change sign-in security',
@@ -870,7 +874,7 @@ class _PasswordConfirmSheetState extends State<_PasswordConfirmSheet> {
           TextField(
             controller: _controller,
             autofocus: true,
-            obscureText: true,
+            obscureText: !soft,
             autocorrect: false,
             enableSuggestions: false,
             keyboardType: TextInputType.text,
