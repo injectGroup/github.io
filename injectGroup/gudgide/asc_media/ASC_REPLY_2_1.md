@@ -13,14 +13,16 @@ Thank you for the feedback. gudgide 1.0.0 (71) is complete and ready for custome
 
 The attached recording was captured on a physical iPhone running the latest iOS. It starts at cold launch and shows:
 
-1. Launch → onboarding (18+, optional location; if VPN/Private Relay is flagged, **Continue for App Store review**)
-2. Account registration (email + one-time code) and first sign-in
+1. Launch → demo sign-in (if VPN/Private Relay is flagged, **Continue for App Store review**)
+2. Sign in with the provided demo account (email + password below) — please exercise the flows; do not skip testing
 3. Typical flow: Chat (Private AI + Community Lounge after identity), Journey Stage 1, Discover, Workspace
 4. User-generated content: Community Lounge message → **Report** sheet (reasons + note) → **Block this member**; AI reply → **Report this reply**
 5. Paid feature: Profile / Plan → **Upgrade** to gudgide Plus (Sandbox Apple ID) → cooling-off acknowledgement → App Store purchase sheet; Restore purchases / Manage subscription on Plan
-6. Account deletion: Settings → **Delete account** (30-day cooling-off)
+6. Account deletion: Settings → **Delete account** (30-day cooling-off) — cancel afterward if you want to keep the demo account
 
-No separate demo account is required — reviewers create their own email + code account in the app.
+**Demo account (sign-in required):**  
+Username: `abdul@abdul.today`  
+Password: `#Password12345`
 
 ## 2. Purpose and target audience
 
@@ -34,9 +36,9 @@ Operator: Recapture Me Ltd (UK). RECAPTURE LTD (Nigeria) supports Nigeria custom
 
 ## 3. How to set up and access main features
 
-1. Install build 1.0.0 (71) and open the app.
-2. Complete onboarding. Confirm 18+. Location is optional (corridor / Discover Near Me). If a VPN or iCloud Private Relay warning appears, tap **Continue for App Store review** (members are asked to turn VPN off; reviewers are not blocked).
-3. Create an account with email; enter the verification code we email. No passwordless demo login is required.
+1. Install the attached build and open the app.
+2. If a VPN or iCloud Private Relay warning appears, tap **Continue for App Store review** (members are asked to turn VPN off; reviewers are not blocked).
+3. **Sign in with the demo account (required — please test):** Username `abdul@abdul.today` / Password `#Password12345` (email → password). Onboarding for this account is already complete.
 4. **Private AI:** open Chat → Private AI; on first use reply **I agree** (or decline). Toggle later in Settings → AI guide.
 5. **Community Lounge / report-block:** Profile → UK details or NG details → enter any test phone, address, ID number (e.g. `ASC-REVIEW-0001`), and any photo. We do **not** check government databases. When identity shows **100%**, open Chat → Community Lounge. On a peer message use Report / Block; on AI replies use Report this reply.
 6. **Journey / Discover / Workspace:** use the main tabs. Free includes Journey Stage 1, Discover, starter AI credits, and Private AI. Lounge/Journey rooms stay visible for activity; opening/posting in Lounge and Journey rooms requires Plus.
@@ -94,7 +96,7 @@ gudgide 1.0 — App Review notes
 
 PURPOSE: AI companion + community for adults (18+) on the Nigeria↔UK diaspora corridor. General information about published rules + Journey, Discover, Workspace, moderated chat. Not personalised immigration advice; Discover links to official OISC/IAA register.
 
-ACCESS: No demo account. Create email + OTP in-app. If VPN/Private Relay flagged → tap "Continue for App Store review".
+ACCESS (sign-in required — please test with this account): Username abdul@abdul.today / Password #Password12345. Open app → email → password. If VPN/Private Relay flagged → tap "Continue for App Store review".
 
 UGC / 1.2: Profile → UK/NG details → any test phone, address, ID (e.g. ASC-REVIEW-0001) + any photo (no government DB check). Identity 100% unlocks Community Lounge. Report + Block on peer messages; Report this reply on AI. Community Rules in-app.
 

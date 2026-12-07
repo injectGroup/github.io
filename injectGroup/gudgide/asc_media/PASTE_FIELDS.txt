@@ -52,7 +52,12 @@ Lifestyle
 Education
 
 === APP REVIEW NOTES ===
-Demo sign-in: create a fresh email/password account in-app, or use a Firebase Auth test user on project gudgide. Location permission is required for corridor routing (Nigeria/UK). Core flows: Onboarding → Chat → Journey → Discover → Profile. Advisor/HITL features require elevated identity as documented in-app. Contact: team@gudgide.com
+DEMO ACCOUNT (sign-in required — please test with this account; do not skip): Username abdul@abdul.today / Password #Password12345. Open app → email → password. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo. Core flows: Chat → Journey → Discover → Workspace → Profile/Plan. Plus IAP: com.gudgide.gudgide.plus.monthly (Sandbox). Contact: team@gudgide.com · +442080405010
+
+=== APP REVIEW DEMO ACCOUNT ===
+Sign-in required: YES
+Username: abdul@abdul.today
+Password: #Password12345
 
 -------------------------------
 

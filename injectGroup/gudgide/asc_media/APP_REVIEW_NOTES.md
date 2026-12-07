@@ -12,9 +12,12 @@ gudgide is a community and AI guide for people moving between Nigeria and the UK
 **Purchases:** gudgide Plus is an **auto-renewable App Store subscription** (`com.gudgide.gudgide.plus.monthly`). Free members keep Private AI chat, Journey Stage 1, Discover, and starter AI credits (community Lounge/Journey rooms stay visible for activity but open/post behind Plus). Plus adds Journey Stages 2–7, Community Lounge + Journey chat rooms, and the monthly AI allowance. Use a Sandbox Apple ID to buy Plus in review.
 
 ## How to review
-1. Open the app and create an account in the app (email, then the code we email you). No other sign-in is needed.
-2. **VPN / Private Relay:** If sign-up warns about a VPN or proxy (common on iCloud Private Relay), tap **Continue for App Store review**. Members are asked to turn VPN off; reviewers are not blocked.
-3. **Unlock Community Lounge (Guideline 1.2):** After account creation, open **Profile → UK details or NG details**. Complete phone, address, any test ID number (e.g. `ASC-REVIEW-0001`), and any photo — we do **not** check government databases. When identity shows **100%**, open **Chat** → Community Lounge.
+1. **Sign in with the demo account (required — please test; do not skip):**  
+   **Username:** `abdul@abdul.today`  
+   **Password:** `#Password12345`  
+   Open the app → enter the email → enter the password. Onboarding for this account is already complete.
+2. **VPN / Private Relay:** If a VPN or proxy warning appears (common on iCloud Private Relay), tap **Continue for App Store review**. Members are asked to turn VPN off; reviewers are not blocked.
+3. **Unlock Community Lounge (Guideline 1.2):** Open **Profile → UK details or NG details**. Complete phone, address, any test ID number (e.g. `ASC-REVIEW-0001`), and any photo — we do **not** check government databases. When identity shows **100%**, open **Chat** → Community Lounge.
 4. Community chat: on another member's message, tap **Report** (or press and hold). The sheet has reasons, a note, and **Block this member**. AI replies have **Report this reply**.
 5. AI guide: ask any question. Before the first answer, reply **"I agree"** (or **"I don't agree"** to keep the guide silent). Settings → **AI guide** toggles this.
 6. **Plan / IAP:** Profile or nav → **Plan**. Free is default (Plus is not gifted). Tap **Upgrade** → in the confirmation sheet, tick the cooling-off acknowledgement → **Continue to App Store** for Plus (Sandbox Apple ID). **Privacy Policy**, **Terms of Use**, **Restore purchases**, and **Manage subscription** (after purchase) are on the Plan screen. Product id: `com.gudgide.gudgide.plus.monthly`.
@@ -59,7 +62,7 @@ Record on a **physical iPhone**, **latest iOS**, TestFlight or installed **1.0.0
 | --- | --- | --- |
 | A | Cold launch → splash/home | Begin recording *before* opening the app |
 | B | Onboarding gates | 18+; optional location; if VPN/Private Relay → **Continue for App Store review** |
-| C | Account registration | Email → verification code → signed in |
+| C | Demo sign-in | Email `abdul@abdul.today` → password `#Password12345` → signed in |
 | D | Private AI | Ask a simple question; consent **I agree**; show a reply |
 | E | Identity → Lounge | Profile → UK/NG details → test phone/address/`ASC-REVIEW-0001`/any photo → identity 100% |
 | F | UGC report + block | Community Lounge → peer message → Report (reason + note) → **Block this member** |
@@ -76,7 +79,7 @@ Adults 18+ on the Nigeria↔UK corridor. Solves fragmented relocation guidance w
 
 ## 3) Access instructions (summary)
 
-No demo account. Email + OTP. VPN review bypass button. Identity 100% for Lounge. Plan → Sandbox Plus. Delete via Settings.
+Demo account required. Username `abdul@abdul.today` / Password `#Password12345`. VPN review bypass button. Identity 100% for Lounge. Plan → Sandbox Plus. Delete via Settings.
 
 ## 4) External services (summary)
 
@@ -103,7 +106,7 @@ gudgide 1.0 — App Review notes
 
 PURPOSE: AI companion + community for adults (18+) on the Nigeria↔UK diaspora corridor. General information about published rules + Journey, Discover, Workspace, moderated chat. Not personalised immigration advice; Discover links to official OISC/IAA register.
 
-ACCESS: No demo account. Create email + OTP in-app. If VPN/Private Relay flagged → tap "Continue for App Store review".
+ACCESS (sign-in required — please test with this account): Username abdul@abdul.today / Password #Password12345. Open app → email → password. If VPN/Private Relay flagged → tap "Continue for App Store review".
 
 UGC / 1.2: Profile → UK/NG details → any test phone, address, ID (e.g. ASC-REVIEW-0001) + any photo (no government DB check). Identity 100% unlocks Community Lounge. Report + Block on peer messages; Report this reply on AI. Community Rules in-app.
 

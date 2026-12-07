@@ -86,17 +86,19 @@ Done when: Content Rights is no longer blank / “Required”.
 
 1. Left sidebar → **Distribution** (or **iOS App**) → open version **1.0** (or your current version page).
 2. Scroll to **App Review Information**.
-3. **Sign-in required:** leave **unchecked** (reviewers create their own account).
-4. Contact should already be: name + `team@gudgide.com`.
-5. In **Notes**, **replace** the old text with this entire block (copy all of it):
+3. **Sign-in required:** **check** this box (demo account is provided).
+4. **User name:** `abdul@abdul.today`  
+   **Password:** `#Password12345`
+5. Contact should already be: name + `team@gudgide.com`.
+6. In **Notes**, **replace** the old text with this entire block (copy all of it):
 
 ```
-No demo account needed: create an account with email + code. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default (Plus is not gifted); Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly — Sandbox Apple ID, Upgrade → tick cooling-off in the sheet → Continue to App Store; Privacy Policy, Terms of Use, Restore purchases, and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.
+DEMO ACCOUNT (sign-in required — please test with this account; do not skip): Username abdul@abdul.today / Password #Password12345. Open app → email → password. If VPN/Private Relay is flagged, tap Continue for App Store review. Unlock Community Lounge (report/block): Profile → UK/NG details → test phone, address, any ID number (e.g. ASC-REVIEW-0001) + any photo (no government DB check). AI guide asks permission before replies. Plan: Free by default (Plus is not gifted); Plus is auto-renewable IAP com.gudgide.gudgide.plus.monthly — Sandbox Apple ID, Upgrade → tick cooling-off in the sheet → Continue to App Store; Privacy Policy, Terms of Use, Restore purchases, and Manage subscription are on Plan. Discover Near Me + OISC after identity 100%. Human paid advisers are not in this build.
 ```
 
-6. Click **Save**.
+7. Click **Save**.
 
-Done when: Notes field contains “Plus is not gifted” (that phrase means you pasted the new version).
+Done when: Sign-in required is checked, the demo username/password fields are filled, and Notes contain `abdul@abdul.today`.
 
 ---
 
@@ -132,6 +134,8 @@ These are separate from the forms above:
 - [x] Age Rating declaration filled *(ASC API — glance in UI before Submit)*  
 - [x] Content Rights = uses third-party content with rights *(ASC API)*  
 - [x] Review Notes include “Plus is not gifted” *(ASC API)*  
+- [x] Demo account required + `abdul@abdul.today` / `#Password12345` *(ASC API)*  
+
 - [ ] Phone `+442080405010` — call/text it once so you know Apple can reach you  
 - [ ] New build on TestFlight + Sandbox purchase smoke (before Submit)  
  

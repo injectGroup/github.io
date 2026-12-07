@@ -153,5 +153,6 @@ If Apple asks for an Apple ID during purchase and your normal ID fails, create o
 
 ## Review notes
 
+Demo account (sign-in required): Username `abdul@abdul.today` / Password `#Password12345`.
 Sandbox Apple ID on Plan → Upgrade → cooling-off checkbox in the confirmation sheet → Continue to App Store. Restore purchases available.
 See also `APP_REVIEW_NOTES.md`.

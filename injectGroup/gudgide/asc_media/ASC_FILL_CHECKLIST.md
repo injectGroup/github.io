@@ -59,8 +59,9 @@ From `listing_copy.json` (keywords trimmed to ≤100 chars):
 
 ## App Review — updated via ASC API 2026-12-05
 - [x] Contact: Abdulkadir Mohammed / `team@gudgide.com` / phone `+442080405010` (confirm this rings)
-- [x] Demo account required: **false** (reviewers create their own account)
-- [x] Notes: updated `listing_copy.json` text including **Plus is not gifted**
+- [x] Demo account required: **true**
+- [x] Demo username: `abdul@abdul.today` / password: `#Password12345`
+- [x] Notes: updated `listing_copy.json` text including demo credentials + **Plus is not gifted**
 - VPN / Private Relay: onboarding offers **Continue for App Store review** after a hard lock
 - UGC (guideline 1.2): identity 100% unlocks Lounge; test ID + any photo; Report / Block
 - AI consent (guideline 5.1.2(i)): AI guide asks permission before Vertex AI

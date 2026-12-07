@@ -3,7 +3,7 @@
 **Already done by agent (2026-12-05):**
 - Build **1.0.0 (71)** uploaded · VALID · attached to the iOS version  
 - Free price schedule set · worldwide availability set  
-- Categories, privacy URL, age rating answers, content rights, review notes  
+- Categories, privacy URL, age rating answers, content rights, review notes + demo account (`abdul@abdul.today`)  
 
 **Blocked until you finish 3 ASC forms in Chrome** (API cannot publish these):
 
