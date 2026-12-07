@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'package:gudgide/core/iap_products.dart';
 import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/plus_plan_benefits.dart';
 import 'package:gudgide/core/session_state.dart';
+import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/services/ai_usage_service.dart';
@@ -46,11 +49,12 @@ class _PlanScreenState extends State<PlanScreen> {
 
   late final Stream<Map<String, dynamic>?> _usage =
       AiUsageService().watchUsage();
-  final IapService _iap = IapService();
+  final IapService _iap = IapService.instance;
   final AuthService _auth = AuthService();
   final InlineNoticeManager _notices = InlineNoticeManager.instance;
 
   bool _busy = false;
+  Timer? _sheetWatchdog;
 
   SessionState get session => widget.session;
 
@@ -61,13 +65,18 @@ class _PlanScreenState extends State<PlanScreen> {
   void initState() {
     super.initState();
     if (_iosStore) {
+      _iap.addPurchaseListener(_onPurchaseUpdate);
       // Why: product price / lastError land after an async StoreKit query —
       // rebuild so Upgrade shows the store price or the failure notice.
-      _iap.init(onPurchaseUpdate: _onPurchaseUpdate).then((_) {
+      _iap.bootstrap().then((_) async {
+        if (!mounted) return;
+        if (!_iap.canPurchasePlus) {
+          await _iap.refreshProducts();
+        }
         if (!mounted) return;
         setState(() {});
         final err = _iap.lastError;
-        if (_iap.plusMonthly == null && err != null && err.isNotEmpty) {
+        if (!_iap.canPurchasePlus && err != null && err.isNotEmpty) {
           _notices.error(_upgradeSlot, err);
         }
       });
@@ -76,13 +85,15 @@ class _PlanScreenState extends State<PlanScreen> {
 
   @override
   void dispose() {
+    _sheetWatchdog?.cancel();
     _notices.clear(_upgradeSlot);
     _notices.clear(_restoreSlot);
-    _iap.dispose();
+    _iap.removePurchaseListener(_onPurchaseUpdate);
     super.dispose();
   }
 
   Future<void> _onPurchaseUpdate(PurchaseDetails details) async {
+    _sheetWatchdog?.cancel();
     if (details.status == PurchaseStatus.pending) {
       if (!mounted) return;
       setState(() => _busy = true);
@@ -132,6 +143,23 @@ class _PlanScreenState extends State<PlanScreen> {
   /// after Upgrade — not as a gate on the Plan list before the member decides.
   Future<void> _openUpgradeConfirm() async {
     if (!_iosStore || _busy) return;
+    // Why: never open cooling-off if StoreKit has no product — that path can
+    // never show the Apple sheet and felt like a broken Upgrade.
+    if (!_iap.canPurchasePlus) {
+      _notices.loading(_upgradeSlot, 'Loading Plus from the App Store…');
+      await _iap.refreshProducts();
+      if (!mounted) return;
+      setState(() {});
+      if (!_iap.canPurchasePlus) {
+        _notices.error(
+          _upgradeSlot,
+          _iap.lastError ??
+              'Plus is not available from the App Store on this device yet.',
+        );
+        return;
+      }
+      _notices.clear(_upgradeSlot);
+    }
     final priceLabel = _iap.plusPriceLabel ??
         (session.paymentRegion == 'UK' ? '£7.99/mo' : 'price via App Store');
     final confirmed = await showModalBottomSheet<bool>(
@@ -152,11 +180,43 @@ class _PlanScreenState extends State<PlanScreen> {
     _notices.loading(_upgradeSlot, 'Opening the App Store…');
     final started = await _iap.buyPlusMonthly();
     if (!started && mounted) {
+      _sheetWatchdog?.cancel();
       setState(() => _busy = false);
       _notices.error(
         _upgradeSlot,
         _iap.lastError ??
             'Could not start the purchase. Try Restore purchases.',
+      );
+      return;
+    }
+    // Why: buyNonConsumable=true only means the request was queued — if the
+    // system sheet never appears (unfinished txn), clear the spinner.
+    _sheetWatchdog?.cancel();
+    _sheetWatchdog = Timer(const Duration(seconds: 45), () {
+      if (!mounted || !_busy) return;
+      setState(() => _busy = false);
+      _notices.error(
+        _upgradeSlot,
+        'The App Store purchase sheet did not appear. Force-quit gudgide, '
+        'reopen, tap Restore purchases, then try Upgrade again.',
+      );
+    });
+  }
+
+  Future<void> _retryLoadPlus() async {
+    if (!_iosStore || _busy) return;
+    setState(() => _busy = true);
+    _notices.loading(_upgradeSlot, 'Loading Plus from the App Store…');
+    await _iap.refreshProducts();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (_iap.canPurchasePlus) {
+      _notices.clear(_upgradeSlot);
+      await _openUpgradeConfirm();
+    } else {
+      _notices.error(
+        _upgradeSlot,
+        _iap.lastError ?? 'Plus is still unavailable from the App Store.',
       );
     }
   }
@@ -251,8 +311,8 @@ class _PlanScreenState extends State<PlanScreen> {
                             ? const SizedBox.shrink(
                                 key: ValueKey('free-hidden'),
                               )
-                            : _goldCurrentButton(
-                                key: const ValueKey('free-current'),
+                            : _activePlanButton(
+                                key: const ValueKey('free-active'),
                               ),
                       ),
                     ),
@@ -269,26 +329,29 @@ class _PlanScreenState extends State<PlanScreen> {
                       trailing: _PlanActionSwap(
                         duration: animDuration,
                         child: isPlus
-                            ? _goldCurrentButton(
-                                key: const ValueKey('plus-current'),
+                            ? _activePlanButton(
+                                key: const ValueKey('plus-active'),
                               )
                             : _iosStore
-                                // Why: only Current is the gold filled CTA
-                                // (active). Inactive plan actions stay outline.
-                                ? OutlinedButton(
+                                // Why: Active stays green; Upgrade is the gold
+                                // outlined CTA for the plan you can switch to.
+                                ? _goldUpgradeButton(
                                     key: const ValueKey('plus-upgrade'),
-                                    onPressed:
-                                        _busy ? null : _openUpgradeConfirm,
-                                    child: Text(
-                                      storePrice == null
-                                          ? 'Upgrade'
-                                          : 'Upgrade · $storePrice',
-                                    ),
+                                    label: !_iap.canPurchasePlus
+                                        ? 'Retry'
+                                        : (storePrice == null
+                                            ? 'Upgrade'
+                                            : 'Upgrade · $storePrice'),
+                                    onPressed: _busy
+                                        ? null
+                                        : (_iap.canPurchasePlus
+                                            ? _openUpgradeConfirm
+                                            : _retryLoadPlus),
                                   )
-                                : const OutlinedButton(
-                                    key: ValueKey('plus-ios-only'),
+                                : _goldUpgradeButton(
+                                    key: const ValueKey('plus-ios-only'),
+                                    label: 'iOS App Store',
                                     onPressed: null,
-                                    child: Text('iOS App Store'),
                                   ),
                       ),
                     ),
@@ -439,20 +502,33 @@ class _PlanScreenState extends State<PlanScreen> {
     );
   }
 
-  static Widget _goldCurrentButton({required Key key}) {
-    return Builder(
-      builder: (context) {
-        final scheme = Theme.of(context).colorScheme;
-        return FilledButton(
-          key: key,
-          style: FilledButton.styleFrom(
-            disabledBackgroundColor: scheme.primary,
-            disabledForegroundColor: scheme.onPrimary,
-          ),
-          onPressed: null,
-          child: const Text('Current'),
-        );
-      },
+  /// Current plan badge — green “Active” (not gold).
+  static Widget _activePlanButton({required Key key}) {
+    return FilledButton(
+      key: key,
+      style: FilledButton.styleFrom(
+        disabledBackgroundColor: GudGideColors.success,
+        disabledForegroundColor: Colors.white,
+      ),
+      onPressed: null,
+      child: const Text('Active'),
+    );
+  }
+
+  /// Non-current plan CTA — gold outline (brand primary), not white.
+  static Widget _goldUpgradeButton({
+    required Key key,
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    return OutlinedButton(
+      key: key,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: GudGideColors.goldBright,
+        side: const BorderSide(color: GudGideColors.goldBright, width: 1.5),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }

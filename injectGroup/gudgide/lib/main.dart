@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -11,6 +13,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/firebase_options.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/fcm_push_service.dart';
+import 'package:gudgide/services/iap_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/services/vpn_risk_client.dart';
@@ -20,6 +23,9 @@ import 'package:ios_liquid_glass/ios_liquid_glass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Why: prefer SK1 before first InAppPurchase.instance so unfinished SK2
+  // transactions cannot swallow the Plus purchase sheet.
+  await IapService.preferStoreKit1BeforeRegister();
   var firebaseReady = false;
   try {
     await Firebase.initializeApp(
@@ -38,6 +44,9 @@ Future<void> main() async {
     // Why: allow local UI work if Firebase SDK init fails (rules/network); log for ops.
     debugPrint('Firebase init failed: $e\n$st');
   }
+  // Why: Apple requires purchaseStream subscription as early as possible so
+  // unfinished Plus txns are drained before Plan → Upgrade.
+  unawaited(IapService.instance.bootstrap());
   runApp(GudGideApp(firebaseReady: firebaseReady));
 }
 

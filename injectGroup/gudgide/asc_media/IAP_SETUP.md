@@ -24,6 +24,21 @@ Apple requires the **first** subscription to be submitted **with an app version*
 - Cancelled the prior **UNRESOLVED_ISSUES** submission that had locked the version.
 - Do **not** Submit for Review until rejection notes are addressed — but attach is done.
 
+### Why the App Store sheet never appears (physical TestFlight)
+
+The system purchase UI only opens after StoreKit returns the Plus product and
+`buyNonConsumable` runs. If the product query fails, Plan shows **Retry** and
+never pretends to open Apple’s sheet — that is the “Upgrade does nothing /
+no App Store window” bug on device.
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| TestFlight / device: “App Store did not respond”, Upgrade = **Retry**, no Apple sheet | **Paid Apps / Bank / Tax not Active** (most common) | ASC → [Agreements, Tax, and Banking](https://appstoreconnect.apple.com/agreements) → all **Active** → wait up to ~1h → force-quit → retry |
+| Same, agreements already Active | Product metadata lag or unfinished txn | Force-quit → reopen → Restore purchases → Upgrade; confirm product `com.gudgide.gudgide.plus.monthly` is Ready to Submit with price |
+| Cooling-off → Continue, spinner, **no** Apple sheet | Unfinished prior StoreKit transaction blocked the sheet | Build **90+** drains unfinished txns on launch (StoreKit 1 preferred); force-quit once then retry |
+| Simulator via `flutter run` | StoreKit config not applied | Xcode Product → Run with Configuration.storekit (not needed for TestFlight) |
+| Upgrade shows store price, then Apple sheet | Happy path | Confirm Sandbox purchase |
+
 If Plan → Upgrade still shows “App Store did not respond” on TestFlight:
 
 1. Confirm **Agreements, Tax, and Banking → Paid Apps** is **Active**

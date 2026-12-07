@@ -1,7 +1,7 @@
 name: gudgide
 description: gudgide Community — migration, settlement, and cultural integration for the African/Nigerian diaspora in the UK.
 publish_to: "none"
-version: 1.0.0+89
+version: 1.0.0+90
 
 environment:
   sdk: ^3.13.1
@@ -35,6 +35,8 @@ dependencies:
   qr_flutter: ^4.1.0
   web: ^1.1.1
   in_app_purchase: ^3.3.1
+  # Why: direct import for enableStoreKit1 before register (Plus sheet reliability).
+  in_app_purchase_storekit: ^0.4.17
   share_plus: ^13.3.1
   # Why: VisionKit (iOS) + ML Kit (Android) Drive-style live document scanner.
   cunning_document_scanner: ^3.1.0
