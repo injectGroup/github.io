@@ -31,6 +31,7 @@ import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
+import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';

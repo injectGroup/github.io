@@ -77,7 +77,6 @@ String formatChatUnreadLabel(int count) {
 /// but those rooms cannot be opened — counting them left a permanent `1` on
 /// Chat and the launcher even when the inbox was empty
 /// ([docs/design/chat-unread-and-refresh.md](docs/design/chat-unread-and-refresh.md)).
-@visibleForTesting
 int actionableChatUnreadTotal({
   required Map<String, int> byRoom,
   required bool isPlus,
@@ -106,7 +105,6 @@ int actionableChatUnreadTotal({
 }
 
 /// Highest-unread openable room (stable tie-break by id). Null when none.
-@visibleForTesting
 String? primaryActionableUnreadRoomId({
   required Map<String, int> byRoom,
   required bool isPlus,
