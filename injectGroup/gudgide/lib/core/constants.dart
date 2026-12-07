@@ -65,14 +65,21 @@ class GudGideLegal {
   /// Official CAC public search portal — verify RC [ngRcNumber] there.
   static const ngCacPortalUrl = 'https://search.cac.gov.ng/';
 
-  /// Onboarding trust beat — protected copy + dual registration numbers.
+  /// Product trust copy (onboarding) — protections only, no company filings.
+  ///
+  /// Why: member UI must stay true as corridors grow via partners without local
+  /// entities. Company names, numbers, and registry links live only in Legal.
   static const onboardingTrustMessage =
-      'You are protected. We are registered in Nigeria and the UK — '
-      '$ukCompanyName (UK Company No. $ukCompanyNumber) and $ngCompanyName '
-      '(Nigeria RC $ngRcNumber). Here are the links so you can verify us on '
-      'Companies House and CAC.';
+      'You are protected. Clear pricing, safety rules, and a real support path '
+      'are part of how gudgide works. Open Legal → Customer Protection anytime '
+      'for the full commitments and who operates the service.';
 
-  /// Tappable registry verify links shown under the onboarding trust beat.
+  /// Profile / Settings trust strip — short; taps open Customer Protection.
+  static const profileTrustMessage =
+      'You are protected by our Customer Protection commitments. '
+      'Tap to read the policy — registered operators are listed there.';
+
+  /// Registry verify links for legal operator cards only (not product chrome).
   static const registryVerifyLinks = <GudGideRegistryLink>[
     GudGideRegistryLink(
       label: 'Companies House (UK)',

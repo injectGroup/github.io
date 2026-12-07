@@ -12,6 +12,7 @@ String _flatten(LegalDocumentModel doc) {
       ..write(op.companyName)
       ..write(op.registrationLabel)
       ..write(op.registeredOffice);
+    if (op.verifyLabel != null) buffer.write(op.verifyLabel);
   }
   for (final section in doc.sections) {
     buffer.write(section.heading);
@@ -40,6 +41,7 @@ void main() {
     expect(terms, contains('Yaba'));
     expect(terms, contains('RECAPTURE LTD (Nigeria) is a separate company'));
     expect(terms, contains('holds the Apple App Store developer account'));
+    expect(terms, contains('local partners rather than a local company'));
     expect(terms, contains(GudGideLegal.tradingName));
     expect(terms, contains('trading name'));
     expect(GudGideLegal.tradingName, 'gudgide');
@@ -49,18 +51,34 @@ void main() {
     expect(protection, contains('in-app chat'));
     expect(protection, contains(GudGideLegal.ngRegisteredAddress));
     expect(protection, contains('RECAPTURE LTD (Nigeria) is a separate company'));
+    expect(protection, contains('local partners and no local company'));
     expect(protection, contains(GudGideLegal.tradingName));
   });
 
-  test('onboarding trust copy exposes dual registry numbers and links', () {
+  test('product trust copy omits filings; registry links stay for legal docs',
+      () {
     expect(GudGideLegal.onboardingTrustMessage, contains('You are protected'));
+    expect(GudGideLegal.onboardingTrustMessage, contains('Customer Protection'));
     expect(
       GudGideLegal.onboardingTrustMessage,
-      contains(GudGideLegal.ukCompanyNumber),
+      isNot(contains(GudGideLegal.ukCompanyNumber)),
     );
     expect(
       GudGideLegal.onboardingTrustMessage,
-      contains(GudGideLegal.ngRcNumber),
+      isNot(contains(GudGideLegal.ngRcNumber)),
+    );
+    expect(
+      GudGideLegal.onboardingTrustMessage,
+      isNot(contains(GudGideLegal.ukCompanyName)),
+    );
+    expect(
+      GudGideLegal.onboardingTrustMessage,
+      isNot(contains(GudGideLegal.ngCompanyName)),
+    );
+    expect(GudGideLegal.profileTrustMessage, contains('You are protected'));
+    expect(
+      GudGideLegal.profileTrustMessage,
+      isNot(contains(GudGideLegal.ukCompanyNumber)),
     );
     expect(
       GudGideLegal.ukCompaniesHouseUrl,
@@ -72,6 +90,9 @@ void main() {
       GudGideLegal.registryVerifyLinks.map((l) => l.label).toList(),
       containsAll(['Companies House (UK)', 'CAC (Nigeria)']),
     );
+    final operators = LegalDocuments.termsAndConditions.operators;
+    expect(operators.map((o) => o.verifyLabel).toList(),
+        containsAll(['Companies House (UK)', 'CAC (Nigeria)']));
   });
 
   test('community rules list R1 to R11 and the chat-only ban', () {

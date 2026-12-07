@@ -14,6 +14,7 @@ import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/coach_marks/coach_tour.dart';
 import 'package:gudgide/features/help/help_support_screen.dart';
+import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
@@ -1236,27 +1237,38 @@ class _TrustStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.45),
+    // Why: filings stay in Legal; this strip only signals protection + deep-link.
+    return Material(
+      color: scheme.primaryContainer.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppIcon(GudgideIcon.shield, size: 28, color: scheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'You are protected. We are a registered company in the UK and Nigeria.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
+        onTap: () => LegalDocumentScreen.open(
+          context,
+          LegalDocKind.customerProtection,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppIcon(GudgideIcon.shield, size: 28, color: scheme.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  GudGideLegal.profileTrustMessage,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
+                ),
               ),
-            ),
-          ],
+              AppIcon(
+                GudgideIcon.chevronRight,
+                size: 20,
+                color: scheme.onPrimaryContainer,
+              ),
+            ],
+          ),
         ),
       ),
     );

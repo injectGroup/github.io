@@ -612,7 +612,7 @@ abstract final class AppNavCatalog {
       menu: 'Help',
       title: 'Terms and Conditions',
       whyItExists:
-          'Terms explain how the service operates and your agreement with Recapture.',
+          'Terms explain how the service operates and your agreement with the operator.',
       howToUse:
           'Help → Legal → Terms and Conditions.',
       tabIndex: 4,
@@ -623,8 +623,8 @@ abstract final class AppNavCatalog {
       menu: 'Help',
       title: 'Customer Protection',
       whyItExists:
-          'Customer Protection covers safeguards, complaints, and your rights in the UK '
-          'and Nigeria registrations.',
+          'Customer Protection covers safeguards, complaints, your rights, and '
+          'who operates gudgide.',
       howToUse:
           'Help → Legal → Customer Protection.',
       tabIndex: 4,

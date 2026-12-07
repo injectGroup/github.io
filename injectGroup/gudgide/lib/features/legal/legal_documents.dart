@@ -27,12 +27,18 @@ class LegalOperatorCard {
     required this.companyName,
     required this.registrationLabel,
     required this.registeredOffice,
+    this.verifyLabel,
+    this.verifyUrl,
   });
 
   final String corridorLabel;
   final String companyName;
   final String registrationLabel;
   final String registeredOffice;
+
+  /// Optional public registry link (Companies House / CAC) — legal docs only.
+  final String? verifyLabel;
+  final String? verifyUrl;
 }
 
 class LegalDocumentModel {
@@ -60,12 +66,16 @@ class LegalDocuments {
       registrationLabel:
           'Company No. ${GudGideLegal.ukCompanyNumber} (${GudGideLegal.ukJurisdiction})',
       registeredOffice: GudGideLegal.ukAddress,
+      verifyLabel: GudGideLegal.registryVerifyLinks[0].label,
+      verifyUrl: GudGideLegal.registryVerifyLinks[0].url,
     ),
     LegalOperatorCard(
       corridorLabel: 'Nigeria',
       companyName: GudGideLegal.ngCompanyName,
       registrationLabel: 'RC ${GudGideLegal.ngRcNumber}',
       registeredOffice: GudGideLegal.ngRegisteredAddress,
+      verifyLabel: GudGideLegal.registryVerifyLinks[1].label,
+      verifyUrl: GudGideLegal.registryVerifyLinks[1].url,
     ),
   ];
 
@@ -84,6 +94,7 @@ class LegalDocuments {
             'Recapture Me Ltd (United Kingdom) is the operator of $name. It holds the Apple App Store developer account, and it contracts with you when you buy through the App Store.',
             'RECAPTURE LTD (Nigeria) is a separate company that supports Nigeria customers locally. Your corridor (United Kingdom or Nigeria) determines which company, registration and registered office apply to local support.',
             '$name is the trading name used for this product by Recapture Me Ltd and, in Nigeria, by RECAPTURE LTD.',
+            'In countries where $name works with local partners rather than a local company, Recapture Me Ltd remains the platform operator. Those partners provide local services under contract; they are not a separate $name legal entity for that country unless named in these Terms.',
           ],
         ),
         LegalSection(
@@ -189,13 +200,14 @@ class LegalDocuments {
           heading: '1. Accountability',
           paragraphs: [
             'Recapture Me Ltd (United Kingdom) operates $name and is accountable for the service. RECAPTURE LTD (Nigeria) is a separate company that supports Nigeria customers locally. Your corridor identifies which company, registration and office apply to local support.',
+            'Where $name expands with local partners and no local company, Recapture Me Ltd remains accountable for the platform. Partner organisations help deliver local services under contract; they do not replace the operator named above unless these documents say otherwise.',
           ],
         ),
         LegalSection(
           heading: '2. Core protections',
           paragraphs: ['We apply the following safeguards when you use $name:'],
           bullets: [
-            'Clear company identity — the UK and Nigeria companies and their registration details, trading as $name, are shown in this Policy and the Terms;',
+            'Clear company identity — registered operators and their details, trading as $name, are shown in this Policy and the Terms (not in everyday product chrome);',
             'No job-placement fees for job seekers;',
             'AI guidance is general information only; personalised or high-risk cases are pointed to official sources and, where required, regulated professionals;',
             'Community moderation for solicitation, fraud patterns, and misuse of personal data;',
@@ -312,6 +324,7 @@ class LegalDocuments {
           heading: '1. Who is responsible',
           paragraphs: [
             'Recapture Me Ltd (United Kingdom) and RECAPTURE LTD (Nigeria) are separate companies. Each decides how it uses your personal data for the customers it serves, and both trade as $name. We process data under UK data-protection law for the United Kingdom corridor and under Nigerian data-protection law for the Nigeria corridor.',
+            'Where $name works with local partners in other countries, Recapture Me Ltd remains the primary controller for the platform unless a different controller is named in this Policy. Partners process data only as needed to deliver contracted local services.',
             'To ask a question about your data, use in-app chat or the support tools in your account.',
           ],
         ),

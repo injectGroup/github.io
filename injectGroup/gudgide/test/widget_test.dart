@@ -244,13 +244,12 @@ void main() {
     );
     expect(find.textContaining('step-by-step Journey'), findsOneWidget);
     expect(find.textContaining('You are protected'), findsOneWidget);
-    expect(
-      find.textContaining(GudGideLegal.ukCompanyNumber),
-      findsOneWidget,
-    );
-    expect(find.textContaining(GudGideLegal.ngRcNumber), findsOneWidget);
-    expect(find.text('Companies House (UK)'), findsOneWidget);
-    expect(find.text('CAC (Nigeria)'), findsOneWidget);
+    expect(find.textContaining('Customer Protection'), findsOneWidget);
+    // Why: company filings belong in Legal docs, not the welcome trust beat.
+    expect(find.textContaining(GudGideLegal.ukCompanyNumber), findsNothing);
+    expect(find.textContaining(GudGideLegal.ngRcNumber), findsNothing);
+    expect(find.text('Companies House (UK)'), findsNothing);
+    expect(find.text('CAC (Nigeria)'), findsNothing);
     expect(find.textContaining('We noticed'), findsNothing);
   });
 

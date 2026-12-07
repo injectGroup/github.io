@@ -190,13 +190,12 @@ class HelpSupportScreen extends StatelessWidget {
                 _FaqTile(
                   question: 'How am I protected as a customer?',
                   answer:
-                      'gudgide is operated by Recapture Me Ltd (UK), with RECAPTURE LTD '
-                      '(Nigeria) supporting Nigeria customers. You can verify both '
-                      'registrations. Prices are shown before you pay, '
-                      'job seekers are never charged for placement, AI answers are '
-                      'general information only, and strikes or bans can be reviewed '
-                      'by a different member of staff. Legal → Customer Protection '
-                      'has the full list.',
+                      'Prices are shown before you pay, job seekers are never charged '
+                      'for placement, AI answers are general information only, and '
+                      'strikes or bans can be reviewed by a different member of staff. '
+                      'Legal → Customer Protection has the full list and names who '
+                      'operates gudgide (including registrations where we have a '
+                      'local company).',
                 ),
                 _FaqTile(
                   question: 'What are my rights in the UK?',

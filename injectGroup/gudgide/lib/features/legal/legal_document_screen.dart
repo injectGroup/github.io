@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/features/legal/legal_documents.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum LegalDocKind { terms, customerProtection, privacy, communityRules }
 
@@ -47,7 +48,7 @@ class LegalDocumentScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'One company · UK & Nigeria registrations',
+            'Who operates gudgide',
             style: text.titleMedium?.copyWith(
               color: scheme.primary,
               fontWeight: FontWeight.w600,
@@ -121,6 +122,26 @@ class _OperatorCard extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+            if (operator.verifyLabel != null &&
+                operator.verifyUrl != null) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () async {
+                    final uri = Uri.tryParse(operator.verifyUrl!);
+                    if (uri == null) return;
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  },
+                  child: Text(operator.verifyLabel!),
+                ),
+              ),
+            ],
           ],
         ),
       ),
