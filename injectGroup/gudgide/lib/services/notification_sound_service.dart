@@ -260,6 +260,56 @@ class NotificationSoundService {
     );
   }
 
+  /// Beacon (or Settings alarm tone) with **no** banner/list chrome.
+  ///
+  /// Why: when AlarmKit owns Dynamic Island design, a full local alarm
+  /// banner steals the look. Sound-only companion keeps fire-time audible
+  /// without replacing Island Open chrome.
+  NotificationDetails detailsForAlarmSoundOnly(
+    GudgideNotificationSound tone, {
+    bool vibrationEnabled = true,
+  }) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        alarmChannelId,
+        'Workspace reminders',
+        channelDescription: 'Full-screen Workspace deadline and reminder alarms',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        sound: RawResourceAndroidNotificationSound(tone.platformFileName),
+        playSound: true,
+        enableVibration: vibrationEnabled,
+        vibrationPattern: vibrationEnabled ? _alarmVibrationPattern : null,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: false,
+        visibility: NotificationVisibility.public,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        ongoing: false,
+        autoCancel: true,
+        channelShowBadge: false,
+        silent: false,
+      ),
+      iOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: false,
+        presentBanner: false,
+        presentList: false,
+        presentSound: true,
+        presentBadge: false,
+        interruptionLevel: _darwinLevel,
+      ),
+      macOS: DarwinNotificationDetails(
+        sound: '${tone.platformFileName}.wav',
+        presentAlert: false,
+        presentBanner: false,
+        presentList: false,
+        presentSound: true,
+        presentBadge: false,
+        interruptionLevel: _darwinLevel,
+      ),
+    );
+  }
+
   NotificationDetails detailsForMessage(
     GudgideNotificationSound tone, {
     bool vibrationEnabled = true,

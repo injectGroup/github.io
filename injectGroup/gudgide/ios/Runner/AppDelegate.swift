@@ -35,8 +35,8 @@ import flutter_local_notifications
   /// Why: assigning the delegate alone is not enough. Without returning
   /// presentation options here, iOS swallows background→foreground local
   /// alerts. Chat/inbox stay badge-only while active (in-app UI owns them).
-  /// Workspace reminder ids 1–40 still play sound/banner when active so a
-  /// due reminder is not silent if the in-app watch races the OS local.
+  /// Deadline fallback ids 1–40 may show banner+sound. Sound companions
+  /// 41–80 are tone-only so AlarmKit Island chrome stays the design.
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
@@ -46,9 +46,14 @@ import flutter_local_notifications
     let isActive = UIApplication.shared.applicationState == .active
     let rawId = notification.request.identifier
     let numericId = Int(rawId) ?? -1
-    // Why: WorkspaceLocalNotifications deadline slots are 1–40.
-    let isWorkspaceReminder = numericId >= 1 && numericId <= 40
-    if isActive && !isWorkspaceReminder {
+    // Why: WorkspaceLocalNotifications deadline fallback 1–40; sound-only 41–80.
+    let isDeadlineFallback = numericId >= 1 && numericId <= 40
+    let isAlarmSoundCompanion = numericId >= 41 && numericId <= 80
+    if isAlarmSoundCompanion {
+      completionHandler([.sound])
+      return
+    }
+    if isActive && !isDeadlineFallback {
       completionHandler([.badge])
       return
     }

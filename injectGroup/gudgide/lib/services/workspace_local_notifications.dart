@@ -28,6 +28,12 @@ class WorkspaceLocalNotifications {
   static const int _deadlineIdStart = 1;
   static const int _deadlineIdEnd = 40;
 
+  /// Sound-only companions when AlarmKit / AlarmClock already owns chrome.
+  /// Why: separate band so AppDelegate can suppress banner/list and keep
+  /// Island design while still playing the Settings alarm tone.
+  static const int _deadlineSoundCompanionIdStart = 41;
+  static const int _deadlineSoundCompanionIdEnd = 80;
+
   /// Document expiry daily repeats + 90-day nudges.
   static const int _expiryDailyIdStart = 100;
   static const int _expiryDailyIdEnd = 139;
@@ -87,9 +93,9 @@ class WorkspaceLocalNotifications {
     );
     if (!_ready) return;
     try {
-      // Why: only clear deadline slots (ids 1–40) — never wipe chat/inbox OS
-      // banners, badge sync, or document-expiry slots (100–179).
-      for (var id = _deadlineIdStart; id <= _deadlineIdEnd; id++) {
+      // Why: clear deadline + sound-companion bands only — never wipe
+      // chat/inbox OS banners, badge sync, or document-expiry slots (100–179).
+      for (var id = _deadlineIdStart; id <= _deadlineSoundCompanionIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
       // Why: Android AlarmClock / iOS AlarmKit slots are separate from plugin ids.
@@ -163,9 +169,24 @@ class WorkspaceLocalNotifications {
         debugPrint(
           'workspace_reminder_slot=$i native=$nativeOk at=$remindUtc',
         );
-        // Why: local plugin banner is only a fallback — scheduling it beside
-        // AlarmKit replaces the Island chrome with the old notification look.
-        if (!nativeOk) {
+        if (nativeOk) {
+          // Why: sound-only companion — AlarmKit keeps Island design + Open.
+          // Same alarm:true payload so a rare NC tap still opens fullscreen,
+          // never soft calendar. Do not use detailsForAlarm (banner chrome).
+          await _plugin.zonedSchedule(
+            id: _deadlineSoundCompanionIdStart + (i - 1),
+            title: title,
+            body: event.title,
+            scheduledDate: when,
+            notificationDetails: _sounds.detailsForAlarmSoundOnly(
+              alarmTone,
+              vibrationEnabled: vibrationEnabled,
+            ),
+            androidScheduleMode: scheduleMode,
+            payload: payload,
+          );
+        } else {
+          // Why: native failed — full local alarm is the only chrome.
           await _plugin.zonedSchedule(
             id: i,
             title: title,
