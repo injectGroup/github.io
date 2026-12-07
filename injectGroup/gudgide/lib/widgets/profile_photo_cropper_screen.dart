@@ -168,20 +168,13 @@ class _ProfilePhotoCropperScreenState extends State<ProfilePhotoCropperScreen> {
 
   Future<void> _pickPhoto() async {
     try {
-      final captureKind =
-          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
+        context,
+        allowVideo: false,
+        allowFiles: false,
+      );
       if (captureKind == null || !mounted) return;
-      if (captureKind == 'video') {
-        setState(
-          () => _error = 'Use a photo or scan for your profile picture.',
-        );
-        return;
-      }
-      final kind = switch (captureKind) {
-        'scan' => WorkspaceDocCaptureKind.scan,
-        'camera' => WorkspaceDocCaptureKind.camera,
-        _ => WorkspaceDocCaptureKind.gallery,
-      };
+      final kind = workspaceDocCaptureKindFromChoice(captureKind);
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

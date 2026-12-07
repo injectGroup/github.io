@@ -53,58 +53,89 @@ abstract final class WorkspaceDocumentPickers {
   }
 
   /// Same capture-kind sheet as Documents (“Upload document”).
-  static Future<String?> promptCaptureKind(BuildContext context) {
+  ///
+  /// [allowVideo] / [allowFiles] hide rows for photo-only surfaces (chat,
+  /// profile tiles, feedback) so members never hit a dead-end Bad state.
+  static Future<String?> promptCaptureKind(
+    BuildContext context, {
+    bool allowVideo = true,
+    bool allowFiles = true,
+  }) {
     return showWorkspaceTallSheet<String>(
       context: context,
-      builder: (ctx) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          Text(
-            'Upload document',
-            style: Theme.of(ctx).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Scan finds the page and auto-captures; photo is separate; '
-            'record a short video for inventory or evidence; '
-            'gallery/files lets you pick Images, PDF, or Video.',
-            style: GudGideChromeText.description(ctx),
-          ),
-          const SizedBox(height: 16),
-          _CaptureKindTile(
-            icon: GudgideIcon.layers,
-            title: 'Scan document',
-            subtitle: WorkspaceDocumentCapture.supportsNativeScan
-                ? 'Live edge detect, auto-capture, multi-page — then edit'
-                : 'Camera then crop, colour, and edges',
-            onTap: () => Navigator.pop(ctx, 'scan'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.camera,
-            title: 'Take photo',
-            subtitle: 'Single shot, then crop and filters',
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.play,
-            title: 'Record video',
-            subtitle:
-                'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
-                'seconds (keep under ~9 MB)',
-            onTap: () => Navigator.pop(ctx, 'video'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.folder,
-            title: 'Choose from gallery',
-            subtitle:
-                'Images, PDF, or Video — pick a media type, then continue',
-            onTap: () => Navigator.pop(ctx, 'gallery'),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final intro = StringBuffer(
+          'Scan finds the page and auto-captures; photo is separate',
+        );
+        if (allowVideo) {
+          intro.write(
+            '; record a short video for inventory or evidence',
+          );
+        }
+        intro.write('; gallery is photos or videos');
+        if (allowFiles) {
+          intro.write('; Choose a file is for PDF paperwork');
+        }
+        intro.write('.');
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Text(
+              'Upload document',
+              style: Theme.of(ctx).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              intro.toString(),
+              style: GudGideChromeText.description(ctx),
+            ),
+            const SizedBox(height: 16),
+            _CaptureKindTile(
+              icon: GudgideIcon.layers,
+              title: 'Scan document',
+              subtitle: WorkspaceDocumentCapture.supportsNativeScan
+                  ? 'Live edge detect, auto-capture, multi-page — then edit'
+                  : 'Camera then crop, colour, and edges',
+              onTap: () => Navigator.pop(ctx, 'scan'),
+            ),
+            const SizedBox(height: 10),
+            _CaptureKindTile(
+              icon: GudgideIcon.camera,
+              title: 'Take photo',
+              subtitle: 'Single shot, then crop and filters',
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            if (allowVideo) ...[
+              const SizedBox(height: 10),
+              _CaptureKindTile(
+                icon: GudgideIcon.play,
+                title: 'Record video',
+                subtitle:
+                    'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
+                    'seconds (keep under ~9 MB)',
+                onTap: () => Navigator.pop(ctx, 'video'),
+              ),
+            ],
+            const SizedBox(height: 10),
+            _CaptureKindTile(
+              icon: GudgideIcon.folder,
+              title: 'Choose from gallery',
+              subtitle: 'Photos or videos from your library',
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            if (allowFiles) ...[
+              const SizedBox(height: 10),
+              _CaptureKindTile(
+                icon: GudgideIcon.document,
+                title: 'Choose a file',
+                subtitle: 'PDF from Files or Downloads',
+                onTap: () => Navigator.pop(ctx, 'files'),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 

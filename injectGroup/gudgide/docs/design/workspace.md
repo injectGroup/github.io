@@ -121,7 +121,7 @@ Owner-only under `users/{uid}`:
 }
 ```
 
-**Media:** Images, PDF, and short video (record ≤45s or gallery pick; ~9 MB client / ~12 MB decoded server budget). Video opens/shares via the device player — no in-app video_player dependency in v1. OCR / `analyseWorkspaceDocument` remains image/PDF only; for video the companion uses `memberPurpose` / `memberPurposeNote` from `list_workspace_summary`.
+**Media:** Images, PDF, and short video (~9 MB client / ~12 MB decoded server budget). Capture sheet: Scan · Take photo · Record video (≤45s) · Choose from gallery (images/video) · Choose a file (PDF). Video opens/shares via the device player — no in-app video_player dependency in v1. OCR / `analyseWorkspaceDocument` remains image/PDF only; for video the companion uses `memberPurpose` / `memberPurposeNote` from `list_workspace_summary`.
 
 **Add other:** typed name + Shared/Student/Work/Travel section + required purpose chips (`application_evidence` | `housing_inventory` | `identity_status` | `study` | `work` | `travel_prep` | `other`) + optional what-for note. Purpose lands on the vault row so Documents and AI know what the custom file is for.
 

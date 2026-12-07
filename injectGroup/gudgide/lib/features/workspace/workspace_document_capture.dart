@@ -6,7 +6,7 @@ import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// How the member captured a document image or file.
-enum WorkspaceDocCaptureKind { scan, camera, gallery, video }
+enum WorkspaceDocCaptureKind { scan, camera, gallery, video, files }
 
 /// Result of a capture step before refine / upload.
 class WorkspaceDocCaptureResult {
@@ -54,14 +54,25 @@ String guessDocumentContentType(String fileName, {String? mimeType}) {
   return 'application/octet-stream';
 }
 
+/// Maps Upload document sheet choice ids to [WorkspaceDocCaptureKind].
+WorkspaceDocCaptureKind workspaceDocCaptureKindFromChoice(String choice) {
+  return switch (choice) {
+    'scan' => WorkspaceDocCaptureKind.scan,
+    'camera' => WorkspaceDocCaptureKind.camera,
+    'video' => WorkspaceDocCaptureKind.video,
+    'files' => WorkspaceDocCaptureKind.files,
+    _ => WorkspaceDocCaptureKind.gallery,
+  };
+}
+
 /// Google Drive–style document capture.
 ///
 /// **Scan document** (iOS/Android): native live scanner — edge detect, auto
 /// capture, multi-page (VisionKit / ML Kit). Not the plain system camera.
 /// **Take photo**: ImagePicker camera, then in-app refine.
 /// **Record video**: short clip (≤ [kWorkspaceDocMaxVideoDuration]).
-/// **Choose from gallery**: [file_selector] with Images + PDF + Video so the
-/// OS shows a type filter (photos alone cannot attach lease PDFs or clips).
+/// **Choose from gallery**: [file_selector] Images + Video (photos/clips).
+/// **Choose a file**: PDF from Files / Downloads (lease paperwork).
 /// Web: Scan is unavailable natively; callers may offer camera + refine.
 abstract final class WorkspaceDocumentCapture {
   /// Native Drive-style scanner (VisionKit iOS / ML Kit Android).
@@ -132,25 +143,17 @@ abstract final class WorkspaceDocumentCapture {
     );
   }
 
-  /// Gallery / Files with media-type groups (Images + PDF + Video).
+  /// Gallery media (Images + Video) via [file_selector].
   ///
-  /// Why: [ImagePicker.pickImage] is photos-only and never offers PDF or a
-  /// type filter — leases are often PDFs from Files / Downloads; inventory
-  /// evidence may be a short phone video.
-  static Future<WorkspaceDocCaptureResult?> pickGalleryOrDocument() async {
+  /// Why: [ImagePicker.pickImage] is photos-only and never offers a video
+  /// filter for inventory clips already on the phone.
+  static Future<WorkspaceDocCaptureResult?> pickGalleryMedia() async {
     const images = XTypeGroup(
       label: 'Images',
       extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
       mimeTypes: <String>['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
       uniformTypeIdentifiers: <String>['public.image'],
       webWildCards: <String>['image/*'],
-    );
-    const pdfs = XTypeGroup(
-      label: 'PDF',
-      extensions: <String>['pdf'],
-      mimeTypes: <String>['application/pdf'],
-      uniformTypeIdentifiers: <String>['com.adobe.pdf'],
-      webWildCards: <String>['.pdf'],
     );
     const videos = XTypeGroup(
       label: 'Video',
@@ -165,7 +168,7 @@ abstract final class WorkspaceDocumentCapture {
       webWildCards: <String>['video/*'],
     );
     final picked = await openFile(
-      acceptedTypeGroups: <XTypeGroup>[images, pdfs, videos],
+      acceptedTypeGroups: <XTypeGroup>[images, videos],
     );
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
@@ -188,4 +191,37 @@ abstract final class WorkspaceDocumentCapture {
       contentType: contentType,
     );
   }
+
+  /// PDF from Files / Downloads (lease and similar paperwork).
+  ///
+  /// Why: PDF stays off the gallery row so members are not forced through an
+  /// Images/Video/PDF type filter before picking a lease.
+  static Future<WorkspaceDocCaptureResult?> pickDocumentFile() async {
+    const pdfs = XTypeGroup(
+      label: 'PDF',
+      extensions: <String>['pdf'],
+      mimeTypes: <String>['application/pdf'],
+      uniformTypeIdentifiers: <String>['com.adobe.pdf'],
+      webWildCards: <String>['.pdf'],
+    );
+    final picked = await openFile(
+      acceptedTypeGroups: <XTypeGroup>[pdfs],
+    );
+    if (picked == null) return null;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) return null;
+    return WorkspaceDocCaptureResult(
+      bytes: bytes,
+      fileName: picked.name,
+      kind: WorkspaceDocCaptureKind.files,
+      contentType: guessDocumentContentType(
+        picked.name,
+        mimeType: picked.mimeType,
+      ),
+    );
+  }
+
+  /// Legacy alias — gallery media only (PDF moved to [pickDocumentFile]).
+  static Future<WorkspaceDocCaptureResult?> pickGalleryOrDocument() =>
+      pickGalleryMedia();
 }

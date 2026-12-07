@@ -19,9 +19,29 @@ void main() {
     expect(source.contains('What is this for?'), isTrue);
     expect(source.contains('memberPurpose'), isTrue);
     expect(
-      source.contains('Images, PDF, or Video'),
+      source.contains('Photos or videos from your library'),
       isTrue,
-      reason: 'Gallery row must advertise media types including video',
+      reason: 'Gallery row is images/video only — no PDF type-filter copy',
+    );
+    expect(
+      source.contains('pick a media type'),
+      isFalse,
+      reason: 'Gallery must not ask members to pick a media type first',
+    );
+    expect(
+      source.contains('Choose a file'),
+      isTrue,
+      reason: 'PDF paperwork has its own capture row',
+    );
+    expect(
+      source.contains("Navigator.pop(ctx, 'files')"),
+      isTrue,
+      reason: 'Choose a file returns the files sheet id',
+    );
+    expect(
+      source.contains('GudgideIcon.document'),
+      isTrue,
+      reason: 'Choose a file uses the document glyph',
     );
     expect(
       source.contains('class _CaptureKindTile'),
@@ -138,6 +158,21 @@ void main() {
     expect(
       upload.contains('WorkspaceDocumentPickers.promptCaptureKind'),
       isTrue,
+    );
+    expect(
+      upload.contains('allowVideo: false'),
+      isTrue,
+      reason: 'Chat v1 must not offer Record video (Bad state dead-end)',
+    );
+    expect(
+      upload.contains('allowFiles: false'),
+      isTrue,
+      reason: 'Chat v1 is photos only — hide Choose a file',
+    );
+    expect(
+      upload.contains("choice == 'video'"),
+      isFalse,
+      reason: 'Do not throw StateError after a video row the sheet no longer shows',
     );
 
     final chat = File('lib/features/chat/chat_screen.dart').readAsStringSync();

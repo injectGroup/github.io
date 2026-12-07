@@ -83,12 +83,7 @@ class _DigitalPassportScreenState extends State<DigitalPassportScreen> {
     // Why: same Upload document sheet as Documents / Journey — never a forked menu.
     final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(context);
     if (captureKind == null || !mounted) return;
-    final choice = switch (captureKind) {
-      'scan' => WorkspaceDocCaptureKind.scan,
-      'camera' => WorkspaceDocCaptureKind.camera,
-      'video' => WorkspaceDocCaptureKind.video,
-      _ => WorkspaceDocCaptureKind.gallery,
-    };
+    final choice = workspaceDocCaptureKindFromChoice(captureKind);
 
     final start = book.pages.indexWhere((p) => p.index == pageIndex);
     final startIndex = start < 0 ? 0 : start;
