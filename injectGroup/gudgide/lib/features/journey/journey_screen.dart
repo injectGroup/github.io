@@ -57,6 +57,15 @@ class _JourneyScreenState extends State<JourneyScreen>
       duration: const Duration(milliseconds: 1200),
     );
     session.addListener(_onSession);
+    // Why: AppShell may have seeded journey under BrandColdStart — paint that
+    // progress immediately instead of flashing a full-tab spinner.
+    final existing = session.journey;
+    if (existing != null) {
+      _loading = false;
+      _bootstrappedDestination =
+          effectiveDestinationCountry(session.destinationCountry);
+      _expandedStageId = existing.activeStageId;
+    }
     _bootstrap();
   }
 
@@ -82,7 +91,12 @@ class _JourneyScreenState extends State<JourneyScreen>
   }
 
   Future<void> _bootstrap() async {
-    setState(() => _loading = true);
+    // Why: keep painting seeded progress (from AppShell cold start) while a
+    // refresh runs; only show the full-tab spinner when we have nothing yet.
+    final hadProgress = session.journey != null;
+    if (!hadProgress && mounted) {
+      setState(() => _loading = true);
+    }
     try {
       final progress = await _journeyService.ensureSeeded(session);
       if (!mounted) return;

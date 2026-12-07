@@ -30,6 +30,7 @@ import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
+import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
@@ -156,6 +157,10 @@ class _AppShellState extends State<AppShell> {
   /// Why: hung Auth must not trap users on the brand splash forever.
   static const _authRestoreTimeout = Duration(seconds: 8);
 
+  /// Why: keep the brand beat over an empty shell when Firestore is slow,
+  /// but never trap returning members if journey seed hangs.
+  static const _contentReadyTimeout = Duration(seconds: 6);
+
   /// Consumed once so `?dossier=` deep links open after onboarding.
   bool _dossierDeepLinkHandled = false;
 
@@ -178,13 +183,29 @@ class _AppShellState extends State<AppShell> {
       onSelectTab: selectTab,
     );
     NotificationLaunch.pending.addListener(_onNotificationLaunchRequested);
-    // Why: offline / widget tests have no Auth persistence — paint immediately.
+    // Why: offline / widget tests have no Auth persistence — paint after the
+    // brand beat only. Content-ready seeding needs Firebase (see restore path).
     if (!widget.firebaseReady) {
       _authRestoreDone = true;
       unawaited(_restoreLastShellTab());
       return;
     }
-    _restoreSignedInSession();
+    unawaited(_restoreSignedInSession());
+  }
+
+  /// Seed journey before leaving BrandColdStart so the first shell paint is
+  /// not an empty spinner. Photo hydrate stays in AuthService's background path.
+  Future<void> _awaitPrimaryShellContent() async {
+    if (widget.session.journey != null) return;
+    try {
+      await JourneyService()
+          .ensureSeeded(widget.session)
+          .timeout(_contentReadyTimeout);
+    } catch (e, st) {
+      // Why: timeout / offline must still dismiss splash; tabs keep their own
+      // loading / error UI rather than trapping on the brand beat.
+      debugPrint('shell_content_ready_failed: $e\n$st');
+    }
   }
 
   /// Persist tab changes so cold start reopens where the member left.
@@ -395,6 +416,11 @@ class _AppShellState extends State<AppShell> {
     }
     if (!mounted) return;
     if (widget.session.onboardingComplete) {
+      // Why: light Auth restore marks onboarded before journey seed; hold the
+      // brand splash until primary content is ready so members never land on
+      // an empty shell after the hands beat.
+      await _awaitPrimaryShellContent();
+      if (!mounted) return;
       final saved = await ShellTabStore.load();
       if (!mounted) return;
       final max = widget.session.isAdmin ? 5 : 4;

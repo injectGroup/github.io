@@ -28,7 +28,8 @@ bool _composerSoftMasked(TextField field) {
 Future<void> _passColdStart(WidgetTester tester) async {
   await tester.pump();
   // Why: BrandColdStartScreen holds until the hands + wordmark controller
-  // completes; advance past duration so AppShell can route onward.
+  // completes (and, when Firebase is ready, until journey content is seeded);
+  // advance past duration so AppShell can route onward.
   await tester.pump(const Duration(milliseconds: 1700));
   await tester.pump();
 }
