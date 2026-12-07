@@ -176,8 +176,22 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         _selectedDay = DateTime(draft.due.year, draft.due.month, draft.due.day);
         _month = DateTime(draft.due.year, draft.due.month);
       });
+      final alarmAt = draft.remindAt ?? draft.due;
+      final alarmLabel =
+          '${alarmAt.year.toString().padLeft(4, '0')}-'
+          '${alarmAt.month.toString().padLeft(2, '0')}-'
+          '${alarmAt.day.toString().padLeft(2, '0')} '
+          '${alarmAt.hour.toString().padLeft(2, '0')}:'
+          '${alarmAt.minute.toString().padLeft(2, '0')}';
+      final notifsOn = session.profile.notificationsEnabled;
       TopNoticeMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Task added to your calendar.')),
+        SnackBar(
+          content: Text(
+            notifsOn
+                ? 'Alarm set for $alarmLabel. Keep the app open or allow notifications.'
+                : 'Saved, but notifications are off — turn them on in Settings for the alarm.',
+          ),
+        ),
       );
     } catch (e) {
       debugPrint('workspace_add_task: $e');

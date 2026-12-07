@@ -184,9 +184,9 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
             children: [
               Text(
                 widget.isEdit
-                    ? 'Update the title, event time, or when gudgide should remind you.'
-                    : 'Add a personal reminder to your Workspace calendar. It stays '
-                        'even when you refresh Journey deadlines.',
+                    ? 'Update the title or when the alarm should ring.'
+                    : 'The alarm rings at the event date and time. Turn on an '
+                        'earlier custom reminder only if you want a heads-up first.',
                 style: GudGideChromeText.description(context),
               ),
               const SizedBox(height: 20),
@@ -216,27 +216,26 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Event date and time'),
+                title: const Text('Alarm date and time'),
                 subtitle: Text(_formatDue(_due)),
-                trailing: const AppIcon(GudgideIcon.event),
+                trailing: const AppIcon(GudgideIcon.alarm),
                 onTap: _pickDue,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Custom reminder time'),
+                title: const Text('Earlier reminder'),
                 subtitle: Text(
                   _useCustomRemind && _remindAt != null
                       ? _formatDue(_remindAt!)
-                      : defaultLead != null
-                          ? 'Default: ${_formatDue(defaultLead.toLocal())} (~2 days before when critical)'
-                          : 'Default lead before the event',
+                      : 'Off — rings at the alarm date and time above',
                 ),
                 value: _useCustomRemind,
                 onChanged: (v) {
                   setState(() {
                     _useCustomRemind = v;
-                    if (v && _remindAt == null && defaultLead != null) {
-                      _remindAt = defaultLead.toLocal();
+                    if (v && _remindAt == null) {
+                      _remindAt = defaultLead?.toLocal() ??
+                          _due.subtract(const Duration(hours: 1));
                     }
                     _error = null;
                   });

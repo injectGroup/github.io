@@ -85,16 +85,18 @@ class ReminderAlarmWatch {
     _timer?.cancel();
     _timer = null;
     if (!_enabled || _slots.isEmpty) return;
-    final upcoming = _slots.where((s) => s.fireAt.isAfter(clock)).toList();
+    // Why: include due-now / slightly-past slots so a just-saved "in 1 min"
+    // event is not dropped by clock skew between save and arm.
+    final grace = clock.subtract(const Duration(seconds: 2));
+    final upcoming = _slots.where((s) => !s.fireAt.isBefore(grace)).toList();
     if (upcoming.isEmpty) {
       _slots = const [];
       return;
     }
     _slots = upcoming;
     final slot = upcoming.first;
-    var delay = slot.fireAt.difference(clock);
+    var delay = slot.fireAt.difference(DateTime.now().toUtc());
     if (delay.isNegative) delay = Duration.zero;
-    // Why: very long delays are fine; Timer supports them. Cap tiny epsilon.
     _timer = Timer(delay, () => _fire(slot));
   }
 

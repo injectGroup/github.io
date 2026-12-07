@@ -1,20 +1,19 @@
 /// Pure remind-time helpers for Workspace calendar events.
 ///
-/// Why: critical booking ACTs default to ~2 days before `dueAt`; non-critical
-/// keep a 12-hour heads-up. Members may override with per-event `remindAt`.
+/// Why: members set Event date/time expecting the alarm then. Critical Journey
+/// bookings still get an early ~2d heads-up. Optional `remindAt` overrides.
 library;
 
-/// Default lead before [dueAt] when [remindAt] is unset.
+/// Default early lead before [dueAt] for critical Journey bookings only.
 Duration defaultRemindLead({required bool critical}) => critical
     ? const Duration(days: 2)
-    : const Duration(hours: 12);
+    : Duration.zero;
 
 /// Instant the OS local notification / in-app alarm should fire.
 ///
-/// Returns null when there is nothing left to fire. Explicit [remindAt] that is
-/// already past or not before [dueAt] is skipped. When [remindAt] is unset and
-/// the default lead is already past, falls back to [dueAt] so soon-due events
-/// still alarm (otherwise a due-in-10-minutes task would never schedule).
+/// - Explicit [remindAt]: used when still in the future and before [dueAt]
+/// - Critical + no override: ~2 days before due (falls back to due if past)
+/// - Non-critical + no override: alarm at [dueAt] (the time the member picked)
 DateTime? effectiveRemindAt({
   required DateTime dueAt,
   required bool critical,
@@ -32,9 +31,11 @@ DateTime? effectiveRemindAt({
     return override;
   }
 
-  final lead = due.subtract(defaultRemindLead(critical: critical)).toUtc();
+  if (!critical) return due;
+
+  final lead = due.subtract(defaultRemindLead(critical: true)).toUtc();
   if (lead.isAfter(clock) && lead.isBefore(due)) return lead;
-  // Why: default 12h/2d lead already elapsed — still ring at due.
+  // Why: 2d lead already elapsed — still ring at the booking time.
   return due;
 }
 

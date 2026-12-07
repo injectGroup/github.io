@@ -10,19 +10,28 @@ void main() {
     test('critical is 2 days', () {
       expect(defaultRemindLead(critical: true), const Duration(days: 2));
     });
-    test('non-critical is 12 hours', () {
-      expect(defaultRemindLead(critical: false), const Duration(hours: 12));
+    test('non-critical is zero (alarm at event time)', () {
+      expect(defaultRemindLead(critical: false), Duration.zero);
     });
   });
 
   group('effectiveRemindAt', () {
-    test('uses default lead when remindAt null', () {
+    test('critical uses ~2 day lead when remindAt null', () {
       final when = effectiveRemindAt(
         dueAt: due,
         critical: true,
         now: now,
       );
       expect(when, DateTime.utc(2026, 6, 8, 15));
+    });
+
+    test('non-critical alarms at due when remindAt null', () {
+      final when = effectiveRemindAt(
+        dueAt: due,
+        critical: false,
+        now: now,
+      );
+      expect(when, due);
     });
 
     test('honours remindAt override', () {
@@ -60,11 +69,11 @@ void main() {
       );
     });
 
-    test('falls back to due when default lead already passed', () {
-      final soonDue = now.add(const Duration(minutes: 10));
+    test('critical falls back to due when 2d lead already passed', () {
+      final soonDue = now.add(const Duration(hours: 6));
       final when = effectiveRemindAt(
         dueAt: soonDue,
-        critical: false,
+        critical: true,
         now: now,
       );
       expect(when, soonDue);
