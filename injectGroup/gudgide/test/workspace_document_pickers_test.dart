@@ -19,6 +19,26 @@ void main() {
     expect(source.contains('What is this for?'), isTrue);
     expect(source.contains('memberPurpose'), isTrue);
     expect(
+      source.contains('AppSheetHeader'),
+      isTrue,
+      reason: 'Attach modals use shared Back/Close sheet chrome',
+    );
+    expect(
+      source.contains("_SheetSectionTitle('Capture')"),
+      isTrue,
+      reason: 'Capture modes stay under a Capture section',
+    );
+    expect(
+      source.contains("_SheetSectionTitle('From library')"),
+      isTrue,
+      reason: 'Gallery stays under From library',
+    );
+    expect(
+      source.contains("_SheetSectionTitle('Files')"),
+      isTrue,
+      reason: 'PDF row stays under Files',
+    );
+    expect(
       source.contains('Photos or videos from your library'),
       isTrue,
       reason: 'Gallery row is images/video only — no PDF type-filter copy',

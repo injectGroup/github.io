@@ -7,6 +7,7 @@ import 'package:gudgide/features/workspace/workspace_document_catalog.dart';
 import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/widgets/app_icon.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:uuid/uuid.dart';
 
 /// Shared Documents destination + capture prompts (Documents tab + Journey chat).
@@ -54,65 +55,77 @@ abstract final class WorkspaceDocumentPickers {
 
   /// Same capture-kind sheet as Documents (“Upload document”).
   ///
-  /// Always offers Scan · Photo · Video · Gallery · Choose a file. Callers
-  /// that need an image-only result (profile photo) validate after capture;
-  /// vault uploads accept every kind.
+  /// Always offers Scan · Photo · Video · Gallery · Choose a file, grouped
+  /// under Capture / From library / Files. Callers that need an image-only
+  /// result (profile photo) validate after capture; vault uploads accept every
+  /// kind.
   static Future<String?> promptCaptureKind(BuildContext context) {
     return showWorkspaceTallSheet<String>(
       context: context,
-      builder: (ctx) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Upload document',
-            style: Theme.of(ctx).textTheme.titleLarge,
+          const AppSheetHeader(
+            title: 'Upload document',
+            subtitle: 'Everything lands in Documents',
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Scan finds the page and auto-captures; photo is separate; '
-            'record a short video for inventory or evidence; gallery is '
-            'photos or videos; Choose a file is for PDF paperwork. '
-            'Everything lands in Documents.',
-            style: GudGideChromeText.description(ctx),
-          ),
-          const SizedBox(height: 16),
-          _CaptureKindTile(
-            icon: GudgideIcon.layers,
-            title: 'Scan document',
-            subtitle: WorkspaceDocumentCapture.supportsNativeScan
-                ? 'Live edge detect, auto-capture, multi-page — then edit'
-                : 'Camera then crop, colour, and edges',
-            onTap: () => Navigator.pop(ctx, 'scan'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.camera,
-            title: 'Take photo',
-            subtitle: 'Single shot, then crop and filters',
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.play,
-            title: 'Record video',
-            subtitle:
-                'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
-                'seconds (keep under ~9 MB)',
-            onTap: () => Navigator.pop(ctx, 'video'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.folder,
-            title: 'Choose from gallery',
-            subtitle: 'Photos or videos from your library',
-            onTap: () => Navigator.pop(ctx, 'gallery'),
-          ),
-          const SizedBox(height: 10),
-          _CaptureKindTile(
-            icon: GudgideIcon.document,
-            title: 'Choose a file',
-            subtitle: 'PDF from Files or Downloads',
-            onTap: () => Navigator.pop(ctx, 'files'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                Text(
+                  'Scan finds the page and auto-captures; photo is separate; '
+                  'record a short video for inventory or evidence; gallery is '
+                  'photos or videos; Choose a file is for PDF paperwork.',
+                  style: GudGideChromeText.description(ctx),
+                ),
+                const SizedBox(height: 16),
+                const _SheetSectionTitle('Capture'),
+                const SizedBox(height: 8),
+                _CaptureKindTile(
+                  icon: GudgideIcon.layers,
+                  title: 'Scan document',
+                  subtitle: WorkspaceDocumentCapture.supportsNativeScan
+                      ? 'Live edge detect, auto-capture, multi-page — then edit'
+                      : 'Camera then crop, colour, and edges',
+                  onTap: () => Navigator.pop(ctx, 'scan'),
+                ),
+                const SizedBox(height: 10),
+                _CaptureKindTile(
+                  icon: GudgideIcon.camera,
+                  title: 'Take photo',
+                  subtitle: 'Single shot, then crop and filters',
+                  onTap: () => Navigator.pop(ctx, 'camera'),
+                ),
+                const SizedBox(height: 10),
+                _CaptureKindTile(
+                  icon: GudgideIcon.play,
+                  title: 'Record video',
+                  subtitle:
+                      'Short clip up to ${kWorkspaceDocMaxVideoDuration.inSeconds} '
+                      'seconds (keep under ~9 MB)',
+                  onTap: () => Navigator.pop(ctx, 'video'),
+                ),
+                const SizedBox(height: 20),
+                const _SheetSectionTitle('From library'),
+                const SizedBox(height: 8),
+                _CaptureKindTile(
+                  icon: GudgideIcon.folder,
+                  title: 'Choose from gallery',
+                  subtitle: 'Photos or videos from your library',
+                  onTap: () => Navigator.pop(ctx, 'gallery'),
+                ),
+                const SizedBox(height: 20),
+                const _SheetSectionTitle('Files'),
+                const SizedBox(height: 8),
+                _CaptureKindTile(
+                  icon: GudgideIcon.document,
+                  title: 'Choose a file',
+                  subtitle: 'PDF from Files or Downloads',
+                  onTap: () => Navigator.pop(ctx, 'files'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -146,17 +159,36 @@ class _DestinationSheet extends StatelessWidget {
   final List<WorkspaceDocCatalogItem> items;
   final WorkspaceDocSection initialCustomCategory;
 
+  static const _sectionOrder = <WorkspaceDocSection>[
+    WorkspaceDocSection.shared,
+    WorkspaceDocSection.student,
+    WorkspaceDocSection.work,
+    WorkspaceDocSection.travel,
+  ];
+
+  /// Primary Documents segment for grouping (matches vault filter language).
+  WorkspaceDocSection _primarySection(WorkspaceDocCatalogItem item) {
+    for (final section in _sectionOrder) {
+      if (item.sectionTags.contains(section)) return section;
+    }
+    return WorkspaceDocSection.shared;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bySection = <WorkspaceDocSection, List<WorkspaceDocCatalogItem>>{
+      for (final section in _sectionOrder) section: <WorkspaceDocCatalogItem>[],
+    };
+    for (final item in items) {
+      bySection[_primarySection(item)]!.add(item);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            'Save to Documents',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+        const AppSheetHeader(
+          title: 'Save to Documents',
+          subtitle: 'Pick a checklist category, then upload',
         ),
         Expanded(
           child: ListView(
@@ -171,36 +203,30 @@ class _DestinationSheet extends StatelessWidget {
                 ),
               ),
               if (suggested != null) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: Text(
-                    'Suggested for this step',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(8, 4, 8, 8),
+                  child: _SheetSectionTitle('Suggested for this step'),
                 ),
                 _CatalogTile(
                   item: suggested!,
                   suggested: true,
                   onTap: () => Navigator.pop(context, suggested),
                 ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: Text(
-                    'All checklist categories',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
+                const SizedBox(height: 12),
               ],
-              for (final item in items)
-                _CatalogTile(
-                  item: item,
-                  onTap: () => Navigator.pop(context, item),
-                ),
+              for (final section in _sectionOrder) ...[
+                if (bySection[section]!.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                    child: _SheetSectionTitle(section.label),
+                  ),
+                  for (final item in bySection[section]!)
+                    _CatalogTile(
+                      item: item,
+                      onTap: () => Navigator.pop(context, item),
+                    ),
+                ],
+              ],
             ],
           ),
         ),
@@ -210,7 +236,8 @@ class _DestinationSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: OutlinedButton.icon(
               onPressed: () async {
-                final custom = await WorkspaceDocumentPickers.promptCustomDocument(
+                final custom =
+                    await WorkspaceDocumentPickers.promptCustomDocument(
                   context,
                   initialCategory: initialCustomCategory,
                 );
@@ -223,6 +250,23 @@ class _DestinationSheet extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bold section label used inside Documents attach tall sheets.
+class _SheetSectionTitle extends StatelessWidget {
+  const _SheetSectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
     );
   }
 }
@@ -432,16 +476,13 @@ class _WorkspaceCustomDocumentSheetState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            'Add other document',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+        const AppSheetHeader(
+          title: 'Add other document',
+          subtitle: 'Name it, pick a section, say what it is for',
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               Text(
                 'Checklist papers are listed on the previous screen. Use this '
@@ -466,12 +507,7 @@ class _WorkspaceCustomDocumentSheetState
                 },
               ),
               const SizedBox(height: 20),
-              Text(
-                'Save under (section)',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
+              const _SheetSectionTitle('Save under (section)'),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -491,12 +527,7 @@ class _WorkspaceCustomDocumentSheetState
                 style: GudGideChromeText.description(context),
               ),
               const SizedBox(height: 20),
-              Text(
-                'What is this for?',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
+              const _SheetSectionTitle('What is this for?'),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
