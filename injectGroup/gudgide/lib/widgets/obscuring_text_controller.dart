@@ -3,11 +3,25 @@ import 'package:material_ui/material_ui.dart';
 
 /// Prefer painting bullets instead of Flutter [TextField.obscureText] on phones.
 ///
-/// Why: `obscureText: true` asks the OS for a password InputType (and on Flutter
-/// web, `type=password`). On many iOS/Android keyboards — native apps and mobile
-/// browsers — that layout only offers letters and numbers; the symbols pane is
-/// missing or empty, so members cannot type `#`, `@`, `!`. Desktop web keeps
-/// platform obscure so password managers still see `type=password`.
+/// # Contract (do not regress — Cursor + humans)
+///
+/// Members must enter passwords with special characters (`#`, `@`, `!`, …) on
+/// iPhone and Android, including Flutter **web** on those phones. Flutter
+/// `obscureText: true` asks the OS for a password InputType (web: `type=password`).
+/// On many devices that keyboard only shows letters and numbers — the symbols
+/// pane is missing or empty — so register / sign-in fails for symbol passwords.
+///
+/// **Phones (native + mobile web):** return `true` here; pair with
+/// [ObscuringTextController], `obscureText: false`, and [TextInputType.text].
+/// **Desktop web / desktop OS:** return `false` so password managers still see
+/// a platform password field.
+///
+/// Forbidden regressions (seen in past agent edits):
+/// - `if (kIsWeb) return false;` — breaks mobile Safari/Chrome
+/// - `obscureText: true` on phone password steps “for security”
+/// - `TextInputType.visiblePassword` or email keyboard on secret steps
+///
+/// See `.cursor/rules/gudgide-password-keyboard.mdc` and `AGENTS.md`.
 bool preferSoftPasswordObscure() {
   // Why: on Flutter web, [defaultTargetPlatform] follows the browser UA
   // (iPhone Safari → iOS, Android Chrome → android). Do not special-case
@@ -20,7 +34,10 @@ bool preferSoftPasswordObscure() {
 ///
 /// The real value stays in [text]; [buildTextSpan] paints [obscuringCharacter]
 /// per grapheme when [softObscure] is on. Pair with `obscureText: false` and
-/// [TextInputType.text].
+/// [TextInputType.text] whenever [preferSoftPasswordObscure] is true.
+///
+/// Do not replace this with platform [TextField.obscureText] on phones — that
+/// reintroduces the password keyboard without a usable symbols pane.
 class ObscuringTextController extends TextEditingController {
   ObscuringTextController({super.text, this.obscuringCharacter = '•'});
 

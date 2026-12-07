@@ -278,8 +278,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? _pendingClarifyValue;
   final Set<String> _selectedNationalities = {};
   final Set<String> _selectedTravelPassports = {};
-  // Why: ObscuringTextController can soft-mask on phones (native + mobile web)
-  // so the OS never gets a password InputType that hides the symbols pane.
+  // Why / DO NOT REGRESS: soft-mask on phones (native + mobile web) so the OS
+  // never gets a password InputType that hides the symbols pane. Never switch
+  // this back to platform obscureText on phones — see
+  // preferSoftPasswordObscure() and .cursor/rules/gudgide-password-keyboard.mdc.
   final _composer = ObscuringTextController();
   final _composerFocus = FocusNode(debugLabel: 'onboardingComposer');
   LocationFix? _locationFix;
