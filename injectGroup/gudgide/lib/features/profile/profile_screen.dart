@@ -772,22 +772,13 @@ class ProfileScreen extends StatelessWidget {
     final notices = InlineNoticeManager.instance;
     try {
       // Why: identity tiles use the same Upload document sheet as Documents.
-      final captureKind =
-          await WorkspaceDocumentPickers.promptCaptureKind(context);
+      final captureKind = await WorkspaceDocumentPickers.promptCaptureKind(
+        context,
+        allowVideo: false,
+        allowDocuments: false,
+      );
       if (captureKind == null || !context.mounted) return;
-      final kind = switch (captureKind) {
-        'scan' => WorkspaceDocCaptureKind.scan,
-        'camera' => WorkspaceDocCaptureKind.camera,
-        'video' => WorkspaceDocCaptureKind.video,
-        _ => WorkspaceDocCaptureKind.gallery,
-      };
-      if (kind == WorkspaceDocCaptureKind.video) {
-        notices.error(
-          slotId,
-          'Use a photo or scan for $noun — video is for inventory evidence.',
-        );
-        return;
-      }
+      final kind = workspaceDocCaptureKindFromChoice(captureKind);
       final captured = await WorkspaceDocumentScanFlow.captureAndEdit(
         context,
         kind: kind,

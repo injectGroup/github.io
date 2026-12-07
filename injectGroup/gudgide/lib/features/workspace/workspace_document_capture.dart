@@ -6,7 +6,7 @@ import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// How the member captured a document image or file.
-enum WorkspaceDocCaptureKind { scan, camera, gallery, video }
+enum WorkspaceDocCaptureKind { scan, camera, gallery, video, document }
 
 /// Result of a capture step before refine / upload.
 class WorkspaceDocCaptureResult {
@@ -34,6 +34,17 @@ class WorkspaceDocCaptureResult {
       fileName.toLowerCase().endsWith('.m4v');
 }
 
+/// Maps Upload-sheet choice ids to [WorkspaceDocCaptureKind].
+WorkspaceDocCaptureKind workspaceDocCaptureKindFromChoice(String choice) {
+  return switch (choice) {
+    'scan' => WorkspaceDocCaptureKind.scan,
+    'camera' => WorkspaceDocCaptureKind.camera,
+    'video' => WorkspaceDocCaptureKind.video,
+    'document' => WorkspaceDocCaptureKind.document,
+    _ => WorkspaceDocCaptureKind.gallery,
+  };
+}
+
 /// Guess MIME from a file name when the platform omits [XFile.mimeType].
 String guessDocumentContentType(String fileName, {String? mimeType}) {
   final mime = mimeType?.trim();
@@ -51,6 +62,22 @@ String guessDocumentContentType(String fileName, {String? mimeType}) {
   if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
   if (lower.endsWith('.mov')) return 'video/quicktime';
   if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.doc')) return 'application/msword';
+  if (lower.endsWith('.docx')) {
+    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  }
+  if (lower.endsWith('.rtf')) return 'application/rtf';
+  if (lower.endsWith('.txt')) return 'text/plain';
+  if (lower.endsWith('.odt')) return 'application/vnd.oasis.opendocument.text';
+  if (lower.endsWith('.xls')) return 'application/vnd.ms-excel';
+  if (lower.endsWith('.xlsx')) {
+    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  }
+  if (lower.endsWith('.csv')) return 'text/csv';
+  if (lower.endsWith('.ppt')) return 'application/vnd.ms-powerpoint';
+  if (lower.endsWith('.pptx')) {
+    return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  }
   return 'application/octet-stream';
 }
 
@@ -60,8 +87,8 @@ String guessDocumentContentType(String fileName, {String? mimeType}) {
 /// capture, multi-page (VisionKit / ML Kit). Not the plain system camera.
 /// **Take photo**: ImagePicker camera, then in-app refine.
 /// **Record video**: short clip (≤ [kWorkspaceDocMaxVideoDuration]).
-/// **Choose from gallery**: [file_selector] with Images + PDF + Video so the
-/// OS shows a type filter (photos alone cannot attach lease PDFs or clips).
+/// **Choose from gallery**: [file_selector] Images + Video only.
+/// **Attach document**: [file_selector] PDF and common office formats.
 /// Web: Scan is unavailable natively; callers may offer camera + refine.
 abstract final class WorkspaceDocumentCapture {
   /// Native Drive-style scanner (VisionKit iOS / ML Kit Android).
@@ -114,13 +141,29 @@ abstract final class WorkspaceDocumentCapture {
   static Future<WorkspaceDocCaptureResult?> pickVideo({
     ImageSource source = ImageSource.camera,
   }) async {
-    final picked = await ImagePicker().pickVideo(
-      source: source,
-      maxDuration: kWorkspaceDocMaxVideoDuration,
-    );
+    // Why: web / denied camera often surfaces as opaque Bad state; map to a
+    // short message callers can show in a SnackBar without leaking stack noise.
+    late final XFile? picked;
+    try {
+      picked = await ImagePicker().pickVideo(
+        source: source,
+        maxDuration: kWorkspaceDocMaxVideoDuration,
+      );
+    } catch (_) {
+      throw StateError(
+        'Could not open the camera for video. Check camera permission, '
+        'or Choose from gallery for an existing clip.',
+      );
+    }
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
     if (bytes.isEmpty) return null;
+    if (bytes.lengthInBytes > kWorkspaceDocMaxUploadBytes) {
+      throw StateError(
+        'That clip is too large — keep it under about 9 MB '
+        '(≤${kWorkspaceDocMaxVideoDuration.inSeconds}s).',
+      );
+    }
     return WorkspaceDocCaptureResult(
       bytes: bytes,
       fileName: picked.name,
@@ -132,25 +175,19 @@ abstract final class WorkspaceDocumentCapture {
     );
   }
 
-  /// Gallery / Files with media-type groups (Images + PDF + Video).
+  /// Gallery / Photos: Images, optionally Video — never PDFs or office files.
   ///
-  /// Why: [ImagePicker.pickImage] is photos-only and never offers PDF or a
-  /// type filter — leases are often PDFs from Files / Downloads; inventory
-  /// evidence may be a short phone video.
-  static Future<WorkspaceDocCaptureResult?> pickGalleryOrDocument() async {
+  /// Why: mixing PDF into the same picker forced an OS “pick a media type”
+  /// step and hid documents. Use [pickDocumentFile] for PDF/docs.
+  static Future<WorkspaceDocCaptureResult?> pickGalleryMedia({
+    bool includeVideo = true,
+  }) async {
     const images = XTypeGroup(
       label: 'Images',
       extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
       mimeTypes: <String>['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
       uniformTypeIdentifiers: <String>['public.image'],
       webWildCards: <String>['image/*'],
-    );
-    const pdfs = XTypeGroup(
-      label: 'PDF',
-      extensions: <String>['pdf'],
-      mimeTypes: <String>['application/pdf'],
-      uniformTypeIdentifiers: <String>['com.adobe.pdf'],
-      webWildCards: <String>['.pdf'],
     );
     const videos = XTypeGroup(
       label: 'Video',
@@ -164,9 +201,11 @@ abstract final class WorkspaceDocumentCapture {
       uniformTypeIdentifiers: <String>['public.movie'],
       webWildCards: <String>['video/*'],
     );
-    final picked = await openFile(
-      acceptedTypeGroups: <XTypeGroup>[images, pdfs, videos],
-    );
+    final groups = <XTypeGroup>[
+      images,
+      if (includeVideo) videos,
+    ];
+    final picked = await openFile(acceptedTypeGroups: groups);
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
     if (bytes.isEmpty) return null;
@@ -188,4 +227,81 @@ abstract final class WorkspaceDocumentCapture {
       contentType: contentType,
     );
   }
+
+  /// Files / Downloads: PDF and common office document formats.
+  static Future<WorkspaceDocCaptureResult?> pickDocumentFile() async {
+    const documents = XTypeGroup(
+      label: 'Documents',
+      extensions: <String>[
+        'pdf',
+        'doc',
+        'docx',
+        'rtf',
+        'txt',
+        'odt',
+        'xls',
+        'xlsx',
+        'csv',
+        'ppt',
+        'pptx',
+      ],
+      mimeTypes: <String>[
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/rtf',
+        'text/plain',
+        'application/vnd.oasis.opendocument.text',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'text/csv',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ],
+      uniformTypeIdentifiers: <String>[
+        'com.adobe.pdf',
+        'public.rtf',
+        'public.plain-text',
+        'com.microsoft.word.doc',
+        'org.openxmlformats.wordprocessingml.document',
+        'com.microsoft.excel.xls',
+        'org.openxmlformats.spreadsheetml.sheet',
+        'com.microsoft.powerpoint.ppt',
+        'org.openxmlformats.presentationml.presentation',
+        'public.comma-separated-values-text',
+      ],
+      webWildCards: <String>[
+        '.pdf',
+        '.doc',
+        '.docx',
+        '.rtf',
+        '.txt',
+        '.odt',
+        '.xls',
+        '.xlsx',
+        '.csv',
+        '.ppt',
+        '.pptx',
+      ],
+    );
+    final picked = await openFile(
+      acceptedTypeGroups: <XTypeGroup>[documents],
+    );
+    if (picked == null) return null;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) return null;
+    return WorkspaceDocCaptureResult(
+      bytes: bytes,
+      fileName: picked.name,
+      kind: WorkspaceDocCaptureKind.document,
+      contentType: guessDocumentContentType(
+        picked.name,
+        mimeType: picked.mimeType,
+      ),
+    );
+  }
+
+  /// Legacy alias — gallery media only (PDF moved to [pickDocumentFile]).
+  static Future<WorkspaceDocCaptureResult?> pickGalleryOrDocument() =>
+      pickGalleryMedia();
 }

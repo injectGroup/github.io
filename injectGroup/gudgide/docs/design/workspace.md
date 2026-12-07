@@ -121,7 +121,7 @@ Owner-only under `users/{uid}`:
 }
 ```
 
-**Media:** Images, PDF, and short video (record ≤45s or gallery pick; ~9 MB client / ~12 MB decoded server budget). Video opens/shares via the device player — no in-app video_player dependency in v1. OCR / `analyseWorkspaceDocument` remains image/PDF only; for video the companion uses `memberPurpose` / `memberPurposeNote` from `list_workspace_summary`.
+**Media:** Images, PDF/office documents, and short video (record ≤45s or gallery pick; ~9 MB client / ~12 MB decoded server budget). Upload sheet splits **Choose from gallery** (images or videos) from **Attach document** (PDF and common office formats). Video opens/shares via the device player — no in-app video_player dependency in v1. OCR / `analyseWorkspaceDocument` remains image/PDF only; for video the companion uses `memberPurpose` / `memberPurposeNote` from `list_workspace_summary`. Chat/profile photo attach stays image-only (no Record video row).
 
 **Add other:** typed name + Shared/Student/Work/Travel section + required purpose chips (`application_evidence` | `housing_inventory` | `identity_status` | `study` | `work` | `travel_prep` | `other`) + optional what-for note. Purpose lands on the vault row so Documents and AI know what the custom file is for.
 
