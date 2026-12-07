@@ -125,6 +125,11 @@ final class ReminderAlarmKitChannel {
   }
 
   private static func takeLatestSlotStash() -> [String: String]? {
+    // Why: cold start / TestFlight upgrade must not invent full-screen opens
+    // from orphan `_slot_` UserDefaults (hash-invented Journey dues). Only
+    // recover when AlarmKit is actually alerting (Island body tap).
+    guard hasAlertingAlarmKit() else { return nil }
+
     let defaults = UserDefaults.standard
     let prefix = "\(pendingKey)_slot_"
     let fireAtMap =
@@ -148,6 +153,22 @@ final class ReminderAlarmKitChannel {
     else { return nil }
     defaults.removeObject(forKey: best.key)
     return stringMap(from: raw)
+  }
+
+  /// True when at least one AlarmKit alarm is currently ringing on Island/lock.
+  private static func hasAlertingAlarmKit() -> Bool {
+    #if !targetEnvironment(macCatalyst)
+    if #available(iOS 26.0, *) {
+      do {
+        for alarm in try AlarmManager.shared.alarms {
+          if alarm.state == .alerting { return true }
+        }
+      } catch {
+        return false
+      }
+    }
+    #endif
+    return false
   }
 }
 

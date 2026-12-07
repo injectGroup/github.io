@@ -72,13 +72,15 @@ class WorkspaceLocalNotifications {
     String? alarmSoundId,
     bool vibrationEnabled = true,
   }) async {
-    // Why: always (re)arm/clear the in-app watch — even when OS locals are off
-    // or web no-ops — so disabling notifications stops ringing immediately.
-    ReminderAlarmWatch.instance.reschedule(
-      events,
-      notificationsEnabled: notificationsEnabled && !kIsWeb,
-    );
-    if (kIsWeb || !notificationsEnabled) return;
+    if (kIsWeb || !notificationsEnabled) {
+      // Why: always (re)arm/clear the in-app watch — even when OS locals are off
+      // or web no-ops — so disabling notifications stops ringing immediately.
+      ReminderAlarmWatch.instance.reschedule(
+        events,
+        notificationsEnabled: false,
+      );
+      return;
+    }
     final tone = GudgideNotificationSound.fromId(
       systemSoundId,
       fallback: GudgideNotificationSound.systemDefault,
@@ -91,10 +93,18 @@ class WorkspaceLocalNotifications {
       systemTone: tone,
       vibrationEnabled: vibrationEnabled,
     );
-    if (!_ready) return;
+    if (!_ready) {
+      ReminderAlarmWatch.instance.reschedule(
+        events,
+        notificationsEnabled: true,
+      );
+      return;
+    }
     try {
-      // Why: clear deadline + sound-companion bands only — never wipe
-      // chat/inbox OS banners, badge sync, or document-expiry slots (100–179).
+      // Why: cancel OS first, then arm in-app catch-up. Reschedule→checkOverdue
+      // used to present full-screen rings for leftover/overdue slots before
+      // cancelRange ran — and upgrade cold-starts already drained orphan
+      // AlarmKit `_slot_` stashes into ReminderAlarmLaunch.
       for (var id = _deadlineIdStart; id <= _deadlineSoundCompanionIdEnd; id++) {
         await _plugin.cancel(id: id);
       }
@@ -102,6 +112,10 @@ class WorkspaceLocalNotifications {
       await NativeReminderAlarm.instance.cancelRange(
         fromId: _deadlineIdStart,
         toId: _deadlineIdEnd,
+      );
+      ReminderAlarmWatch.instance.reschedule(
+        events,
+        notificationsEnabled: true,
       );
       // Why: AlarmKit consent is separate from UNUserNotification — prompt on
       // every sync so already-granted notification users still see Alarms.

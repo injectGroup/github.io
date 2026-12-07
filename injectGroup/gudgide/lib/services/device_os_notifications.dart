@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
+import 'package:gudgide/services/device_reminder_cleanup.dart';
 import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
@@ -144,6 +145,10 @@ class DeviceOsNotifications with WidgetsBindingObserver {
       );
       _ready = true;
       NativeReminderAlarm.instance.ensureIncomingBound();
+      // Why: wipe orphan AlarmKit/FLN leftover from invented Journey dues
+      // before cold-start drain — otherwise two `_slot_` stashes become two
+      // full-screen rings on the first open after a TestFlight update.
+      await purgeOrphanReminderStateAfterUpgradeIfNeeded();
       await _consumeLaunchDetails();
       // Why: Android AlarmClock / iOS AlarmKit Open may have stashed a payload.
       await NativeReminderAlarm.instance.consumePendingLaunch();
