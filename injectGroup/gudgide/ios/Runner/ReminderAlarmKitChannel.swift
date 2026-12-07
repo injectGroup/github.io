@@ -270,12 +270,13 @@ private enum ReminderAlarmKitImpl {
     )
     let stopIntent = StopGudgideReminderAlarmIntent(alarmID: id.uuidString)
 
+    let sound = resolveAlarmSound()
     let configuration = AlarmManager.AlarmConfiguration(
       schedule: .fixed(date),
       attributes: attributes,
       stopIntent: stopIntent,
       secondaryIntent: openIntent,
-      sound: .default
+      sound: sound
     )
 
     do {
@@ -290,7 +291,7 @@ private enum ReminderAlarmKitImpl {
       let fallback = AlarmManager.AlarmConfiguration(
         schedule: .fixed(date),
         attributes: attributes,
-        sound: .default
+        sound: sound
       )
       do {
         _ = try await AlarmManager.shared.schedule(id: id, configuration: fallback)
@@ -307,6 +308,41 @@ private enum ReminderAlarmKitImpl {
         )
       }
     }
+  }
+
+  /// Why: AlarmKit plays from Library/Sounds via `.named` — bundle WAVs alone
+  /// are ignored. Beacon is under 30s (Apple limit for custom alarm sounds).
+  private static func resolveAlarmSound() -> AlertConfiguration.AlertSound {
+    let fileName = "gg_beacon.wav"
+    let fileManager = FileManager.default
+    guard let libraryUrl = fileManager.urls(
+      for: .libraryDirectory,
+      in: .userDomainMask
+    ).first else {
+      return .default
+    }
+    let soundsUrl = libraryUrl.appendingPathComponent("Sounds", isDirectory: true)
+    let destinationUrl = soundsUrl.appendingPathComponent(fileName)
+    if !fileManager.fileExists(atPath: destinationUrl.path) {
+      guard let bundleUrl = Bundle.main.url(
+        forResource: "gg_beacon",
+        withExtension: "wav"
+      ) else {
+        NSLog("gudgide AlarmKit: gg_beacon.wav missing from bundle; using default")
+        return .default
+      }
+      do {
+        try fileManager.createDirectory(
+          at: soundsUrl,
+          withIntermediateDirectories: true
+        )
+        try fileManager.copyItem(at: bundleUrl, to: destinationUrl)
+      } catch {
+        NSLog("gudgide AlarmKit: failed to copy sound — \(error.localizedDescription)")
+        return .default
+      }
+    }
+    return .named(fileName)
   }
 
   private static func cancelRange(
@@ -387,8 +423,10 @@ private enum ReminderAlarmKitImpl {
   }
 }
 
+/// Why: must be public + LiveActivityIntent so AlarmKit can discover the
+/// secondary Open control (private intents never run from Dynamic Island).
 @available(iOS 26.0, *)
-private struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
+struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Stop"
   static var description = IntentDescription("Stop a gudgide reminder alarm")
 
@@ -412,10 +450,14 @@ private struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 }
 
+/// Why: `supportedModes: .foreground(.immediate)` replaces deprecated
+/// `openAppWhenRun` so the Open/arrow control brings gudgide forward and
+/// Flutter can present ReminderAlarmScreen from the stashed payload.
 @available(iOS 26.0, *)
-private struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
+struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Open"
   static var description = IntentDescription("Open gudgide full-screen reminder alarm")
+  static var supportedModes: IntentModes { .foreground(.immediate) }
 
   @Parameter(title: "alarmID")
   var alarmID: String
