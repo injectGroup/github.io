@@ -20,6 +20,7 @@ import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/settings/delete_account_screen.dart';
 import 'package:gudgide/features/settings/forget_device_dialog.dart';
+import 'package:gudgide/features/settings/sign_out_dialog.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/destination_launch_service.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -663,8 +664,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Why: Auth + session clear alone leave Settings on the navigator; pop to
   /// root so AppShell can paint onboarding after `onboardingComplete` flips.
+  /// Confirm first so an accidental tap does not end the session.
   Future<void> _signOut() async {
     if (_accountBusy) return;
+    final confirmed = await confirmSignOut(context);
+    if (!confirmed || !mounted) return;
     setState(() => _signingOut = true);
     try {
       await AuthService().signOut(session);
