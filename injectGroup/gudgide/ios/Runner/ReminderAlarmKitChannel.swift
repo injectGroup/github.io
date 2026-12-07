@@ -235,11 +235,12 @@ private enum ReminderAlarmKitImpl {
     await cancelSlot(slotId)
 
     let id = UUID()
-    // Why: GudGideColors.primary (#7B5800) — brand gold, not a foreign green.
+    // Why: GudGideColors.goldBright (#B48307) — same accent as ReminderAlarmScreen.
+    // Tint only; do not restyle Island chrome / Open control layout here.
     let tint = Color(
-      red: 123 / 255,
-      green: 88 / 255,
-      blue: 0 / 255
+      red: 180 / 255,
+      green: 131 / 255,
+      blue: 7 / 255
     )
     let stopButton = AlarmButton(
       text: "Stop",
