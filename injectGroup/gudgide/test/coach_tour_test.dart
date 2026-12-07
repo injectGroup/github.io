@@ -31,6 +31,11 @@ void main() {
     expect(steps[6].features, isEmpty);
     expect(steps.last.id, CoachTourStepId.profileHelp);
     expect(steps.last.title, GudgideTourVoice.helpTitle);
+    expect(steps.last.body, GudgideTourVoice.helpBody);
+    expect(
+      GudgideTourVoice.helpBody,
+      contains('Complete your profile details to continue'),
+    );
     expect(steps.last.features, isEmpty);
   });
 

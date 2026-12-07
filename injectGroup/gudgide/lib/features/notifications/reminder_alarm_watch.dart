@@ -127,18 +127,9 @@ class ReminderAlarmWatch {
         break;
       }
     }
-    if (match == null) {
-      for (final slot in _slots) {
-        if (_acknowledged.contains(slot.key) ||
-            _acknowledged.contains(slot.stableKey)) {
-          continue;
-        }
-        if (!slot.fireAt.isAfter(clock)) {
-          match = slot;
-          break;
-        }
-      }
-    }
+    // Why: never escalate a thin leftover OS / calendar open to "any overdue"
+    // slot — that rang full-screen alarms for brand-new accounts after a prior
+    // member left overdue watch state on the device.
     if (match == null) return false;
     _slots = _slots.where((s) => s.key != match!.key).toList(growable: false);
     final alarmTarget = NotificationOpenTarget(

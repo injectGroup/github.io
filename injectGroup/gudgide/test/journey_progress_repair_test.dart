@@ -309,4 +309,34 @@ void main() {
     expect(progress.statusFor('stage-3'), JourneyStageUiStatus.active);
     expect(progress.activeStageId, 'stage-3');
   });
+
+  test('heals Stage 1 skipped when entry is stage-1', () {
+    final stage1Def = JourneyCatalog.tasksFor(pathway: null)
+        .firstWhere((t) => t.stageId == 'stage-1');
+    final progress = JourneyProgress(
+      activeStageId: 'stage-2',
+      entryStageId: 'stage-1',
+      stageStatus: {
+        'stage-1': JourneyStageUiStatus.skippedUnverified,
+        'stage-2': JourneyStageUiStatus.active,
+      },
+      tasks: [
+        JourneyTaskState(
+          id: stage1Def.id,
+          def: stage1Def,
+          status: JourneyTaskStatus.locked,
+        ),
+      ],
+    );
+
+    final mutated = repairJourneyStageStatuses(progress, isPlus: true);
+
+    expect(mutated, isTrue);
+    expect(progress.statusFor('stage-1'), JourneyStageUiStatus.active);
+    expect(progress.activeStageId, 'stage-1');
+    expect(
+      progress.tasksForStage('stage-1').first.status,
+      JourneyTaskStatus.available,
+    );
+  });
 }

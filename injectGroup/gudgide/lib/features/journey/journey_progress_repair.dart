@@ -64,6 +64,19 @@ bool repairJourneyStageStatuses(
     progress.entryStageId ?? progress.activeStageId,
   ).number;
 
+  // Why: Stage 1 cannot be "You jumped ahead" when entry is stage-1 — that
+  // pill is only for earlier stages after an explicit later pin.
+  if (entryNum == 1 &&
+      progress.statusFor('stage-1') ==
+          JourneyStageUiStatus.skippedUnverified) {
+    progress.stageStatus['stage-1'] = JourneyStageUiStatus.active;
+    if (progress.activeStageId != 'stage-1') {
+      progress.activeStageId = 'stage-1';
+    }
+    reopenLockedTasks('stage-1');
+    mutated = true;
+  }
+
   for (final stage in JourneyCatalog.stages) {
     if (stage.comingSoon) continue;
     if (progress.statusFor(stage.id) != JourneyStageUiStatus.completed) {

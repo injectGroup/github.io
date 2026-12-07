@@ -96,5 +96,6 @@ abstract final class GudgideTourVoice {
 
   static const String helpTitle = 'Come back anytime 🔄';
   static const String helpBody =
-      'Want this tour again? Open Help from Profile → Account and tap Take a tour.';
+      'Want this tour again? Open Help from Profile → Account and tap Take a tour. '
+      'Complete your profile details to continue.';
 }

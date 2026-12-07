@@ -157,4 +157,37 @@ void main() {
     expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
     expect(ReminderAlarmLaunch.pending.value?.body, 'Protect your data and identity');
   });
+
+  test('promoteToAlarmIfOverdue does not fall back to unrelated overdue slot',
+      () {
+    final now = DateTime.utc(2026, 12, 7, 10);
+    final remindAt = DateTime.utc(2026, 12, 7, 9, 55);
+    ReminderAlarmLaunch.pending.value = null;
+
+    ReminderAlarmWatch.instance.reschedule(
+      [
+        WorkspaceCalendarEvent(
+          id: 'manual_other',
+          title: 'Biometrics',
+          dueAt: now.add(const Duration(days: 1)),
+          source: WorkspaceEventSource.manual,
+          critical: false,
+          remindAt: remindAt,
+        ),
+      ],
+      notificationsEnabled: true,
+      now: remindAt.subtract(const Duration(minutes: 1)),
+    );
+    ReminderAlarmLaunch.pending.value = null;
+
+    final promoted = ReminderAlarmWatch.instance.promoteToAlarmIfOverdue(
+      const NotificationOpenTarget(
+        deepLink: 'workspace.calendar',
+        body: 'Completely different reminder',
+      ),
+      now: now,
+    );
+    expect(promoted, isFalse);
+    expect(ReminderAlarmLaunch.pending.value, isNull);
+  });
 }

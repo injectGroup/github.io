@@ -31,4 +31,14 @@ class ShellTabStore {
       debugPrint('shell_tab_save_failed: ${e.runtimeType}');
     }
   }
+
+  /// Forget the last tab so a new account does not inherit Workspace/Calendar.
+  static Future<void> clear() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_key);
+    } catch (e) {
+      debugPrint('shell_tab_clear_failed: ${e.runtimeType}');
+    }
+  }
 }

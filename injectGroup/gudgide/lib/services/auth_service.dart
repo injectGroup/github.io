@@ -14,6 +14,7 @@ import 'package:gudgide/core/sign_in_security_method.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/admin_access_service.dart';
 import 'package:gudgide/services/admin_mfa_service.dart';
+import 'package:gudgide/services/device_reminder_cleanup.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/public_profile_service.dart';
 import 'package:gudgide/services/remembered_account_store.dart';
@@ -408,6 +409,13 @@ class AuthService implements AccountAuthClient {
     final user = credential.user;
     if (user == null) {
       throw StateError('auth_create_failed');
+    }
+    // Why: brand-new uid on a shared device must not inherit prior AlarmKit /
+    // calendar launches (sign-out cleanup can be skipped on some register paths).
+    try {
+      await clearDeviceReminderStateForAccountSwitch();
+    } catch (e, st) {
+      debugPrint('register_reminder_cleanup_failed: $e\n$st');
     }
 
     final profile = session.profile.copyWith(
@@ -1774,6 +1782,13 @@ class AuthService implements AccountAuthClient {
 
   Future<void> signOut(SessionState session) async {
     _stopWatchingUserDoc();
+    // Why: before Auth clears — leftover AlarmKit / FLN / watch slots are
+    // device-global and would otherwise ring for the next registrant.
+    try {
+      await clearDeviceReminderStateForAccountSwitch();
+    } catch (e, st) {
+      debugPrint('sign_out_reminder_cleanup_failed: $e\n$st');
+    }
     await _auth.signOut();
     session.setProfilePhotoBytes(null);
     session.applyProfile(UserProfile());

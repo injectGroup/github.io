@@ -83,6 +83,11 @@ abstract final class NotificationLaunch {
     pending.value = null;
     return next;
   }
+
+  /// Drop a queued soft open without navigating (account switch / first-run).
+  static void clear() {
+    pending.value = null;
+  }
 }
 
 /// Full-screen Workspace reminder alarm session (ring until swipe-to-open).
@@ -109,6 +114,11 @@ abstract final class ReminderAlarmLaunch {
     final next = pending.value;
     pending.value = null;
     return next;
+  }
+
+  /// Drop a queued alarm without presenting (account switch / first-run).
+  static void clear() {
+    pending.value = null;
   }
 }
 

@@ -857,6 +857,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (localReadiness != null) readiness = localReadiness;
 
     if (pathway != null && readiness != null) {
+      final pin = (journeyEntryStageId ?? widget.session.journeyEntryStageId)
+          ?.trim();
+      // Why: skipping the pin left entry null → seed stage-1, but resume paths
+      // that already had a stale later pin could mark Stage 1 as jumped ahead
+      // without the member seeing the pin UI on this run.
+      if (pin == null || pin.isEmpty) {
+        setState(() {
+          step = 2;
+          _selectingJourneyPin = true;
+          _gateStage = _AccessGateStage.corridor;
+        });
+        say(
+          corridor == Corridor.uk
+              ? 'Where are you in your Journey right now? Start at Stage 1 unless you are already further along — if you jump ahead we will mark earlier stages as ones you skipped.'
+              : 'Where are you in your Journey right now? Start at Stage 1 or jump to the stage that matches your progress.',
+        );
+        return;
+      }
       _enterHandoff(lead: prefix);
       return;
     }
@@ -4415,6 +4433,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             });
             return;
           }
+          final pin = (journeyEntryStageId ?? widget.session.journeyEntryStageId)
+              ?.trim();
+          if (pin == null || pin.isEmpty) {
+            _pushAi(
+              'One more step — tell us where you are in your Journey '
+              '(Stage 1 is fine if you are just starting), then tap '
+              'Start exploring again.',
+            );
+            setState(() {
+              step = 2;
+              _selectingJourneyPin = true;
+              _gateStage = _AccessGateStage.corridor;
+            });
+            return;
+          }
+          widget.session.setJourneyEntryStageId(pin);
           widget.session.completeOnboarding(
             corridor: corridor,
             pathway: pathway!,

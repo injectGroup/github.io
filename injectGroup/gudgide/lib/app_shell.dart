@@ -33,8 +33,10 @@ import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/community_chat_service.dart';
+import 'package:gudgide/services/device_reminder_cleanup.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/location_gate.dart';
+import 'package:gudgide/services/native_reminder_alarm.dart';
 import 'package:gudgide/services/notification_service.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/services/rag_client.dart';
@@ -164,6 +166,7 @@ class _AppShellState extends State<AppShell> {
       session: widget.session,
       onSelectTab: selectTab,
       navDestinationCount: () => widget.session.isAdmin ? 6 : 5,
+      onFinished: _onCoachTourFinished,
     );
     _appNav = AppNavController(
       session: widget.session,
@@ -239,10 +242,26 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  /// First-run guide must win over leftover AlarmKit / calendar opens.
+  bool get _blockReminderLaunchesForFirstRunGuide =>
+      !widget.session.shellTourComplete || _coachTour.isActive;
+
+  void _onCoachTourFinished() {
+    if (!mounted || !widget.session.needsRegistration) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(openAppNavTarget(context, 'profile.completion'));
+    });
+  }
+
   /// OS shade / cold-start tap → exact deep link (and chat message when set).
   Future<void> _consumeNotificationLaunch() async {
     if (_consumingNotificationLaunch || !mounted) return;
     if (!widget.session.onboardingComplete) return;
+    if (_blockReminderLaunchesForFirstRunGuide) {
+      discardPendingReminderLaunches();
+      return;
+    }
     final target = NotificationLaunch.take();
     if (target == null) return;
     _consumingNotificationLaunch = true;
@@ -274,6 +293,12 @@ class _AppShellState extends State<AppShell> {
   Future<void> _consumeReminderAlarm() async {
     if (_consumingReminderAlarm || !mounted) return;
     if (!widget.session.onboardingComplete) return;
+    if (_blockReminderLaunchesForFirstRunGuide) {
+      discardPendingReminderLaunches();
+      ReminderAlarmWatch.instance.clear();
+      unawaited(NativeReminderAlarm.instance.stopActive());
+      return;
+    }
     final target = ReminderAlarmLaunch.take();
     if (target == null) return;
     _consumingReminderAlarm = true;
@@ -841,7 +866,15 @@ class _AppShellState extends State<AppShell> {
         _maybeOpenDossierDeepLink(context);
         _maybeAutoStartTour();
         // Why: OS tap may have arrived before onboarding finished painting.
-        if (ReminderAlarmLaunch.pending.value != null) {
+        // First-run tour discards leftovers so Calendar does not steal focus.
+        if (_blockReminderLaunchesForFirstRunGuide) {
+          if (ReminderAlarmLaunch.pending.value != null ||
+              NotificationLaunch.pending.value != null) {
+            discardPendingReminderLaunches();
+            ReminderAlarmWatch.instance.clear();
+            unawaited(NativeReminderAlarm.instance.stopActive());
+          }
+        } else if (ReminderAlarmLaunch.pending.value != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) unawaited(_consumeReminderAlarm());
           });

@@ -55,6 +55,7 @@ class CoachTourController extends ChangeNotifier {
     required this.navDestinationCount,
     this.auth,
     this.persistOnComplete = true,
+    this.onFinished,
   }) {
     // Why: Help is a pushed route above the shell — Scope is not an ancestor.
     active = this;
@@ -72,6 +73,9 @@ class CoachTourController extends ChangeNotifier {
 
   /// When false (widget tests), skip Firestore persist after Skip/Done.
   final bool persistOnComplete;
+
+  /// Invoked after the tour closes (Done / Skip) so shell can nudge Profile.
+  final VoidCallback? onFinished;
 
   final List<CoachTourStep> steps = coachTourSteps();
 
@@ -129,6 +133,7 @@ class CoachTourController extends ChangeNotifier {
     _hole = null;
     session.markShellTourComplete();
     notifyListeners();
+    onFinished?.call();
     if (!persistOnComplete) return;
     try {
       await (auth ?? AuthService()).persistProfile(session);
