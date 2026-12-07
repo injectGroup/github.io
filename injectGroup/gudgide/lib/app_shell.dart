@@ -279,8 +279,6 @@ class _AppShellState extends State<AppShell> {
     if (target == null) return;
     _consumingReminderAlarm = true;
     ReminderAlarmLaunch.presenting = true;
-    // Why: dismiss Dynamic Island / FSI as soon as the swipe UI owns the ring.
-    unawaited(NativeReminderAlarm.instance.stopActive());
     try {
       final session = widget.session;
       // Why: calendar full-screen ring uses the Settings alarm tone (default Beacon).
@@ -295,6 +293,11 @@ class _AppShellState extends State<AppShell> {
         barrierColor: GudGideColors.secondaryBackground,
         useRootNavigator: true,
         pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          // Why: dismiss Island only after swipe UI is on screen — stopping
+          // earlier left members with silence and no full-screen if present failed.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            unawaited(NativeReminderAlarm.instance.stopActive());
+          });
           return ReminderAlarmScreen(
             target: target,
             tone: tone,

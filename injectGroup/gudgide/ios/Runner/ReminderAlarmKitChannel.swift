@@ -405,11 +405,15 @@ private enum ReminderAlarmKitImpl {
     } catch {
       // Why: if App Intent wiring fails on a given OS build, still schedule a
       // plain alert-only alarm so lock-screen takeover works.
-      NSLog("gudgide AlarmKit schedule with intents failed: \(error.localizedDescription); retrying alert-only")
+      NSLog("gudgide AlarmKit schedule with intents failed: \(error.localizedDescription); retrying with Open intent + default sound")
+      // Why: keep secondaryIntent so Island Open still works; dropping it
+      // made taps appear to do nothing.
       let fallback = AlarmManager.AlarmConfiguration(
         schedule: .fixed(date),
         attributes: attributes,
-        sound: sound
+        stopIntent: stopIntent,
+        secondaryIntent: openIntent,
+        sound: .default
       )
       do {
         _ = try await AlarmManager.shared.schedule(id: id, configuration: fallback)
@@ -435,45 +439,12 @@ private enum ReminderAlarmKitImpl {
     }
   }
 
-  /// Why: AlarmKit plays from Library/Sounds via `.named` — bundle WAVs alone
-  /// are ignored. Beacon is under 30s (Apple limit for custom alarm sounds).
-  /// Simulator uses `.default` — custom ToneLibrary playback has aborted
-  /// SpringBoard there; Island chrome still schedules with AlarmKit.
+  /// Why: prefer AlarmKit `.default` so Island always rings. Custom
+  /// `.named("….wav")` has failed silent on some OS builds (ToneLibrary
+  /// rejects the file → alerting with no audio). Beacon can return later
+  /// once named-without-extension is verified on device.
   private static func resolveAlarmSound() -> AlertConfiguration.AlertSound {
-    #if targetEnvironment(simulator)
     return .default
-    #else
-    let fileName = "gg_beacon.wav"
-    let fileManager = FileManager.default
-    guard let libraryUrl = fileManager.urls(
-      for: .libraryDirectory,
-      in: .userDomainMask
-    ).first else {
-      return .default
-    }
-    let soundsUrl = libraryUrl.appendingPathComponent("Sounds", isDirectory: true)
-    let destinationUrl = soundsUrl.appendingPathComponent(fileName)
-    if !fileManager.fileExists(atPath: destinationUrl.path) {
-      guard let bundleUrl = Bundle.main.url(
-        forResource: "gg_beacon",
-        withExtension: "wav"
-      ) else {
-        NSLog("gudgide AlarmKit: gg_beacon.wav missing from bundle; using default")
-        return .default
-      }
-      do {
-        try fileManager.createDirectory(
-          at: soundsUrl,
-          withIntermediateDirectories: true
-        )
-        try fileManager.copyItem(at: bundleUrl, to: destinationUrl)
-      } catch {
-        NSLog("gudgide AlarmKit: failed to copy sound — \(error.localizedDescription)")
-        return .default
-      }
-    }
-    return .named(fileName)
-    #endif
   }
 
   private static func cancelRange(
@@ -602,7 +573,14 @@ struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
     guard let uuid = UUID(uuidString: alarmID) else {
       return .result()
     }
-    try AlarmManager.shared.stop(id: uuid)
+    // Why: system may already have stopped; never throw from Stop intent.
+    do {
+      try AlarmManager.shared.stop(id: uuid)
+    } catch {
+      NSLog(
+        "gudgide AlarmKit Stop intent failed: \(error.localizedDescription)"
+      )
+    }
     return .result()
   }
 }
@@ -614,6 +592,9 @@ struct StopGudgideReminderAlarmIntent: LiveActivityIntent {
 struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Open"
   static var description = IntentDescription("Open gudgide full-screen reminder alarm")
+  // Why: both signals — some OS builds honour supportedModes, others still
+  // need openAppWhenRun for Island Open to foreground Flutter.
+  static var openAppWhenRun: Bool { true }
   static var supportedModes: IntentModes { .foreground(.immediate) }
 
   @Parameter(title: "alarmID")
@@ -640,18 +621,29 @@ struct OpenGudgideReminderAlarmIntent: LiveActivityIntent {
   }
 
   func perform() throws -> some IntentResult {
-    // Why: stash before stop so Flutter always has ReminderAlarmLaunch data
-    // even if AlarmKit tears down Island chrome immediately.
-    ReminderAlarmKitChannel.stashPending(
-      title: title,
-      body: body,
-      payload: payload
-    )
+    // Why: `.custom` secondary leaves the alarm alerting until we stop it.
+    // Never `try` stop uncaught — a thrown Intent aborts foreground open and
+    // members see Island tap do nothing.
     if let uuid = UUID(uuidString: alarmID) {
-      // Why: stop only — cancel here raced with handoff and left members on
-      // calendar without sound / full-screen.
-      try AlarmManager.shared.stop(id: uuid)
+      do {
+        try AlarmManager.shared.stop(id: uuid)
+      } catch {
+        NSLog(
+          "gudgide AlarmKit Open stop failed: \(error.localizedDescription)"
+        )
+      }
     }
+    let safeTitle = title.isEmpty ? "gudgide reminder" : title
+    // Why: empty App Intent parameters still need a calendar alarm payload so
+    // Flutter routes ReminderAlarmLaunch instead of a soft open.
+    let safePayload = payload.isEmpty
+      ? #"{"d":"workspace.calendar","a":"1"}"#
+      : payload
+    ReminderAlarmKitChannel.stashPending(
+      title: safeTitle,
+      body: body,
+      payload: safePayload
+    )
     return .result()
   }
 }
