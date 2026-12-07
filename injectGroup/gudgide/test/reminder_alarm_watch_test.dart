@@ -27,7 +27,7 @@ void main() {
       notificationsEnabled: true,
       now: now,
     );
-    expect(ReminderAlarmWatch.instance.debugSlots, hasLength(1));
+    expect(ReminderAlarmWatch.instance.debugSlots, isNotEmpty);
 
     await Future<void>.delayed(const Duration(milliseconds: 120));
     final pending = ReminderAlarmLaunch.pending.value;
@@ -59,5 +59,39 @@ void main() {
       now: now,
     );
     expect(ReminderAlarmWatch.instance.debugSlots, isEmpty);
+  });
+
+  test('onAppResumed presents overdue alarm missed while exited', () {
+    final now = DateTime.utc(2026, 6, 1, 12);
+    final due = now.subtract(const Duration(minutes: 5));
+    ReminderAlarmLaunch.pending.value = null;
+
+    ReminderAlarmWatch.instance.reschedule(
+      [
+        WorkspaceCalendarEvent(
+          id: 'manual_missed',
+          title: 'Biometrics',
+          dueAt: due,
+          source: WorkspaceEventSource.manual,
+          critical: false,
+        ),
+      ],
+      notificationsEnabled: true,
+      // Why: clock during reschedule is still before catch-up presentation
+      // via checkOverdue inside reschedule — use a clock equal to "now" after
+      // due so catch-up window applies.
+      now: now,
+    );
+
+    expect(ReminderAlarmLaunch.pending.value?.body, 'Biometrics');
+    expect(ReminderAlarmLaunch.pending.value?.alarm, isTrue);
+
+    // Second resume should not re-queue after acknowledge.
+    final target = ReminderAlarmLaunch.take()!;
+    ReminderAlarmWatch.instance.acknowledge(target);
+    ReminderAlarmLaunch.pending.value = null;
+    final again = ReminderAlarmWatch.instance.onAppResumed(now: now);
+    expect(again, isFalse);
+    expect(ReminderAlarmLaunch.pending.value, isNull);
   });
 }

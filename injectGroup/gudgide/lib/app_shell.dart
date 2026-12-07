@@ -26,6 +26,7 @@ import 'package:gudgide/features/notifications/inbox_unread_strip.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/features/notifications/reminder_alarm_screen.dart';
+import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
 import 'package:gudgide/features/profile/profile_screen.dart';
 import 'package:gudgide/features/workspace/workspace_screen.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
@@ -288,6 +289,7 @@ class _AppShellState extends State<AppShell> {
             tone: tone,
             vibrationEnabled: session.profile.notificationVibrationEnabled,
             onOpened: () async {
+              ReminderAlarmWatch.instance.acknowledge(target);
               Navigator.of(dialogContext, rootNavigator: true).pop();
               if (!mounted) return;
               await openNotificationDestination(context, target);

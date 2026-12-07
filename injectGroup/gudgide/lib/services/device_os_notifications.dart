@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gudgide/core/notification_sounds.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
+import 'package:gudgide/features/notifications/reminder_alarm_watch.dart';
 import 'package:gudgide/services/notification_sound_service.dart';
 import 'package:gudgide/widgets/profile_photo_avatar.dart';
 import 'package:http/http.dart' as http;
@@ -235,6 +236,9 @@ class DeviceOsNotifications with WidgetsBindingObserver {
     // returns — icon badge still reflects unread via [syncBadge].
     if (wasBackgrounded && !isBackgrounded) {
       unawaited(_clearShadeOnForeground());
+      // Why: Dart timers pause while exited — catch overdue Workspace alarms
+      // and show the full-screen ring UI as soon as we are foreground again.
+      ReminderAlarmWatch.instance.onAppResumed();
     }
   }
 

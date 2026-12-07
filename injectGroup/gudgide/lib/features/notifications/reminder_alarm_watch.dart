@@ -6,26 +6,32 @@ import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 
-/// In-process Workspace reminder alarm timer.
+/// In-process Workspace reminder alarm timer + resume catch-up.
 ///
-/// Why: iOS has no full-screen intent. While the app is alive (foreground or
-/// backgrounded), OS banners alone are one-shot and foreground `willPresent`
-/// used to swallow sound — so we arm a Dart timer that opens
-/// [ReminderAlarmLaunch] at fire time. Killed-app delivery still relies on
-/// scheduled OS locals.
+/// Why: iOS suspends Dart timers when the app is exited. OS locals still notify,
+/// but the full-screen ringing UI needs the process. On resume (and after
+/// sync), [checkOverdue] opens [ReminderAlarmLaunch] for any due/missed slot
+/// that was not acknowledged yet.
 class ReminderAlarmWatch {
   ReminderAlarmWatch._();
 
   static final ReminderAlarmWatch instance = ReminderAlarmWatch._();
 
+  /// How long after fire time we still surface a missed alarm on resume.
+  static const catchUpWindow = Duration(hours: 24);
+
   Timer? _timer;
   List<_AlarmSlot> _slots = const [];
+  final Set<String> _acknowledged = <String>{};
   bool _enabled = true;
 
   @visibleForTesting
   List<_AlarmSlot> get debugSlots => List.unmodifiable(_slots);
 
-  /// Rebuild upcoming alarm slots from the current calendar month events.
+  @visibleForTesting
+  Set<String> get debugAcknowledged => Set.unmodifiable(_acknowledged);
+
+  /// Rebuild upcoming (+ recently missed) alarm slots from calendar events.
   void reschedule(
     List<WorkspaceCalendarEvent> events, {
     required bool notificationsEnabled,
@@ -43,35 +49,16 @@ class ReminderAlarmWatch {
     for (final event in events) {
       if (event.status != WorkspaceEventStatus.pending) continue;
       if (WorkspaceDocumentExpiry.isExpiryCalendarEventId(event.id)) continue;
-      final fireAt = effectiveRemindAt(
-        dueAt: event.dueAt,
-        critical: event.critical,
-        remindAt: event.remindAt,
-        now: clock,
-      );
+      final fireAt = _fireAtForEvent(event, clock: clock);
       if (fireAt == null) continue;
-      final dueLocal = event.dueAt.toLocal();
-      final title =
-          event.critical ? 'gudgide reminder' : 'gudgide deadline';
-      next.add(
-        _AlarmSlot(
-          fireAt: fireAt,
-          target: NotificationOpenTarget(
-            deepLink: 'workspace.calendar',
-            calendarDay: DateTime(
-              dueLocal.year,
-              dueLocal.month,
-              dueLocal.day,
-            ),
-            alarm: true,
-            title: title,
-            body: event.title,
-          ),
-        ),
-      );
+      final slot = _slotFor(event, fireAt: fireAt);
+      if (_acknowledged.contains(slot.key)) continue;
+      next.add(slot);
     }
     next.sort((a, b) => a.fireAt.compareTo(b.fireAt));
     _slots = next;
+    // Why: catch alarms missed while exited before arming the next timer.
+    checkOverdue(now: clock);
     _armNext(clock: clock);
   }
 
@@ -81,19 +68,150 @@ class ReminderAlarmWatch {
     _slots = const [];
   }
 
+  /// Member completed swipe-to-open — do not re-present this fire on resume.
+  void acknowledge(NotificationOpenTarget target, {DateTime? fireAt}) {
+    final key = _keyFor(
+      fireAt: fireAt ?? DateTime.now().toUtc(),
+      body: target.body ?? target.title ?? target.deepLink ?? '',
+      day: target.calendarDay,
+    );
+    // Why: also acknowledge by body+day so catch-up slots match after restart.
+    _acknowledged.add(key);
+    if (target.body != null && target.calendarDay != null) {
+      _acknowledged.add(
+        _keyFor(
+          fireAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          body: target.body!,
+          day: target.calendarDay,
+        ),
+      );
+    }
+  }
+
+  /// Call when the app returns to foreground after exit/background.
+  ///
+  /// Returns true if an overdue alarm was presented.
+  bool onAppResumed({DateTime? now}) {
+    if (!_enabled || kIsWeb) return false;
+    final clock = now ?? DateTime.now().toUtc();
+    final presented = checkOverdue(now: clock);
+    _armNext(clock: clock);
+    return presented;
+  }
+
+  /// Present the earliest overdue (or due-now) slot that is not acknowledged.
+  bool checkOverdue({DateTime? now}) {
+    if (!_enabled || kIsWeb) return false;
+    if (ReminderAlarmLaunch.presenting) return false;
+    final clock = now ?? DateTime.now().toUtc();
+    _AlarmSlot? due;
+    for (final slot in _slots) {
+      if (_acknowledged.contains(slot.key)) continue;
+      if (_acknowledged.contains(slot.stableKey)) continue;
+      // Why: only fire when due/past — not "within the next second" (that
+      // stole soon timers during reschedule).
+      if (!slot.fireAt.isAfter(clock)) {
+        due = slot;
+        break;
+      }
+    }
+    if (due == null) return false;
+    _slots = _slots.where((s) => s.key != due!.key).toList(growable: false);
+    try {
+      ReminderAlarmLaunch.request(due.target);
+      return true;
+    } catch (e) {
+      debugPrint('reminder_alarm_watch_overdue_failed: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  DateTime? _fireAtForEvent(
+    WorkspaceCalendarEvent event, {
+    required DateTime clock,
+  }) {
+    final planned = effectiveRemindAt(
+      dueAt: event.dueAt,
+      critical: event.critical,
+      remindAt: event.remindAt,
+      now: clock,
+    );
+    if (planned != null) return planned;
+
+    // Why: while the app was exited, due may already be past — still catch up
+    // for pending events inside the window so resume can full-screen ring.
+    final due = event.dueAt.toUtc();
+    if (due.isAfter(clock)) return null;
+    final age = clock.difference(due);
+    if (age > catchUpWindow) return null;
+    return due;
+  }
+
+  _AlarmSlot _slotFor(
+    WorkspaceCalendarEvent event, {
+    required DateTime fireAt,
+  }) {
+    final dueLocal = event.dueAt.toLocal();
+    final title = event.critical ? 'gudgide reminder' : 'gudgide deadline';
+    final day = DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
+    final target = NotificationOpenTarget(
+      deepLink: 'workspace.calendar',
+      calendarDay: day,
+      alarm: true,
+      title: title,
+      body: event.title,
+    );
+    return _AlarmSlot(
+      fireAt: fireAt,
+      target: target,
+      key: _keyFor(fireAt: fireAt, body: event.title, day: day),
+      stableKey: _keyFor(
+        fireAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        body: event.title,
+        day: day,
+      ),
+    );
+  }
+
+  String _keyFor({
+    required DateTime fireAt,
+    required String body,
+    DateTime? day,
+  }) {
+    final dayPart = day == null
+        ? ''
+        : '${day.year}-${day.month}-${day.day}';
+    return '${fireAt.toUtc().millisecondsSinceEpoch}|$body|$dayPart';
+  }
+
   void _armNext({required DateTime clock}) {
     _timer?.cancel();
     _timer = null;
     if (!_enabled || _slots.isEmpty) return;
-    // Why: include due-now / slightly-past slots so a just-saved "in 1 min"
-    // event is not dropped by clock skew between save and arm.
     final grace = clock.subtract(const Duration(seconds: 2));
-    final upcoming = _slots.where((s) => !s.fireAt.isBefore(grace)).toList();
+    final upcoming = _slots
+        .where(
+          (s) =>
+              !s.fireAt.isBefore(grace) &&
+              !_acknowledged.contains(s.key) &&
+              !_acknowledged.contains(s.stableKey),
+        )
+        .toList();
     if (upcoming.isEmpty) {
-      _slots = const [];
+      // Keep overdue slots for resume catch-up; only drop ancient ones.
+      _slots = _slots
+          .where(
+            (s) =>
+                clock.difference(s.fireAt) <= catchUpWindow &&
+                !_acknowledged.contains(s.key),
+          )
+          .toList(growable: false);
       return;
     }
-    _slots = upcoming;
+    _slots = [
+      ..._slots.where((s) => s.fireAt.isBefore(grace)),
+      ...upcoming,
+    ]..sort((a, b) => a.fireAt.compareTo(b.fireAt));
     final slot = upcoming.first;
     var delay = slot.fireAt.difference(DateTime.now().toUtc());
     if (delay.isNegative) delay = Duration.zero;
@@ -102,9 +220,12 @@ class ReminderAlarmWatch {
 
   void _fire(_AlarmSlot slot) {
     _timer = null;
-    final remaining =
-        _slots.where((s) => s.fireAt.isAfter(slot.fireAt)).toList();
-    _slots = remaining;
+    if (_acknowledged.contains(slot.key) ||
+        _acknowledged.contains(slot.stableKey)) {
+      _armNext(clock: DateTime.now().toUtc());
+      return;
+    }
+    _slots = _slots.where((s) => s.key != slot.key).toList(growable: false);
     try {
       ReminderAlarmLaunch.request(slot.target);
     } catch (e) {
@@ -116,8 +237,15 @@ class ReminderAlarmWatch {
 
 @immutable
 class _AlarmSlot {
-  const _AlarmSlot({required this.fireAt, required this.target});
+  const _AlarmSlot({
+    required this.fireAt,
+    required this.target,
+    required this.key,
+    required this.stableKey,
+  });
 
   final DateTime fireAt;
   final NotificationOpenTarget target;
+  final String key;
+  final String stableKey;
 }
