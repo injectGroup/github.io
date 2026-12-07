@@ -84,13 +84,26 @@ class _GudGideAppState extends State<GudGideApp> {
       child: ListenableBuilder(
         listenable: widget.themeController,
         builder: (context, _) {
+          // Why: resolve before MaterialApp so LiquidGlass matches ThemeMode
+          // (system follows platform; light/dark use brandAccent for that mode).
+          final platformBright =
+              MediaQueryData.fromView(View.of(context)).platformBrightness;
+          final brightness = switch (widget.themeController.mode) {
+            ThemeMode.light => Brightness.light,
+            ThemeMode.dark => Brightness.dark,
+            ThemeMode.system => platformBright,
+          };
+          final accent = GudGideTheme.brandAccent(brightness);
+          final inactive = brightness == Brightness.dark
+              ? GudGideTheme.darkScheme.onSurfaceVariant
+              : GudGideTheme.lightScheme.onSurfaceVariant;
           return LiquidGlassThemeScope(
             // Why: glass chrome should tint with Gudgide brand, not package blue.
-            theme: const LiquidGlassTheme(
-              activeColor: GudGideColors.primary,
-              inactiveColor: Color(0xFF6B6B6B),
-              fallbackTintLight: Color(0x59FFFFFF),
-              fallbackTintDark: Color(0x66000000),
+            theme: LiquidGlassTheme(
+              activeColor: accent,
+              inactiveColor: inactive,
+              fallbackTintLight: const Color(0x59FFFFFF),
+              fallbackTintDark: const Color(0x66000000),
             ),
             child: MaterialApp(
               title: GudGideLegal.brand,

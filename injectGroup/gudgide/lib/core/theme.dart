@@ -10,9 +10,10 @@ abstract final class GudGideChromeText {
   ///
   /// Why: dark mode used the same 0.42 alpha as light, which muddied chrome to
   /// ~2.9:1 on `surfaceContainerLowest` cards — titles looked “light” and vanished.
-  /// Dark uses a stronger blend so soft chrome still clears ~WCAG AA for body.
+  /// Dark keeps a stronger blend (near onSurfaceVariant) so soft chrome stays
+  /// secondary but still clears ~WCAG AA on cards and scaffolds.
   static double blendAlpha(Brightness brightness) =>
-      brightness == Brightness.dark ? 0.68 : 0.42;
+      brightness == Brightness.dark ? 0.88 : 0.42;
 
   /// Near-background but still readable (~WCAG AA for body / section labels).
   static Color color(BuildContext context) {
@@ -85,7 +86,9 @@ abstract final class GudGideColors {
   static const darkSurfaceHigh = Color(0xFF353028);
   static const darkOutline = Color(0xFF9A9184);
   /// Muted cream for secondary labels on dark surfaces (not full accentCream).
-  static const darkMutedText = Color(0xFFC9BBA8);
+  /// Why: one step brighter than the prior #C9BBA8 so nav/inactive chrome and
+  /// bodySmall stay readable on darkSurface without competing with onSurface.
+  static const darkMutedText = Color(0xFFD4C6B2);
   /// Soft earth wash for light tonal / secondary containers.
   static const secondaryContainerLight = Color(0xFFEDE4D6);
   /// Raised earth panel for dark tonal / secondary containers.
@@ -148,10 +151,38 @@ abstract final class GudGideTypeScale {
 
 /// App-wide light / dark Material 3 themes + typed helpers.
 abstract final class GudGideTheme {
+  /// Brand accent for the active brightness — same role as [ColorScheme.primary].
+  ///
+  /// Why: shell LiquidGlass, rails, and gold strips must not hardcode the light
+  /// brown [GudGideColors.primary] in dark mode (near-invisible on darkSurface).
+  static Color brandAccent(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? GudGideColors.goldBright
+          : GudGideColors.primary;
+
+  /// [brandAccent] for the ambient [ThemeData.brightness].
+  static Color brandAccentOf(BuildContext context) =>
+      brandAccent(Theme.of(context).brightness);
+
+  /// True when [fill] reads as a light panel under dark ambient chrome.
+  ///
+  /// Why: white customer bubbles and cream heroes need [forceLightSurface] so
+  /// inherited cream `onSurface` does not paint light-on-light.
+  static bool isLightFill(Color fill) => fill.computeLuminance() > 0.55;
+
+  /// Re-pairs light fills under a dark ambient theme; otherwise returns [child].
+  static Widget surfaceAware({
+    required BuildContext context,
+    required Color fill,
+    required Widget child,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!dark || !isLightFill(fill)) return child;
+    return forceLightSurface(context: context, child: child);
+  }
+
   /// General companion fill — brand gold in light and dark (square bot).
-  static Color botFill(Brightness brightness) => brightness == Brightness.dark
-      ? GudGideColors.goldBright
-      : GudGideColors.primary;
+  static Color botFill(Brightness brightness) => brandAccent(brightness);
 
   /// Travel/agency companion fill — theme info blue family (circle bot).
   /// Why: same ~200° hue as [GudGideColors.info], not a raw sky blue.
@@ -442,6 +473,35 @@ abstract final class GudGideTheme {
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
           );
         }),
+      ),
+      // Why: foldable / Duo rail must follow the same accent contract as
+      // LiquidGlass bottom nav — scheme.primary, never light-only brown.
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: navBg,
+        indicatorColor: scheme.primary.withValues(alpha: 0.16),
+        selectedIconTheme: IconThemeData(color: scheme.primary),
+        unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+        selectedLabelTextStyle: labelStyle.copyWith(color: scheme.primary),
+        unselectedLabelTextStyle:
+            labelStyle.copyWith(color: scheme.onSurfaceVariant),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        textStyle: GudGideTypography.body(
+          fontSize: GudGideTypeScale.body,
+          color: scheme.onSurface,
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: GudGideTypography.body(
+          fontSize: GudGideTypeScale.bodySmall,
+          color: scheme.onInverseSurface,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

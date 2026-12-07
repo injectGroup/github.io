@@ -837,9 +837,12 @@ class _AppShellState extends State<AppShell> {
         final homeIndicator = MediaQuery.viewPaddingOf(context).bottom;
         const pillGrowHeight = 22.0;
         final barBottomGap = homeIndicator > 0 ? 10.0 : 12.0;
+        final schemeForNav = Theme.of(context).colorScheme;
         final glassTheme = LiquidGlassTheme.of(context).copyWith(
-          activeColor: GudGideColors.primary,
-          inactiveColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          // Why: scheme.primary is goldBright in dark — light brown primary
+          // washes out on darkSurface glass (selected tab looked “missing”).
+          activeColor: schemeForNav.primary,
+          inactiveColor: schemeForNav.onSurfaceVariant,
           labelFontSize: 10,
           iconSize: 26,
           // Why: Material NavigationBar was taller than the icons; keep the
@@ -923,7 +926,7 @@ class _AppShellState extends State<AppShell> {
                   context,
                   navItems[i],
                   selected: true,
-                  color: GudGideColors.primary,
+                  color: scheme.primary,
                 ),
                 label: Text(navItems[i].label),
               ),

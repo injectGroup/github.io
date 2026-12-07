@@ -42,10 +42,7 @@ class _InboxUnreadStripState extends State<InboxUnreadStrip> {
   double _dragDy = 0;
   bool _opening = false;
 
-  Color get _gold {
-    final bright = Theme.of(context).brightness == Brightness.dark;
-    return bright ? GudGideColors.goldBright : GudGideColors.primary;
-  }
+  Color get _gold => GudGideTheme.brandAccentOf(context);
 
   Future<void> _openDropdown() async {
     if (_opening || !mounted) return;

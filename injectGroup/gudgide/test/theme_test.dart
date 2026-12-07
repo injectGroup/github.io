@@ -131,9 +131,30 @@ void main() {
     expect(GudGideTypography.webCssFontStack, contains('Outfit'));
   });
 
+  test('brandAccent follows ColorScheme.primary per brightness', () {
+    expect(GudGideTheme.brandAccent(Brightness.light), GudGideColors.primary);
+    expect(
+      GudGideTheme.brandAccent(Brightness.dark),
+      GudGideColors.goldBright,
+    );
+    expect(
+      GudGideTheme.brandAccent(Brightness.dark),
+      GudGideTheme.darkScheme.primary,
+    );
+    expect(
+      GudGideTheme.brandAccent(Brightness.light),
+      GudGideTheme.lightScheme.primary,
+    );
+  });
+
+  test('isLightFill detects white customer bubbles', () {
+    expect(GudGideTheme.isLightFill(GudGideColors.primaryBackground), isTrue);
+    expect(GudGideTheme.isLightFill(GudGideColors.secondaryBackground), isFalse);
+  });
+
   test('dark chrome text blend is stronger than light for card contrast', () {
     expect(GudGideChromeText.blendAlpha(Brightness.light), 0.42);
-    expect(GudGideChromeText.blendAlpha(Brightness.dark), 0.68);
+    expect(GudGideChromeText.blendAlpha(Brightness.dark), 0.88);
 
     // Why: assert the resolved dark chrome vs card fill clears ~WCAG AA body.
     final onVariant = GudGideTheme.darkScheme.onSurfaceVariant;
@@ -146,6 +167,14 @@ void main() {
     expect(
       _contrastRatio(chrome, card),
       greaterThanOrEqualTo(4.5),
+    );
+    // Why: selected nav accent must clear darkSurface (light brown failed).
+    expect(
+      _contrastRatio(
+        GudGideTheme.brandAccent(Brightness.dark),
+        GudGideColors.darkSurface,
+      ),
+      greaterThanOrEqualTo(3.0),
     );
   });
 

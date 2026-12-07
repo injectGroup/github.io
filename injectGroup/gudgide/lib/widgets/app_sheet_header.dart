@@ -51,6 +51,9 @@ class AppSheetHeader extends StatelessWidget {
                     title,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
+                      // Why: glass strip can wash ambient styles — pin scheme
+                      // onSurface so dark-mode thread headers stay solid.
+                      color: scheme.onSurface,
                     ),
                   ),
                   if (subtitle != null && subtitle!.trim().isNotEmpty)

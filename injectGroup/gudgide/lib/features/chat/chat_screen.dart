@@ -2756,7 +2756,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         ),
-                        child: body,
+                        child: GudGideTheme.surfaceAware(
+                          context: context,
+                          fill: bubbleColor,
+                          child: body,
+                        ),
                       ),
                     ),
                     if (isAi && m.appActions.isNotEmpty) ...[
@@ -3007,7 +3011,12 @@ class _RoomBubble extends StatelessWidget {
                         width: cautionMarked || message.isMilestone ? 1.5 : 1,
                       ),
                     ),
-                    child: Column(
+                    // Why: white customer fills under dark ambient inherit cream
+                    // Theme tokens for nested chrome; re-pair to light onSurface.
+                    child: GudGideTheme.surfaceAware(
+                      context: context,
+                      fill: bubbleColor,
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (message.isDiasporaBrief) ...[
@@ -3094,6 +3103,7 @@ class _RoomBubble extends StatelessWidget {
                           ),
                         ],
                       ],
+                    ),
                     ),
                   ),
                 ),

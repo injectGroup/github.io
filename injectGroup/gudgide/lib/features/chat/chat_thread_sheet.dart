@@ -235,6 +235,9 @@ class _ThreadBubble extends StatelessWidget {
         ? chatColors.onUserBubble
         : scheme.onSurface;
 
+    // Why: white customer bubbles keep black body copy via onBubble, but name
+    // / meta used ambient dark cream — wrap light fills so Theme onSurface
+    // re-pairs for the whole bubble (nav/thread chrome stays readable).
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -248,70 +251,90 @@ class _ThreadBubble extends StatelessWidget {
           width: emphasizeMilestone ? 1.5 : 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (isAi)
-                const BotAvatar(
-                  shape: BotShape.circle,
-                  size: 28,
-                  animate: false,
-                  trackGaze: false,
-                )
-              else
-                ProfilePhotoAvatar(
-                  photoUrl: tag?.photoUrl ?? '',
-                  radius: 14,
-                ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: name,
-                        style: Theme.of(context).textTheme.labelLarge,
+      child: GudGideTheme.surfaceAware(
+        context: context,
+        fill: bubbleColor,
+        child: Builder(
+          builder: (bubbleContext) {
+            final bubbleScheme = Theme.of(bubbleContext).colorScheme;
+            final nameColor = isAi ? onBubble : bubbleScheme.onSurface;
+            final metaColor = isAi
+                ? onBubble.withValues(alpha: 0.75)
+                : bubbleScheme.onSurfaceVariant;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (isAi)
+                      const BotAvatar(
+                        shape: BotShape.circle,
+                        size: 28,
+                        animate: false,
+                        trackGaze: false,
+                      )
+                    else
+                      ProfilePhotoAvatar(
+                        photoUrl: tag?.photoUrl ?? '',
+                        radius: 14,
                       ),
-                      if (message.isMilestone)
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text.rich(
                         TextSpan(
-                          text: ' · Milestone',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: GudGideColors.goldBright,
-                                fontWeight: FontWeight.w700,
+                          children: [
+                            TextSpan(
+                              text: name,
+                              style: Theme.of(bubbleContext)
+                                  .textTheme
+                                  .labelLarge
+                                  ?.copyWith(color: nameColor),
+                            ),
+                            if (message.isMilestone)
+                              TextSpan(
+                                text: ' · Milestone',
+                                style: Theme.of(bubbleContext)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: GudGideTheme.brandAccentOf(
+                                        bubbleContext,
+                                      ),
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (message.replyTo != null && !emphasizeMilestone) ...[
-            Text(
-              'Replying to ${message.replyTo!.authorName}',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: onBubble.withValues(alpha: 0.75),
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          if (message.media.isNotEmpty) ...[
-            ChatMessageMedia(media: message.media),
-            if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
-          ],
-          if (message.text.trim().isNotEmpty)
-            if (isAi)
-              AiMessageText(message.text, color: onBubble)
-            else
-              Text(
-                message.text,
-                style: TextStyle(color: onBubble, height: 1.35),
-              ),
-        ],
+                const SizedBox(height: 8),
+                if (message.replyTo != null && !emphasizeMilestone) ...[
+                  Text(
+                    'Replying to ${message.replyTo!.authorName}',
+                    style: Theme.of(bubbleContext).textTheme.labelSmall?.copyWith(
+                          color: metaColor,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                if (message.media.isNotEmpty) ...[
+                  ChatMessageMedia(media: message.media),
+                  if (message.text.trim().isNotEmpty) const SizedBox(height: 8),
+                ],
+                if (message.text.trim().isNotEmpty)
+                  if (isAi)
+                    AiMessageText(message.text, color: onBubble)
+                  else
+                    Text(
+                      message.text,
+                      style: TextStyle(color: onBubble, height: 1.35),
+                    ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
