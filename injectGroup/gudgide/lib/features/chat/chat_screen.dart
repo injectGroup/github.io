@@ -110,6 +110,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// Why: soft-default home room only until the member picks another this session.
   bool _userPickedRoom = false;
   bool _bootstrapping = false;
+
+  /// Why: Stage / profile gate banners used to omit Close; members tapped the
+  /// leading error icon expecting dismiss. Track which notice key was closed
+  /// so a room switch (or new gate) can show again.
+  String? _dismissedStateNoticeKey;
+
   late Corridor _activeCorridor;
   List<RoomMessage> roomMessages = [];
 
@@ -1996,7 +2002,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     // keeps a line under the header.
     // Why: Private AI already says privacy in the intro + room tile — no
     // Community Lounge banner under the header.
-    final stateNotice = setupMode
+    final stateNoticeKey = setupMode
+        ? 'setup'
+        : privateAiMode
+        ? null
+        : verifying
+        ? 'verify'
+        : _useRooms && !_canWriteCurrentRoom
+        ? 'readonly:${roomId ?? _currentRoom?.id ?? ''}'
+        : null;
+    final stateNoticeRaw = setupMode
         ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
         : privateAiMode
         ? null
@@ -2006,6 +2021,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ? (_currentRoom == null
               ? 'This room is read-only for your Journey stage.'
               : '${readOnlyReason(_currentRoom!, isPlus: _canAccessJourneyChat)}${_canAccessJourneyChat ? '. You can read for inspiration — post when you reach this phase.' : '.'}')
+        : null;
+    final stateNotice = stateNoticeRaw != null &&
+            stateNoticeKey != null &&
+            _dismissedStateNoticeKey != stateNoticeKey
+        ? stateNoticeRaw
         : null;
     // Why: tags only mean something in the community room, not in private
     // AI / setup chat or while the composer is locked.
@@ -2193,7 +2213,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-            if (stateNotice != null)
+            if (stateNotice != null && stateNoticeKey != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -2201,6 +2221,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
                 // Why: soft chrome hid “finish your profile”; same success/error
                 // banner tokens as Settings InlineNotice so both guides stay readable.
+                // Why: Close is required — without onClose only the leading error
+                // glyph shows and looks like a dead X.
                 child: InlineNoticeBanner(
                   notice: InlineNotice(
                     id: 'chat-profile-gate',
@@ -2210,6 +2232,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         : InlineNoticeKind.error,
                     message: stateNotice,
                     createdAt: DateTime.now(),
+                  ),
+                  onClose: () => setState(
+                    () => _dismissedStateNoticeKey = stateNoticeKey,
                   ),
                 ),
               ),
