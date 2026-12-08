@@ -66,29 +66,34 @@ abstract final class AiAllowance {
         return null;
       case AiAllowanceNoticeLevel.nearExhausted:
         if (left == 1) {
-          return '1 AI message left. See Plan if you need more.';
+          return 'Heads-up — 1 AI message left 💬 See Plan if you need more.';
         }
-        return '$left AI messages left. See Plan if you need more.';
+        return 'Heads-up — $left AI messages left 💬 See Plan if you need more.';
       case AiAllowanceNoticeLevel.exhausted:
         if (tier == PlanTier.plus) {
-          return "You've reached this month's AI allowance. It resets next "
-              'month. See Plan for details.';
+          return "Oops — this month's AI allowance is used up 🗓️ "
+              'See Plan for details.';
         }
-        return "You've used your starter AI credits. Community chat still "
-            'works. See Plan for Plus.';
+        return "Oops — you're out of starter AI messages 💬 "
+            'Community chat still works. See Plan for Plus.';
     }
   }
 
-  /// Fallback bubble when the client already knows allowance is zero.
+  /// Fallback chat bubble when the client already knows allowance is zero.
+  ///
+  /// Why: must sound like the guide talking — never spend a Vertex turn just
+  /// to say the allowance is empty (keep in step with `quotaMessage` in
+  /// `functions/lib/aiQuota.js`).
   static String exhaustedGuideCopy(PlanTier tier) {
     if (tier == PlanTier.plus) {
-      return "You have reached this month's AI allowance. It resets at the "
-          'start of next month. Official GOV.UK sources are still linked '
-          'below.';
+      return "Oops — you've hit this month's AI allowance 🗓️ It resets at "
+          'the start of next month. In the meantime, Plan has the details if '
+          'you want to review your membership.';
     }
-    return 'You have used your starter AI credits. You can keep chatting with '
-        'the community. gudgide Plus unlocks Journey chat rooms and a monthly '
-        'guide allowance. Official GOV.UK sources are still linked below.';
+    return "Oops — looks like you've used up your starter AI messages 💬 "
+        'You can keep chatting with the community here. When you\'re ready '
+        'for more guide help (and Journey chat rooms), pop over to Plan and '
+        'check out gudgide Plus.';
   }
 }
 

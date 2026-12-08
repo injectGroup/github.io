@@ -82,7 +82,7 @@ void main() {
           {'starterCreditsRemaining': 2},
           now: now,
         ),
-        '2 AI messages left. See Plan if you need more.',
+        'Heads-up — 2 AI messages left 💬 See Plan if you need more.',
       );
       expect(
         AiAllowance.noticeMessage(
@@ -90,7 +90,7 @@ void main() {
           {'starterCreditsRemaining': 1},
           now: now,
         ),
-        '1 AI message left. See Plan if you need more.',
+        'Heads-up — 1 AI message left 💬 See Plan if you need more.',
       );
     });
 
@@ -120,7 +120,7 @@ void main() {
           {'starterCreditsRemaining': 0},
           now: now,
         ),
-        contains('starter AI credits'),
+        contains('out of starter AI messages'),
       );
       expect(
         AiAllowance.noticeMessage(
@@ -151,14 +151,18 @@ void main() {
     });
   });
 
-  test('exhaustedGuideCopy mentions community for Free and reset for Plus', () {
+  test('exhaustedGuideCopy is warm chat voice for Free and Plus', () {
     expect(
       AiAllowance.exhaustedGuideCopy(PlanTier.free),
-      contains('starter AI credits'),
+      contains("Oops — looks like you've used up your starter AI messages"),
+    );
+    expect(
+      AiAllowance.exhaustedGuideCopy(PlanTier.free),
+      contains('Plan'),
     );
     expect(
       AiAllowance.exhaustedGuideCopy(PlanTier.plus),
-      contains('month'),
+      contains("Oops — you've hit this month's AI allowance"),
     );
   });
 }

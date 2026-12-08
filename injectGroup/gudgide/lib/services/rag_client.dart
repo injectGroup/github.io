@@ -855,7 +855,8 @@ class RagClient {
       companion: companion,
       text: serverCopy.isNotEmpty
           ? serverCopy
-          : 'You have used your AI allowance. See Plan for options.',
+          : "Oops — looks like you're out of AI messages 💬 "
+              'Pop over to Plan when you are ready for more.',
       citations: const [],
       appActions: const [
         {'target': 'plan.home', 'label': 'See plans'},
