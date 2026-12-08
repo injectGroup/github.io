@@ -99,14 +99,16 @@ service cloud.firestore {
 
     // Write: Private AI (owner/staff) or Plus community (Lounge + Journey) with
     // stage ≥ stageMin. Free interacts in Private AI only. Staff/superAdmin
-    // count as Plus via isPlusMember() (subscription-exempt).
+    // count as Plus via isPlusMember() (subscription-exempt) and also bypass
+    // the aspirational stageMin gate so ops can support every Journey room.
     function canWriteChatRoom(roomId) {
       return canAccessPrivateAiChatRoom(roomId)
         || (isPlusMember()
           && exists(/databases/$(database)/documents/chatRooms/$(roomId))
           && chatRoomDoc(roomId).get('active', false) == true
-          && journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)
-          && isCommunityChatRoom(roomId));
+          && isCommunityChatRoom(roomId)
+          && (isStaff()
+            || journeyStageNumber() >= chatRoomDoc(roomId).get('stageMin', 1)));
     }
 
     // Room docs (lastMessageAt / messageCount) — Free needs these for unread

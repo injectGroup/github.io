@@ -44,6 +44,7 @@ const {
   recordGroundedUse,
   refundAiAllowance,
   refundSetupTurn,
+  rolesGrantPlus,
 } = require("./lib/aiQuota");
 const { applyProfileEdit, buildSetupStatus } = require("./lib/profileEdit");
 const {
@@ -702,10 +703,11 @@ async function assertCanWriteChatRoom(uid, roomId) {
   }
   const isLounge = LOUNGE_CHAT_ROOMS.has(roomId);
   // Why: Free interacts in Private AI only — Lounge + Journey need Plus
-  // (firestore.rules mirrors this). Staff dual-hat does not gift community
-  // chat without IAP. AI still burns starter/monthly credits.
+  // (firestore.rules mirrors this). Staff/superAdmin dual-hat counts as Plus
+  // via planAccessTier (subscription-exempt). AI still burns credits.
   const planUserSnap = await db.collection("users").doc(uid).get();
-  if (planAccessTier(planUserSnap.data() || {}, new Date()) !== "plus") {
+  const planUser = planUserSnap.data() || {};
+  if (planAccessTier(planUser, new Date()) !== "plus") {
     throw new HttpsError(
       "permission-denied",
       isLounge
@@ -734,7 +736,9 @@ async function assertCanWriteChatRoom(uid, roomId) {
   } catch (_) {
     userStage = 1;
   }
-  if (userStage < stageMin) {
+  // Why: ops dual-hat may post in Arrival/Wealth without personal stageMin
+  // (reuse planUser already loaded — no second users/{uid} read).
+  if (!rolesGrantPlus(planUser) && userStage < stageMin) {
     throw new HttpsError(
       "permission-denied",
       `Available when you reach Stage ${stageMin}`

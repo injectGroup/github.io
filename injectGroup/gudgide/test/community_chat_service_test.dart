@@ -197,6 +197,68 @@ void main() {
     expect(canWriteToRoom(userStage: 7, room: wealth, isPlus: true), isTrue);
   });
 
+  test('staff dual-hat writes Arrival + Wealth before personal stageMin', () {
+    final launchpad = chatRoomById('uk_launchpad')!;
+    final arrival = chatRoomById('uk_arrival')!;
+    final wealth = chatRoomById('uk_wealth')!;
+
+    expect(
+      roomAccessForStage(
+        userStage: 2,
+        room: arrival,
+        isPlus: true,
+        isStaff: true,
+      ),
+      RoomAccess.home,
+    );
+    expect(
+      roomAccessForStage(
+        userStage: 2,
+        room: wealth,
+        isPlus: true,
+        isStaff: true,
+      ),
+      RoomAccess.home,
+    );
+    expect(
+      canWriteToRoom(
+        userStage: 2,
+        room: arrival,
+        isPlus: true,
+        isStaff: true,
+      ),
+      isTrue,
+    );
+    expect(
+      canWriteToRoom(
+        userStage: 2,
+        room: wealth,
+        isPlus: true,
+        isStaff: true,
+      ),
+      isTrue,
+    );
+    expect(
+      canWriteToRoom(
+        userStage: 2,
+        room: launchpad,
+        isPlus: true,
+        isStaff: true,
+      ),
+      isTrue,
+    );
+    // Why: staff flag alone does not grant Plus — Free staff still blocked.
+    expect(
+      canWriteToRoom(
+        userStage: 2,
+        room: arrival,
+        isPlus: false,
+        isStaff: true,
+      ),
+      isFalse,
+    );
+  });
+
   test('Free members lock Lounge + Journey; only Private AI is writable', () {
     final lounge = chatRoomById('uk_general')!;
     expect(
