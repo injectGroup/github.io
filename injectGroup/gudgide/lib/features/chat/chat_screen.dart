@@ -32,6 +32,7 @@ import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
+import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/chat_unread_service.dart';
 import 'package:gudgide/services/companion_router.dart';
@@ -47,6 +48,7 @@ import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
 import 'package:gudgide/widgets/ai_resource_steps.dart';
@@ -136,6 +138,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StreamSubscription<Set<String>>? _blockedSub;
   Set<String> _blockedAuthorIds = const {};
 
+  /// Live AI allowance (`users/{uid}/usage/ai`) for composer notices.
+  StreamSubscription<Map<String, dynamic>?>? _aiUsageSub;
+  Map<String, dynamic>? _aiUsage;
+
+  /// Why: near-exhausted can be dismissed once; exhausted stays until allowance
+  /// changes (Plus purchase / month roll).
+  String? _dismissedAiUsageNoticeKey;
+
   /// Live `publicProfiles` photo URLs by author — prefer over send-time nametag.
   final Map<String, String> _liveAuthorPhotos = {};
   int _authorPhotoSyncEpoch = 0;
@@ -221,6 +231,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _activeCorridor = widget.session.corridor;
     widget.session.addListener(_onSessionChanged);
+    _aiUsageSub = AiUsageService().watchUsage().listen((usage) {
+      if (!mounted) return;
+      setState(() => _aiUsage = usage);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _maybeNudgeToProfile();
@@ -372,10 +386,65 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _anchorTimer?.cancel();
     _liveSub?.cancel();
     _blockedSub?.cancel();
+    _aiUsageSub?.cancel();
     controller.dispose();
     composerFocus.dispose();
     scrollController.dispose();
     super.dispose();
+  }
+
+  /// Metering tier for display: staff / Plus-for-all count as Plus.
+  PlanTier get _aiMeterTier =>
+      isPlusMember(widget.session.profile, roles: widget.session.roles)
+          ? PlanTier.plus
+          : PlanTier.free;
+
+  String _aiUsageNoticeKey(AiAllowanceNoticeLevel level, int left) =>
+      '${level.name}-$left';
+
+  Widget? _aiUsageComposerBanner() {
+    final now = DateTime.now();
+    final tier = _aiMeterTier;
+    final level = AiAllowance.noticeLevel(tier, _aiUsage, now: now);
+    if (level == AiAllowanceNoticeLevel.none) return null;
+    final left = AiAllowance.creditsLeft(tier, _aiUsage, now: now);
+    final key = _aiUsageNoticeKey(level, left);
+    if (_dismissedAiUsageNoticeKey == key &&
+        level == AiAllowanceNoticeLevel.nearExhausted) {
+      return null;
+    }
+    final message = AiAllowance.noticeMessage(tier, _aiUsage, now: now);
+    if (message == null || message.isEmpty) return null;
+    final session = widget.session;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InlineNoticeBanner(
+            notice: InlineNotice(
+              id: 'chat-ai-usage-$key',
+              slotId: 'chat-ai-usage',
+              kind: level == AiAllowanceNoticeLevel.exhausted
+                  ? InlineNoticeKind.error
+                  : InlineNoticeKind.info,
+              message: message,
+              createdAt: DateTime.now(),
+            ),
+            onClose: level == AiAllowanceNoticeLevel.exhausted
+                ? null
+                : () => setState(() => _dismissedAiUsageNoticeKey = key),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => PlanScreen.open(context, session),
+              child: const Text('See Plan'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1732,6 +1801,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final replyClientId = 'ai-guide-${DateTime.now().millisecondsSinceEpoch}';
     setState(() => guideThinking = true);
     _scrollToBottom();
+
+    // Why: when the client already knows allowance is 0, post the durable
+    // quota bubble immediately — avoids a silent SnackBar-only failure and
+    // a wasted Functions round-trip.
+    final now = DateTime.now();
+    final tier = _aiMeterTier;
+    if (AiAllowance.creditsLeft(tier, _aiUsage, now: now) <= 0) {
+      if (!mounted) return;
+      setState(() => guideThinking = false);
+      _postGuideQuotaMessage(
+        id: id,
+        replyClientId: replyClientId,
+        text: AiAllowance.exhaustedGuideCopy(tier),
+        companion: GuideCompanion.general,
+      );
+      return;
+    }
+
     try {
       final history = roomMessages
           .where((m) => m.text.trim().isNotEmpty)
@@ -1777,32 +1864,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _workspaceActions = reply.workspaceActions;
         }
       });
-      // Why: Free Lounge stays human↔human after starter credits; show Plus CTA
-      // without pretending the guide answered from Vertex.
-      if (reply.mode == 'quota') {
-        BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
-        TopNoticeMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              reply.text.trim().isNotEmpty
-                  ? reply.text
-                  : 'Starter AI credits used. Keep chatting with the community, '
-                        'or see Plus for more guide messages.',
-            ),
-            action: SnackBarAction(
-              label: 'See Plus',
-              onPressed: () => PlanScreen.open(context, session),
-            ),
-          ),
-        );
-        return;
-      }
       BotPresence.maybeOf(context)?.setMoodFromText(reply.text);
 
+      // Why: quota is still a guide bubble (RagClient builds it). SnackBar-only
+      // made exhausted Free feel like the AI ignored them.
       final body = reply.hitl && reply.escalationId != null
           ? '${reply.text}\n\nSupport ticket: ${reply.escalationId}'
           : reply.text;
       if (body.trim().isEmpty) return;
+
+      final appActions = reply.mode == 'quota' && reply.appActions.isEmpty
+          ? const [
+              {'target': 'plan.home', 'label': 'See plans'},
+            ]
+          : reply.appActions;
 
       final serverId = reply.roomMessageId?.trim();
       final guideLine = RoomMessage(
@@ -1818,7 +1893,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             : replyClientId,
         fromAi: true,
         citations: reply.citations,
-        appActions: reply.appActions,
+        appActions: appActions,
         nametag: AuthorNametag(
           displayName: CompanionRouter.authorLabel(
             reply.companion,
@@ -1842,6 +1917,40 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             .showSnackBar(SnackBar(content: Text('Guide reply failed: $e')));
       }
     }
+  }
+
+  /// Durable in-thread quota notice (client short-circuit when usage is 0).
+  void _postGuideQuotaMessage({
+    required String id,
+    required String replyClientId,
+    required String text,
+    required GuideCompanion companion,
+  }) {
+    BotPresence.maybeOf(context)?.setMoodFromText(text);
+    final guideLine = RoomMessage(
+      id: 'local-ai-$replyClientId',
+      authorId: 'gudgide_ai',
+      text: text,
+      createdAt: DateTime.now().toUtc(),
+      status: 'active',
+      clientId: replyClientId,
+      fromAi: true,
+      appActions: const [
+        {'target': 'plan.home', 'label': 'See plans'},
+      ],
+      nametag: AuthorNametag(
+        displayName: CompanionRouter.authorLabel(companion),
+        trustScore: 99,
+        topBadge: 'Guide',
+      ),
+    );
+    chat.upsertCached(id, guideLine);
+    setState(() {
+      roomMessages = sortRoomMessages(
+        mergeMessagesById(roomMessages, guideLine),
+      );
+    });
+    _scrollToBottom();
   }
 
   /// Avatar tap: own messages open the editable Progress Card; another member's
@@ -2389,6 +2498,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+            if (_aiUsageComposerBanner() case final banner?) banner,
             Padding(
               key: CoachTourTargets.chatComposer,
               // Why: with the keyboard up the input sits flush on it; the

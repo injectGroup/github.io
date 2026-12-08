@@ -5,11 +5,17 @@ import 'package:gudgide/core/user_profile.dart';
 /// Display-side view of the AI allowance.
 ///
 /// Why: the server (`functions/lib/aiQuota.js`) enforces the allowance; these
-/// numbers only decide what the Plan screen shows, so keep them in step with
-/// `AI_QUOTA` there.
+/// numbers only decide what Plan / chat / Journey show, so keep them in step
+/// with `AI_QUOTA` there.
 abstract final class AiAllowance {
   static const starterCredits = 10;
   static const plusMonthlyMessages = 150;
+
+  /// Soft warn when Free remaining credits are at or below this.
+  static const freeWarnAtOrBelow = 2;
+
+  /// Soft warn when Plus remaining messages are at or below this (~10%).
+  static const plusWarnAtOrBelow = 15;
 
   /// Credits the member can still spend, from the Functions-owned usage doc.
   /// A missing doc means nothing has been spent yet.
@@ -29,6 +35,68 @@ abstract final class AiAllowance {
     final remaining = (usage?['starterCreditsRemaining'] as num?)?.toInt();
     return (remaining ?? starterCredits).clamp(0, starterCredits);
   }
+
+  /// How urgently the UI should surface remaining allowance near the composer.
+  static AiAllowanceNoticeLevel noticeLevel(
+    PlanTier tier,
+    Map<String, dynamic>? usage, {
+    required DateTime now,
+  }) {
+    final left = creditsLeft(tier, usage, now: now);
+    if (left <= 0) return AiAllowanceNoticeLevel.exhausted;
+    final warnAt =
+        tier == PlanTier.plus ? plusWarnAtOrBelow : freeWarnAtOrBelow;
+    if (left <= warnAt) return AiAllowanceNoticeLevel.nearExhausted;
+    return AiAllowanceNoticeLevel.none;
+  }
+
+  /// Short composer / banner copy, or null when no notice is needed.
+  ///
+  /// Why: keep wording central so Lounge and Journey stay consistent and do
+  /// not invent a second metering story beside Plan.
+  static String? noticeMessage(
+    PlanTier tier,
+    Map<String, dynamic>? usage, {
+    required DateTime now,
+  }) {
+    final level = noticeLevel(tier, usage, now: now);
+    final left = creditsLeft(tier, usage, now: now);
+    switch (level) {
+      case AiAllowanceNoticeLevel.none:
+        return null;
+      case AiAllowanceNoticeLevel.nearExhausted:
+        if (left == 1) {
+          return '1 AI message left. See Plan if you need more.';
+        }
+        return '$left AI messages left. See Plan if you need more.';
+      case AiAllowanceNoticeLevel.exhausted:
+        if (tier == PlanTier.plus) {
+          return "You've reached this month's AI allowance. It resets next "
+              'month. See Plan for details.';
+        }
+        return "You've used your starter AI credits. Community chat still "
+            'works. See Plan for Plus.';
+    }
+  }
+
+  /// Fallback bubble when the client already knows allowance is zero.
+  static String exhaustedGuideCopy(PlanTier tier) {
+    if (tier == PlanTier.plus) {
+      return "You have reached this month's AI allowance. It resets at the "
+          'start of next month. Official GOV.UK sources are still linked '
+          'below.';
+    }
+    return 'You have used your starter AI credits. You can keep chatting with '
+        'the community. gudgide Plus unlocks Journey chat rooms and a monthly '
+        'guide allowance. Official GOV.UK sources are still linked below.';
+  }
+}
+
+/// Composer / chat notice urgency for AI allowance.
+enum AiAllowanceNoticeLevel {
+  none,
+  nearExhausted,
+  exhausted,
 }
 
 /// Streams the member's own `users/{uid}/usage/ai` doc (read-only for clients).

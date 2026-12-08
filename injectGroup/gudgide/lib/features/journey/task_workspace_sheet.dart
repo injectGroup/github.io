@@ -16,17 +16,21 @@ import 'package:gudgide/features/journey/journey_form_reveal.dart';
 import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
+import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
 import 'package:gudgide/features/workspace/workspace_document_pickers.dart';
 import 'package:gudgide/features/workspace/workspace_document_scan_flow.dart';
+import 'package:gudgide/services/ai_usage_service.dart';
 import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/ai_resource_steps_store.dart';
 import 'package:gudgide/services/composer_draft_store.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/core/inline_notice_manager.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/services/rag_client.dart';
 import 'package:gudgide/features/chat/ai_reply_report_sheet.dart';
 import 'package:gudgide/services/member_report_service.dart';
@@ -41,6 +45,7 @@ import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/bot_presence.dart';
 import 'package:gudgide/widgets/chat_send_button.dart';
+import 'package:gudgide/widgets/inline_notice.dart';
 import 'package:gudgide/widgets/keyboard_gap.dart';
 import 'package:gudgide/widgets/scroll_reveal_header.dart';
 import 'package:gudgide/widgets/top_notice.dart';
@@ -141,6 +146,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   final _rag = RagClient();
   final _memberReports = MemberReportService();
   final _history = <Map<String, String>>[];
+
+  StreamSubscription<Map<String, dynamic>?>? _aiUsageSub;
+  Map<String, dynamic>? _aiUsage;
+  String? _dismissedAiUsageNoticeKey;
 
   /// Index in [_history] currently revealing (typing → text), like onboarding.
   int _revealingIndex = -1;
@@ -312,6 +321,10 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _aiUsageSub = AiUsageService().watchUsage().listen((usage) {
+      if (!mounted) return;
+      setState(() => _aiUsage = usage);
+    });
     _text = TextEditingController(text: widget.task.submissionText);
     _formDraftSentToCompanion = widget.task.submissionText.trim();
     _formDraftPersisted = widget.task.submissionText;
@@ -962,10 +975,58 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _companionPersistTimer?.cancel();
     _text.removeListener(_onFormDraftChanged);
     _companionInput.removeListener(_onCompanionDraftChanged);
+    _aiUsageSub?.cancel();
     _text.dispose();
     _companionInput.dispose();
     _companionFocus.dispose();
     super.dispose();
+  }
+
+  PlanTier get _aiMeterTier =>
+      isPlusMember(widget.session.profile, roles: widget.session.roles)
+          ? PlanTier.plus
+          : PlanTier.free;
+
+  Widget? _aiUsageComposerBanner() {
+    final now = DateTime.now();
+    final tier = _aiMeterTier;
+    final level = AiAllowance.noticeLevel(tier, _aiUsage, now: now);
+    if (level == AiAllowanceNoticeLevel.none) return null;
+    final left = AiAllowance.creditsLeft(tier, _aiUsage, now: now);
+    final key = '${level.name}-$left';
+    if (_dismissedAiUsageNoticeKey == key &&
+        level == AiAllowanceNoticeLevel.nearExhausted) {
+      return null;
+    }
+    final message = AiAllowance.noticeMessage(tier, _aiUsage, now: now);
+    if (message == null || message.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InlineNoticeBanner(
+          notice: InlineNotice(
+            id: 'journey-ai-usage-$key',
+            slotId: 'journey-ai-usage',
+            kind: level == AiAllowanceNoticeLevel.exhausted
+                ? InlineNoticeKind.error
+                : InlineNoticeKind.info,
+            message: message,
+            createdAt: DateTime.now(),
+          ),
+          onClose: level == AiAllowanceNoticeLevel.exhausted
+              ? null
+              : () => setState(() => _dismissedAiUsageNoticeKey = key),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => PlanScreen.open(context, widget.session),
+            child: const Text('See Plan'),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
   }
 
   /// Why: after a stuck opening reveal, never leave Send gated forever.
@@ -1183,7 +1244,13 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                 20,
                 keyboardAwareGap(context),
               ),
-              child: _companionComposer(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_aiUsageComposerBanner() case final banner?) banner,
+                  _companionComposer(),
+                ],
+              ),
             ),
         ],
       ),
@@ -1697,6 +1764,24 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     });
     unawaited(ComposerDraftStore.clear(_companionDraftKey));
     try {
+      // Why: durable in-thread notice when client already knows allowance is 0.
+      final now = DateTime.now();
+      final tier = _aiMeterTier;
+      if (AiAllowance.creditsLeft(tier, _aiUsage, now: now) <= 0) {
+        if (!mounted) return;
+        setState(() {
+          _clearCompanionReveal();
+          _appendModelTurn(AiAllowance.exhaustedGuideCopy(tier));
+          _companionAppActions = const [
+            {'target': 'plan.home', 'label': 'See plans'},
+          ];
+          _companionBusy = false;
+        });
+        _refocusCompanionComposer();
+        await _persistCompanionHistory();
+        return;
+      }
+
       final reply = await _rag.ask(
         msg,
         context: _journeyAskContext(),
