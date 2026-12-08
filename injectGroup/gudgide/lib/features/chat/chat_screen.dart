@@ -1939,7 +1939,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         {'target': 'plan.home', 'label': 'See plans'},
       ],
       nametag: AuthorNametag(
-        displayName: CompanionRouter.authorLabel(companion),
+        displayName: CompanionRouter.authorLabel(companion, hitl: false),
         trustScore: 99,
         topBadge: 'Guide',
       ),
