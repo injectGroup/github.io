@@ -333,12 +333,12 @@ class _PlanScreenState extends State<PlanScreen> {
                                 key: const ValueKey('plus-active'),
                               )
                             : _iosStore
-                                // Why: Active stays green; Upgrade is the gold
-                                // outlined CTA for the plan you can switch to.
-                                ? _goldUpgradeButton(
+                                // Why: Active is brand gold; the other plan is
+                                // an on-surface outline (white/black by theme).
+                                ? _inactivePlanCta(
                                     key: const ValueKey('plus-upgrade'),
                                     label: !_iap.canPurchasePlus
-                                        ? 'Retry'
+                                        ? 'plus'
                                         : (storePrice == null
                                             ? 'Upgrade'
                                             : 'Upgrade · $storePrice'),
@@ -347,11 +347,13 @@ class _PlanScreenState extends State<PlanScreen> {
                                         : (_iap.canPurchasePlus
                                             ? _openUpgradeConfirm
                                             : _retryLoadPlus),
+                                    scheme: Theme.of(context).colorScheme,
                                   )
-                                : _goldUpgradeButton(
+                                : _inactivePlanCta(
                                     key: const ValueKey('plus-ios-only'),
                                     label: 'iOS App Store',
                                     onPressed: null,
+                                    scheme: Theme.of(context).colorScheme,
                                   ),
                       ),
                     ),
@@ -502,12 +504,12 @@ class _PlanScreenState extends State<PlanScreen> {
     );
   }
 
-  /// Current plan badge — green “Active” (not gold).
+  /// Current plan badge — brand gold fill.
   static Widget _activePlanButton({required Key key}) {
     return FilledButton(
       key: key,
       style: FilledButton.styleFrom(
-        disabledBackgroundColor: GudGideColors.success,
+        disabledBackgroundColor: GudGideColors.goldBright,
         disabledForegroundColor: Colors.white,
       ),
       onPressed: null,
@@ -515,17 +517,20 @@ class _PlanScreenState extends State<PlanScreen> {
     );
   }
 
-  /// Non-current plan CTA — gold outline (brand primary), not white.
-  static Widget _goldUpgradeButton({
+  /// Non-current plan CTA — on-surface outline (cream/white dark, near-black light).
+  static Widget _inactivePlanCta({
     required Key key,
     required String label,
     required VoidCallback? onPressed,
+    required ColorScheme scheme,
   }) {
+    final outline = scheme.onSurface;
     return OutlinedButton(
       key: key,
       style: OutlinedButton.styleFrom(
-        foregroundColor: GudGideColors.goldBright,
-        side: const BorderSide(color: GudGideColors.goldBright, width: 1.5),
+        foregroundColor: outline,
+        disabledForegroundColor: outline.withValues(alpha: 0.45),
+        side: BorderSide(color: outline, width: 1.5),
       ),
       onPressed: onPressed,
       child: Text(label),
