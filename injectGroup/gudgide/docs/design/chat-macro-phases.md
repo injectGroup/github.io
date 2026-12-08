@@ -60,8 +60,6 @@ Derive from Journey `activeStageId` (fallback: onboarding pin / `stage-1`). Free
 
 Equivalent Journey write gate: **Plus** and **user stage number ≥ room `stageMin`**.
 
-**Staff / superAdmin dual-hat:** subscription-exempt Plus **and** bypass of the aspirational `stageMin` gate so ops can write in every Lounge/Journey room (client + `firestore.rules` + Functions). Ordinary Plus members still see later phases as read-only.
-
 ```mermaid
 flowchart LR
   subgraph journey [Journey_activeStage]

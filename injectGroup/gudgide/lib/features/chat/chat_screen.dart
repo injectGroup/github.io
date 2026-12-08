@@ -668,11 +668,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         roles: widget.session.roles,
       );
 
-  /// Ops dual-hat — stageMin bypass for community writes (mirrors rules).
-  bool get _isStaffHat =>
-      widget.session.roles.contains('staff') ||
-      widget.session.roles.contains('superAdmin');
-
   ChatRoomInfo? get _currentRoom => roomId == null
       ? null
       : chatRoomById(
@@ -688,7 +683,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       userStage: _userStageNumber,
       room: room,
       isPlus: _canAccessJourneyChat,
-      isStaff: _isStaffHat,
     );
   }
 
@@ -2169,7 +2163,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           selectedId: roomId,
                           userStage: _userStageNumber,
                           isPlus: _canAccessJourneyChat,
-                          isStaff: _isStaffHat,
                           homeRoomId: chat.defaultRoomIdFor(
                             session.corridor,
                             stageNumber: _userStageNumber,
@@ -3576,7 +3569,6 @@ class _RoomPickerBar extends StatefulWidget {
     required this.selectedId,
     required this.userStage,
     required this.isPlus,
-    this.isStaff = false,
     required this.homeRoomId,
     required this.unreadByRoom,
     required this.onSelect,
@@ -3588,7 +3580,6 @@ class _RoomPickerBar extends StatefulWidget {
   final String? selectedId;
   final int userStage;
   final bool isPlus;
-  final bool isStaff;
 
   /// Soft-default when [selectedId] is not yet resolved (Journey pin home).
   final String homeRoomId;
@@ -3692,7 +3683,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
       userStage: widget.userStage,
       room: r,
       isPlus: widget.isPlus,
-      isStaff: widget.isStaff,
     );
     if (r.isLounge && access == RoomAccess.home) return 'General';
     return roomAccessBadge(access);

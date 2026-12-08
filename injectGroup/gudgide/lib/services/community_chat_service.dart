@@ -267,20 +267,14 @@ ChatRoomInfo? chatRoomById(String roomId, {String corridor = 'UK'}) {
 ///
 /// Free: Private AI only (community rooms stay listed for unread).
 /// Plus Lounge: always write. Plus Journey: stage ≥ stageMin for home/mentor.
-/// Why [isStaff]: ops dual-hat may write every community room even when the
-/// staffer's personal Journey stage is below room stageMin (mirrors rules).
 RoomAccess roomAccessForStage({
   required int userStage,
   required ChatRoomInfo room,
   required bool isPlus,
-  bool isStaff = false,
 }) {
   if (room.isPrivateAi) return RoomAccess.home;
   if (!isPlus) return RoomAccess.plusRequired;
   if (room.isLounge) return RoomAccess.home;
-  // Why: staff support/moderation across Arrival + Wealth without advancing
-  // their own member Journey. Ordinary Plus keeps aspirational read-only.
-  if (isStaff) return RoomAccess.home;
   final stage = userStage.clamp(1, 7);
   if (stage < room.stageMin) return RoomAccess.readOnly;
   if (stage > room.stageMax) return RoomAccess.mentor;
@@ -291,14 +285,9 @@ bool canWriteToRoom({
   required int userStage,
   required ChatRoomInfo room,
   required bool isPlus,
-  bool isStaff = false,
 }) {
-  final access = roomAccessForStage(
-    userStage: userStage,
-    room: room,
-    isPlus: isPlus,
-    isStaff: isStaff,
-  );
+  final access =
+      roomAccessForStage(userStage: userStage, room: room, isPlus: isPlus);
   return access == RoomAccess.home || access == RoomAccess.mentor;
 }
 
@@ -1022,7 +1011,6 @@ class CommunityChatService {
           userStage: userStage,
           room: info,
           isPlus: journeyOk,
-          isStaff: authorIsStaffPreview,
         )) {
       throw StateError(readOnlyReason(info, isPlus: journeyOk));
     }
