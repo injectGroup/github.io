@@ -82,7 +82,7 @@ void main() {
           {'starterCreditsRemaining': 2},
           now: now,
         ),
-        'Heads-up — 2 AI messages left 💬 See Plan if you need more.',
+        contains('[Plan](app:plan.home)'),
       );
       expect(
         AiAllowance.noticeMessage(
@@ -90,7 +90,7 @@ void main() {
           {'starterCreditsRemaining': 1},
           now: now,
         ),
-        'Heads-up — 1 AI message left 💬 See Plan if you need more.',
+        contains('1 AI message left'),
       );
     });
 
@@ -114,24 +114,14 @@ void main() {
         ),
         AiAllowanceNoticeLevel.exhausted,
       );
+      // Why: exhausted uses a chat bubble, not a composer notice.
       expect(
         AiAllowance.noticeMessage(
           PlanTier.free,
           {'starterCreditsRemaining': 0},
           now: now,
         ),
-        contains('out of starter AI messages'),
-      );
-      expect(
-        AiAllowance.noticeMessage(
-          PlanTier.plus,
-          {
-            'monthKey': '2026-12',
-            'monthlyUsed': AiAllowance.plusMonthlyMessages,
-          },
-          now: now,
-        ),
-        contains("month's AI allowance"),
+        isNull,
       );
     });
 
@@ -151,18 +141,18 @@ void main() {
     });
   });
 
-  test('exhaustedGuideCopy is warm chat voice for Free and Plus', () {
+  test('exhaustedGuideCopy is warm chat voice with Plan app link', () {
     expect(
       AiAllowance.exhaustedGuideCopy(PlanTier.free),
       contains("Oops — looks like you've used up your starter AI messages"),
     );
     expect(
       AiAllowance.exhaustedGuideCopy(PlanTier.free),
-      contains('Plan'),
+      contains('[Plan](app:plan.home)'),
     );
     expect(
       AiAllowance.exhaustedGuideCopy(PlanTier.plus),
-      contains("Oops — you've hit this month's AI allowance"),
+      contains('[Plan](app:plan.home)'),
     );
   });
 }

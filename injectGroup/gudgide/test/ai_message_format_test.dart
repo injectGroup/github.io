@@ -64,4 +64,18 @@ void main() {
       'Draft: Skilled Worker route next.',
     );
   });
+
+  test('app deep links parse as underlined chat targets', () {
+    final spans = parseInlineSpans(
+      "Open [Plan](app:plan.home) and check out Plus.",
+    );
+    expect(spans.map((s) => s.text).join(), 'Open Plan and check out Plus.');
+    final link = spans.singleWhere((s) => s.appTarget != null);
+    expect(link.text, 'Plan');
+    expect(link.appTarget, 'plan.home');
+    expect(
+      aiMessagePlainText('See [Plan](app:plan.home) for Plus.'),
+      'See Plan for Plus.',
+    );
+  });
 }

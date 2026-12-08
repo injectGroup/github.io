@@ -856,11 +856,10 @@ class RagClient {
       text: serverCopy.isNotEmpty
           ? serverCopy
           : "Oops — looks like you're out of AI messages 💬 "
-              'Pop over to Plan when you are ready for more.',
+              'Open [Plan](app:plan.home) when you are ready for more.',
       citations: const [],
-      appActions: const [
-        {'target': 'plan.home', 'label': 'See plans'},
-      ],
+      // Why: Plan is underlined inside the bubble via AiMessageText app links.
+      appActions: const [],
       mode: 'quota',
     );
   }

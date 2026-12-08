@@ -8,11 +8,19 @@ library;
 enum AiMessageBlockKind { paragraph, heading, bullet, numbered }
 
 class AiInlineSpanData {
-  const AiInlineSpanData(this.text, {this.bold = false, this.italic = false});
+  const AiInlineSpanData(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.appTarget,
+  });
 
   final String text;
   final bool bold;
   final bool italic;
+
+  /// In-app deep link id (e.g. `plan.home`) from `[Plan](app:plan.home)`.
+  final String? appTarget;
 }
 
 class AiMessageBlock {
@@ -113,7 +121,10 @@ List<AiMessageBlock> parseAiMessage(String raw) {
   return blocks;
 }
 
-/// Inline emphasis only — bold / italic. Strips leftover single backticks.
+/// Inline emphasis + in-app links. Strips leftover single backticks.
+///
+/// App links use Markdown shape `[Plan](app:plan.home)` so quota / guide
+/// copy can underline a tappable Plan jump inside a normal chat bubble.
 List<AiInlineSpanData> parseInlineSpans(String input) {
   final source = input
       .replaceAllMapped(
@@ -123,6 +134,32 @@ List<AiInlineSpanData> parseInlineSpans(String input) {
       .trim();
   if (source.isEmpty) return const [];
 
+  final spans = <AiInlineSpanData>[];
+  final linkPattern = RegExp(
+    r'\[([^\]]+)\]\(app:([a-z0-9][a-z0-9._-]*)\)',
+    caseSensitive: false,
+  );
+  var index = 0;
+  for (final match in linkPattern.allMatches(source)) {
+    if (match.start > index) {
+      spans.addAll(_parseEmphasisSpans(source.substring(index, match.start)));
+    }
+    final label = (match.group(1) ?? '').trim();
+    final target = (match.group(2) ?? '').trim();
+    if (label.isNotEmpty && target.isNotEmpty) {
+      spans.add(AiInlineSpanData(label, appTarget: target));
+    }
+    index = match.end;
+  }
+  if (index < source.length) {
+    spans.addAll(_parseEmphasisSpans(source.substring(index)));
+  }
+  final cleaned = spans.where((s) => s.text.isNotEmpty).toList();
+  return cleaned.isEmpty ? [AiInlineSpanData(source)] : cleaned;
+}
+
+List<AiInlineSpanData> _parseEmphasisSpans(String source) {
+  if (source.isEmpty) return const [];
   final spans = <AiInlineSpanData>[];
   // **bold** / __bold__ / *italic* / _italic_ (non-greedy, no cross-line)
   final pattern = RegExp(
@@ -150,8 +187,7 @@ List<AiInlineSpanData> parseInlineSpans(String input) {
   if (index < source.length) {
     spans.add(AiInlineSpanData(_stripLeftoverMarkers(source.substring(index))));
   }
-  final cleaned = spans.where((s) => s.text.isNotEmpty).toList();
-  return cleaned.isEmpty ? [AiInlineSpanData(source)] : cleaned;
+  return spans.where((s) => s.text.isNotEmpty).toList();
 }
 
 /// Why: truncated model JSON often leaves opening `**` with no close — hide that noise.

@@ -66,16 +66,14 @@ abstract final class AiAllowance {
         return null;
       case AiAllowanceNoticeLevel.nearExhausted:
         if (left == 1) {
-          return 'Heads-up — 1 AI message left 💬 See Plan if you need more.';
+          return 'Heads-up — 1 AI message left 💬 '
+              'Open [Plan](app:plan.home) if you need more.';
         }
-        return 'Heads-up — $left AI messages left 💬 See Plan if you need more.';
+        return 'Heads-up — $left AI messages left 💬 '
+            'Open [Plan](app:plan.home) if you need more.';
       case AiAllowanceNoticeLevel.exhausted:
-        if (tier == PlanTier.plus) {
-          return "Oops — this month's AI allowance is used up 🗓️ "
-              'See Plan for details.';
-        }
-        return "Oops — you're out of starter AI messages 💬 "
-            'Community chat still works. See Plan for Plus.';
+        // Why: exhausted is told as a normal chat bubble, not a banner.
+        return null;
     }
   }
 
@@ -83,17 +81,18 @@ abstract final class AiAllowance {
   ///
   /// Why: must sound like the guide talking — never spend a Vertex turn just
   /// to say the allowance is empty (keep in step with `quotaMessage` in
-  /// `functions/lib/aiQuota.js`).
+  /// `functions/lib/aiQuota.js`). Includes `[Plan](app:plan.home)` so the
+  /// bubble can underline a tappable Plan link like other chat replies.
   static String exhaustedGuideCopy(PlanTier tier) {
     if (tier == PlanTier.plus) {
       return "Oops — you've hit this month's AI allowance 🗓️ It resets at "
-          'the start of next month. In the meantime, Plan has the details if '
-          'you want to review your membership.';
+          'the start of next month. Open [Plan](app:plan.home) if you want '
+          'to review your membership.';
     }
     return "Oops — looks like you've used up your starter AI messages 💬 "
         'You can keep chatting with the community here. When you\'re ready '
-        'for more guide help (and Journey chat rooms), pop over to Plan and '
-        'check out gudgide Plus.';
+        'for more guide help (and Journey chat rooms), open '
+        '[Plan](app:plan.home) and check out gudgide Plus.';
   }
 }
 

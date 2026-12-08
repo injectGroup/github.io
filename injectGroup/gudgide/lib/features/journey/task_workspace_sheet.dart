@@ -987,19 +987,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           ? PlanTier.plus
           : PlanTier.free;
 
+  /// Soft heads-up only — exhausted is a normal companion chat turn.
   Widget? _aiUsageComposerBanner() {
     final now = DateTime.now();
     final tier = _aiMeterTier;
     final level = AiAllowance.noticeLevel(tier, _aiUsage, now: now);
-    if (level == AiAllowanceNoticeLevel.none) return null;
+    if (level != AiAllowanceNoticeLevel.nearExhausted) return null;
     final left = AiAllowance.creditsLeft(tier, _aiUsage, now: now);
     final key = '${level.name}-$left';
-    if (_dismissedAiUsageNoticeKey == key &&
-        level == AiAllowanceNoticeLevel.nearExhausted) {
-      return null;
-    }
+    if (_dismissedAiUsageNoticeKey == key) return null;
     final message = AiAllowance.noticeMessage(tier, _aiUsage, now: now);
     if (message == null || message.isEmpty) return null;
+    final plain = aiMessagePlainText(message);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1007,22 +1006,11 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           notice: InlineNotice(
             id: 'journey-ai-usage-$key',
             slotId: 'journey-ai-usage',
-            kind: level == AiAllowanceNoticeLevel.exhausted
-                ? InlineNoticeKind.error
-                : InlineNoticeKind.info,
-            message: message,
+            kind: InlineNoticeKind.info,
+            message: plain,
             createdAt: DateTime.now(),
           ),
-          onClose: level == AiAllowanceNoticeLevel.exhausted
-              ? null
-              : () => setState(() => _dismissedAiUsageNoticeKey = key),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => PlanScreen.open(context, widget.session),
-            child: const Text('See Plan'),
-          ),
+          onClose: () => setState(() => _dismissedAiUsageNoticeKey = key),
         ),
         const SizedBox(height: 8),
       ],
@@ -1772,9 +1760,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         setState(() {
           _clearCompanionReveal();
           _appendModelTurn(AiAllowance.exhaustedGuideCopy(tier));
-          _companionAppActions = const [
-            {'target': 'plan.home', 'label': 'See plans'},
-          ];
+          // Why: Plan is an underlined in-bubble link, not an ActionChip row.
+          _companionAppActions = const [];
           _companionBusy = false;
         });
         _refocusCompanionComposer();
@@ -1817,7 +1804,8 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           citations: reply.citations,
           checklist: reply.checklist,
         );
-        _companionAppActions = reply.appActions;
+        _companionAppActions =
+            reply.mode == 'quota' ? const [] : reply.appActions;
         _companionBusy = false;
         if (processReady) _markCompanionProcessReady();
         // Why: member asked to revisit a finished briefing — unlock one more finish.

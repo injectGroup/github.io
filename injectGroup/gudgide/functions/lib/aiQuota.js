@@ -203,18 +203,19 @@ function quotaMessage(reason) {
         "or move on to the next one. gudgide Plus unlocks the rest of the Journey."
       );
     case QUOTA_REASON.starterExhausted:
-      // Why: canned guide bubble (no Vertex) — same warm chat voice as live replies.
+      // Why: canned guide bubble (no Vertex). `[Plan](app:plan.home)` becomes
+      // an underlined in-chat deep link in AiMessageText — not a banner.
       return (
         "Oops — looks like you've used up your starter AI messages 💬 " +
         "You can keep chatting with the community here. When you're ready for " +
-        "more guide help (and Journey chat rooms), pop over to Plan and check " +
-        "out gudgide Plus."
+        "more guide help (and Journey chat rooms), open [Plan](app:plan.home) " +
+        "and check out gudgide Plus."
       );
     case QUOTA_REASON.monthlyExhausted:
       return (
         "Oops — you've hit this month's AI allowance 🗓️ It resets at the " +
-        "start of next month. In the meantime, Plan has the details if you " +
-        "want to review your membership."
+        "start of next month. Open [Plan](app:plan.home) if you want to " +
+        "review your membership."
       );
     case QUOTA_REASON.onboardingTooLong:
     case QUOTA_REASON.setupTooLong:

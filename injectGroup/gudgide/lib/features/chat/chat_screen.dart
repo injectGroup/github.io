@@ -48,6 +48,7 @@ import 'package:gudgide/services/bot_sentiment.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
 import 'package:gudgide/services/strike_policy.dart';
 import 'package:gudgide/core/ai_consent.dart';
+import 'package:gudgide/core/ai_message_format.dart';
 import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/widgets/ai_consent_gate.dart';
 import 'package:gudgide/widgets/ai_message_text.dart';
@@ -402,47 +403,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String _aiUsageNoticeKey(AiAllowanceNoticeLevel level, int left) =>
       '${level.name}-$left';
 
+  /// Soft heads-up only when nearly exhausted — out of credits is a normal
+  /// guide chat bubble (not a notification banner).
   Widget? _aiUsageComposerBanner() {
     final now = DateTime.now();
     final tier = _aiMeterTier;
     final level = AiAllowance.noticeLevel(tier, _aiUsage, now: now);
-    if (level == AiAllowanceNoticeLevel.none) return null;
+    if (level != AiAllowanceNoticeLevel.nearExhausted) return null;
     final left = AiAllowance.creditsLeft(tier, _aiUsage, now: now);
     final key = _aiUsageNoticeKey(level, left);
-    if (_dismissedAiUsageNoticeKey == key &&
-        level == AiAllowanceNoticeLevel.nearExhausted) {
-      return null;
-    }
+    if (_dismissedAiUsageNoticeKey == key) return null;
     final message = AiAllowance.noticeMessage(tier, _aiUsage, now: now);
     if (message == null || message.isEmpty) return null;
-    final session = widget.session;
+    // Why: banner copy may include `[Plan](app:…)` markup — show plain label.
+    final plain = aiMessagePlainText(message);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InlineNoticeBanner(
-            notice: InlineNotice(
-              id: 'chat-ai-usage-$key',
-              slotId: 'chat-ai-usage',
-              kind: level == AiAllowanceNoticeLevel.exhausted
-                  ? InlineNoticeKind.error
-                  : InlineNoticeKind.info,
-              message: message,
-              createdAt: DateTime.now(),
-            ),
-            onClose: level == AiAllowanceNoticeLevel.exhausted
-                ? null
-                : () => setState(() => _dismissedAiUsageNoticeKey = key),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => PlanScreen.open(context, session),
-              child: const Text('See Plan'),
-            ),
-          ),
-        ],
+      child: InlineNoticeBanner(
+        notice: InlineNotice(
+          id: 'chat-ai-usage-$key',
+          slotId: 'chat-ai-usage',
+          kind: InlineNoticeKind.info,
+          message: plain,
+          createdAt: DateTime.now(),
+        ),
+        onClose: () => setState(() => _dismissedAiUsageNoticeKey = key),
       ),
     );
   }
@@ -1873,11 +1858,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : reply.text;
       if (body.trim().isEmpty) return;
 
-      final appActions = reply.mode == 'quota' && reply.appActions.isEmpty
-          ? const [
-              {'target': 'plan.home', 'label': 'See plans'},
-            ]
-          : reply.appActions;
+      // Why: quota copy embeds `[Plan](app:plan.home)` as an underlined chat
+      // link — skip ActionChip stack so it reads as a normal guide reply.
+      final appActions =
+          reply.mode == 'quota' ? const <Map<String, String>>[] : reply.appActions;
 
       final serverId = reply.roomMessageId?.trim();
       final guideLine = RoomMessage(
@@ -1935,9 +1919,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       status: 'active',
       clientId: replyClientId,
       fromAi: true,
-      appActions: const [
-        {'target': 'plan.home', 'label': 'See plans'},
-      ],
       nametag: AuthorNametag(
         displayName: CompanionRouter.authorLabel(companion, hitl: false),
         trustScore: 99,
