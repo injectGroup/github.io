@@ -6,6 +6,45 @@ import 'package:flutter/foundation.dart';
 import 'package:gudgide/core/ops_email_alert_prefs.dart';
 import 'package:gudgide/services/ops_email_prefs_service.dart';
 
+/// Deep link for Knowledge HITL reviews (corpus watcher + writeEscalation).
+const kAdminKnowledgeReviewsDeepLink = 'admin.knowledge.reviews';
+
+/// Which shared Admin alert ids match a knowledge guidance page just opened.
+///
+/// Why: Alerts only mark-read on inbox tap; opening Review from Knowledge must
+/// clear the same row. Match stored `documentId`, escalation `sourceId`, or
+/// title/body text so older alerts without `documentId` still clear.
+@visibleForTesting
+List<String> adminKnowledgeReviewAlertIds({
+  required Iterable<MapEntry<String, Map<String, dynamic>>> notices,
+  required String documentId,
+  String? title,
+  Set<String> escalationSourceIds = const {},
+}) {
+  final docId = documentId.trim();
+  if (docId.isEmpty) return const [];
+  final titleNorm = (title ?? '').trim().toLowerCase();
+  final out = <String>[];
+  for (final entry in notices) {
+    final data = entry.value;
+    final deepLink = '${data['deepLink'] ?? ''}'.trim();
+    if (deepLink != kAdminKnowledgeReviewsDeepLink) continue;
+    final sid = '${data['sourceId'] ?? ''}'.trim();
+    final body = '${data['body'] ?? ''}';
+    final notifTitle = '${data['title'] ?? ''}';
+    final storedDoc = '${data['documentId'] ?? ''}'.trim();
+    final matchesDoc = storedDoc == docId || body.contains(docId);
+    final matchesEsc = sid.isNotEmpty && escalationSourceIds.contains(sid);
+    final matchesTitle = titleNorm.isNotEmpty &&
+        (body.toLowerCase().contains(titleNorm) ||
+            notifTitle.toLowerCase().contains(titleNorm));
+    if (matchesDoc || matchesEsc || matchesTitle) {
+      out.add(entry.key);
+    }
+  }
+  return out;
+}
+
 /// Staff-wide Admin activity inbox (`adminNotifications`).
 ///
 /// Staff only see categories they enabled under Staff settings → Notifications.
@@ -104,14 +143,22 @@ class AdminNotificationService {
   }
 
   Future<void> markRead(String id) async {
-    final cleaned = id.trim();
+    await markReadIds([id]);
+  }
+
+  Future<void> markReadIds(List<String> ids) async {
+    final cleaned = ids
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
     if (cleaned.isEmpty) return;
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
     try {
       await _db.collection('users').doc(uid).set(
         {
-          'adminNotifReadIds': FieldValue.arrayUnion([cleaned]),
+          'adminNotifReadIds': FieldValue.arrayUnion(cleaned),
           'updatedAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),
@@ -119,6 +166,52 @@ class AdminNotificationService {
     } catch (e) {
       if (kDebugMode) debugPrint('adminNotif markRead failed: $e');
       rethrow;
+    }
+  }
+
+  /// Mark Admin Alerts that point at this Knowledge review page as read.
+  ///
+  /// Why: opening Review from the Knowledge filter must clear the bell the
+  /// same way tapping the row in Alerts does — without deleting the shared doc.
+  Future<void> markReadForKnowledgeReview({
+    required String documentId,
+    String? title,
+  }) async {
+    final docId = documentId.trim();
+    if (docId.isEmpty) return;
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final escalationSourceIds = <String>{};
+      final escSnap = await _db
+          .collection('escalations')
+          .where('documentId', isEqualTo: docId)
+          .limit(20)
+          .get();
+      for (final esc in escSnap.docs) {
+        escalationSourceIds.add('esc_${esc.id}');
+      }
+
+      final notifSnap = await _db
+          .collection('adminNotifications')
+          .orderBy('createdAt', descending: true)
+          .limit(40)
+          .get();
+      final notices = notifSnap.docs.map(
+        (d) => MapEntry(d.id, d.data()),
+      );
+      final ids = adminKnowledgeReviewAlertIds(
+        notices: notices,
+        documentId: docId,
+        title: title,
+        escalationSourceIds: escalationSourceIds,
+      );
+      await markReadIds(ids);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('adminNotif markReadForKnowledgeReview failed: $e');
+      }
+      // Why: opening the review sheet must not fail if mark-read races offline.
     }
   }
 
@@ -195,6 +288,7 @@ class AdminActivityNotice {
     required this.deepLink,
     this.createdAt,
     this.sourceId,
+    this.documentId,
     this.priority,
     this.isUnread = true,
     this.isDismissed = false,
@@ -210,6 +304,9 @@ class AdminActivityNotice {
   final String deepLink;
   final DateTime? createdAt;
   final String? sourceId;
+
+  /// Corpus / HITL document id when the writer set one (Knowledge reviews).
+  final String? documentId;
 
   /// `high` / `normal` / `low` when the writer set severity (e.g. deletions).
   final String? priority;
@@ -241,6 +338,7 @@ class AdminActivityNotice {
     final category = storedCategory.isNotEmpty
         ? adminNoticeCategoryForType(storedCategory)
         : adminNoticeCategoryForType(type);
+    final documentIdRaw = '${data['documentId'] ?? ''}'.trim();
     return AdminActivityNotice(
       id: doc.id,
       type: type,
@@ -250,6 +348,7 @@ class AdminActivityNotice {
       deepLink: '${data['deepLink'] ?? 'admin.dashboard'}',
       createdAt: createdAt,
       sourceId: data['sourceId']?.toString(),
+      documentId: documentIdRaw.isEmpty ? null : documentIdRaw,
       priority: priority,
       isUnread: unread,
       isDismissed: dismissed,

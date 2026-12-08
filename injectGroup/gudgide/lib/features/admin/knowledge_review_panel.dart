@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
+import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/knowledge_review_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
 import 'package:gudgide/widgets/app_sheet_header.dart';
@@ -13,9 +16,14 @@ enum _ReviewFilter { all, newPending, deferred }
 
 /// Admin: Tier 1 corpus changes — Approve or Leave for now (Knowledge Hub chrome).
 class KnowledgeReviewPanel extends StatefulWidget {
-  const KnowledgeReviewPanel({super.key, this.service});
+  const KnowledgeReviewPanel({
+    super.key,
+    this.service,
+    this.adminNotifications,
+  });
 
   final KnowledgeReviewService? service;
+  final AdminNotificationService? adminNotifications;
 
   @override
   State<KnowledgeReviewPanel> createState() => _KnowledgeReviewPanelState();
@@ -24,6 +32,8 @@ class KnowledgeReviewPanel extends StatefulWidget {
 class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
   late final KnowledgeReviewService _service =
       widget.service ?? KnowledgeReviewService();
+  late final AdminNotificationService _adminNotifications =
+      widget.adminNotifications ?? AdminNotificationService();
   final Set<String> _busyIds = <String>{};
   _ReviewFilter _filter = _ReviewFilter.all;
 
@@ -52,6 +62,14 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
 
   Future<void> _openDetail(PendingKnowledgeReview item) async {
     final busy = _busyIds.contains(item.id);
+    // Why: Alerts stay unread until inbox tap — opening Review from this
+    // filter must clear the matching Admin alert for the same guidance page.
+    unawaited(
+      _adminNotifications.markReadForKnowledgeReview(
+        documentId: item.id,
+        title: item.title,
+      ),
+    );
     // Why: drag-handle alone fails often on phone/web with a scrolling body;
     // AppSheetHeader gives an explicit Back/Close without Approve / Leave.
     await showAppTallSheet<void>(

@@ -17,7 +17,7 @@ const {
 const { createAdminNotification } = require("./adminNotifications");
 
 /** Admin Alerts for corpus HITL when writeEscalation is not wired. */
-async function notifyCorpusHitl(db, { type, title, body, sourceId }) {
+async function notifyCorpusHitl(db, { type, title, body, sourceId, documentId }) {
   try {
     await createAdminNotification(db, {
       type,
@@ -25,6 +25,8 @@ async function notifyCorpusHitl(db, { type, title, body, sourceId }) {
       body,
       deepLink: "admin.knowledge.reviews",
       sourceId,
+      // Why: client marks this alert read when staff open the same page in Reviews.
+      documentId,
     });
   } catch (err) {
     console.warn("admin_notif_corpus_hitl_failed", err?.message || String(err));
@@ -224,6 +226,7 @@ async function runCorpusWatcher(db, opts = {}) {
           title: "Knowledge change needs review",
           body: `${review.title || doc.id} · Tier 1 material change`,
           sourceId: `esc_${escRef.id}`,
+          documentId: doc.id,
         });
       }
       results.pendingReview += 1;
@@ -258,6 +261,7 @@ async function runCorpusWatcher(db, opts = {}) {
           title: "Corpus price jump needs review",
           body: `Tier 2 price jump >15%: ${doc.id}`,
           sourceId: `esc_${escRef.id}`,
+          documentId: doc.id,
         });
         results.pendingReview += 1;
         continue;

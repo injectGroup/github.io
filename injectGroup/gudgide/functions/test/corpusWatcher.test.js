@@ -129,6 +129,7 @@ test("Tier 1 change keeps the document active and groundable while review is pen
     const alert = [...db.adminNotifications.values()][0];
     assert.equal(alert.type, "knowledge_review");
     assert.equal(alert.deepLink, "admin.knowledge.reviews");
+    assert.equal(alert.documentId, "govuk-skilled-worker");
   } finally {
     restore();
   }

@@ -60,3 +60,19 @@ test("createAdminNotification is idempotent on type+sourceId", async () => {
   assert.equal(second.skipped, "duplicate");
   assert.equal(db.docs.size, 1);
 });
+
+test("createAdminNotification stores documentId for Knowledge reviews", async () => {
+  const db = fakeDb();
+  const result = await createAdminNotification(db, {
+    type: "knowledge_review",
+    title: "Knowledge change needs review",
+    body: "Skilled Worker · Tier 1 material change",
+    deepLink: "admin.knowledge.reviews",
+    sourceId: "esc_abc",
+    documentId: "govuk-skilled-worker",
+  });
+  assert.equal(result.ok, true);
+  const row = [...db.docs.values()][0];
+  assert.equal(row.documentId, "govuk-skilled-worker");
+  assert.equal(row.deepLink, "admin.knowledge.reviews");
+});

@@ -18,7 +18,7 @@ function stableId(type, sourceId) {
 /**
  * @param {FirebaseFirestore.Firestore} db
  * @param {{ type: string, title: string, body: string, deepLink: string,
- *           sourceId?: string, audience?: string,
+ *           sourceId?: string, documentId?: string, audience?: string,
  *           priority?: "high" | "normal" | "low",
  *           createdAt?: FirebaseFirestore.Timestamp | Date }} opts
  */
@@ -29,6 +29,9 @@ async function createAdminNotification(db, opts) {
   const deepLink = String(opts?.deepLink || "admin.dashboard").trim().slice(0, 120);
   const sourceId = opts?.sourceId
     ? String(opts.sourceId).trim().slice(0, 160)
+    : null;
+  const documentId = opts?.documentId
+    ? String(opts.documentId).trim().slice(0, 160)
     : null;
   const audience = opts?.audience === "superAdmin" ? "superAdmin" : "staff";
   const priorityRaw = String(opts?.priority || "").trim().toLowerCase();
@@ -56,6 +59,7 @@ async function createAdminNotification(db, opts) {
     body,
     deepLink,
     sourceId,
+    ...(documentId ? { documentId } : {}),
     audience,
     ...(priority ? { priority } : {}),
     createdAt: opts?.createdAt || FieldValue.serverTimestamp(),

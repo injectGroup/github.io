@@ -449,6 +449,8 @@ async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) 
       ? "admin.knowledge.reviews"
       : "admin.safety.escalations",
     sourceId: `esc_${ref.id}`,
+    // Why: Knowledge Reviews open marks this alert read by documentId.
+    ...(documentId ? { documentId: String(documentId) } : {}),
   }).catch((err) =>
     console.warn("admin_notif_escalation_failed", err?.message || String(err))
   );
