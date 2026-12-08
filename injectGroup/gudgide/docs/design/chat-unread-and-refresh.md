@@ -25,7 +25,7 @@
 
 A room is unread when `lastMessageAt > lastReadAt`, the author is not the viewer, and a read watermark exists. Missing watermark: baseline to current `lastMessageAt` (or now) on first sync so history does not badge.
 
-**Per-room red pills** (Lounge + Launchpad / Arrival / Wealth in the room picker): show `min(99, messageCount − lastReadMessageCount)` when the room is unread; fall back to `1` until `messageCount` is backfilled. Section headers and the closed room dropdown also show a summed pill when any category has unread.
+**Per-room red pills** (Lounge + Launchpad / Arrival / Wealth in the room picker): show `min(99, messageCount − lastReadMessageCount)` when the room is unread; fall back to `1` until `messageCount` is backfilled. The **closed** room dropdown header also shows a summed pill when any room is unread. Do **not** also put a section-total pill above the open Lounge/Journey lists — that duplicates the per-room count (especially when Lounge is a single room).
 
 Mark read when the Chat tab is visible and the member is at the newest messages (or jumps there / sends) — also stamps `lastReadMessageCount` from the room seq.
 

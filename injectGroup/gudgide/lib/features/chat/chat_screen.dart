@@ -3541,18 +3541,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
     return total > 99 ? 99 : total;
   }
 
-  /// Summed unread for a picker section (Lounge or Journey).
-  ///
-  /// Why: design lock keeps section pills in addition to per-room pills
-  /// (`docs/design/chat-unread-and-refresh.md`).
-  int _sectionUnread(Iterable<ChatRoomInfo> list) {
-    var total = 0;
-    for (final r in list) {
-      total += _unreadFor(r.id);
-    }
-    return total > 99 ? 99 : total;
-  }
-
   void _toggle() {
     if (widget.rooms.isEmpty) return;
     if (_open) {
@@ -3746,8 +3734,6 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
         .clamp(240.0, media.size.height * 0.78);
     final scheme = Theme.of(context).colorScheme;
     final privateSelected = _privateAiSelected;
-    final loungeUnread = _sectionUnread(loungeRooms);
-    final journeyUnread = _sectionUnread(journeyRooms);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -3783,19 +3769,12 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
               ),
             ),
           ),
-          // Why: Lounge above Journey; section + per-room pills per unread design.
+          // Why: Lounge above Journey; open list uses per-room pills only —
+          // section totals duplicated the same count (esp. single Lounge room).
+          // Closed header still shows the aggregate (`_headerUnreadTotal`).
           if (loungeRooms.isNotEmpty)
             AppSectionCard(
               bottomPadding: 8,
-              trailing: loungeUnread > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: _ChatUnreadPill(
-                        count: loungeUnread,
-                        compact: true,
-                      ),
-                    )
-                  : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -3807,21 +3786,10 @@ class _RoomPickerBarState extends State<_RoomPickerBar> {
             // Why: Journey Stages pattern — section title on page background.
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.isPlus
-                          ? 'Journey rooms'
-                          : 'Journey rooms · Plus',
-                      // Why: muted chrome like Profile section labels — not gold.
-                      style: GudGideChromeText.sectionTitle(context),
-                    ),
-                  ),
-                  if (journeyUnread > 0) ...[
-                    _ChatUnreadPill(count: journeyUnread, compact: true),
-                  ],
-                ],
+              child: Text(
+                widget.isPlus ? 'Journey rooms' : 'Journey rooms · Plus',
+                // Why: muted chrome like Profile section labels — not gold.
+                style: GudGideChromeText.sectionTitle(context),
               ),
             ),
             for (final r in journeyRooms) _journeyRoomCard(context, r),
