@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/admin_notification_service.dart';
 import 'package:gudgide/services/knowledge_review_service.dart';
@@ -35,7 +36,30 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
   late final AdminNotificationService _adminNotifications =
       widget.adminNotifications ?? AdminNotificationService();
   final Set<String> _busyIds = <String>{};
+  final _focusGate = AdminItemOpenGate();
   _ReviewFilter _filter = _ReviewFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    AdminItemFocus.pending.addListener(_onItemFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onItemFocus());
+  }
+
+  @override
+  void dispose() {
+    AdminItemFocus.pending.removeListener(_onItemFocus);
+    super.dispose();
+  }
+
+  void _onItemFocus() {
+    _focusGate.accept(AdminItemKind.knowledgeDoc);
+    if (_focusGate.pendingId != null && _filter != _ReviewFilter.all) {
+      setState(() => _filter = _ReviewFilter.all);
+    } else if (_focusGate.pendingId != null) {
+      setState(() {});
+    }
+  }
 
   Future<void> _runAction(
     PendingKnowledgeReview item, {
@@ -190,6 +214,12 @@ class _KnowledgeReviewPanelState extends State<KnowledgeReviewPanel> {
           };
         }).toList(growable: false);
         final urgent = items.isNotEmpty;
+        _focusGate.tryOpen<PendingKnowledgeReview>(
+          items: items,
+          idOf: (i) => i.id,
+          open: _openDetail,
+          mounted: () => mounted,
+        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),

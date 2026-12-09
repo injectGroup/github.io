@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/admin_case_claim_service.dart';
 import 'package:gudgide/services/moderation_flags_service.dart';
@@ -33,9 +34,33 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
   late final ModerationFlagsService _service =
       widget.service ?? ModerationFlagsService();
   final _claim = AdminCaseClaimService();
+  final _focusGate = AdminItemOpenGate();
   _CaseFilter _filter = _CaseFilter.unassigned;
 
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+
+  @override
+  void initState() {
+    super.initState();
+    AdminItemFocus.pending.addListener(_onItemFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onItemFocus());
+  }
+
+  @override
+  void dispose() {
+    AdminItemFocus.pending.removeListener(_onItemFocus);
+    super.dispose();
+  }
+
+  void _onItemFocus() {
+    _focusGate.accept(AdminItemKind.flag);
+    // Why: focused flag may be claimed — switch to All so it is in the list.
+    if (_focusGate.pendingId != null && _filter != _CaseFilter.all) {
+      setState(() => _filter = _CaseFilter.all);
+    } else if (_focusGate.pendingId != null) {
+      setState(() {});
+    }
+  }
 
   Future<void> _close(StaffModerationFlag flag, {String note = ''}) async {
     final result = await _service.updateStatus(
@@ -209,6 +234,12 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
         final needsReview = all.where((f) => f.needsStaffReview).length;
         final items = _applyFilter(all);
         final urgent = open > 0 || needsReview > 0;
+        _focusGate.tryOpen<StaffModerationFlag>(
+          items: all,
+          idOf: (f) => f.id,
+          open: _openDetail,
+          mounted: () => mounted,
+        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),

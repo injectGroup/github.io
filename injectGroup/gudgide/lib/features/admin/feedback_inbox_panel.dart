@@ -3,6 +3,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/feedback_service.dart';
@@ -29,7 +30,30 @@ class FeedbackInboxPanel extends StatefulWidget {
 class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
   late final FeedbackService _feedback =
       widget.feedbackService ?? FeedbackService();
+  final _focusGate = AdminItemOpenGate();
   String _filter = 'open';
+
+  @override
+  void initState() {
+    super.initState();
+    AdminItemFocus.pending.addListener(_onItemFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onItemFocus());
+  }
+
+  @override
+  void dispose() {
+    AdminItemFocus.pending.removeListener(_onItemFocus);
+    super.dispose();
+  }
+
+  void _onItemFocus() {
+    _focusGate.accept(AdminItemKind.feedback);
+    if (_focusGate.pendingId != null && _filter != 'all') {
+      setState(() => _filter = 'all');
+    } else if (_focusGate.pendingId != null) {
+      setState(() {});
+    }
+  }
 
   Future<void> _mark(StaffFeedbackEntry entry, String status) async {
     final result =
@@ -170,6 +194,12 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
           items = all.where((e) => e.status == _filter).toList();
         }
         final urgent = open > 0;
+        _focusGate.tryOpen<StaffFeedbackEntry>(
+          items: all,
+          idOf: (e) => e.id,
+          open: _openDetail,
+          mounted: () => mounted,
+        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),

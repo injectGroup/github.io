@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gudgide/features/journey/journey_focus.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/features/notifications/notification_open.dart';
 import 'package:gudgide/services/community_chat_service.dart';
@@ -8,6 +9,7 @@ void main() {
     NotificationLaunch.pending.value = null;
     ReminderAlarmLaunch.pending.value = null;
     ChatFocus.pending.value = null;
+    JourneyFocus.clear();
   });
 
   test('encode and decode round-trip OS payload fields', () {
@@ -103,6 +105,47 @@ void main() {
     expect(target.deepLink, 'chat.home');
     expect(target.roomId, 'uk_lounge');
     expect(target.messageId, 'r2');
+  });
+
+  test('sourceId enriches journey task, calendar day, and HITL Private AI', () {
+    final journey = enrichNotificationOpenFromSourceId(
+      deepLink: 'journey.stages',
+      sourceId: 'journey_revise_s2-biometrics',
+    );
+    expect(journey.journeyTaskKey, 's2-biometrics');
+    expect(journey.deepLink, 'journey.stages');
+
+    final missed = enrichNotificationOpenFromSourceId(
+      deepLink: 'workspace.calendar',
+      sourceId: 'workspace_missed_2026-12-09',
+    );
+    expect(missed.calendarDay, DateTime(2026, 12, 9));
+
+    final hitl = enrichNotificationOpenFromSourceId(
+      deepLink: 'chat.home',
+      sourceId: 'escalation_case42',
+    );
+    expect(hitl.openPrivateAi, isTrue);
+
+    final fromInbox = NotificationOpenTarget.fromAppNotification(
+      const AppNotification(
+        id: 'j1',
+        type: 'journey_task',
+        title: 'Needs revision',
+        body: 'Add detail',
+        deepLink: 'journey.stages',
+        sourceId: 'journey_verified_s3-tb-test',
+      ),
+    );
+    expect(fromInbox.journeyTaskKey, 's3-tb-test');
+  });
+
+  test('journeyTaskKeyFromSourceId strips known prefixes', () {
+    expect(
+      journeyTaskKeyFromSourceId('journey_freeze_s1-passport'),
+      's1-passport',
+    );
+    expect(journeyTaskKeyFromSourceId('flag_x'), isNull);
   });
 
   test('chat reply target is accepted by NotificationLaunch after overlay pop',

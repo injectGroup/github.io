@@ -4,6 +4,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/profile_change_policy.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/customer_profile_screen.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/escalation_queue_service.dart';
@@ -31,6 +32,25 @@ class EscalationQueuePanel extends StatefulWidget {
 class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
   late final EscalationQueueService _service =
       widget.service ?? EscalationQueueService();
+  final _focusGate = AdminItemOpenGate();
+
+  @override
+  void initState() {
+    super.initState();
+    AdminItemFocus.pending.addListener(_onItemFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onItemFocus());
+  }
+
+  @override
+  void dispose() {
+    AdminItemFocus.pending.removeListener(_onItemFocus);
+    super.dispose();
+  }
+
+  void _onItemFocus() {
+    _focusGate.accept(AdminItemKind.escalation);
+    if (_focusGate.pendingId != null) setState(() {});
+  }
 
   Future<void> _resolve(StaffEscalationCase c, {String replyText = ''}) async {
     final reply = replyText.trim();
@@ -186,6 +206,12 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <StaffEscalationCase>[];
         final urgent = items.isNotEmpty;
+        _focusGate.tryOpen<StaffEscalationCase>(
+          items: items,
+          idOf: (c) => c.id,
+          open: _openDetail,
+          mounted: () => mounted,
+        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),

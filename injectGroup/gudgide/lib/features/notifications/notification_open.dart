@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
+import 'package:gudgide/features/journey/journey_focus.dart';
 import 'package:gudgide/features/notifications/notification_models.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 
@@ -20,6 +21,8 @@ class NotificationOpenTarget {
     this.messageId,
     this.calendarDay,
     this.documentId,
+    this.journeyTaskKey,
+    this.openPrivateAi = false,
     this.alarm = false,
     this.title,
     this.body,
@@ -35,6 +38,12 @@ class NotificationOpenTarget {
 
   /// Vault document id for Documents expiry reminders.
   final String? documentId;
+
+  /// Journey task key from `journey_revise_*` / `verified_*` / `freeze_*`.
+  final String? journeyTaskKey;
+
+  /// When true, focus the signed-in member's Private AI room (HITL alerts).
+  final bool openPrivateAi;
 
   /// When true, open [ReminderAlarmLaunch] before the deep link.
   final bool alarm;
@@ -52,17 +61,74 @@ class NotificationOpenTarget {
 
   bool get hasChatTarget {
     final room = roomId?.trim() ?? '';
-    return room.isNotEmpty;
+    return room.isNotEmpty || openPrivateAi;
   }
 
   factory NotificationOpenTarget.fromAppNotification(AppNotification item) {
-    return NotificationOpenTarget(
-      notificationId: item.id,
+    final enriched = enrichNotificationOpenFromSourceId(
       deepLink: item.deepLink,
+      sourceId: item.sourceId,
       roomId: item.targetRoomId,
       messageId: item.targetMessageId,
     );
+    return NotificationOpenTarget(
+      notificationId: item.id,
+      deepLink: enriched.deepLink ?? item.deepLink,
+      roomId: enriched.roomId,
+      messageId: enriched.messageId,
+      calendarDay: enriched.calendarDay,
+      documentId: enriched.documentId,
+      journeyTaskKey: enriched.journeyTaskKey,
+      openPrivateAi: enriched.openPrivateAi,
+    );
   }
+}
+
+/// Parse legacy inbox `sourceId` into exact-open fields (no schema migration).
+NotificationOpenTarget enrichNotificationOpenFromSourceId({
+  String? deepLink,
+  String? sourceId,
+  String? roomId,
+  String? messageId,
+  DateTime? calendarDay,
+  String? documentId,
+}) {
+  final src = sourceId?.trim() ?? '';
+  var day = calendarDay;
+  var journeyKey = journeyTaskKeyFromSourceId(src);
+  var openPrivateAi = false;
+
+  if (src.startsWith('workspace_missed_') && day == null) {
+    day = _parseIsoDay(src.substring('workspace_missed_'.length));
+  }
+  if (src.startsWith('falling_behind_') && day == null) {
+    day = _parseIsoDay(src.substring('falling_behind_'.length));
+  }
+  // Why: HITL alerts deep-link to chat.home without a room — open Private AI.
+  if (src.startsWith('escalation_')) {
+    openPrivateAi = true;
+  }
+
+  return NotificationOpenTarget(
+    deepLink: deepLink,
+    roomId: roomId,
+    messageId: messageId,
+    calendarDay: day,
+    documentId: documentId,
+    journeyTaskKey: journeyKey,
+    openPrivateAi: openPrivateAi,
+  );
+}
+
+DateTime? _parseIsoDay(String raw) {
+  final text = raw.trim();
+  final parts = text.split('-');
+  if (parts.length != 3) return null;
+  final y = int.tryParse(parts[0]);
+  final m = int.tryParse(parts[1]);
+  final d = int.tryParse(parts[2]);
+  if (y == null || m == null || d == null) return null;
+  return DateTime(y, m, d);
 }
 
 /// Pending OS / cold-start notification tap. Consumed by [AppShell] once the
@@ -205,22 +271,35 @@ NotificationOpenTarget? decodeOsNotificationPayload(String? raw) {
   }
 }
 
-/// Sets [ChatFocus] when the alert points at a chat room (and message when
-/// set), then opens the catalog deep link (tab / sheet).
+/// Sets [ChatFocus] / [JourneyFocus] when the alert points at an exact item,
+/// then opens the catalog deep link (tab / sheet).
 Future<void> openNotificationDestination(
   BuildContext context,
   NotificationOpenTarget target,
 ) async {
   final link = target.deepLink?.trim() ?? '';
-  final roomId = target.roomId?.trim();
+  var roomId = target.roomId?.trim();
   final messageId = target.messageId?.trim();
+  final journeyKey = target.journeyTaskKey?.trim();
   final opensChat = link.isEmpty || link.startsWith('chat.');
   final session = AppNavController.active?.session;
+  final selfUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+
+  if (journeyKey != null && journeyKey.isNotEmpty) {
+    JourneyFocus.request(journeyKey);
+  }
+
+  // Why: HITL / handoff alerts store escalation_* without a room target.
+  if (target.openPrivateAi &&
+      (roomId == null || roomId.isEmpty) &&
+      selfUid.isNotEmpty) {
+    roomId = privateAiRoomIdFor(selfUid);
+  }
+
   // Why: Chat `_switchRoom` remaps every `pai_*` to the signed-in user. Staff
   // must open another member's Private AI via Admin → customer profile chat.
   if (opensChat && roomId != null && roomId.isNotEmpty) {
     final ownerUid = privateAiOwnerUid(roomId);
-    final selfUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
     final isForeignPrivateAi = ownerUid != null &&
         selfUid.isNotEmpty &&
         ownerUid != selfUid;

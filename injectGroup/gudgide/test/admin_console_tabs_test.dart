@@ -74,6 +74,73 @@ void main() {
     expect(pai?.openPrivateAi, isTrue);
   });
 
+  test('AdminFocus.resolveItemFocus maps documentId and sourceId', () {
+    final knowledge = AdminFocus.resolveItemFocus(
+      deepLink: 'admin.knowledge.reviews',
+      module: 'reviews',
+      documentId: 'govuk-skilled-worker',
+    );
+    expect(knowledge?.kind, AdminItemKind.knowledgeDoc);
+    expect(knowledge?.id, 'govuk-skilled-worker');
+
+    final flag = AdminFocus.resolveItemFocus(
+      deepLink: 'admin.safety.flags',
+      module: 'flags',
+      sourceId: 'flag_abc123',
+    );
+    expect(flag?.kind, AdminItemKind.flag);
+    expect(flag?.id, 'abc123');
+
+    final esc = AdminFocus.resolveItemFocus(
+      deepLink: 'admin.safety.escalations',
+      module: 'escalations',
+      sourceId: 'esc_case9',
+    );
+    expect(esc?.kind, AdminItemKind.escalation);
+    expect(esc?.id, 'case9');
+
+    final report = AdminFocus.resolveItemFocus(
+      deepLink: 'admin.safety.reports',
+      module: 'reports',
+      sourceId: 'report_r1',
+    );
+    expect(report?.kind, AdminItemKind.report);
+    expect(report?.id, 'r1');
+
+    final feedback = AdminFocus.resolveItemFocus(
+      deepLink: 'admin.dashboard.feedback',
+      module: 'feedback',
+      sourceId: 'feedback_f1',
+    );
+    expect(feedback?.kind, AdminItemKind.feedback);
+    expect(feedback?.id, 'f1');
+
+    expect(
+      AdminFocus.resolveItemFocus(
+        deepLink: 'admin.dashboard',
+        module: 'overview',
+      ),
+      isNull,
+    );
+  });
+
+  test('AdminFocus.requestFromFields queues item then module', () {
+    AdminItemFocus.clear();
+    AdminFocus.pending.value = null;
+
+    AdminFocus.requestFromFields(
+      deepLink: 'admin.safety.flags',
+      sourceId: 'flag_xyz',
+    );
+    expect(AdminItemFocus.pending.value?.kind, AdminItemKind.flag);
+    expect(AdminItemFocus.pending.value?.id, 'xyz');
+    expect(AdminFocus.pending.value?.tab, AdminConsoleTab.safety);
+    expect(AdminFocus.pending.value?.module, 'flags');
+
+    AdminItemFocus.clear();
+    AdminFocus.pending.value = null;
+  });
+
   test('FakeAdminAccess revokeInvite removes email', () async {
     final store = InMemoryAdminStore();
     store.reset();

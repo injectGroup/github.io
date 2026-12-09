@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/admin/admin_focus.dart';
 import 'package:gudgide/features/admin/knowledge_hub_chrome.dart';
 import 'package:gudgide/services/member_report_review_service.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
@@ -20,6 +21,25 @@ class _MemberReportsPanelState extends State<MemberReportsPanel> {
   late final MemberReportReviewService _service =
       widget.service ?? MemberReportReviewService();
   final Set<String> _busyIds = <String>{};
+  final _focusGate = AdminItemOpenGate();
+
+  @override
+  void initState() {
+    super.initState();
+    AdminItemFocus.pending.addListener(_onItemFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onItemFocus());
+  }
+
+  @override
+  void dispose() {
+    AdminItemFocus.pending.removeListener(_onItemFocus);
+    super.dispose();
+  }
+
+  void _onItemFocus() {
+    _focusGate.accept(AdminItemKind.report);
+    if (_focusGate.pendingId != null) setState(() {});
+  }
 
   Future<void> _decide(MemberReportCase item, MemberReportAction action) async {
     if (_busyIds.contains(item.id)) return;
@@ -140,6 +160,12 @@ class _MemberReportsPanelState extends State<MemberReportsPanel> {
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <MemberReportCase>[];
         final urgent = items.isNotEmpty;
+        _focusGate.tryOpen<MemberReportCase>(
+          items: items,
+          idOf: (i) => i.id,
+          open: _openDetail,
+          mounted: () => mounted,
+        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),

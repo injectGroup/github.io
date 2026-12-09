@@ -769,9 +769,8 @@ class _AdminDashboardPanelState extends State<AdminDashboardPanel> {
                                     trailing: const AppIcon(
                                       GudgideIcon.chevronRight,
                                     ),
-                                    onTap: () => AdminFocus.requestDeepLink(
-                                      n.deepLink,
-                                    ),
+                                    onTap: () =>
+                                        AdminFocus.requestFromNotice(n),
                                   ),
                               ],
                             );

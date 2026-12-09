@@ -62,7 +62,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     final link = item.deepLink.trim();
     Navigator.of(context).pop();
     if (link.isEmpty) return;
-    AdminFocus.requestDeepLink(link);
+    // Why: pass documentId / sourceId so the destination opens the exact row.
+    AdminFocus.requestFromNotice(item);
   }
 
   Future<bool> _onSwipeMarkRead(AdminActivityNotice item) async {

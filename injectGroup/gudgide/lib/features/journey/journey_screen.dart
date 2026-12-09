@@ -8,6 +8,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
+import 'package:gudgide/features/journey/journey_focus.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
@@ -46,6 +47,8 @@ class _JourneyScreenState extends State<JourneyScreen>
   bool _showConfetti = false;
   late final AnimationController _confettiCtrl;
   String? _bootstrappedDestination;
+  String? _pendingFocusTaskKey;
+  bool _openingFocusTask = false;
 
   SessionState get session => widget.session;
 
@@ -57,6 +60,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       duration: const Duration(milliseconds: 1200),
     );
     session.addListener(_onSession);
+    JourneyFocus.pending.addListener(_onJourneyFocus);
     // Why: AppShell may have seeded journey under BrandColdStart — paint that
     // progress immediately instead of flashing a full-tab spinner.
     final existing = session.journey;
@@ -67,13 +71,57 @@ class _JourneyScreenState extends State<JourneyScreen>
       _expandedStageId = existing.activeStageId;
     }
     _bootstrap();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onJourneyFocus());
   }
 
   @override
   void dispose() {
     session.removeListener(_onSession);
+    JourneyFocus.pending.removeListener(_onJourneyFocus);
     _confettiCtrl.dispose();
     super.dispose();
+  }
+
+  void _onJourneyFocus() {
+    final target = JourneyFocus.take();
+    if (target == null) return;
+    _pendingFocusTaskKey = target.taskKey;
+    _tryOpenFocusedTask();
+  }
+
+  void _tryOpenFocusedTask() {
+    final key = _pendingFocusTaskKey?.trim();
+    final progress = session.journey;
+    if (key == null ||
+        key.isEmpty ||
+        progress == null ||
+        _openingFocusTask ||
+        !mounted) {
+      return;
+    }
+    JourneyTaskState? match;
+    for (final t in progress.tasks) {
+      if (t.id == key || sanitizeJourneyTaskKey(t.id) == key) {
+        match = t;
+        break;
+      }
+    }
+    _pendingFocusTaskKey = null;
+    if (match == null) return;
+    final task = match;
+    _openingFocusTask = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _openingFocusTask = false;
+        return;
+      }
+      try {
+        setState(() => _expandedStageId = task.def.stageId);
+        await _openImpactTask(task.id, progress);
+      } finally {
+        _openingFocusTask = false;
+      }
+    });
   }
 
   void _onSession() {
@@ -106,6 +154,7 @@ class _JourneyScreenState extends State<JourneyScreen>
         _expandedStageId = progress.activeStageId;
         _loading = false;
       });
+      _tryOpenFocusedTask();
     } catch (e) {
       debugPrint('journey_bootstrap_failed: $e');
       if (!mounted) return;
@@ -118,6 +167,10 @@ class _JourneyScreenState extends State<JourneyScreen>
     final progress = session.journey;
     if (_loading || progress == null) {
       return const Center(child: CircularProgressIndicator());
+    }
+    // Why: notification may land before Journey progress finished seeding.
+    if (_pendingFocusTaskKey != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryOpenFocusedTask());
     }
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
