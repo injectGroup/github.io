@@ -7,6 +7,7 @@ import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_agenda.dart';
 import 'package:gudgide/features/workspace/workspace_event_detail.dart';
+import 'package:gudgide/features/workspace/workspace_goal_actions.dart';
 import 'package:gudgide/features/workspace/workspace_event_editor.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -262,6 +263,24 @@ Future<void> openWorkspaceEvent(
                     ),
                   ),
                 const Divider(height: 1),
+                if (calendarEventLooksLikeGoalCheckin(event))
+                  ListTile(
+                    leading: AppIcon(
+                      GudgideIcon.flag,
+                      color: scheme.primary,
+                    ),
+                    title: const Text('Log check-in'),
+                    subtitle: const Text('Record progress on this Goals target'),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await openGoalCheckinFromCalendarEvent(
+                        context: context,
+                        session: session,
+                        service: workspace,
+                        event: event,
+                      );
+                    },
+                  ),
                 ListTile(
                   leading: AppIcon(
                     GudgideIcon.editCalendar,

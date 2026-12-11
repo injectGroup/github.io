@@ -15,6 +15,7 @@ class WorkspaceCalendarEvent {
     required this.source,
     this.journeyTaskId,
     this.ruleKey,
+    this.linkedGoalId,
     this.status = WorkspaceEventStatus.pending,
     this.critical = false,
     this.colorState = 'normal',
@@ -29,6 +30,9 @@ class WorkspaceCalendarEvent {
   final WorkspaceEventSource source;
   final String? journeyTaskId;
   final String? ruleKey;
+
+  /// When set, this manual event is a Path A Goals check-in reminder.
+  final String? linkedGoalId;
   final WorkspaceEventStatus status;
   final bool critical;
   final String colorState;
@@ -57,6 +61,8 @@ class WorkspaceCalendarEvent {
         },
         if (journeyTaskId != null) 'journeyTaskId': journeyTaskId,
         if (ruleKey != null) 'ruleKey': ruleKey,
+        if (linkedGoalId != null && linkedGoalId!.trim().isNotEmpty)
+          'linkedGoalId': linkedGoalId!.trim(),
         'status': status.name,
         'critical': critical,
         'colorState': colorState,
@@ -75,6 +81,7 @@ class WorkspaceCalendarEvent {
       source: _parseSource('${data['source']}'),
       journeyTaskId: data['journeyTaskId'] as String?,
       ruleKey: data['ruleKey'] as String?,
+      linkedGoalId: _optionalTrimmedString(data['linkedGoalId']),
       status: _parseStatus('${data['status']}'),
       critical: data['critical'] == true,
       colorState: '${data['colorState'] ?? 'normal'}',
@@ -93,6 +100,7 @@ class WorkspaceCalendarEvent {
     WorkspaceEventSource? source,
     String? journeyTaskId,
     String? ruleKey,
+    String? linkedGoalId,
     WorkspaceEventStatus? status,
     bool? critical,
     String? colorState,
@@ -102,6 +110,7 @@ class WorkspaceCalendarEvent {
     bool clearRemindAt = false,
     bool clearDelayCause = false,
     bool clearNotes = false,
+    bool clearLinkedGoalId = false,
   }) {
     return WorkspaceCalendarEvent(
       id: id ?? this.id,
@@ -110,6 +119,8 @@ class WorkspaceCalendarEvent {
       source: source ?? this.source,
       journeyTaskId: journeyTaskId ?? this.journeyTaskId,
       ruleKey: ruleKey ?? this.ruleKey,
+      linkedGoalId:
+          clearLinkedGoalId ? null : (linkedGoalId ?? this.linkedGoalId),
       status: status ?? this.status,
       critical: critical ?? this.critical,
       colorState: colorState ?? this.colorState,
@@ -498,4 +509,10 @@ DateTime? _parseTime(dynamic value) {
   } catch (_) {
     return null;
   }
+}
+
+String? _optionalTrimmedString(dynamic value) {
+  if (value == null) return null;
+  final trimmed = '$value'.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }

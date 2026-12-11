@@ -39,7 +39,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | Calendar actions | `WorkspaceScreen` one-line icon bar | **Bot** (day conversation) · **+** (add task) · **Flag** (arrival target) · **Refresh** — tooltips carry full labels |
 | Goals | `WorkspaceGoalsSection` | Path A planning: “Your goals” on scaffold; one card per goal; sticky New goal; tap → tall sheet with clear strategy/notes + check-ins (not ExpansionTile); not immigration advice |
 
-**Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
+**Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in (`linkedGoalId` on the manual event; legacy rows match `Goal check-in · {title}`). Cards show progress (sum of check-in `actualValue` vs target) and next/overdue cadence. Detail supports edit, pause/complete/delete, and log check-in; Calendar Goal events offer **Log check-in**. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
 **Notes→Goals backfill:** `functions/scripts/backfillWorkspaceGoalsFromNotes.js` (dry-run default; `--write` to apply). Moves Path A funding/savings *plan* notes into Goals and archives them (`migratedToGoalId` + `archivedAt`). Process `- [ ]` checklists stay in Notes. Idempotent.
 

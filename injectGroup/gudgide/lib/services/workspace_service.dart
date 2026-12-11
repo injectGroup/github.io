@@ -16,6 +16,7 @@ import 'package:gudgide/features/workspace/workspace_document_expiry.dart';
 import 'package:gudgide/features/workspace/workspace_document_purpose.dart';
 import 'package:gudgide/features/workspace/workspace_event_remind.dart';
 import 'package:gudgide/features/workspace/workspace_goal_models.dart';
+import 'package:gudgide/features/workspace/workspace_goal_progress.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/identity_upload.dart';
 import 'package:gudgide/services/workspace_local_notifications.dart';
@@ -172,18 +173,129 @@ class WorkspaceService {
     await _goalsCol(uid).doc(goalId).set(goal.toFirestore());
     await _plansCol(uid).doc(planId).set(plan.toFirestore());
     if (addCalendarCheckin) {
-      final next = _nextCheckinDue(now, reviewCadence);
+      final next = nextGoalCheckinDue(from: now, cadence: reviewCadence);
       try {
         await addManualEvent(
           session: session,
-          title: 'Goal check-in · ${goal.title}',
+          title: '$kGoalCheckinTitlePrefix${goal.title}',
           dueAt: next,
+          linkedGoalId: goalId,
         );
       } catch (e) {
         debugPrint('goal_checkin_calendar: $e');
       }
     }
     return (goal: goal, plan: plan);
+  }
+
+  /// Updates goal fields + the active plan (Path A planning text only).
+  Future<void> updateGoalWithPlan({
+    required String goalId,
+    required String planId,
+    required String title,
+    required WorkspaceGoalType type,
+    double? targetAmount,
+    String currency = 'GBP',
+    DateTime? targetDate,
+    required String strategySummary,
+    List<String> assumptions = const [],
+    String contingencyNotes = '',
+    List<String> alternativePaths = const [],
+    String reviewCadence = 'monthly',
+    bool clearTargetAmount = false,
+    bool clearTargetDate = false,
+  }) async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Sign in required');
+    final now = DateTime.now().toUtc();
+    final trimmedTitle = title.trim().isEmpty ? type.name : title.trim();
+    final goalPatch = <String, dynamic>{
+      'title': trimmedTitle,
+      'type': type.name,
+      'currency': currency,
+      'updatedAt': now.toIso8601String(),
+    };
+    if (clearTargetAmount) {
+      goalPatch['targetAmount'] = FieldValue.delete();
+    } else if (targetAmount != null) {
+      goalPatch['targetAmount'] = targetAmount;
+    }
+    if (clearTargetDate) {
+      goalPatch['targetDate'] = FieldValue.delete();
+    } else if (targetDate != null) {
+      goalPatch['targetDate'] = targetDate.toUtc().toIso8601String();
+    }
+    await _goalsCol(uid).doc(goalId).set(goalPatch, SetOptions(merge: true));
+    await _plansCol(uid).doc(planId).set({
+      'strategySummary': strategySummary.trim(),
+      'assumptions': assumptions,
+      'contingencyNotes': contingencyNotes.trim(),
+      'alternativePaths': alternativePaths,
+      'reviewCadence': reviewCadence,
+      'updatedAt': now.toIso8601String(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Deletes goal, its plans, and check-ins (calendar rows kept; mark done separately).
+  Future<void> deleteGoal(String goalId) async {
+    final uid = _uid;
+    if (uid == null) return;
+    final plans = await _plansCol(uid).where('goalId', isEqualTo: goalId).get();
+    final checkins =
+        await _checkinsCol(uid).where('goalId', isEqualTo: goalId).get();
+    final batch = _db.batch();
+    for (final d in plans.docs) {
+      batch.delete(d.reference);
+    }
+    for (final d in checkins.docs) {
+      batch.delete(d.reference);
+    }
+    batch.delete(_goalsCol(uid).doc(goalId));
+    await batch.commit();
+  }
+
+  Future<WorkspaceGoal?> fetchGoal(String goalId) async {
+    final uid = _uid;
+    if (uid == null) return null;
+    final snap = await _goalsCol(uid).doc(goalId).get();
+    if (!snap.exists || snap.data() == null) return null;
+    return WorkspaceGoal.fromMap(snap.id, snap.data()!);
+  }
+
+  Future<WorkspacePlan?> fetchActivePlanForGoal(String goalId) async {
+    final uid = _uid;
+    if (uid == null) return null;
+    final snap =
+        await _plansCol(uid).where('goalId', isEqualTo: goalId).get();
+    if (snap.docs.isEmpty) return null;
+    final plans = [
+      for (final d in snap.docs) WorkspacePlan.fromMap(d.id, d.data()),
+    ];
+    for (final p in plans) {
+      if (p.status == WorkspacePlanStatus.active) return p;
+    }
+    return plans.first;
+  }
+
+  /// Resolve a calendar Goal check-in to a goal id (linked field or title match).
+  Future<String?> resolveGoalIdForCheckinEvent(
+    WorkspaceCalendarEvent event,
+  ) async {
+    final linked = event.linkedGoalId?.trim();
+    if (linked != null && linked.isNotEmpty) {
+      final goal = await fetchGoal(linked);
+      if (goal != null) return goal.id;
+    }
+    final title = goalTitleFromCheckinEventTitle(event.title);
+    if (title == null) return null;
+    final uid = _uid;
+    if (uid == null) return null;
+    final snap = await _goalsCol(uid).get();
+    for (final d in snap.docs) {
+      final g = WorkspaceGoal.fromMap(d.id, d.data());
+      if (g.title == title) return g.id;
+    }
+    return null;
   }
 
   Future<WorkspaceCheckin> addGoalCheckin({
@@ -226,8 +338,9 @@ class WorkspaceService {
         final title = '${goalSnap.data()?['title'] ?? 'Goal'}';
         await addManualEvent(
           session: session,
-          title: 'Goal check-in · $title',
-          dueAt: _nextCheckinDue(now, cadence),
+          title: '$kGoalCheckinTitlePrefix$title',
+          dueAt: nextGoalCheckinDue(from: now, cadence: cadence),
+          linkedGoalId: goalId,
         );
       } catch (e) {
         debugPrint('goal_next_checkin_calendar: $e');
@@ -243,15 +356,6 @@ class WorkspaceService {
       'status': status.name,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     }, SetOptions(merge: true));
-  }
-
-  DateTime _nextCheckinDue(DateTime from, String cadence) {
-    final days = switch (cadence.toLowerCase()) {
-      'weekly' => 7,
-      'fortnightly' => 14,
-      _ => 30,
-    };
-    return from.add(Duration(days: days));
   }
 
   Stream<WorkspaceMonthDoc> watchMonth(DateTime month) {
@@ -1003,6 +1107,7 @@ class WorkspaceService {
     required DateTime dueAt,
     DateTime? remindAt,
     String? notes,
+    String? linkedGoalId,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
@@ -1017,6 +1122,7 @@ class WorkspaceService {
       }
     }
     final trimmedNotes = notes?.trim();
+    final linked = linkedGoalId?.trim();
     final monthId = WorkspaceMonthDoc.monthIdFor(due);
     final ref = _monthRef(uid, monthId);
     final event = WorkspaceCalendarEvent(
@@ -1031,6 +1137,7 @@ class WorkspaceService {
       notes: (trimmedNotes == null || trimmedNotes.isEmpty)
           ? null
           : trimmedNotes,
+      linkedGoalId: (linked == null || linked.isEmpty) ? null : linked,
     );
     final snap = await ref.get();
     final existing = <WorkspaceCalendarEvent>[];

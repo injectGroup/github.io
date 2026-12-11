@@ -184,7 +184,7 @@ async function rebuildWorkspaceCalendar(db, uid) {
       if (!id) continue;
       const idx = rebuilt.findIndex((e) => e && e.id === id);
       if (idx >= 0) {
-        // Why: keep member/AI remindAt + due/title/notes edits across journey/rule rebuild.
+        // Why: keep member/AI remindAt + due/title/notes + Goals link across rebuild.
         const cur = rebuilt[idx];
         rebuilt[idx] = {
           ...cur,
@@ -194,6 +194,9 @@ async function rebuildWorkspaceCalendar(db, uid) {
           ...(ev.delayCause ? { delayCause: ev.delayCause } : {}),
           ...(typeof ev.notes === "string" && ev.notes.trim()
             ? { notes: String(ev.notes).trim().slice(0, 500) }
+            : {}),
+          ...(typeof ev.linkedGoalId === "string" && ev.linkedGoalId.trim()
+            ? { linkedGoalId: String(ev.linkedGoalId).trim() }
             : {}),
         };
         continue;
@@ -807,6 +810,7 @@ async function upsertWorkspaceGoal(db, uid, fields = {}) {
       status: "pending",
       critical: false,
       colorState: "normal",
+      linkedGoalId: goalId,
     });
     await ref.set(
       {

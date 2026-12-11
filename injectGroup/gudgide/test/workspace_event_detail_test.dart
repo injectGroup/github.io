@@ -29,6 +29,30 @@ void main() {
     expect(mapped.notes, isNull);
   });
 
+  test('fromMap / toFirestore round-trips linkedGoalId', () {
+    final event = WorkspaceCalendarEvent(
+      id: 'manual_g',
+      title: 'Goal check-in · Fund',
+      dueAt: DateTime.utc(2026, 2, 1),
+      source: WorkspaceEventSource.manual,
+      linkedGoalId: 'goal-abc',
+    );
+    final mapped = WorkspaceCalendarEvent.fromMap(event.toFirestore());
+    expect(mapped.linkedGoalId, 'goal-abc');
+  });
+
+  test('fromMap treats blank linkedGoalId as null', () {
+    final mapped = WorkspaceCalendarEvent.fromMap({
+      'id': 'manual_1',
+      'title': 'Task',
+      'dueAt': '2026-12-06T12:00:00.000Z',
+      'source': 'manual',
+      'status': 'pending',
+      'linkedGoalId': '   ',
+    });
+    expect(mapped.linkedGoalId, isNull);
+  });
+
   test('resolves Journey stage and step when task id matches', () {
     final def = JourneyCatalog.allTasks.first;
     final progress = JourneyProgress(
