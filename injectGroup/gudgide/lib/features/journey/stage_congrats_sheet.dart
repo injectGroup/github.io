@@ -3,6 +3,7 @@ import 'package:gudgide/core/app_nav_scope.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/features/journey/journey_end_feedback_sheet.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/profile/player_card_sheet.dart';
 import 'package:gudgide/services/community_chat_service.dart';
@@ -280,6 +281,19 @@ class StageCongratsSheet extends StatelessWidget {
                             : 'Sharing on — complete identity to post',
                       ),
                     ),
+                  // Why: Stage 7 is path-end — soft-ask for product feedback via
+                  // a little chat that drafts into the Feedback inbox.
+                  if (stage.number == 7) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.tonal(
+                      onPressed: () => JourneyEndFeedbackSheet.open(
+                        context,
+                        session: session,
+                        stageTitle: stage.title,
+                      ),
+                      child: const Text('Share feedback on your Journey?'),
+                    ),
+                  ],
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     child: Text(stage4Open ? 'Open Stage 4' : 'Continue'),
