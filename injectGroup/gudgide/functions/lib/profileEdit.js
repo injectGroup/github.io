@@ -521,6 +521,16 @@ async function applyProfileEdit(db, uid, args, { now = new Date() } = {}) {
     source: "ai_setup",
     at: FieldValue.serverTimestamp(),
   });
+  // Why: identityLevel is Functions-owned — recompute after setup field changes.
+  try {
+    const { syncIdentityLevelForUid } = require("./identityLevel");
+    await syncIdentityLevelForUid(db, uid);
+  } catch (err) {
+    console.warn(
+      "profile_edit_identity_sync_failed",
+      err?.message || String(err),
+    );
+  }
   return { ok: true, applied: true, field: plan.field, summary: plan.summary };
 }
 

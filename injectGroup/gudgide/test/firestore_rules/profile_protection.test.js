@@ -323,3 +323,15 @@ test("owner may replace nationalities with another non-empty list", async () => 
     }),
   );
 });
+
+// Why: identityLevel is Functions-owned — forged 100 must not unlock Lounge.
+test("owner cannot forge identityLevel to 100", async () => {
+  await seed({ fullLegalName: "Ada Lovelace", identityLevel: 60 });
+  await assertFails(updateDoc(userDoc(), { identityLevel: 100 }));
+});
+
+test("new profile may only seed identityLevel 0", async () => {
+  const fresh = (data) => setDoc(doc(owner().firestore(), "users/u1"), data);
+  await assertFails(fresh({ identityLevel: 100 }));
+  await assertSucceeds(fresh({ identityLevel: 0, planTier: "free" }));
+});

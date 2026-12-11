@@ -263,6 +263,9 @@ service cloud.firestore {
         && (!('planTier' in request.resource.data)
             || request.resource.data.planTier == 'free')
         && !('planExpiresAt' in request.resource.data)
+        // Why: identityLevel is Functions-owned — new profiles may only start at 0.
+        && (!('identityLevel' in request.resource.data)
+            || request.resource.data.identityLevel == 0)
         // Why: strikes and bans are Functions-owned (docs/design/moderation-strikes.md).
         && !('banStrikes' in request.resource.data)
         && !('banned' in request.resource.data)
@@ -287,7 +290,7 @@ service cloud.firestore {
             // clause sits outside the invite branch below so an invite cannot
             // be used to set it alongside roles.
             && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['partnerId'])
+              .hasAny(['partnerId', 'identityLevel'])
             && (
               !request.resource.data.diff(resource.data).affectedKeys()
                 .hasAny([

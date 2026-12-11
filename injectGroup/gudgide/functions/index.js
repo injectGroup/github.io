@@ -56,6 +56,10 @@ const {
 } = require("./lib/aiQuota");
 const { applyProfileEdit, buildSetupStatus } = require("./lib/profileEdit");
 const {
+  computeIdentityLevel,
+  syncIdentityLevelForUid,
+} = require("./lib/identityLevel");
+const {
   retrieveSources,
   retrieveCommunityWisdom,
   lookupDirectory,
@@ -3294,10 +3298,16 @@ exports.submitFeedback = onCall(
       pathway: request.data?.pathway || userDoc.pathway,
       readinessStage:
         request.data?.readinessStage || userDoc.readinessStage,
-      identityLevel:
-        request.data?.identityLevel != null
-          ? Number(request.data.identityLevel)
-          : userDoc.identityLevel,
+      // Why: never trust client-supplied identityLevel in ops snapshots.
+      identityLevel: computeIdentityLevel(
+        { ...userDoc, email: email || userDoc.email },
+        {
+          uid,
+          emailVerified: Boolean(
+            request.auth.token?.email_verified || userDoc.emailVerified,
+          ),
+        },
+      ),
     };
     const userSnapshot = {
       ...customerSafe.buildTicketUserSnapshot(uid, mergedForSnap),
@@ -3750,6 +3760,34 @@ exports.placesAutocomplete = onCall(
     }
   },
 );
+
+/**
+ * Recompute and persist `users/{uid}.identityLevel` from profile fields.
+ * Why: identityLevel is Functions-owned — clients must not forge 100 for Lounge.
+ */
+exports.syncIdentityLevel = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  const uid = request.auth.uid;
+  try {
+    const result = await syncIdentityLevelForUid(db, uid, {
+      authEmailVerified: request.auth.token?.email_verified === true,
+    });
+    return {
+      ok: true,
+      identityLevel: result.identityLevel,
+      previous: result.previous,
+      wrote: result.wrote,
+    };
+  } catch (err) {
+    console.error("sync_identity_level_failed", err?.message || String(err));
+    throw new HttpsError(
+      "internal",
+      err?.message || "identity_sync_failed",
+    );
+  }
+});
 
 /**
  * Identity / profile image upload for Flutter web.

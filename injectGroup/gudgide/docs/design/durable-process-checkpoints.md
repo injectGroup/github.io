@@ -22,7 +22,7 @@ Glitches, slow networks, and crashes must not rewind or erase completed work. Ea
 | Registration / access gate | `onboardingComplete` (write-once-to-true) + `locationGranted` / `legalAgeConfirmed` / `vpnAttestedClear` | Composer step, AI copy | `persistAccessGateFlags`; incomplete → first missing gate |
 | Guide intake | Partial guide patches; omit unloaded empties | Arrays before `guideHydrated` | `persistProfile` only when hydrated / intentional Profile·Settings edits |
 | Email OTP login | Unchanged `onboardingComplete` | `loginOtpPending` | AppShell holds onboarding UI; no durable flip |
-| Chat setup / Lounge unlock | `identityLevel` lean sync | Composer draft | `persistIdentityLevelForChat` only — never full profile merge from chat |
+| Chat setup / Lounge unlock | Server `identityLevel` via `syncIdentityLevel` | Composer draft | `persistIdentityLevelForChat` → callable — never client-write the field |
 | Coach tour | `shellTourComplete` | Overlay index | `persistShellTourComplete` |
 | Discover saves | `savedListingIds` | Local toggle | `persistSavedListingIds` |
 | Journey honour badges | `pinnedBadgeIds` | In-memory shelf | `persistPinnedBadgeIds` |
@@ -43,15 +43,20 @@ Glitches, slow networks, and crashes must not rewind or erase completed work. Ea
 - **Profile readiness (`identityLevel`)** — identity / contact / ID only.
 - **Guide intake** — `SessionState.guideIntakeIncomplete` drives a Settings banner when pathway, readiness, nationalities, passports, residence, or household is missing after onboarding.
 
-## Deferred (do not ship mid App Store review)
+## Server-owned identityLevel (shipped)
+
+- Formula: `functions/lib/identityLevel.js` mirrors `UserProfile.computeIdentityLevel`
+- Callable: `syncIdentityLevel` (client Chat unlock / after profile persist)
+- Also recomputed after AI setup `applyProfileEdit`
+- Rules: client create may only seed `0`; updates cannot change `identityLevel`
+- Client `persistProfile` / lean chat path no longer write the field directly
+
+## Still deferred (not required for wipe or Lounge forge)
 
 | Item | Why deferred | Tracking |
 | --- | --- | --- |
-| Server-owned `identityLevel` | Recompute mismatch could lock Community Lounge / chat mid-review | `task-1795082480598` |
-| `guideRevision` + guideAudit | Extra transaction failures / rules budget risk on every profile write | Post-review if multi-device races appear |
-| Intake `stepId` Cloud Functions | New Functions surface + client contract mid-review | Post-review |
-
-These are **not** required to prevent the hello.haldu wipe class. Phases 1–3 already stop accidental empty merges and incidental full-document writes.
+| `guideRevision` + guideAudit | Extra transaction failures / rules budget; YAGNI until multi-device races appear | — |
+| Intake `stepId` Cloud Functions | Idempotent registration retries; separate from wipe/forge | — |
 
 ## Call-site contract
 

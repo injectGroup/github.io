@@ -525,7 +525,8 @@ class AuthService implements AccountAuthClient {
         ...profile.toFirestore(),
         'email': profile.email,
         ..._guideFields(session),
-        'identityLevel': session.identityLevel,
+        // Why: identityLevel is Functions-owned — seed 0 only; sync later.
+        'identityLevel': 0,
         'onboardingComplete': false,
         'locationGranted': session.locationGranted,
         'legalAgeConfirmed': session.legalAgeConfirmed,
@@ -984,9 +985,10 @@ class AuthService implements AccountAuthClient {
     if (uid != null) {
       await _db.collection('users').doc(uid).set({
         'emailVerified': true,
-        'identityLevel': session.identityLevel,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      // Why: verification bumps readiness — server recomputes identityLevel.
+      await persistIdentityLevelForChat(session);
     }
   }
 
@@ -1041,7 +1043,7 @@ class AuthService implements AccountAuthClient {
       // Why: restore-timeout can mark the shell complete before guide hydrate.
       // Merging empty nationalities/null pathway would wipe stored fields.
       if (session.guideHydrated) ..._guideFields(session),
-      'identityLevel': session.identityLevel,
+      // Why: identityLevel is Functions-owned — never client-merge it here.
       // Why: write-once-to-true. Never merge `onboardingComplete: false` from a
       // transient session state (Email OTP used to flip it off in memory and a
       // later persist could erase durable completion on the user doc).
@@ -1072,20 +1074,32 @@ class AuthService implements AccountAuthClient {
       'hasPassportImage': session.profile.passportImageUrl.isNotEmpty,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+
+    // Why: profile fields changed — ask Functions to recompute identityLevel.
+    unawaited(persistIdentityLevelForChat(session));
   }
 
-  /// Lean write so Chat can unlock when local identity is already 100%.
+  /// Ask Functions to recompute and store `users/{uid}.identityLevel`.
   ///
-  /// Why: full [persistProfile] rewrites protected contact/ID fields and can
-  /// fail rules (cooldown / lock / expression budget) while Chat only needs
-  /// `users/{uid}.identityLevel` (≥80 Private AI, 100 peer community).
+  /// Why: identityLevel is Functions-owned. A direct client write would be
+  /// rejected by rules and would also let a forged client unlock Lounge.
   Future<void> persistIdentityLevelForChat(SessionState session) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;
-    await _db.collection('users').doc(uid).set({
-      'identityLevel': session.identityLevel.clamp(0, 100),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    try {
+      final callable = _functions.httpsCallable('syncIdentityLevel');
+      final result = await callable.call(<String, dynamic>{});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final level = (data['identityLevel'] as num?)?.toInt();
+      if (level != null) {
+        session.setIdentityLevel(level.clamp(0, 100));
+      }
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint(
+        'sync_identity_level_failed: ${e.code} ${e.message}',
+      );
+      rethrow;
+    }
   }
 
   /// Access-gate checkpoint only — never touches guide / identity / contact.
