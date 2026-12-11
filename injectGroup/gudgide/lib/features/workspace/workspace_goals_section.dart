@@ -7,10 +7,14 @@ import 'package:gudgide/features/workspace/workspace_tall_sheet.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/widgets/app_section_card.dart';
+import 'package:gudgide/widgets/app_sheet_header.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 import 'package:gudgide/widgets/validated_text_field.dart';
 
 /// Path A planning goals — savings and UK life targets (not immigration advice).
+///
+/// Why: Notes-like shell — background section title, one card per goal, sticky
+/// +, tap opens a tall sheet with readable plan notes (not ExpansionTile chrome).
 class WorkspaceGoalsSection extends StatelessWidget {
   const WorkspaceGoalsSection({
     super.key,
@@ -23,73 +27,91 @@ class WorkspaceGoalsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<List<WorkspaceGoal>>(
       stream: service.watchGoals(),
       builder: (context, snap) {
         final goals = snap.data ?? const [];
-        return RefreshIndicator(
-          onRefresh: service.refreshGoals,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            children: [
-              const AppSectionIntro(
-                title: 'Goals',
-                child: Text(
-                  'Plan savings and life targets with check-ins. This is planning '
-                  'from numbers you provide — not personalised immigration advice. '
-                  'For peer logistics, use community Chat; for your own case, use an '
-                  'IAA-registered adviser.',
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: service.refreshGoals,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  children: [
+                    const AppSectionIntro(
+                      title: 'Goals',
+                      child: Text(
+                        'Plan savings and life targets with check-ins. This is planning '
+                        'from numbers you provide — not personalised immigration advice. '
+                        'For peer logistics, use community Chat; for your own case, use an '
+                        'IAA-registered adviser.',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Your goals',
+                      style: GudGideChromeText.sectionTitle(context),
+                    ),
+                    const SizedBox(height: 8),
+                    if (goals.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+                        child: Text(
+                          'No goals yet. Start with relocation savings, a house deposit, '
+                          'a car, or a holiday fund.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.4,
+                              ),
+                        ),
+                      )
+                    else
+                      for (final goal in goals)
+                        _GoalCard(
+                          goal: goal,
+                          session: session,
+                          service: service,
+                        ),
+                  ],
                 ),
               ),
-            const SizedBox(height: 8),
-            AppSectionCard(
-              title: 'Your goals',
-              bottomPadding: 14,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (goals.isEmpty)
-                    Text(
-                      'No goals yet. Start with relocation savings, a house deposit, '
-                      'a car, or a holiday fund.',
-                      style: GudGideChromeText.description(context),
-                    )
-                  else
-                    for (final goal in goals)
-                      _GoalTile(
-                        goal: goal,
-                        session: session,
-                        service: service,
-                      ),
-                  // Why: keep New goal next to empty-state guidance (and under the
-                  // list when goals exist) instead of a disconnected strip above.
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: IconButton.filledTonal(
-                          onPressed: () => _createGoal(context),
-                          tooltip: 'New goal',
-                          style: IconButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            minimumSize: const Size(40, 40),
-                          ),
-                          icon: const AppIcon(
-                            GudgideIcon.add,
-                            filled: true,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ],
+            ),
+            // Why: match Notes sticky Paste/Save — create stays reachable while scrolling.
+            Material(
+              color: scheme.surfaceContainerLowest,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.45),
+                    ),
                   ),
-                ],
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => _createGoal(context),
+                        icon: const AppIcon(
+                          GudgideIcon.add,
+                          filled: true,
+                          size: 20,
+                        ),
+                        label: const Text('New goal'),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
-          ),
         );
       },
     );
@@ -255,7 +277,10 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
               Text(
                 'Plan a savings or life target with your own numbers. A calendar '
                 'check-in is added when you save — this is not immigration advice.',
-                style: GudGideChromeText.description(context),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
               ),
               const SizedBox(height: 20),
               if (_error != null) ...[
@@ -354,8 +379,9 @@ class _NewGoalSheetState extends State<_NewGoalSheet> {
   }
 }
 
-class _GoalTile extends StatelessWidget {
-  const _GoalTile({
+/// One goal = one shell card; tap opens the detail tall sheet.
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
     required this.goal,
     required this.session,
     required this.service,
@@ -365,127 +391,83 @@ class _GoalTile extends StatelessWidget {
   final SessionState session;
   final WorkspaceService service;
 
-  @override
-  Widget build(BuildContext context) {
-    final active = goal.status == WorkspaceGoalStatus.active;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ExpansionTile(
-        title: Text(goal.title),
-        subtitle: Text(
-          [
-            goal.typeLabel,
-            if (goal.targetAmount != null)
-              '${goal.currency} ${goal.targetAmount!.toStringAsFixed(0)}',
-            goal.status.name,
-          ].join(' · '),
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                StreamBuilder<List<WorkspacePlan>>(
-                  stream: service.watchPlansForGoal(goal.id),
-                  builder: (context, planSnap) {
-                    final plans = planSnap.data ?? const [];
-                    final plan = plans.isEmpty ? null : plans.first;
-                    if (plan == null) {
-                      return Text(
-                        'No plan yet.',
-                        style: GudGideChromeText.description(context),
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          plan.strategySummary,
-                          style: GudGideChromeText.body(context),
-                        ),
-                        if (plan.assumptions.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            'Assumptions: ${plan.assumptions.join(' · ')}',
-                            style: GudGideChromeText.description(context),
-                          ),
-                        ],
-                        if (plan.alternativePaths.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'If things change: ${plan.alternativePaths.join(' · ')}',
-                            style: GudGideChromeText.description(context),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        if (active)
-                          FilledButton(
-                            onPressed: () => _checkin(context, plan),
-                            child: const Text('Log check-in'),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                StreamBuilder<List<WorkspaceCheckin>>(
-                  stream: service.watchCheckinsForGoal(goal.id),
-                  builder: (context, snap) {
-                    final rows = snap.data ?? const [];
-                    if (rows.isEmpty) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 12),
-                        Text(
-                          'Recent check-ins',
-                          style: GudGideChromeText.sectionTitle(context),
-                        ),
-                        for (final c in rows.take(5))
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              c.onTrack ? 'On track' : 'Needs adjust',
-                            ),
-                            subtitle: Text(
-                              [
-                                if (c.actualValue != null)
-                                  'Saved ${c.actualValue}',
-                                if (c.memberNote.isNotEmpty) c.memberNote,
-                              ].join(' · '),
-                            ),
-                            trailing: Text(
-                              c.at.toLocal().toIso8601String().substring(0, 10),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                if (active) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () async {
-                      await service.setGoalStatus(
-                        goal.id,
-                        WorkspaceGoalStatus.completed,
-                      );
-                    },
-                    child: const Text('Mark goal complete'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+  String get _meta {
+    return [
+      goal.typeLabel,
+      if (goal.targetAmount != null)
+        '${goal.currency} ${goal.targetAmount!.toStringAsFixed(0)}',
+      goal.status.name,
+    ].join(' · ');
+  }
+
+  Future<void> _open(BuildContext context) {
+    return showWorkspaceTallSheet<void>(
+      context: context,
+      builder: (ctx) => _GoalDetailSheet(
+        goal: goal,
+        session: session,
+        service: service,
       ),
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return AppSectionCard(
+      bottomPadding: 4,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          goal.title,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            _meta,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+        ),
+        trailing: AppIcon(
+          GudgideIcon.forward,
+          size: 20,
+          color: scheme.onSurfaceVariant,
+        ),
+        onTap: () => _open(context),
+      ),
+    );
+  }
+}
+
+/// Tall goal detail — strategy and notes in clear on-surface body text.
+class _GoalDetailSheet extends StatelessWidget {
+  const _GoalDetailSheet({
+    required this.goal,
+    required this.session,
+    required this.service,
+  });
+
+  final WorkspaceGoal goal;
+  final SessionState session;
+  final WorkspaceService service;
+
+  bool get _active => goal.status == WorkspaceGoalStatus.active;
+
+  String get _subtitle {
+    return [
+      goal.typeLabel,
+      if (goal.targetAmount != null)
+        '${goal.currency} ${goal.targetAmount!.toStringAsFixed(0)}',
+      goal.status.name,
+    ].join(' · ');
+  }
+
   Future<void> _checkin(BuildContext context, WorkspacePlan plan) async {
-    // Why: form content matches other Workspace creates — use tall sheet, not AlertDialog.
     final draft = await showWorkspaceTallSheet<_CheckinDraft>(
       context: context,
       builder: (ctx) => const _CheckinSheet(),
@@ -515,6 +497,151 @@ class _GoalTile extends StatelessWidget {
         const SnackBar(content: Text('Could not save check-in.')),
       );
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    // Why: plan notes must stay AA-clear — GudGideChromeText fades into cards.
+    final noteStyle = textTheme.bodyLarge?.copyWith(
+      color: scheme.onSurface,
+      height: 1.45,
+    );
+    final labelStyle = textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurface,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetHeader(
+          title: goal.title,
+          subtitle: _subtitle,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              StreamBuilder<List<WorkspacePlan>>(
+                stream: service.watchPlansForGoal(goal.id),
+                builder: (context, planSnap) {
+                  final plans = planSnap.data ?? const [];
+                  final plan = plans.isEmpty ? null : plans.first;
+                  if (plan == null) {
+                    return Text(
+                      'No plan yet.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Strategy', style: labelStyle),
+                      const SizedBox(height: 6),
+                      Text(plan.strategySummary, style: noteStyle),
+                      if (plan.assumptions.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('Assumptions', style: labelStyle),
+                        const SizedBox(height: 6),
+                        Text(
+                          plan.assumptions.join('\n'),
+                          style: noteStyle,
+                        ),
+                      ],
+                      if (plan.alternativePaths.isNotEmpty ||
+                          plan.contingencyNotes.trim().isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        Text('If things change', style: labelStyle),
+                        const SizedBox(height: 6),
+                        Text(
+                          [
+                            if (plan.alternativePaths.isNotEmpty)
+                              plan.alternativePaths.join('\n'),
+                            if (plan.contingencyNotes.trim().isNotEmpty &&
+                                !plan.alternativePaths.contains(
+                                  plan.contingencyNotes.trim(),
+                                ))
+                              plan.contingencyNotes.trim(),
+                          ].join('\n\n'),
+                          style: noteStyle,
+                        ),
+                      ],
+                      if (_active) ...[
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: () => _checkin(context, plan),
+                          child: const Text('Log check-in'),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+              StreamBuilder<List<WorkspaceCheckin>>(
+                stream: service.watchCheckinsForGoal(goal.id),
+                builder: (context, snap) {
+                  final rows = snap.data ?? const [];
+                  if (rows.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 28),
+                      Text('Recent check-ins', style: labelStyle),
+                      const SizedBox(height: 4),
+                      for (final c in rows.take(5))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            c.onTrack ? 'On track' : 'Needs adjust',
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            [
+                              if (c.actualValue != null)
+                                'Saved ${c.actualValue}',
+                              if (c.memberNote.isNotEmpty) c.memberNote,
+                            ].join(' · '),
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                          trailing: Text(
+                            c.at.toLocal().toIso8601String().substring(0, 10),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              if (_active) ...[
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () async {
+                    await service.setGoalStatus(
+                      goal.id,
+                      WorkspaceGoalStatus.completed,
+                    );
+                    if (!context.mounted) return;
+                    Navigator.of(context).maybePop();
+                  },
+                  child: const Text('Mark goal complete'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -587,7 +714,10 @@ class _CheckinSheetState extends State<_CheckinSheet> {
               Text(
                 'Record progress against this goal. A next reminder is added to '
                 'your calendar when you save.',
-                style: GudGideChromeText.description(context),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
               ),
               const SizedBox(height: 20),
               TextField(

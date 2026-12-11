@@ -37,7 +37,7 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | Day AI | `WorkspaceDayChatPane` | Day-scoped conversation (`surface: workspace`); collapsed by default — Bot head in the action bar toggles it |
 | Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Filter chips (Items · Due soon · Done) then scoped tiles — **no tasks above chips**. Day = selected day; Week = that week; Month = whole month until a day is pinned (tap again to clear). Default filter = Due soon. Pure helpers in `workspace_calendar_agenda.dart`. |
 | Calendar actions | `WorkspaceScreen` one-line icon bar | **Bot** (day conversation) · **+** (add task) · **Flag** (arrival target) · **Refresh** — tooltips carry full labels |
-| Goals | `WorkspaceGoalsSection` | Path A planning: relocation savings / house / car / holiday — strategy + assumptions + check-ins; not immigration advice |
+| Goals | `WorkspaceGoalsSection` | Path A planning: “Your goals” on scaffold; one card per goal; sticky New goal; tap → tall sheet with clear strategy/notes + check-ins (not ExpansionTile); not immigration advice |
 
 **Goals (Phases 2–3):** `users/{uid}/workspaceGoals|workspacePlans|workspaceCheckins`. Member-owned. Creating a goal can add a calendar check-in. Contingencies are notes fields, not route recommendations. Phase 4 Path B (personalised advice) is **deferred** — refuse + community + IAA register only.
 
