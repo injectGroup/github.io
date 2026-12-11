@@ -20,6 +20,23 @@ void main() {
     return session;
   }
 
+  SessionState accountReadySession() {
+    final session = SessionState()
+      ..onboardingComplete = true
+      ..corridor = Corridor.uk;
+    session.applyProfile(
+      UserProfile(
+        uid: 'u-account',
+        fullLegalName: 'Account Ready',
+        email: 'ready@example.com',
+        emailVerified: true,
+        phoneUk: '+447700900123',
+        ukFullAddress: '1 Test Street, London SW1A 1AA',
+      ),
+    );
+    return session;
+  }
+
   test('lead lines tell the member to complete their profile', () {
     expect(
       ProfileGateNotices.leadFor(ProfileGateReason.openNotification),
@@ -31,7 +48,15 @@ void main() {
     );
     expect(
       ProfileGateNotices.leadFor(ProfileGateReason.joinCommunity),
-      contains('Complete your profile'),
+      contains('interact with other people'),
+    );
+    expect(
+      ProfileGateNotices.leadFor(ProfileGateReason.joinCommunity),
+      contains('protect you and others'),
+    );
+    expect(
+      ProfileGateNotices.leadFor(ProfileGateReason.openPrivateAi),
+      contains('Private AI'),
     );
   });
 
@@ -47,6 +72,31 @@ void main() {
     );
     expect(message, contains('United Kingdom'));
     expect(message, contains('still need finishing'));
+  });
+
+  test('community gate offers in-chat ID or Profile when only ID docs missing',
+      () {
+    final session = accountReadySession();
+    expect(session.canUsePrivateAi, isTrue);
+    expect(session.canJoinCommunityChat, isFalse);
+    final message = ProfileGateNotices.messageFor(
+      session: session,
+      reason: ProfileGateReason.joinCommunity,
+    );
+    expect(message, contains('interact with other people'));
+    expect(message, contains('UK ID type, number and photo'));
+    expect(message, contains('Settings'));
+  });
+
+  test('Private AI gate uses account gaps only — not government ID', () {
+    final session = incompleteSession();
+    final message = ProfileGateNotices.messageFor(
+      session: session,
+      reason: ProfileGateReason.openPrivateAi,
+    );
+    expect(message, contains('Private AI'));
+    expect(message, contains('UK phone'));
+    expect(message, isNot(contains('UK ID type')));
   });
 
   test('messageFor falls back when gap sentence is null', () {
@@ -73,11 +123,8 @@ void main() {
       session: session,
       reason: ProfileGateReason.openCommunication,
     );
-    expect(
-      message,
-      'Complete your profile to see this communication. '
-      'Open Profile to finish verification.',
-    );
+    expect(message, contains('Complete your profile to see this communication.'));
+    expect(message, contains('Open Profile'));
   });
 
   test('isGated follows canJoinCommunityChat', () {
@@ -85,5 +132,14 @@ void main() {
     expect(ProfileGateNotices.isGated(session), isTrue);
     session.setIdentityLevel(100);
     expect(ProfileGateNotices.isGated(session), isFalse);
+  });
+
+  test('session helpers split account-ready vs community-ready', () {
+    final session = accountReadySession();
+    expect(session.needsAccountBasics, isFalse);
+    expect(session.needsCommunityIdentity, isTrue);
+    expect(session.needsRegistration, isTrue);
+    expect(session.canUsePrivateAi, isTrue);
+    expect(session.canJoinCommunityChat, isFalse);
   });
 }

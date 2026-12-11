@@ -97,6 +97,29 @@ service cloud.firestore {
       return ownsPrivateAiChatRoom(roomId) || (isPrivateAiChatRoom(roomId) && isStaff());
     }
 
+    // Progressive identity: Private AI at ≥80 (name/email/phone/address);
+    // peer community rooms still need 100 (government ID). Keep in step with
+    // UserProfile.accountReadyIdentityLevel / communityReadyIdentityLevel.
+    function identityLevel() {
+      return userDoc().get('identityLevel', 0);
+    }
+    function isAccountReady() {
+      return identityLevel() >= 80;
+    }
+    function isCommunityReady() {
+      return identityLevel() == 100;
+    }
+    // Room meta (unread): account-ready for PAI + Lounge/Journey badge rows.
+    // Message bodies: PAI at account-ready; community at community-ready.
+    function chatIdentityAllowsRoomMeta(roomId) {
+      return isAccountReady();
+    }
+    function chatIdentityAllowsMessages(roomId) {
+      return isPrivateAiChatRoom(roomId)
+        ? isAccountReady()
+        : isCommunityReady();
+    }
+
     // Write: Private AI (owner/staff) or Plus community (Lounge + Journey) with
     // stage ≥ stageMin. Free interacts in Private AI only. Staff/superAdmin
     // count as Plus via isPlusMember() (subscription-exempt).
@@ -461,15 +484,15 @@ service cloud.firestore {
     }
 
     match /chatRooms/{roomId} {
-      allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+      allow read: if signedIn() && chatIdentityAllowsRoomMeta(roomId)
         && canReadChatRoomMeta(roomId);
       allow write: if isStaff();
 
       match /messages/{messageId} {
-        allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+        allow read: if signedIn() && chatIdentityAllowsMessages(roomId)
           && canReadChatRoom(roomId);
         allow create: if signedIn()
-          && userDoc().get('identityLevel', 0) == 100
+          && chatIdentityAllowsMessages(roomId)
           // Why: strike 3 removes community chat access.
           && userDoc().get('banned', false) != true
           && request.resource.data.authorId == uid()
@@ -501,7 +524,7 @@ service cloud.firestore {
 
         match /reactions/{reactorUid} {
           // Why: prefer reactToMessage callable; keep direct writes locked.
-          allow read: if signedIn() && userDoc().get('identityLevel', 0) == 100
+          allow read: if signedIn() && chatIdentityAllowsMessages(roomId)
             && canReadChatRoom(roomId);
           allow write: if false;
         }

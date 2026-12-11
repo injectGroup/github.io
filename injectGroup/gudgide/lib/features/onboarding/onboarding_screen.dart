@@ -1048,7 +1048,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ? 'Where are you in this move right now?'
                             : 'What’s your main next step?',
         3 =>
-          'You’re ready. Finish phone, address, and ID on Profile to unlock community chat — then explore Journey and Discover.',
+          'You’re ready. Finish phone and address on Profile to unlock Private AI. '
+              'Government ID is only needed when you join community chat with other people — then explore Journey and Discover.',
         _ => _accessGatePrompt,
       };
 

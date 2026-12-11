@@ -606,10 +606,9 @@ class _AppShellState extends State<AppShell> {
             'Chat',
             GudgideIcon.navChat,
             iconBuilder: (context, glyph) {
-              // Why: identity < 100 (common after UK→NG corridor flip before
-              // NG docs) cannot read chatRooms — opening unread watches only
-              // yields permission-denied noise + Uncaught Error on web.
-              if (!session.canJoinCommunityChat) {
+              // Why: below account-ready cannot read chatRooms — opening unread
+              // watches only yields permission-denied noise + Uncaught Error on web.
+              if (!session.canUsePrivateAi) {
                 if (_chatUnreadStream != null) _clearChatUnreadWatch();
                 // Why: still mark chat side ready at 0 so first-load badge
                 // can become inbox+0 once the inbox watch emits.

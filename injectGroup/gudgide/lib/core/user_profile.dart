@@ -415,7 +415,15 @@ class UserProfile {
         : ngIdentityDocsOnly();
   }
 
-  /// 0–100 progress used to gate community chat and menus.
+  /// Account-ready threshold: name, verified email, corridor phone + address.
+  /// Unlocks Private AI and solo surfaces without government ID.
+  static const accountReadyIdentityLevel = 80;
+
+  /// Community-ready threshold: account-ready plus corridor government ID.
+  /// Required for peer Lounge / Journey chat.
+  static const communityReadyIdentityLevel = 100;
+
+  /// 0–100 progress used to gate Private AI (80) and community chat (100).
   ///
   /// Primary corridor identity is always required for 100. Secondary docs are
   /// only required when [secondaryResidenceRequired] is true.
@@ -432,15 +440,15 @@ class UserProfile {
     return 100;
   }
 
-  bool isComplete(Corridor corridor) => computeIdentityLevel(corridor) >= 100;
+  /// Light profile complete enough for Private AI (no passport / NIN / UK ID).
+  bool isAccountReady(Corridor corridor) =>
+      computeIdentityLevel(corridor) >= accountReadyIdentityLevel;
 
-  /// Plain-English list of what still blocks 100% for [corridor] (the primary
-  /// country). Empty when [isComplete].
-  ///
-  /// Why: the score only counts the primary country, so a member who filled in
-  /// the other country sees no progress and needs to be told what is missing.
-  /// Mirrors the checks in [computeIdentityLevel] — keep them in step.
-  List<String> missingIdentityItems(Corridor corridor) {
+  bool isComplete(Corridor corridor) =>
+      computeIdentityLevel(corridor) >= communityReadyIdentityLevel;
+
+  /// Gaps that still block account-ready (Private AI) — never government ID.
+  List<String> missingAccountItems(Corridor corridor) {
     final missing = <String>[];
     if (fullLegalName.trim().isEmpty) missing.add('your full legal name');
     if (!emailVerified) missing.add('email verification');
@@ -451,6 +459,18 @@ class UserProfile {
     final address = isUk ? resolvedUkAddress() : resolvedNgAddress();
     if (phone.trim().isEmpty) missing.add('$label phone');
     if (address.trim().isEmpty) missing.add('$label address');
+    return missing;
+  }
+
+  /// Plain-English list of what still blocks 100% for [corridor] (the primary
+  /// country). Empty when [isComplete].
+  ///
+  /// Why: the score only counts the primary country, so a member who filled in
+  /// the other country sees no progress and needs to be told what is missing.
+  /// Mirrors the checks in [computeIdentityLevel] — keep them in step.
+  List<String> missingIdentityItems(Corridor corridor) {
+    final missing = missingAccountItems(corridor);
+    final isUk = corridor == Corridor.uk;
     if (!(isUk ? ukIdentityDocsOnly() : ngIdentityDocsOnly())) {
       missing.add(
         isUk
@@ -459,7 +479,9 @@ class UserProfile {
       );
     }
 
-    if (secondaryResidenceRequired && missing.isEmpty) {
+    if (secondaryResidenceRequired &&
+        missingAccountItems(corridor).isEmpty &&
+        primaryIdentityComplete(corridor)) {
       final secondary = secondaryCorridor(corridor);
       if (!secondaryIdentityComplete(corridor)) {
         missing.add(
@@ -473,10 +495,7 @@ class UserProfile {
     return missing;
   }
 
-  /// One sentence for banners and chat: what to finish, naming the primary
-  /// country. Null when nothing is missing.
-  String? identityGapSentence(Corridor corridor) {
-    final missing = missingIdentityItems(corridor);
+  static String? _gapSentenceFor(List<String> missing, Corridor corridor) {
     if (missing.isEmpty) return null;
     final country = corridor == Corridor.uk ? 'United Kingdom' : 'Nigeria';
     final list = missing.length == 1
@@ -486,6 +505,15 @@ class UserProfile {
     return 'Your primary country is $country, so these still need finishing: '
         '$list.';
   }
+
+  /// Account-ready gaps for Private AI prompts (no ID docs).
+  String? accountGapSentence(Corridor corridor) =>
+      _gapSentenceFor(missingAccountItems(corridor), corridor);
+
+  /// One sentence for banners and chat: what to finish, naming the primary
+  /// country. Null when nothing is missing.
+  String? identityGapSentence(Corridor corridor) =>
+      _gapSentenceFor(missingIdentityItems(corridor), corridor);
 
   Map<String, Object?> toFirestore() => {
     'fullLegalName': fullLegalName,

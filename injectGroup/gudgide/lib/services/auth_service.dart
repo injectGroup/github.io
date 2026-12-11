@@ -1078,7 +1078,7 @@ class AuthService implements AccountAuthClient {
   ///
   /// Why: full [persistProfile] rewrites protected contact/ID fields and can
   /// fail rules (cooldown / lock / expression budget) while Chat only needs
-  /// `users/{uid}.identityLevel == 100` to read Community Lounge.
+  /// `users/{uid}.identityLevel` (≥80 Private AI, 100 peer community).
   Future<void> persistIdentityLevelForChat(SessionState session) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid == null) return;

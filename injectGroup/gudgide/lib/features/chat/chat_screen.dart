@@ -114,6 +114,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _userPickedRoom = false;
   bool _bootstrapping = false;
 
+  /// Why: after a community-room attempt without government ID, keep the
+  /// composer on the setup assistant until they finish or dismiss into
+  /// normal Private AI.
+  bool _communityIdAssist = false;
+
   /// Why: Stage / profile gate banners used to omit Close; members tapped the
   /// leading error icon expecting dismiss. Track which notice key was closed
   /// so a room switch (or new gate) can show again.
@@ -204,8 +209,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return GuideCompanion.general;
   }
 
+  /// Account-ready unlocks Private AI rooms; community still needs ID 100.
   bool get _useRooms =>
-      widget.session.canJoinCommunityChat &&
+      widget.session.canUsePrivateAi &&
       FirebaseAuth.instance.currentUser != null;
 
   String get _composerDraftKey {
@@ -767,7 +773,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String _chatOpenErrorMessage(Object e) {
     final code = _firebaseErrorCode(e);
     if (code == 'permission-denied' || code == 'unauthenticated') {
-      if (widget.session.identityLevel < 100) {
+      if (!widget.session.canJoinCommunityChat) {
         return ProfileGateNotices.messageFor(
           session: widget.session,
           reason: ProfileGateReason.joinCommunity,
@@ -788,7 +794,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String _privateAiOpenErrorMessage(Object e) {
     final code = _firebaseErrorCode(e);
     if (code == 'permission-denied' || code == 'unauthenticated') {
-      if (widget.session.identityLevel < 100) {
+      if (!widget.session.canUsePrivateAi) {
         return ProfileGateNotices.messageFor(
           session: widget.session,
           reason: ProfileGateReason.openPrivateAi,
@@ -808,7 +814,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     final identityDenied = (code == 'permission-denied' ||
             code == 'unauthenticated') &&
-        widget.session.identityLevel < 100;
+        !widget.session.canJoinCommunityChat;
     if (identityDenied) {
       ProfileGateNotices.show(
         context,
@@ -830,7 +836,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final code = _firebaseErrorCode(e);
     final identityDenied = (code == 'permission-denied' ||
             code == 'unauthenticated') &&
-        widget.session.identityLevel < 100;
+        !widget.session.canUsePrivateAi;
     if (identityDenied) {
       ProfileGateNotices.show(
         context,
@@ -869,9 +875,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
     }
 
-    // Why: local identity can hit 100% before users/{uid}.identityLevel is written.
-    // Lean write only — full persistProfile can fail on locked/cooldown fields.
-    if (widget.session.identityLevel >= 100) {
+    // Why: local identity can hit account-ready before users/{uid}.identityLevel
+    // is written. Lean write only — full persistProfile can fail on locked fields.
+    if (widget.session.canUsePrivateAi) {
       try {
         await AuthService().persistIdentityLevelForChat(widget.session);
         await chat.ensureRooms();
@@ -1046,9 +1052,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _switchRoom(String id, {bool userInitiated = true}) async {
     if (isPrivateAiRoomId(id)) {
+      if (userInitiated) {
+        setState(() => _communityIdAssist = false);
+      }
       await _enterPrivateAiChat(userInitiated: userInitiated);
       return;
     }
+    if (!widget.session.canJoinCommunityChat) {
+      await _beginCommunityIdentityAssist(userInitiated: userInitiated);
+      return;
+    }
+    setState(() => _communityIdAssist = false);
     final resolved = chat.resolveRoomId(
       id,
       corridor: widget.session.corridor,
@@ -1248,6 +1262,53 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       session: session,
       reason: ProfileGateReason.joinCommunity,
     );
+  }
+
+  /// Community room picked without government ID — stay private, explain why,
+  /// and let the setup assistant collect ID or send them to Settings.
+  Future<void> _beginCommunityIdentityAssist({
+    bool userInitiated = true,
+  }) async {
+    final session = widget.session;
+    setState(() => _communityIdAssist = true);
+    ProfileGateNotices.show(
+      context,
+      session: session,
+      reason: ProfileGateReason.joinCommunity,
+    );
+    if (session.canUsePrivateAi && !_inPrivateAiChat) {
+      await _enterPrivateAiChat(userInitiated: userInitiated);
+      if (!mounted) return;
+    }
+    const assistText =
+        'You are about to interact with other people in community chat. '
+        'It is important we identify you — with your passport, driving licence, '
+        'or NIN for your primary country — to protect you and others.\n\n'
+        'You can reply here with the ID details for your chosen path and I will '
+        'save them into Settings for you, or open Profile and finish verification '
+        'yourself. Private AI stays available meanwhile.';
+    final alreadyPrompted = session.communityMessages
+        .where((m) => m.fromAi)
+        .any((m) => m.text.contains('identify you'));
+    if (alreadyPrompted) return;
+    session.addCommunityMessage(
+      ChatLine(
+        author: CompanionRouter.authorLabel(
+          GuideCompanion.general,
+          hitl: false,
+        ),
+        text: assistText,
+        corridor: session.corridor,
+        at: DateTime.now(),
+        fromAi: true,
+        companion: GuideCompanion.general,
+        appActions: const [
+          {'target': 'profile.completion', 'label': 'Open Profile'},
+        ],
+      ),
+    );
+    setState(() {});
+    _scrollToBottom();
   }
 
   /// Private setup chat: never published to a room and not charged to the
@@ -1539,13 +1600,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
 
-    if (!session.canJoinCommunityChat) {
+    // Why: account-ready Private AI posts to the PAI room; only account-basics
+    // gaps or an active community-ID assist use the setup surface.
+    final useSetupAssistant = session.needsAccountBasics ||
+        _communityIdAssist ||
+        (!_inPrivateAiChat && !session.canJoinCommunityChat);
+    if (useSetupAssistant) {
       // Why: media attach is room-only; setup assistant needs text.
       if (text.isEmpty) return;
-      // Why: members below 100% used to get a fixed message and no AI. They now
-      // talk to the private setup assistant, which can finish their profile.
       _maybeNudgeToProfile();
       await _askSetupAssistant(text);
+      if (!mounted) return;
+      if (session.canJoinCommunityChat) {
+        setState(() => _communityIdAssist = false);
+      }
       return;
     }
 
@@ -2085,9 +2153,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final session = widget.session;
     final headerCompanion = _headerCompanion;
     final verifying = session.needsRegistration;
-    // Why: below 100% the composer talks to the private setup assistant instead
-    // of being locked — unless the account is banned or VPN-locked.
-    final setupMode = verifying && !session.banned && !session.vpnLocked;
+    // Why: setup assistant for account basics, or after a community-ID gate —
+    // account-ready Private AI stays a normal private room.
+    final setupMode = !session.banned &&
+        !session.vpnLocked &&
+        (session.needsAccountBasics || _communityIdAssist);
     final privateAiMode = _inPrivateAiChat && !setupMode;
     final rooms =
         chat.roomsFor(session.corridor, isPlus: _canAccessJourneyChat);
@@ -2106,11 +2176,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ? 'readonly:${roomId ?? _currentRoom?.id ?? ''}'
         : null;
     final stateNoticeRaw = setupMode
-        ? 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.'
+        ? (_communityIdAssist
+            ? 'Community verification — only you see this. Tell me your ID details for Settings, or open Profile yourself. Not shared with the community.'
+            : 'Private setup help — only you see this chat. It is not shared with the community and does not use your free AI credits.')
         : privateAiMode
         ? null
         : verifying
-        ? 'Personal registration stays on Profile — never collected in this community space.'
+        ? 'Government ID unlocks peer community chat — finish on Profile when you are ready to meet others.'
         : _useRooms && !_canWriteCurrentRoom
         ? (_currentRoom == null
               ? 'This room is read-only for your Journey stage.'
@@ -2333,7 +2405,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: !_useRooms
+              // Why: community-ID / account setup writes to the private
+              // transcript — keep that visible even when PAI rooms are unlocked.
+              child: (!_useRooms || setupMode)
                   ? _aiTranscriptList(context)
                   : _roomList(context),
             ),

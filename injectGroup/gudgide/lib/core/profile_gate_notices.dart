@@ -24,7 +24,7 @@ enum ProfileGateReason {
   /// Discover intro / contact while gated.
   discoverContact,
 
-  /// Private AI open denied because identity is still incomplete.
+  /// Private AI open denied because account basics are still incomplete.
   openPrivateAi,
 }
 
@@ -42,25 +42,52 @@ abstract final class ProfileGateNotices {
       case ProfileGateReason.openCommunication:
         return 'Complete your profile to see this communication.';
       case ProfileGateReason.joinCommunity:
-        return 'Complete your profile to join community chat.';
+        return 'You are about to interact with other people. '
+            'We identify you to protect you and others — '
+            'complete verification to join community chat.';
       case ProfileGateReason.postInChat:
-        return 'Complete your profile to post in chat.';
+        return 'You are about to post where other people can see you. '
+            'We identify you to protect you and others — '
+            'complete verification to post in chat.';
       case ProfileGateReason.discoverContact:
         return 'Complete your profile to request contact.';
       case ProfileGateReason.openPrivateAi:
-        return 'Complete your profile to open Private AI.';
+        return 'Finish your account details to open Private AI.';
     }
   }
 
-  /// Full prompt: lead + optional [identityGapSentence] (no PII beyond field names).
+  static bool _isCommunityReason(ProfileGateReason reason) {
+    switch (reason) {
+      case ProfileGateReason.joinCommunity:
+      case ProfileGateReason.postInChat:
+      case ProfileGateReason.openCommunication:
+      case ProfileGateReason.openNotification:
+        return true;
+      case ProfileGateReason.discoverContact:
+      case ProfileGateReason.openPrivateAi:
+        return false;
+    }
+  }
+
+  /// Full prompt: lead + optional gap sentence (no PII beyond field names).
   static String messageFor({
     required SessionState session,
     required ProfileGateReason reason,
   }) {
     final lead = leadFor(reason);
-    final gap = session.profile.identityGapSentence(session.corridor);
+    final gap = _isCommunityReason(reason)
+        ? session.profile.identityGapSentence(session.corridor)
+        : session.profile.accountGapSentence(session.corridor);
     if (gap == null || gap.isEmpty) {
-      return '$lead Open Profile to finish verification.';
+      final fallback = reason == ProfileGateReason.openPrivateAi
+          ? 'Open Profile to finish your phone and address.'
+          : 'Open Profile to finish verification, or stay in chat and I can '
+              'sort your ID into Settings for you.';
+      return '$lead $fallback';
+    }
+    if (_isCommunityReason(reason)) {
+      return '$lead $gap You can finish in Settings, or stay here and tell '
+          'me your ID details so I can save them for you.';
     }
     return '$lead $gap';
   }

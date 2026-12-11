@@ -69,7 +69,7 @@ Payments: UK (GBP) · Nigeria (NGN)
 
 - VPN detected → lock until disabled
 - Ban: 2 warnings then block uid + linked IP/geo/device fields
-- Community chat requires `identityLevel == 100`
+- Private AI requires `identityLevel ≥ 80`; peer community chat requires `identityLevel == 100`
 - ICO + DPIA before production high-risk PII
 
 ## Done when

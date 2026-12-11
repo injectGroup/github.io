@@ -21,7 +21,7 @@ Every AI turn costs money. Free use must stay small, and Plus must cover its own
 | | Free | Plus (placeholder price) |
 | --- | --- | --- |
 | Price | £0 | £7.99/month · ₦5,000/month (UI) — prepaid passes are the Nigeria default |
-| Community Lounge (peer chat) | Yes (identity-100) | Yes |
+| Community Lounge (peer chat) | Unread meta when account-ready; posting is Plus + identity-100 | Yes (identity-100) |
 | Journey chat rooms | No | Yes |
 | AI guide messages | **10 starter credits, one time, no refills** — then Lounge stays human-only until Plus | **150 per month**, hard cap (no "fair use" band) |
 | Live Google Search grounding | No | Up to **10 grounded turns per month**, only on a knowledge-base miss or expired TTL |

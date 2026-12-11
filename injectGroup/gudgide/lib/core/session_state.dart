@@ -157,16 +157,37 @@ class SessionState extends ChangeNotifier {
   /// verify or cancel — never persisted.
   String? pendingLoginOtpPassword;
 
+  /// Name + verified email + corridor phone/address — Private AI unlocked.
+  bool get canUsePrivateAi =>
+      identityLevel >= UserProfile.accountReadyIdentityLevel &&
+      !banned &&
+      !vpnLocked;
+
   bool get canJoinCommunityChat =>
-      identityLevel >= 100 && !banned && !vpnLocked;
+      identityLevel >= UserProfile.communityReadyIdentityLevel &&
+      !banned &&
+      !vpnLocked;
 
   /// Mentorship / premium-offer posts need Journey credibility (Trailblazer or
   /// no open Skipped stages) plus full identity.
   bool get canOfferMentorship =>
       canJoinCommunityChat && (journey?.journeyCredibilityReady ?? false);
 
-  /// Identity incomplete after onboarding — finish phone/address/ID on Profile.
-  bool get needsRegistration => onboardingComplete && identityLevel < 100;
+  /// Still below community-ready after onboarding — phone/address and/or ID.
+  bool get needsRegistration =>
+      onboardingComplete &&
+      identityLevel < UserProfile.communityReadyIdentityLevel;
+
+  /// Below account-ready — finish light profile before Private AI.
+  bool get needsAccountBasics =>
+      onboardingComplete &&
+      identityLevel < UserProfile.accountReadyIdentityLevel;
+
+  /// Account-ready but missing government ID for peer community chat.
+  bool get needsCommunityIdentity =>
+      onboardingComplete &&
+      identityLevel >= UserProfile.accountReadyIdentityLevel &&
+      identityLevel < UserProfile.communityReadyIdentityLevel;
 
   /// One-shot community nudge pointing incomplete users to Profile.
   bool profileRegistrationNudgeShown = false;

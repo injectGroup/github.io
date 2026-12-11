@@ -91,6 +91,31 @@ void main() {
       emailVerified: true,
     );
     expect(profile.computeIdentityLevel(Corridor.uk), 60);
+    expect(profile.isAccountReady(Corridor.uk), isFalse);
+  });
+
+  test('contact without government ID is account-ready at 80', () {
+    final profile = UserProfile(
+      uid: 'u-account',
+      fullLegalName: 'Ada Lovelace',
+      email: 'ada@example.com',
+      emailVerified: true,
+      phoneUk: '+447700900123',
+      ukFullAddress: '1 Test Street, London SW1A 1AA',
+    );
+    expect(profile.computeIdentityLevel(Corridor.uk), 80);
+    expect(profile.isAccountReady(Corridor.uk), isTrue);
+    expect(profile.isComplete(Corridor.uk), isFalse);
+    expect(profile.missingAccountItems(Corridor.uk), isEmpty);
+    expect(
+      profile.missingIdentityItems(Corridor.uk),
+      ['UK ID type, number and photo'],
+    );
+    expect(profile.accountGapSentence(Corridor.uk), isNull);
+    expect(
+      profile.identityGapSentence(Corridor.uk),
+      contains('UK ID type, number and photo'),
+    );
   });
 
   test('Nigeria details do not count when UK is the primary country', () {
