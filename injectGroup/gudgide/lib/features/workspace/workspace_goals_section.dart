@@ -94,18 +94,27 @@ class WorkspaceGoalsSection extends StatelessWidget {
                 child: SafeArea(
                   top: false,
                   child: Padding(
+                    // Why: same filled-tonal + icon chrome as Calendar `_CalendarActionBar`.
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => _createGoal(context),
-                        icon: const AppIcon(
-                          GudgideIcon.add,
-                          filled: true,
-                          size: 20,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: IconButton.filledTonal(
+                            onPressed: () => _createGoal(context),
+                            tooltip: 'New goal',
+                            style: IconButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              minimumSize: const Size(40, 40),
+                            ),
+                            icon: const AppIcon(
+                              GudgideIcon.add,
+                              filled: true,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                        label: const Text('New goal'),
-                      ),
+                      ],
                     ),
                   ),
                 ),
