@@ -105,21 +105,65 @@ abstract final class GudgideTourVoice {
 /// Why: keep Journey tone in one place — never engineering meta-phrases in UI.
 abstract final class GudgideJourneyVoice {
   static const String overviewLabel = 'Overview';
-  static const String guidedLabel = 'Guided path';
+  static const String guidedLabel = 'Chapters';
 
-  static const String guidedIntroTitle = 'Ready when you are';
-  static const String guidedIntroBody =
-      'I’ll walk you through this stage one step at a time. '
-      'Talk with me, finish each step, and watch your path light up.';
-  static const String guidedIntroContinue = 'Let’s go';
+  static const String chaptersClose = 'Back to Overview';
+  static const String chaptersContinue = 'Continue';
+  static const String chaptersStart = 'Start';
+  static const String chaptersNotNow = 'Not now';
+  static const String chaptersChangePath = 'Change path';
 
-  static const String stageDoorContinue = 'Enter this stage';
-  static const String stageDoorBody =
-      'Your next open steps are on this stretch of the path.';
+  static const String chaptersB1Title = 'Welcome to your Journey';
+  static const String chaptersB1Body =
+      'Chapters walks you through each stage one step at a time. '
+      'Overview is always one tap away if you want the full map.';
+  static const String chaptersB1PathPrefix = 'You’re on the';
 
-  static const String celebrationTitle = 'Step cleared';
-  static const String celebrationBody = 'Nice — your path just moved forward.';
-  static const String celebrationContinue = 'Next';
+  static const String chaptersB2Title = 'Set your arrival target';
+  static const String chaptersB2Body =
+      'It doesn’t matter if you haven’t done anything yet — a date helps '
+      'your vision and keeps Workspace reminders honest.';
+  static const String chaptersB2Save = 'Save date';
+  static const String chaptersB2Skip = 'I don’t have one yet';
+
+  static const String chaptersStageIntroContinue = 'Enter stage';
+  static const String chaptersStageIntroBody =
+      'In this stage we’ll prepare the steps that keep costly mistakes and '
+      'forgotten checks off your path. Each route helps you act with a clear next move.';
+
+  static const String chaptersTaskCueTitle = 'How this step works';
+  static const String chaptersTaskCueBody =
+      'You’ll talk with your Journey companion in the same chat as Overview. '
+      'Finish the briefing or verify your answer to move the chapter forward.';
+
+  static const String chaptersMedalContinue = 'Continue';
+  static const String chaptersMedalShareAsk =
+      'Share this stage win in community chat when you earn medals?';
+  static const String chaptersMedalShareEnable = 'Share stage wins';
+
+  static const String chaptersRevisionTitle = 'A step needs a revision';
+  static const String chaptersRevisionBody =
+      'Something upstream changed. Review the step when you’re ready — '
+      'it’s non-blocking.';
+  static const String chaptersRevisionCta = 'Review change';
+  static const String chaptersRevisionLater = 'Later';
+
+  static const String chaptersSelfAttestTitle = 'Mark as done (self-reported)';
+  static const String chaptersSelfAttestBody =
+      'You can self-report this step, or submit proof instead for stronger credibility.';
+  static const String chaptersSelfAttestProof = 'Submit proof instead';
+
+  static const String chaptersLockedPlusTitle = 'Plus unlocks the next stages';
+  static const String chaptersLockedPlusBody =
+      'Stage 1 stays free. Stages 2–7 are part of gudgide Plus — see the plan when you are ready.';
+  static const String chaptersLockedSoonTitle = 'Coming soon';
+  static const String chaptersLockedSoonBody =
+      'This stage is not open yet. Overview shows what’s ready today.';
+  static const String chaptersLockedDateTitle = 'Stage locked for now';
+  static const String chaptersLockedDateBody =
+      'The next stage opens when your real-world dates allow. '
+      'Between Stages keeps one ACT warm meanwhile.';
+  static const String chaptersLockedNotify = 'Notify me when unlocked';
 
   static const String plusLockedTitle = 'Plus unlocks the next stages';
   static const String plusLockedBody =
@@ -130,11 +174,8 @@ abstract final class GudgideJourneyVoice {
   static const String comingSoonBody =
       'This stage is not open yet. Open the map for what’s ready today.';
 
-  static const String stageClearTitle = 'Stage stretch clear';
-  static const String stageClearBody =
-      'You’ve cleared the in-app steps here. The map shows the full Journey whenever you want it.';
-  static const String switchToOverview = 'Open map';
-  static const String mapTooltip = 'Journey map';
+  static const String switchToOverview = 'Back to Overview';
+  static const String mapTooltip = 'Journey Overview';
 
   static const String betweenStagesTitle = 'Between Stages';
   static const String betweenStagesBody =

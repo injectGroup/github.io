@@ -883,6 +883,58 @@ class JourneyService {
     session.applyJourneyProgress(progress);
   }
 
+  /// JRN-002: mark one-time Chapters bootstrap complete (never unset).
+  Future<void> setChaptersBootstrapped(SessionState session) async {
+    final progress = session.journey ?? await ensureSeeded(session);
+    if (progress.chaptersBootstrapped) return;
+    progress.chaptersBootstrapped = true;
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
+  /// JRN-002: persist task-anchored Chapters cursor.
+  Future<void> setChaptersCursor(
+    SessionState session, {
+    required String stageId,
+    String? lastCompletedTaskId,
+  }) async {
+    final progress = session.journey ?? await ensureSeeded(session);
+    progress.chaptersCursor = {
+      'stageId': stageId,
+      if (lastCompletedTaskId != null) 'lastCompletedTaskId': lastCompletedTaskId,
+    };
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
+  /// Chapters funnel events → existing `recordJourneyFunnelEvent` pipe.
+  Future<void> recordChapterFunnelEvent(
+    SessionState session, {
+    required String eventType,
+    String? status,
+    String? taskId,
+  }) async {
+    final progress = session.journey;
+    if (progress == null) return;
+    if (_auth.currentUser == null) return;
+    try {
+      final callable = _functions.httpsCallable(
+        'recordJourneyFunnelEvent',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
+      );
+      await callable.call(<String, dynamic>{
+        'eventType': eventType,
+        'stageId': progress.activeStageId,
+        'pathway': session.pathway?.name,
+        'corridor': session.corridor.name,
+        if (status != null) 'status': status,
+        if (taskId != null) 'taskId': taskId,
+      });
+    } catch (e) {
+      debugPrint('chapter_funnel_event_skip: $e');
+    }
+  }
+
   /// Member dismissed the Journey impact banner.
   Future<void> dismissImpactAdvisory(SessionState session) async {
     final progress = session.journey;
@@ -1473,6 +1525,11 @@ class JourneyService {
         'lifetimeMedalMoments': progress.lifetimeMedalMoments,
       'experienceMode':
           journeyExperienceModeFirestore(progress.experienceMode),
+      'chaptersBootstrapped': progress.chaptersBootstrapped,
+      if (progress.chaptersCursor != null)
+        'chaptersCursor': progress.chaptersCursor
+      else
+        'chaptersCursor': FieldValue.delete(),
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
           ? Timestamp.fromDate(progress.arrivedAt!)
@@ -1560,6 +1617,13 @@ class JourneyService {
     }
     progress.experienceMode =
         parseJourneyExperienceMode('${data['experienceMode'] ?? ''}');
+    progress.chaptersBootstrapped = data['chaptersBootstrapped'] == true;
+    if (data['chaptersCursor'] is Map) {
+      progress.chaptersCursor =
+          Map<String, dynamic>.from(data['chaptersCursor'] as Map);
+    } else {
+      progress.chaptersCursor = null;
+    }
 
     // Rebuild task list with track filters after loading tracks.
     final defs = JourneyCatalog.tasksFor(

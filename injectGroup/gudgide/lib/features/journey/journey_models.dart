@@ -522,6 +522,8 @@ class JourneyProgress {
     Map<String, StageProgressSnapshot>? stageProgress,
     List<String>? lifetimeMedalMoments,
     this.experienceMode = JourneyExperienceMode.overview,
+    this.chaptersBootstrapped = false,
+    this.chaptersCursor,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
@@ -536,8 +538,15 @@ class JourneyProgress {
   String? readinessStage;
   String activeStageId;
 
-  /// Overview list (default) or Guided path full-screen flow.
+  /// Overview list (default) or Chapters (Firestore value `guided`) flow.
   JourneyExperienceMode experienceMode;
+
+  /// JRN-002: one-time Chapters bootstrap (B1–B2) completed.
+  bool chaptersBootstrapped;
+
+  /// JRN-002: task-anchored resume cursor `{stageId, lastCompletedTaskId}`.
+  /// Stored as a plain map on the journey doc; parsed in JourneyService.
+  Map<String, dynamic>? chaptersCursor;
   Map<String, JourneyStageUiStatus> stageStatus;
   Map<String, String> selectedTracks;
   DateTime? arrivedAt;

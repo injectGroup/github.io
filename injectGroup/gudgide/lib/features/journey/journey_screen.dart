@@ -15,6 +15,9 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/between_stages.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_focus.dart';
+import 'package:gudgide/features/journey/chapters/chapter_script.dart';
+import 'package:gudgide/features/journey/chapters/chapters_cursor.dart';
+import 'package:gudgide/features/journey/chapters/widgets/resume_strip.dart';
 import 'package:gudgide/features/journey/journey_guided_flow_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
@@ -59,7 +62,6 @@ class _JourneyScreenState extends State<JourneyScreen>
   bool _openingFocusTask = false;
   Map<String, dynamic>? _relocationMilestones;
   bool _betweenStagesInstrumented = false;
-  bool _guidedAutoOpened = false;
 
   SessionState get session => widget.session;
 
@@ -164,20 +166,15 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
   }
 
-  void _maybeOpenGuidedPath(JourneyProgress progress) {
-    if (_guidedAutoOpened || !FeatureFlags.journeyGuidedPath) return;
-    if (progress.experienceMode != JourneyExperienceMode.guided) return;
-    _guidedAutoOpened = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      await JourneyGuidedFlowScreen.open(
-        context,
-        session: session,
-        journeyService: _journeyService,
-        relocationMilestones: _relocationMilestones,
-      );
-      if (mounted) setState(() {});
-    });
+  Future<void> _openChapters() async {
+    if (!FeatureFlags.journeyGuidedPath) return;
+    await JourneyGuidedFlowScreen.open(
+      context,
+      session: session,
+      journeyService: _journeyService,
+      relocationMilestones: _relocationMilestones,
+    );
+    if (mounted) setState(() {});
   }
 
   void _instrumentBetweenStagesIfNeeded(JourneyProgress progress) {
@@ -221,7 +218,6 @@ class _JourneyScreenState extends State<JourneyScreen>
       });
       _tryOpenFocusedTask();
       _instrumentBetweenStagesIfNeeded(progress);
-      _maybeOpenGuidedPath(progress);
     } catch (e) {
       debugPrint('journey_bootstrap_failed: $e');
       if (!mounted) return;
@@ -261,6 +257,29 @@ class _JourneyScreenState extends State<JourneyScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _experienceModeToggle(context, progress),
               ),
+              if (shouldShowChaptersResumeStrip(
+                progress: progress,
+                chaptersBootstrapped: progress.chaptersBootstrapped,
+              )) ...[
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ChaptersResumeStrip(
+                    label: chaptersResumeStripLabel(
+                      progress: progress,
+                      chaptersBootstrapped: progress.chaptersBootstrapped,
+                      cursor: ChaptersCursor.fromFirestore(
+                        progress.chaptersCursor,
+                      ),
+                      isPlus: isPlusMember(
+                        session.profile,
+                        roles: session.roles,
+                      ),
+                    ),
+                    onContinue: () => unawaited(_openChapters()),
+                  ),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             Padding(
@@ -769,14 +788,7 @@ class _JourneyScreenState extends State<JourneyScreen>
         if (!mounted) return;
         setState(() {});
         if (mode == JourneyExperienceMode.guided) {
-          await JourneyGuidedFlowScreen.open(
-            context,
-            session: session,
-            journeyService: _journeyService,
-            relocationMilestones: _relocationMilestones,
-          );
-          if (!mounted) return;
-          setState(() {});
+          await _openChapters();
         }
       },
     );
