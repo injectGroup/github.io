@@ -504,6 +504,42 @@ class _AppShellState extends State<AppShell> {
       index = saved.clamp(0, max);
     }
     setState(() => _authRestoreDone = true);
+    // Why: hot restart can deliver Auth after the first wait returned null —
+    // keep retrying briefly so finished members are not stranded on AiLaunch.
+    if (!widget.session.onboardingComplete) {
+      unawaited(_retryRestoreAfterLateAuth(auth));
+    }
+  }
+
+  /// Second-chance Auth restore when the first cold-start wait saw no user.
+  Future<void> _retryRestoreAfterLateAuth(AccountAuthClient auth) async {
+    for (var attempt = 0; attempt < 6; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted || widget.session.onboardingComplete) return;
+      try {
+        await auth.restoreSessionIfSignedIn(widget.session);
+      } catch (e, st) {
+        debugPrint('late_auth_restore_failed: $e\n$st');
+      }
+      if (!mounted) return;
+      if (!widget.session.onboardingComplete) {
+        try {
+          await auth.recoverShellAfterRestoreTimeout(widget.session);
+        } catch (e, st) {
+          debugPrint('late_auth_recover_failed: $e\n$st');
+        }
+      }
+      if (!mounted || !widget.session.onboardingComplete) continue;
+      await _awaitPrimaryShellContent();
+      if (!mounted) return;
+      final saved = await ShellTabStore.load();
+      if (!mounted) return;
+      final max = widget.session.isAdmin ? 5 : 4;
+      setState(() {
+        index = saved.clamp(0, max);
+      });
+      return;
+    }
   }
 
   void _onBrandSplashComplete() {
@@ -563,7 +599,9 @@ class _AppShellState extends State<AppShell> {
             key: const ValueKey('gudgide-onboarding'),
             session: session,
             themeController: widget.themeController,
-            startInSignIn: _logInFromLaunch || holdForLoginOtp,
+            // Why: loginOtpPending must resume the code step — never force
+            // startInSignIn (that remounts as “what email?” and drops OTP).
+            startInSignIn: _logInFromLaunch && !holdForLoginOtp,
             locationGate: widget.locationGate,
             // Why: VPN check needs Functions; offline/widget runs use a clear fake.
             vpnRiskClient: widget.vpnRiskClient ??

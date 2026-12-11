@@ -305,10 +305,8 @@ class FakeAccountAuth implements AccountAuthClient {
       storedOnboardingComplete: _onboardingComplete[key] == true,
     );
     if (finished && verified && loginOtpOn) {
-      // Why: mirror AuthService — load finished state first, then hold the shell
-      // with loginOtpPending only (do not clear durable onboardingComplete).
-      session.restoreCompletedOnboarding();
-      session.beginLoginOtpChallenge();
+      // Why: one notify with complete + pending — never paint the shell between.
+      session.restoreCompletedOnboarding(holdLoginOtp: true);
       final gate = _accessGate[key];
       session.applyAccessGateFromProfile(
         locationGranted: gate?.location ?? true,
@@ -605,7 +603,9 @@ class AuthService implements AccountAuthClient {
     }
 
     final onboardingName = session.profile.fullLegalName.trim();
-    await loadProfileInto(session);
+    // Why: holdLoginOtpAfterPassword sets complete + loginOtpPending together so
+    // AppShell never paints tabs between password success and the code step.
+    await loadProfileInto(session, holdLoginOtpAfterPassword: true);
 
     // Why: Auth is source of truth for emailVerified; keep onboarding name if
     // Firestore profile has no legal name yet.
@@ -642,12 +642,13 @@ class AuthService implements AccountAuthClient {
       await cancelAccountDeletion(session);
     }
 
-    // Why: Email OTP method — password succeeded but shell waits on code.
-    // Authenticator MFA already resolved above via AdminMfaChallengeException.
-    // Cold-start restore skips this (trusted session); only password sign-in.
+    // Why: Email OTP method — belt-and-suspenders if load did not hold yet
+    // (e.g. profile missing onboardingComplete until a later write). Cold-start
+    // restore never passes holdLoginOtpAfterPassword.
     if (session.profile.wantsLoginEmailOtp &&
         session.profile.emailVerified &&
-        session.onboardingComplete) {
+        session.onboardingComplete &&
+        !session.loginOtpPending) {
       session.beginLoginOtpChallenge();
     }
   }
@@ -1476,7 +1477,10 @@ class AuthService implements AccountAuthClient {
     return true;
   }
 
-  Future<void> loadProfileInto(SessionState session) async {
+  Future<void> loadProfileInto(
+    SessionState session, {
+    bool holdLoginOtpAfterPassword = false,
+  }) async {
     final user = _auth.currentUser;
     if (user == null) {
       _stopWatchingUserDoc();
@@ -1504,6 +1508,7 @@ class AuthService implements AccountAuthClient {
       user: user,
       data: snap.data()!,
       heavySideEffects: true,
+      holdLoginOtpAfterPassword: holdLoginOtpAfterPassword,
     );
     _startWatchingUserDoc(session, user.uid);
   }
@@ -1512,11 +1517,15 @@ class AuthService implements AccountAuthClient {
   ///
   /// [heavySideEffects] runs email sync, admin access refresh, and journey
   /// seed — used on cold load / pull-to-refresh, not on every live snapshot.
+  ///
+  /// [holdLoginOtpAfterPassword] is only for password sign-in — cold restore
+  /// must stay false so trusted sessions enter the shell without Email OTP.
   Future<void> _applyUserDoc(
     SessionState session, {
     required User user,
     required Map<String, dynamic> data,
     required bool heavySideEffects,
+    bool holdLoginOtpAfterPassword = false,
   }) async {
     final previousPhotoUrl = session.profile.profilePhotoUrl.trim();
     session.accountStatus = data['accountStatus'] as String?;
@@ -1636,10 +1645,14 @@ class AuthService implements AccountAuthClient {
     if (SessionState.shouldEnterShellFromProfile(
       storedOnboardingComplete: storedComplete,
     )) {
+      final holdOtp = holdLoginOtpAfterPassword &&
+          session.profile.wantsLoginEmailOtp &&
+          (user.emailVerified || session.profile.emailVerified);
       session.restoreCompletedOnboarding(
         corridor: corridor,
         pathway: pathway,
         readinessStage: readiness,
+        holdLoginOtp: holdOtp,
       );
     } else {
       session.applyAccessGateFromProfile(

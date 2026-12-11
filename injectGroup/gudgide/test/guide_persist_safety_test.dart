@@ -112,6 +112,22 @@ void main() {
       expect(session.onboardingComplete, isTrue);
     });
 
+    test('restoreCompletedOnboarding can hold OTP in the same notify', () {
+      final session = SessionState();
+      var sawShellWithoutOtpHold = false;
+      session.addListener(() {
+        if (session.onboardingComplete && !session.loginOtpPending) {
+          sawShellWithoutOtpHold = true;
+        }
+      });
+
+      session.restoreCompletedOnboarding(holdLoginOtp: true);
+
+      expect(session.onboardingComplete, isTrue);
+      expect(session.loginOtpPending, isTrue);
+      expect(sawShellWithoutOtpHold, isFalse);
+    });
+
     test('clearLoginOtpChallenge leaves finished accounts complete', () {
       final session = SessionState()..restoreCompletedOnboarding();
       session.beginLoginOtpChallenge();

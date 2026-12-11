@@ -427,6 +427,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// A remembered account skips the welcome sequence and goes straight to
   /// sign-in; anyone else gets the normal welcome.
   Future<void> _beginOnboarding() async {
+    // Why: remount while Email OTP is pending (shell flash race) must reopen
+    // the code composer — never remembered sign-in or “what email?”.
+    if (widget.session.loginOtpPending) {
+      await _resumePendingLoginOtpHold();
+      return;
+    }
     // Why: cold start with Auth still signed in but onboardingComplete false
     // (Cynthia-class) — resume location / 18+ / VPN instead of the welcome.
     if ((widget.session.profile.uid ?? '').isNotEmpty &&
@@ -463,6 +469,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _enterSignIn(remembered);
+  }
+
+  /// Resume the login Email OTP composer after an AppShell remount.
+  ///
+  /// Why: if complete flipped true before loginOtpPending for even one frame,
+  /// onboarding was unmounted; remount must not restart at email collection.
+  Future<void> _resumePendingLoginOtpHold() async {
+    if (!mounted || !widget.session.loginOtpPending) return;
+    final email = widget.session.profile.email.trim();
+    setState(() {
+      _welcomeDone = true;
+      welcomeBusy = false;
+      _accountCreated = true;
+      _awaitingLoginOtp = true;
+      _chatMode = false;
+      _loginPath = true;
+      _gateStage = _AccessGateStage.awaitOtp;
+    });
+    _unlockAccountComposer();
+    final preAuthPending =
+        (widget.session.pendingLoginOtpPassword ?? '').isNotEmpty;
+    String? debugCode;
+    try {
+      debugCode = preAuthPending
+          ? widget.session.pendingDebugOtp
+          : await _auth.sendLoginOtp(widget.session);
+    } catch (e, st) {
+      debugPrint('resume_login_otp_send_failed: $e\n$st');
+    }
+    if (!mounted) return;
+    final base = email.isEmpty
+        ? 'Welcome back — password accepted. Enter the confirmation number '
+            'from your email to finish signing in.'
+        : 'Welcome back — password accepted. We emailed a sign-in confirmation '
+            'number to $email. Type or paste it here to finish signing in.';
+    _pushAi(
+      debugCode == null ? base : '$base (Dev preview code: $debugCode)',
+    );
   }
 
   /// Log in tapped on the welcome: no welcome beats, no sign-up steps.

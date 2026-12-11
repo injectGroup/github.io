@@ -287,6 +287,12 @@ class SessionState extends ChangeNotifier {
     Corridor? corridor,
     MigrationPathway? pathway,
     String? readinessStage,
+
+    /// Why: password sign-in with Email OTP must set [loginOtpPending] in the
+    /// same notify as [onboardingComplete]. A frame with complete && !pending
+    /// paints the shell, unmounts onboarding, then remounts with startInSignIn
+    /// and asks for email again (OTP state lost — hello.haldu).
+    bool holdLoginOtp = false,
   }) {
     if (corridor != null) {
       this.corridor = corridor;
@@ -295,6 +301,9 @@ class SessionState extends ChangeNotifier {
     if (pathway != null) this.pathway = pathway;
     if (readinessStage != null) this.readinessStage = readinessStage;
     onboardingComplete = true;
+    if (holdLoginOtp) {
+      loginOtpPending = true;
+    }
     locationGranted = true;
     legalAgeConfirmed = true;
     legalAgeRejected = false;
