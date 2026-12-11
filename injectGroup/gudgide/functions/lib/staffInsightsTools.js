@@ -107,6 +107,14 @@ async function readJourneyInsights(db, args = {}) {
   return { ok: true, count: rows.length, insights: rows };
 }
 
+/**
+ * Staff Insights: JRN-001 phased R&D board + gated funnel metrics.
+ */
+async function readJourneyRd(db) {
+  const journeyRd = require("./journeyRd");
+  return journeyRd.readJourneyRdBoard(db);
+}
+
 async function listEmergingSignals(db, args = {}) {
   const limit = Math.min(Number(args.limit) || 20, 40);
   const snap = await db
@@ -252,6 +260,7 @@ module.exports = {
   readProblemClusters,
   readSafetyFlags,
   readJourneyInsights,
+  readJourneyRd,
   listEmergingSignals,
   getRelocationGapAggregate,
   queryAnalyticsVerified,

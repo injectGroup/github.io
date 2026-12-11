@@ -259,6 +259,16 @@ abstract final class AdminNavCatalog {
       requiredPrivilege: AdminPrivilege.insights,
     ),
     AdminNavEntry(
+      id: 'admin.insights.journey_rd',
+      tab: 'insights',
+      module: 'journey_rd',
+      title: 'Journey R&D',
+      whyItExists:
+          'JRN-001 phased roadmap and retention risks; metrics after ≥20 Journey members.',
+      howToUse: 'Insights → Journey R&D.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
       id: 'admin.insights.relocation',
       tab: 'insights',
       module: 'relocation',

@@ -82,6 +82,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 | `journeys/{uid}` | pathway, corridor, readinessStage, activeStageId, stageStatus, selectedTracks, arrivedAt, targetRelocationLabel, targetArrivalAt, badges |
 | `journeys/{uid}/tasks/{taskId}` | stageId, pathwayScope, trackId, title, kind, status, submissionText, attachedFileUrl, aiAuditFeedback, completedAt |
 | `journeys/{uid}/dossierShares/{shareId}` | owner-managed invite rows (email, role, token, status) |
+| `journeyRd/board` · `journeyRd/metrics` | Staff Journey R&D roadmap (JRN-001 §3.5) + gated funnel metrics (≥20 unique journeys) — [design/journey-rd-roadmap.md](./design/journey-rd-roadmap.md) |
 | `dossierInvites/{shareId}` | link-resolvable invite (ownerUid, inviteeEmail, role) |
 | `dossierInviteIndex/{ownerUid}__{email}` | rules grant for invitee read of live journey |
 | `feedback/{id}` | per-menu feedback / email-operators (`userId`, `menu`, `note`, `kind`, `user` snapshot, `status`) — staff inbox + `team@gudgide.com` via `submitFeedback` |
@@ -96,7 +97,7 @@ See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verific
 
 **Off-Firestore (platform):** BigQuery message stream (lifetime chat); BigQuery/GCS export of `knowledgeVersions` (ISO knowledge audit); GCS chat archive bucket (DPIA-gated retention lock).
 
-See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md), [design/gudgide-gamification-standard.md](./design/gudgide-gamification-standard.md) (GDS-001), [design/partners.md](./design/partners.md).
+See [design/keyword-analytics.md](./design/keyword-analytics.md), [design/journey-rd-roadmap.md](./design/journey-rd-roadmap.md) (JRN-001 §3.5 Admin Journey R&D board), [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md), [design/community-trust-gamification.md](./design/community-trust-gamification.md), [design/gudgide-gamification-standard.md](./design/gudgide-gamification-standard.md) (GDS-001), [design/partners.md](./design/partners.md).
 
 ## RBAC
 

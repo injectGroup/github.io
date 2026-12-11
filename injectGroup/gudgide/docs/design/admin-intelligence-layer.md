@@ -37,6 +37,7 @@ Add a **staff-only Ask Insights** analyst over existing closed-loop signals (`pr
 | Layer B emerging themes | `functions/lib/keywordLayerB.js` |
 | Relocation k-anon rollups | `functions/lib/relocationGapAgg.js` |
 | Weekly journey enrichment | `functions/lib/journeyEnrichment.js` |
+| Journey R&D board / rollup | `functions/lib/journeyRd.js` · [journey-rd-roadmap.md](./journey-rd-roadmap.md) |
 | Ask Insights UI | `lib/features/admin/ask_insights_panel.dart` |
 | Feature flag | `FeatureFlags.adminAskInsights` + `ADMIN_ASK_INSIGHTS_ENABLED` |
 
@@ -49,6 +50,7 @@ All ops tools are **read-only**. Proposals are structured JSON in the model repl
 | `read_problem_clusters` | Firestore `problemClusters` |
 | `read_safety_flags` | Firestore `moderationFlags` (open) |
 | `read_journey_insights` | Firestore `journeyInsights` (no raw PII fields) |
+| `read_journey_rd` | Firestore `journeyRd/board` + gated `journeyRd/metrics` (JRN-001 §3.5; ≥20 unique journeys) |
 | `retrieve_sources` | Existing corpus + wisdom |
 | `query_analytics_verified` | Allowlisted BigQuery SQL |
 | `get_relocation_gap_aggregate` | BQ / Firestore `relocationGapAgg` (k≥20) |

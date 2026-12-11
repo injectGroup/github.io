@@ -511,6 +511,15 @@ const toolDeclarations = [
     },
   },
   {
+    name: "read_journey_rd",
+    description:
+      "Staff Insights: JRN-001 Journey R&D phased roadmap (phases 0–3, risks, kill criteria) plus gated funnel metrics. Metrics populate only after ≥20 unique Journey members. No user ids.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
     name: "list_emerging_signals",
     description:
       "Staff Insights: Layer B emerging themes not yet in fixed taxonomy.",
@@ -850,7 +859,7 @@ You help staff and developers reason over keyword clusters, journey insights, sa
 ${filterBlock}
 Tone: concise British English, evidence-first, no emoji walls.
 
-Tools: read_problem_clusters, read_safety_flags, read_journey_insights, list_emerging_signals, get_relocation_gap_aggregate, query_analytics_verified, retrieve_sources, propose_build_spec, propose_knowledge_review, get_admin_guide (for deep links only).
+Tools: read_problem_clusters, read_safety_flags, read_journey_insights, read_journey_rd, list_emerging_signals, get_relocation_gap_aggregate, query_analytics_verified, retrieve_sources, propose_build_spec, propose_knowledge_review, get_admin_guide (for deep links only).
 
 Hard rules (non-negotiable):
 1. Cite before you recommend — every strategic claim must cite a tool result. If you cannot cite it, say "insufficient evidence."
@@ -1709,6 +1718,7 @@ async function runVertexAgent(ctx, handlers) {
     "read_problem_clusters",
     "read_safety_flags",
     "read_journey_insights",
+    "read_journey_rd",
     "list_emerging_signals",
     "get_relocation_gap_aggregate",
     "query_analytics_verified",
@@ -1719,6 +1729,7 @@ async function runVertexAgent(ctx, handlers) {
     "read_problem_clusters",
     "read_safety_flags",
     "read_journey_insights",
+    "read_journey_rd",
     "list_emerging_signals",
     "get_relocation_gap_aggregate",
     "query_analytics_verified",

@@ -39,6 +39,7 @@ const { insertChatMessageRow } = require("./lib/chatBqStream");
 const { runKeywordLayerBJob } = require("./lib/keywordLayerB");
 const { runRelocationGapAggJob } = require("./lib/relocationGapAgg");
 const { runWeeklyJourneyEnrichment } = require("./lib/journeyEnrichment");
+const journeyRd = require("./lib/journeyRd");
 const {
   PLUS_PRODUCT_ID,
   verifyAppleReceipt,
@@ -1448,6 +1449,10 @@ exports.ragChat = onCall(
           ...(args || {}),
           corridor: args?.corridor || insightsFilters?.corridor,
         });
+      },
+      read_journey_rd: async () => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.readJourneyRd(db);
       },
       list_emerging_signals: async (args) => {
         if (!isStaffInsights) return { ok: false, error: "unavailable" };
@@ -6236,6 +6241,44 @@ exports.refreshJourneyEnrichment = onSchedule(
     return summary;
   }
 );
+
+/**
+ * Weekly Journey R&D rollup (JRN-001 §3.5) — gated metrics for Admin Insights.
+ */
+exports.refreshJourneyRdMetrics = onSchedule(
+  {
+    schedule: "every monday 07:00",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await journeyRd.runJourneyRdRollup(db, { limit: 2000 });
+    console.log("refreshJourneyRdMetrics_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+/** Staff: refresh Journey R&D metrics now (Admin → Insights → Journey R&D). */
+exports.refreshJourneyRdMetricsNow = onCall(
+  { timeoutSeconds: 180, memory: "512MiB" },
+  async (request) => {
+    await requireStaffUid(request);
+    return journeyRd.runJourneyRdRollup(db, { limit: 2000 });
+  }
+);
+
+/** Staff: update phase/risk follow-up status on the Journey R&D board. */
+exports.updateJourneyRdItem = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return journeyRd.updateJourneyRdItem(db, uid, request.data || {});
+});
+
+/** Staff: ensure board seed + return snapshot. */
+exports.readJourneyRdBoard = onCall(async (request) => {
+  await requireStaffUid(request);
+  return journeyRd.readJourneyRdBoard(db);
+});
 
 exports.submitAdminAgentFeedback = onCall(async (request) => {
   const uid = await requireStaffUid(request);

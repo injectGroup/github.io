@@ -82,7 +82,8 @@ String adminTabBlurb(AdminConsoleTab tab) => switch (tab) {
       AdminConsoleTab.knowledge =>
         'Tutorials, training, Guide, reviews, and library',
       AdminConsoleTab.partners => 'Partner pipeline and activation',
-      AdminConsoleTab.insights => 'Keywords, journey, and relocation signals',
+      AdminConsoleTab.insights =>
+        'Keywords, journey, Journey R&D, and relocation signals',
       AdminConsoleTab.team => 'Invites, privileges, and staff accounts',
     };
 

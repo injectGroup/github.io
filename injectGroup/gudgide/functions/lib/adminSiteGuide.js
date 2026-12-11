@@ -195,6 +195,15 @@ const SECTIONS = [
     how: "Insights → Journey.",
   },
   {
+    id: "admin.insights.journey_rd",
+    tab: "insights",
+    module: "journey_rd",
+    title: "Journey R&D",
+    privilege: "insights",
+    why: "JRN-001 phased roadmap and retention risks; metrics after ≥20 Journey members.",
+    how: "Insights → Journey R&D. Refresh metrics or update phase/risk follow-ups.",
+  },
+  {
     id: "admin.insights.relocation",
     tab: "insights",
     module: "relocation",

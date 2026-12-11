@@ -733,6 +733,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // JRN-001 Journey R&D board + gated metrics (Functions write; staff read).
+    match /journeyRd/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     match /communityWisdom/{id} {
       allow read: if signedIn();
       allow write: if false;

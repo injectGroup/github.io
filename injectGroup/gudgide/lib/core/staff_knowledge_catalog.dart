@@ -441,6 +441,19 @@ abstract final class StaffKnowledgeCatalog {
       requiredPrivilege: AdminPrivilege.insights,
     ),
     StaffTutorial(
+      id: 'insights.journey_rd',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Journey R&D roadmap',
+      summary: 'JRN-001 phased research board and gated funnel metrics.',
+      body:
+          'Journey R&D tracks Phases 0–3 and ordered risks (binge-then-churn, proof '
+          'fraud, revision rage, notification loss, read cost). Funnel metrics stay '
+          'paused until 20 unique Journey members — same north-star as Build Solution. '
+          'Use Refresh metrics after a cohort grows; update phase/risk status as you validate.',
+      adminDeepLink: 'admin.insights.journey_rd',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    StaffTutorial(
       id: 'insights.relocation',
       category: StaffKnowledgeCategory.insights,
       title: 'Relocation profiles',
