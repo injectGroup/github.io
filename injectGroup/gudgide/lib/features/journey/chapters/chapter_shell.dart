@@ -536,7 +536,7 @@ class _ChapterShellState extends State<ChapterShell> {
     return ChapterCopyCard(
       title: 'Stage ${stage.number} · ${stage.title}',
       body: completed
-          ? 'You already cleared this stage 🎉. Head back to where you left off whenever you’re ready.'
+          ? GudgideJourneyVoice.chaptersSeekPastBody
           : GudgideJourneyVoice.chaptersStageIntroBody,
       primaryLabel: GudgideJourneyVoice.chaptersContinue,
       onPrimary: _clearSeek,

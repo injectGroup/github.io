@@ -44,6 +44,18 @@ void main() {
       'When do you plan to travel? 📅',
     );
     expect(GudgideJourneyVoice.chaptersContinue.contains('🗺️'), isFalse);
+    expect(
+      GudgideJourneyVoice.chaptersWelcomeBackTitle,
+      contains('overachiever'),
+    );
+    expect(
+      GudgideJourneyVoice.chaptersWelcomeBackBody.toLowerCase(),
+      isNot(contains('cleared')),
+    );
+    expect(
+      GudgideJourneyVoice.chaptersSeekPastBody.toLowerCase(),
+      isNot(contains('cleared')),
+    );
   });
 
   test('Bootstrap beat when not bootstrapped', () {

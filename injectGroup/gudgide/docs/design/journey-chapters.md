@@ -20,8 +20,8 @@ Overview-native **text** story lane (no Agency bot on story screens) with a past
 
 When `chaptersBootstrapped` and ≥1 stage completed (and Axis A medal already on `badges`):
 
-1. **Welcome back** → pick a **stage** → pick a **step** → existing task chat  
-2. **Never** re-show `MedalBeat` / congrats if `Stage N complete` is already awarded  
+1. **Welcome back** (friendly overachiever tone → choose a chapter on the rail) → pick a **stage** → pick a **step** → existing task chat  
+2. **Never** re-show `MedalBeat` / congrats if `Stage N complete` is already awarded — and do **not** remind returners they cleared a stage (lifetime journey; medal already on shelf)  
 3. First completion still shows Medal once (before return lane)  
 4. Funnel: `chapter_welcome_back`, `chapter_stage_picked`, `chapter_step_picked`  
 

@@ -123,15 +123,21 @@ abstract final class GudgideJourneyVoice {
 
   static const String chaptersB2Title = 'When do you plan to travel? 📅';
 
-  static const String chaptersWelcomeBackTitle = 'Welcome back 👋';
+  static const String chaptersWelcomeBackTitle =
+      'Welcome back, you overachiever 😏';
   static const String chaptersWelcomeBackBody =
-      'Good to see you. Where do you want to continue today?';
-  static const String chaptersPickStageTitle = 'Pick a stage 🗺️';
+      'Choose a chapter on the rail above and continue whenever you’re ready — '
+      'this Journey stays with you.';
+  static const String chaptersPickStageTitle = 'Pick a chapter 🗺️';
   static const String chaptersPickStageBody =
-      'Stages stay with you — revisit any time, or pick up where you left off.';
+      'Tap any chapter on the list — or use the rail above — and keep moving.';
   static const String chaptersPickStepTitle = 'Pick a step';
   static const String chaptersPickStepBody =
-      'Done steps can be opened again. New ones move your chapter forward.';
+      'Open any step you need. New ones move your chapter forward.';
+  /// Seek tap on a past chapter — no “you cleared this” recap.
+  static const String chaptersSeekPastBody =
+      'Still yours anytime. Continue to open a step, or pick another chapter '
+      'on the rail.';
   static const String chaptersStepDone = 'Done · open again';
   static const String chaptersStepContinue = 'Continue';
   static const String chaptersStepRevision = 'Needs update';
