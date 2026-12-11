@@ -9,7 +9,12 @@
 
 ## One-line definition
 
-Overview-native story lane that sets vision and stage context, opens the **existing** Journey task chat for each step, advances **only** on verified / self-attested / learn-complete, and hands off to **Between Stages** when in-app work is clear.
+Overview-native **text** story lane (no Agency bot on story screens) with a past/present/future stage rail; opens the **existing** Journey task chat for each step; advances **only** on verified / self-attested / learn-complete; hands off to **Between Stages** when in-app work is clear.
+
+## UI v3.1 chrome
+
+- Story beats use `ChapterCopyCard` — Gudgide voice + light emoji in titles; **no** `BotAvatar`.
+- `ChapterStageRail` shows all stages; focus = current (or seek); tap past = story seek; tap future = soft lock copy; AI only in `TaskWorkspaceSheet`.
 
 ## Modes
 

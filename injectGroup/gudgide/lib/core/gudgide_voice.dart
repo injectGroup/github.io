@@ -112,58 +112,67 @@ abstract final class GudgideJourneyVoice {
   static const String chaptersStart = 'Start';
   static const String chaptersNotNow = 'Not now';
   static const String chaptersChangePath = 'Change path';
+  static const String chaptersFutureLocked =
+      'Finish this stage first ✨ — or open Overview for the full map.';
 
-  static const String chaptersB1Title = 'Welcome to your Journey';
+  static const String chaptersB1Title = 'Welcome to your Journey 🗺️';
   static const String chaptersB1Body =
-      'Chapters walks you through each stage one step at a time. '
-      'Overview is always one tap away if you want the full map.';
+      'Chapters walks you stage by stage. Want the full map anytime? '
+      'Overview is one tap away.';
   static const String chaptersB1PathPrefix = 'You’re on the';
 
-  static const String chaptersB2Title = 'Set your arrival target';
+  static const String chaptersB2Title = 'When are you aiming for? 📅';
   static const String chaptersB2Body =
-      'It doesn’t matter if you haven’t done anything yet — a date helps '
-      'your vision and keeps Workspace reminders honest.';
+      'Even if you’ve done nothing yet — a rough date helps your plan. '
+      'You can change it later.';
   static const String chaptersB2Save = 'Save date';
   static const String chaptersB2Skip = 'I don’t have one yet';
 
   static const String chaptersStageIntroContinue = 'Enter stage';
   static const String chaptersStageIntroBody =
-      'In this stage we’ll prepare the steps that keep costly mistakes and '
-      'forgotten checks off your path. Each route helps you act with a clear next move.';
+      'Here we cover the basics so you don’t miss something expensive or '
+      'forget a check. Ready when you are.';
 
-  static const String chaptersTaskCueTitle = 'How this step works';
+  static const String chaptersTaskCueTitle = 'Next up';
   static const String chaptersTaskCueBody =
-      'You’ll talk with your Journey companion in the same chat as Overview. '
-      'Finish the briefing or verify your answer to move the chapter forward.';
+      'Same companion chat as Overview. Finish the step to move on — '
+      'closing early keeps you here.';
 
+  static const String chaptersMedalTitle = 'Stage cleared 🎉';
+  static const String chaptersMedalBody =
+      'Nice work — that medal is yours. Share only if you want.';
   static const String chaptersMedalContinue = 'Continue';
   static const String chaptersMedalShareAsk =
-      'Share this stage win in community chat when you earn medals?';
+      'Want to share stage wins in community chat when you earn them?';
   static const String chaptersMedalShareEnable = 'Share stage wins';
 
-  static const String chaptersRevisionTitle = 'A step needs a revision';
+  static const String chaptersRevisionTitle = 'Quick update needed 🔄';
   static const String chaptersRevisionBody =
-      'Something upstream changed. Review the step when you’re ready — '
-      'it’s non-blocking.';
+      'Something earlier changed. Review this step when you’re ready — '
+      'no rush.';
   static const String chaptersRevisionCta = 'Review change';
   static const String chaptersRevisionLater = 'Later';
 
-  static const String chaptersSelfAttestTitle = 'Mark as done (self-reported)';
+  static const String chaptersSelfAttestTitle = 'Mark as done';
   static const String chaptersSelfAttestBody =
-      'You can self-report this step, or submit proof instead for stronger credibility.';
+      'You can self-report this step, or submit proof instead for a stronger record.';
   static const String chaptersSelfAttestProof = 'Submit proof instead';
 
-  static const String chaptersLockedPlusTitle = 'Plus unlocks the next stages';
+  static const String chaptersLockedPlusTitle = 'Plus unlocks more stages ✨';
   static const String chaptersLockedPlusBody =
-      'Stage 1 stays free. Stages 2–7 are part of gudgide Plus — see the plan when you are ready.';
+      'Stage 1 stays free. Stages 2–7 come with gudgide Plus — see the plan when you’re ready.';
   static const String chaptersLockedSoonTitle = 'Coming soon';
   static const String chaptersLockedSoonBody =
-      'This stage is not open yet. Overview shows what’s ready today.';
-  static const String chaptersLockedDateTitle = 'Stage locked for now';
+      'This stage isn’t open yet. Overview shows what’s ready today.';
+  static const String chaptersLockedDateTitle = 'Not quite yet ⏳';
   static const String chaptersLockedDateBody =
       'The next stage opens when your real-world dates allow. '
       'Between Stages keeps one ACT warm meanwhile.';
-  static const String chaptersLockedNotify = 'Notify me when unlocked';
+  static const String chaptersLockedNotify = 'Got it';
+
+  static const String betweenStagesChaptersTitle = 'Between stages ⏳';
+  static const String betweenStagesChaptersBody =
+      'You’re on track. One real-world date to watch — or a quiet prep step if you like.';
 
   static const String plusLockedTitle = 'Plus unlocks the next stages';
   static const String plusLockedBody =

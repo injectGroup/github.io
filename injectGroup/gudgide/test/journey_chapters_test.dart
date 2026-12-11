@@ -42,6 +42,8 @@ void main() {
       GudgideJourneyVoice.betweenStagesBody.toLowerCase().contains('fake'),
       isFalse,
     );
+    expect(GudgideJourneyVoice.chaptersB1Title, contains('🗺️'));
+    expect(GudgideJourneyVoice.chaptersContinue.contains('🗺️'), isFalse);
   });
 
   test('Bootstrap beat when not bootstrapped', () {

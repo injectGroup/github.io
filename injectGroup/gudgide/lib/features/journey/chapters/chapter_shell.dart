@@ -11,6 +11,8 @@ import 'package:gudgide/features/journey/between_stages.dart';
 import 'package:gudgide/features/journey/chapters/chapter_beat.dart';
 import 'package:gudgide/features/journey/chapters/chapter_script.dart';
 import 'package:gudgide/features/journey/chapters/chapters_cursor.dart';
+import 'package:gudgide/features/journey/chapters/widgets/chapter_copy_card.dart';
+import 'package:gudgide/features/journey/chapters/widgets/chapter_stage_rail.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
@@ -19,12 +21,11 @@ import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/widgets/app_icon.dart';
-import 'package:gudgide/widgets/bot_avatar.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Journey Chapters v3 — Overview-native story lane (JRN-002).
+/// Journey Chapters — Overview-native text story lane (JRN-002 / UI v3.1).
 ///
-/// Why: story frames work; [TaskWorkspaceSheet] is the only work surface.
+/// Why: story is copy + stage rail; [TaskWorkspaceSheet] is the only AI surface.
 class ChapterShell extends StatefulWidget {
   const ChapterShell({
     super.key,
@@ -67,7 +68,13 @@ class _ChapterShellState extends State<ChapterShell> {
   var _openingTask = false;
   var _loggedBeat = '';
 
+  /// Past-stage seek (story only — does not open chat).
+  String? _seekStageId;
+
   SessionState get session => widget.session;
+
+  String get _focusStageId =>
+      _seekStageId ?? session.journey?.activeStageId ?? 'stage-1';
 
   bool get _isPlus =>
       isPlusMember(session.profile, roles: session.roles);
@@ -145,6 +152,16 @@ class _ChapterShellState extends State<ChapterShell> {
   void _closeToOverview() {
     _autoStart?.cancel();
     Navigator.of(context).maybePop();
+  }
+
+  void _seekPastStage(String stageId) {
+    _autoStart?.cancel();
+    setState(() => _seekStageId = stageId);
+  }
+
+  void _clearSeek() {
+    setState(() => _seekStageId = null);
+    _refresh();
   }
 
   void _scheduleAutoStartIfNeeded() {
@@ -333,7 +350,9 @@ class _ChapterShellState extends State<ChapterShell> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final progress = session.journey;
     final beat = _beat;
+    final seeking = _seekStageId != null;
 
     return Scaffold(
       body: SafeArea(
@@ -360,6 +379,17 @@ class _ChapterShellState extends State<ChapterShell> {
                 ],
               ),
             ),
+            if (progress != null) ...[
+              const SizedBox(height: 4),
+              ChapterStageRail(
+                progress: progress,
+                focusStageId: _focusStageId,
+                isPlus: _isPlus,
+                onSeekPastStage: _seekPastStage,
+                onTapPresent: _seekStageId != null ? _clearSeek : null,
+              ),
+              const SizedBox(height: 4),
+            ],
             Expanded(
               child: AnimatedSwitcher(
                 duration: reduceMotion
@@ -367,20 +397,24 @@ class _ChapterShellState extends State<ChapterShell> {
                     : const Duration(milliseconds: 280),
                 child: KeyedSubtree(
                   key: ValueKey(
-                    beat == null
-                        ? 'empty'
-                        : '${chapterBeatTypeName(beat)}-$_bootstrapStep',
+                    seeking
+                        ? 'seek-$_seekStageId'
+                        : beat == null
+                            ? 'empty'
+                            : '${chapterBeatTypeName(beat)}-$_bootstrapStep',
                   ),
-                  child: beat == null
-                      ? Center(
-                          child: TextButton(
-                            onPressed: _closeToOverview,
-                            child: const Text(
-                              GudgideJourneyVoice.switchToOverview,
-                            ),
-                          ),
-                        )
-                      : _buildBeat(beat),
+                  child: seeking
+                      ? _seekUi(_seekStageId!)
+                      : beat == null
+                          ? Center(
+                              child: TextButton(
+                                onPressed: _closeToOverview,
+                                child: const Text(
+                                  GudgideJourneyVoice.switchToOverview,
+                                ),
+                              ),
+                            )
+                          : _buildBeat(beat),
                 ),
               ),
             ),
@@ -390,35 +424,53 @@ class _ChapterShellState extends State<ChapterShell> {
     );
   }
 
+  Widget _seekUi(String stageId) {
+    final stage = JourneyCatalog.stageById(stageId);
+    final progress = session.journey;
+    final completed = progress?.statusFor(stageId) ==
+        JourneyStageUiStatus.completed;
+    return ChapterCopyCard(
+      title: 'Stage ${stage.number} · ${stage.title}',
+      body: completed
+          ? 'You already cleared this stage 🎉. Head back to where you left off whenever you’re ready.'
+          : GudgideJourneyVoice.chaptersStageIntroBody,
+      primaryLabel: GudgideJourneyVoice.chaptersContinue,
+      onPrimary: _clearSeek,
+      secondaryLabel: GudgideJourneyVoice.switchToOverview,
+      onSecondary: _closeToOverview,
+      eyebrow: 'Earlier in your path',
+    );
+  }
+
   Widget _buildBeat(ChapterBeat beat) {
     return switch (beat) {
       BootstrapBeat() => _bootstrapUi(),
-      StageIntroBeat() => _storyScaffold(
-          title: 'Stage ${beat.stageNumber} · ${beat.stageTitle}',
+      StageIntroBeat() => ChapterCopyCard(
+          title: 'Stage ${beat.stageNumber} · ${beat.stageTitle} ✨',
           body: GudgideJourneyVoice.chaptersStageIntroBody,
-          primary: GudgideJourneyVoice.chaptersStageIntroContinue,
+          primaryLabel: GudgideJourneyVoice.chaptersStageIntroContinue,
           onPrimary: () => unawaited(_enterStage(beat)),
-          secondary: GudgideJourneyVoice.switchToOverview,
+          secondaryLabel: GudgideJourneyVoice.switchToOverview,
           onSecondary: _closeToOverview,
         ),
       TaskCueBeat() => _taskCueUi(beat),
       WaitingBeat() => _waitingUi(beat),
-      RevisionBeat() => _storyScaffold(
+      RevisionBeat() => ChapterCopyCard(
           title: GudgideJourneyVoice.chaptersRevisionTitle,
           body:
               '${GudgideJourneyVoice.chaptersRevisionBody}\n\n${beat.title}',
-          primary: GudgideJourneyVoice.chaptersRevisionCta,
+          primaryLabel: GudgideJourneyVoice.chaptersRevisionCta,
           onPrimary: () => unawaited(_openTaskById(beat.taskId)),
-          secondary: GudgideJourneyVoice.chaptersRevisionLater,
+          secondaryLabel: GudgideJourneyVoice.chaptersRevisionLater,
           onSecondary: _closeToOverview,
         ),
-      SelfAttestBeat() => _storyScaffold(
+      SelfAttestBeat() => ChapterCopyCard(
           title: GudgideJourneyVoice.chaptersSelfAttestTitle,
           body:
               '${GudgideJourneyVoice.chaptersSelfAttestBody}\n\n${beat.title}',
-          primary: GudgideJourneyVoice.chaptersSelfAttestTitle,
+          primaryLabel: GudgideJourneyVoice.chaptersSelfAttestTitle,
           onPrimary: () => unawaited(_openTaskById(beat.taskId)),
-          secondary: GudgideJourneyVoice.chaptersSelfAttestProof,
+          secondaryLabel: GudgideJourneyVoice.chaptersSelfAttestProof,
           onSecondary: () => unawaited(_openTaskById(beat.taskId)),
         ),
       MedalBeat() => _medalUi(beat),
@@ -431,19 +483,19 @@ class _ChapterShellState extends State<ChapterShell> {
       final pathway = session.pathway ?? session.journey?.pathway;
       final pathLabel = pathway?.labelForDestination(session.destinationCountry) ??
           'your path';
-      return _storyScaffold(
+      return ChapterCopyCard(
         title: GudgideJourneyVoice.chaptersB1Title,
         body:
             '${GudgideJourneyVoice.chaptersB1Body}\n\n'
             '${GudgideJourneyVoice.chaptersB1PathPrefix} $pathLabel path.',
-        primary: GudgideJourneyVoice.chaptersContinue,
+        primaryLabel: GudgideJourneyVoice.chaptersContinue,
         onPrimary: () => setState(() => _bootstrapStep = 1),
-        secondary: GudgideJourneyVoice.chaptersChangePath,
+        secondaryLabel: GudgideJourneyVoice.chaptersChangePath,
         onSecondary: () {
           TopNoticeMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Change your pathway in Profile → Journey settings, then return to Chapters.',
+                'Change your pathway in Profile → Journey settings, then come back 👋',
               ),
             ),
           );
@@ -451,10 +503,10 @@ class _ChapterShellState extends State<ChapterShell> {
         },
       );
     }
-    return _storyScaffold(
+    return ChapterCopyCard(
       title: GudgideJourneyVoice.chaptersB2Title,
       body: GudgideJourneyVoice.chaptersB2Body,
-      primary: GudgideJourneyVoice.chaptersB2Save,
+      primaryLabel: GudgideJourneyVoice.chaptersB2Save,
       onPrimary: () async {
         final progress = session.journey;
         final now = DateTime.now();
@@ -480,21 +532,21 @@ class _ChapterShellState extends State<ChapterShell> {
         if (!mounted) return;
         await _finishBootstrap();
       },
-      secondary: GudgideJourneyVoice.chaptersB2Skip,
+      secondaryLabel: GudgideJourneyVoice.chaptersB2Skip,
       onSecondary: () => unawaited(_finishBootstrap()),
     );
   }
 
   Widget _taskCueUi(TaskCueBeat beat) {
     final soft = beat.softStatusLine;
-    return _storyScaffold(
+    return ChapterCopyCard(
       title: beat.title,
       body: soft == null
           ? GudgideJourneyVoice.chaptersTaskCueBody
           : '${GudgideJourneyVoice.chaptersTaskCueBody}\n\n$soft',
-      primary: GudgideJourneyVoice.chaptersStart,
+      primaryLabel: GudgideJourneyVoice.chaptersStart,
       onPrimary: () => unawaited(_openTask(beat)),
-      secondary: GudgideJourneyVoice.chaptersNotNow,
+      secondaryLabel: GudgideJourneyVoice.chaptersNotNow,
       onSecondary: _closeToOverview,
       eyebrow: GudgideJourneyVoice.chaptersTaskCueTitle,
     );
@@ -508,81 +560,85 @@ class _ChapterShellState extends State<ChapterShell> {
       relocationMilestones: widget.relocationMilestones,
     );
     final theme = Theme.of(context);
-    String? daysLine;
-    if (state.daysUntilAct != null) {
-      daysLine = state.daysUntilAct! >= 0
-          ? GudgideJourneyVoice.betweenStagesDaysAhead.replaceFirst(
-              '{days}',
-              '${state.daysUntilAct}',
-            )
-          : GudgideJourneyVoice.betweenStagesDaysPast;
+    final buf = StringBuffer(GudgideJourneyVoice.betweenStagesChaptersBody);
+    if (state.openAct != null) {
+      buf.writeln();
+      buf.writeln();
+      buf.write(
+        '${GudgideJourneyVoice.betweenStagesOpenActPrefix} ${state.openAct!.label}',
+      );
+      if (state.daysUntilAct != null) {
+        buf.writeln();
+        buf.write(
+          state.daysUntilAct! >= 0
+              ? GudgideJourneyVoice.betweenStagesDaysAhead.replaceFirst(
+                  '{days}',
+                  '${state.daysUntilAct}',
+                )
+              : GudgideJourneyVoice.betweenStagesDaysPast,
+        );
+      }
+    }
+    if ((state.peerTeaser ?? '').isNotEmpty) {
+      buf.writeln();
+      buf.writeln();
+      buf.write(state.peerTeaser);
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const BotAvatar(shape: BotShape.circle, size: 56),
-          const SizedBox(height: 16),
-          Text(
-            GudgideJourneyVoice.betweenStagesTitle,
-            style: GudGideChromeText.pageTitle(context),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            GudgideJourneyVoice.betweenStagesBody,
-            style: theme.textTheme.bodyLarge,
-          ),
-          if (state.openAct != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              '${GudgideJourneyVoice.betweenStagesOpenActPrefix} ${state.openAct!.label}',
-              style: theme.textTheme.titleSmall,
-            ),
-            if (daysLine != null)
-              Text(daysLine, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () {
-                unawaited(
-                  widget.journeyService.recordBetweenStagesEvent(
-                    session,
-                    eventType: 'between_stages_return',
-                    status: state.openAct!.milestoneKey,
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    GudgideJourneyVoice.betweenStagesChaptersTitle,
+                    style: GudGideChromeText.pageTitle(context),
                   ),
-                );
-                TopNoticeMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      GudgideJourneyVoice.betweenStagesWorkspaceHint,
+                  const SizedBox(height: 12),
+                  Text(buf.toString(), style: theme.textTheme.bodyLarge),
+                  if (state.openAct != null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () {
+                        unawaited(
+                          widget.journeyService.recordBetweenStagesEvent(
+                            session,
+                            eventType: 'between_stages_return',
+                            status: state.openAct!.milestoneKey,
+                          ),
+                        );
+                        TopNoticeMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              GudgideJourneyVoice.betweenStagesWorkspaceHint,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        GudgideJourneyVoice.betweenStagesReviewReminder,
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: const Text(
-                GudgideJourneyVoice.betweenStagesReviewReminder,
+                  ],
+                  if (state.prepare != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () =>
+                          unawaited(_openTaskById(state.prepare!.taskId)),
+                      child: const Text(
+                        GudgideJourneyVoice.betweenStagesPrepareCta,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
-          if (state.prepare != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              '${GudgideJourneyVoice.betweenStagesPreparePrefix} ${state.prepare!.title}',
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () =>
-                  unawaited(_openTaskById(state.prepare!.taskId)),
-              child: const Text(GudgideJourneyVoice.betweenStagesPrepareCta),
-            ),
-          ],
-          if ((state.peerTeaser ?? '').isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(state.peerTeaser!, style: theme.textTheme.bodySmall),
-          ],
-          const Spacer(),
+          ),
           FilledButton(
             onPressed: _closeToOverview,
             child: const Text(GudgideJourneyVoice.switchToOverview),
@@ -595,14 +651,14 @@ class _ChapterShellState extends State<ChapterShell> {
   Widget _medalUi(MedalBeat beat) {
     final progress = session.journey;
     final sharingOn = progress?.shareStageWinInChat == true;
-    return _storyScaffold(
-      title: 'Stage ${beat.stageNumber} complete',
+    return ChapterCopyCard(
+      title: GudgideJourneyVoice.chaptersMedalTitle,
       body: sharingOn
-          ? 'You’ve earned this stage medal. Continue when you’re ready.'
+          ? GudgideJourneyVoice.chaptersMedalBody
           : GudgideJourneyVoice.chaptersMedalShareAsk,
-      primary: GudgideJourneyVoice.chaptersMedalContinue,
+      primaryLabel: GudgideJourneyVoice.chaptersMedalContinue,
       onPrimary: () => unawaited(_showMedalSheet(beat)),
-      secondary: sharingOn
+      secondaryLabel: sharingOn
           ? GudgideJourneyVoice.switchToOverview
           : GudgideJourneyVoice.chaptersMedalShareEnable,
       onSecondary: sharingOn
@@ -620,109 +676,39 @@ class _ChapterShellState extends State<ChapterShell> {
 
   Widget _lockedUi(StageLockedBeat beat) {
     if (beat.reason == 'plus') {
-      return _storyScaffold(
+      return ChapterCopyCard(
         title: GudgideJourneyVoice.chaptersLockedPlusTitle,
         body: GudgideJourneyVoice.chaptersLockedPlusBody,
-        primary: GudgideJourneyVoice.plusLockedCta,
+        primaryLabel: GudgideJourneyVoice.plusLockedCta,
         onPrimary: () => PlanScreen.open(context, session),
-        secondary: GudgideJourneyVoice.switchToOverview,
+        secondaryLabel: GudgideJourneyVoice.switchToOverview,
         onSecondary: _closeToOverview,
       );
     }
     if (beat.reason == 'coming_soon') {
-      return _storyScaffold(
+      return ChapterCopyCard(
         title: GudgideJourneyVoice.chaptersLockedSoonTitle,
         body: GudgideJourneyVoice.chaptersLockedSoonBody,
-        primary: GudgideJourneyVoice.switchToOverview,
+        primaryLabel: GudgideJourneyVoice.switchToOverview,
         onPrimary: _closeToOverview,
       );
     }
-    return _storyScaffold(
+    return ChapterCopyCard(
       title: GudgideJourneyVoice.chaptersLockedDateTitle,
       body: GudgideJourneyVoice.chaptersLockedDateBody,
-      primary: GudgideJourneyVoice.chaptersLockedNotify,
+      primaryLabel: GudgideJourneyVoice.chaptersLockedNotify,
       onPrimary: () {
         TopNoticeMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'We’ll keep Between Stages ready — check Overview when dates move.',
+              'We’ll keep Between Stages ready — check Overview when dates move 👋',
             ),
           ),
         );
         _closeToOverview();
       },
-      secondary: GudgideJourneyVoice.switchToOverview,
+      secondaryLabel: GudgideJourneyVoice.switchToOverview,
       onSecondary: _closeToOverview,
-    );
-  }
-
-  Widget _storyScaffold({
-    required String title,
-    required String body,
-    required String primary,
-    required VoidCallback onPrimary,
-    String? secondary,
-    VoidCallback? onSecondary,
-    String? eyebrow,
-  }) {
-    final theme = Theme.of(context);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Spacer(flex: 1),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: reduceMotion ? 1 : 0.94, end: 1),
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, child: child),
-            child: Column(
-              children: [
-                const BotAvatar(shape: BotShape.circle, size: 56),
-                const SizedBox(height: 20),
-                if (eyebrow != null) ...[
-                  Text(
-                    eyebrow,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: GudGideChromeText.pageTitle(context),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ],
-            ),
-          ),
-          const Spacer(flex: 2),
-          FilledButton(
-            onPressed: onPrimary,
-            child: Text(primary),
-          ),
-          if (secondary != null && onSecondary != null) ...[
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: onSecondary,
-              child: Text(secondary),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }
