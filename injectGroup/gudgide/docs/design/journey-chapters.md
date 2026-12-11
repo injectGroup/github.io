@@ -16,6 +16,17 @@ Overview-native **text** story lane (no Agency bot on story screens) with a past
 - Story beats use `ChapterCopyCard` — Gudgide voice + light emoji in titles; **no** `BotAvatar`.
 - `ChapterStageRail` shows all stages; focus = current (or seek); tap past = story seek; tap future = soft lock copy; AI only in `TaskWorkspaceSheet`.
 
+## Return lane (lifetime usage)
+
+When `chaptersBootstrapped` and ≥1 stage completed (and Axis A medal already on `badges`):
+
+1. **Welcome back** → pick a **stage** → pick a **step** → existing task chat  
+2. **Never** re-show `MedalBeat` / congrats if `Stage N complete` is already awarded  
+3. First completion still shows Medal once (before return lane)  
+4. Funnel: `chapter_welcome_back`, `chapter_stage_picked`, `chapter_step_picked`  
+
+B2 title: **When do you plan to travel?**
+
 ## Modes
 
 | Surface | Job |

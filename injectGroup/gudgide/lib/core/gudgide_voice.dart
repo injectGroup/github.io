@@ -121,7 +121,20 @@ abstract final class GudgideJourneyVoice {
       'Overview is one tap away.';
   static const String chaptersB1PathPrefix = 'You’re on the';
 
-  static const String chaptersB2Title = 'When are you aiming for? 📅';
+  static const String chaptersB2Title = 'When do you plan to travel? 📅';
+
+  static const String chaptersWelcomeBackTitle = 'Welcome back 👋';
+  static const String chaptersWelcomeBackBody =
+      'Good to see you. Where do you want to continue today?';
+  static const String chaptersPickStageTitle = 'Pick a stage 🗺️';
+  static const String chaptersPickStageBody =
+      'Stages stay with you — revisit any time, or pick up where you left off.';
+  static const String chaptersPickStepTitle = 'Pick a step';
+  static const String chaptersPickStepBody =
+      'Done steps can be opened again. New ones move your chapter forward.';
+  static const String chaptersStepDone = 'Done · open again';
+  static const String chaptersStepContinue = 'Continue';
+  static const String chaptersStepRevision = 'Needs update';
   static const String chaptersB2Body =
       'Even if you’ve done nothing yet — a rough date helps your plan. '
       'You can change it later.';

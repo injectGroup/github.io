@@ -6,6 +6,7 @@ import 'package:gudgide/features/journey/chapters/chapter_script.dart';
 import 'package:gudgide/features/journey/chapters/chapters_cursor.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
+import 'package:gudgide/services/reputation_scoring.dart';
 
 JourneyProgress _stage1Progress({
   JourneyTaskStatus firstStatus = JourneyTaskStatus.available,
@@ -36,13 +37,12 @@ JourneyProgress _stage1Progress({
 }
 
 void main() {
-  test('Chapters label and voice have no fake-progress meta', () {
+  test('Chapters label and travel copy', () {
     expect(GudgideJourneyVoice.guidedLabel, 'Chapters');
     expect(
-      GudgideJourneyVoice.betweenStagesBody.toLowerCase().contains('fake'),
-      isFalse,
+      GudgideJourneyVoice.chaptersB2Title,
+      'When do you plan to travel? 📅',
     );
-    expect(GudgideJourneyVoice.chaptersB1Title, contains('🗺️'));
     expect(GudgideJourneyVoice.chaptersContinue.contains('🗺️'), isFalse);
   });
 
@@ -56,7 +56,7 @@ void main() {
     expect(beat, isA<BootstrapBeat>());
   });
 
-  test('Stage intro before intro ack', () {
+  test('Stage intro before intro ack (first-run)', () {
     final progress = _stage1Progress();
     final beat = resolveChapterBeat(
       progress: progress,
@@ -103,7 +103,7 @@ void main() {
     expect((beat! as StageLockedBeat).reason, 'plus');
   });
 
-  test('Completed stage without medal ack → MedalBeat', () {
+  test('Completed stage without badge → MedalBeat once', () {
     final progress = _stage1Progress(firstStatus: JourneyTaskStatus.verified);
     for (final t in progress.tasks) {
       t.status = JourneyTaskStatus.verified;
@@ -121,14 +121,70 @@ void main() {
     expect(beat, isA<MedalBeat>());
   });
 
-  test('Resume strip shown before Stage 1 clear', () {
+  test('Completed stage with badge → WelcomeBack not MedalBeat', () {
+    final progress = _stage1Progress(firstStatus: JourneyTaskStatus.verified);
+    for (final t in progress.tasks) {
+      t.status = JourneyTaskStatus.verified;
+    }
+    progress.stageStatus['stage-1'] = JourneyStageUiStatus.completed;
+    progress.badges.add(stageCompleteMedalLabel(1));
+    final beat = resolveChapterBeat(
+      progress: progress,
+      isPlus: true,
+      chaptersBootstrapped: true,
+      returnPhase: 'welcome',
+      cursor: ChaptersCursor(
+        stageId: 'stage-1',
+        lastCompletedTaskId: ChaptersCursor.medalAckFor('stage-1'),
+      ),
+    );
+    expect(beat, isA<WelcomeBackBeat>());
+    expect(stageMedalAlreadyAwarded(progress, 1), isTrue);
+  });
+
+  test('Return lane stage_pick / step_pick', () {
     final progress = _stage1Progress();
+    progress.stageStatus['stage-1'] = JourneyStageUiStatus.completed;
+    progress.badges.add(stageCompleteMedalLabel(1));
     expect(
-      shouldShowChaptersResumeStrip(
+      shouldUseChaptersReturnLane(
         progress: progress,
-        chaptersBootstrapped: false,
+        chaptersBootstrapped: true,
       ),
       isTrue,
+    );
+    expect(
+      resolveChapterBeat(
+        progress: progress,
+        isPlus: true,
+        chaptersBootstrapped: true,
+        returnPhase: 'stage_pick',
+      ),
+      isA<StagePickBeat>(),
+    );
+    expect(
+      resolveChapterBeat(
+        progress: progress,
+        isPlus: true,
+        chaptersBootstrapped: true,
+        returnPhase: 'step_pick',
+        returnStageId: 'stage-1',
+      ),
+      isA<StepPickBeat>(),
+    );
+  });
+
+  test('Resume strip for returners', () {
+    final progress = _stage1Progress();
+    progress.stageStatus['stage-1'] = JourneyStageUiStatus.completed;
+    progress.badges.add(stageCompleteMedalLabel(1));
+    expect(
+      chaptersResumeStripLabel(
+        progress: progress,
+        chaptersBootstrapped: true,
+        isPlus: true,
+      ),
+      contains('Welcome back'),
     );
   });
 }

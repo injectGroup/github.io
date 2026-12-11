@@ -12,7 +12,9 @@ import 'package:gudgide/features/journey/chapters/chapter_beat.dart';
 import 'package:gudgide/features/journey/chapters/chapter_script.dart';
 import 'package:gudgide/features/journey/chapters/chapters_cursor.dart';
 import 'package:gudgide/features/journey/chapters/widgets/chapter_copy_card.dart';
+import 'package:gudgide/features/journey/chapters/widgets/chapter_stage_picker.dart';
 import 'package:gudgide/features/journey/chapters/widgets/chapter_stage_rail.dart';
+import 'package:gudgide/features/journey/chapters/widgets/chapter_step_picker.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
@@ -71,10 +73,18 @@ class _ChapterShellState extends State<ChapterShell> {
   /// Past-stage seek (story only — does not open chat).
   String? _seekStageId;
 
+  /// Return lane: `welcome` | `stage_pick` | `step_pick` | `cue` | null (first-run).
+  String? _returnPhase;
+  String? _returnStageId;
+  TaskCueBeat? _returnCue;
+
   SessionState get session => widget.session;
 
   String get _focusStageId =>
-      _seekStageId ?? session.journey?.activeStageId ?? 'stage-1';
+      _seekStageId ??
+      _returnStageId ??
+      session.journey?.activeStageId ??
+      'stage-1';
 
   bool get _isPlus =>
       isPlusMember(session.profile, roles: session.roles);
@@ -86,15 +96,14 @@ class _ChapterShellState extends State<ChapterShell> {
   void initState() {
     super.initState();
     final progress = session.journey;
-    if (progress != null) {
-      _beat = resolveChapterBeat(
-        progress: progress,
-        isPlus: _isPlus,
-        chaptersBootstrapped: progress.chaptersBootstrapped,
-        cursor: _cursor,
-        relocationMilestones: widget.relocationMilestones,
-      );
+    if (progress != null &&
+        shouldUseChaptersReturnLane(
+          progress: progress,
+          chaptersBootstrapped: progress.chaptersBootstrapped,
+        )) {
+      _returnPhase = 'welcome';
     }
+    _resolve();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _scheduleAutoStartIfNeeded();
@@ -114,13 +123,19 @@ class _ChapterShellState extends State<ChapterShell> {
       _beat = null;
       return;
     }
-    _beat = resolveChapterBeat(
-      progress: progress,
-      isPlus: _isPlus,
-      chaptersBootstrapped: progress.chaptersBootstrapped,
-      cursor: _cursor,
-      relocationMilestones: widget.relocationMilestones,
-    );
+    if (_returnCue != null && _returnPhase == 'cue') {
+      _beat = _returnCue;
+    } else {
+      _beat = resolveChapterBeat(
+        progress: progress,
+        isPlus: _isPlus,
+        chaptersBootstrapped: progress.chaptersBootstrapped,
+        cursor: _cursor,
+        relocationMilestones: widget.relocationMilestones,
+        returnPhase: _returnPhase,
+        returnStageId: _returnStageId,
+      );
+    }
     _scheduleAutoStartIfNeeded();
     _logBeatViewed();
   }
@@ -147,6 +162,15 @@ class _ChapterShellState extends State<ChapterShell> {
                 : null,
       ),
     );
+    if (beat is WelcomeBackBeat) {
+      unawaited(
+        widget.journeyService.recordChapterFunnelEvent(
+          session,
+          eventType: 'chapter_welcome_back',
+          status: 'shown',
+        ),
+      );
+    }
   }
 
   void _closeToOverview() {
@@ -161,6 +185,59 @@ class _ChapterShellState extends State<ChapterShell> {
 
   void _clearSeek() {
     setState(() => _seekStageId = null);
+    _refresh();
+  }
+
+  void _enterReturnStagePick() {
+    setState(() {
+      _returnPhase = 'stage_pick';
+      _returnStageId = null;
+      _returnCue = null;
+      _seekStageId = null;
+    });
+    _refresh();
+  }
+
+  void _pickReturnStage(String stageId) {
+    unawaited(
+      widget.journeyService.recordChapterFunnelEvent(
+        session,
+        eventType: 'chapter_stage_picked',
+        status: stageId,
+      ),
+    );
+    setState(() {
+      _returnPhase = 'step_pick';
+      _returnStageId = stageId;
+      _returnCue = null;
+    });
+    _refresh();
+  }
+
+  void _pickReturnStep(JourneyTaskState task) {
+    unawaited(
+      widget.journeyService.recordChapterFunnelEvent(
+        session,
+        eventType: 'chapter_step_picked',
+        status: task.def.stageId,
+        taskId: task.id,
+      ),
+    );
+    setState(() {
+      _returnPhase = 'cue';
+      _returnStageId = task.def.stageId;
+      _returnCue = taskCueForStep(task);
+      _seekStageId = null;
+    });
+    _refresh();
+  }
+
+  void _returnToWelcome() {
+    setState(() {
+      _returnPhase = 'welcome';
+      _returnStageId = null;
+      _returnCue = null;
+    });
     _refresh();
   }
 
@@ -288,6 +365,21 @@ class _ChapterShellState extends State<ChapterShell> {
         if (mounted && !MediaQuery.disableAnimationsOf(context)) {
           unawaited(AppHaptics.success());
         }
+        // Return lane: after a step, go back to step list — never replay medal.
+        if (_returnPhase == 'cue' ||
+            shouldUseChaptersReturnLane(
+              progress: session.journey ?? progress,
+              chaptersBootstrapped:
+                  session.journey?.chaptersBootstrapped ?? true,
+            )) {
+          if (mounted) {
+            setState(() {
+              _returnPhase = 'step_pick';
+              _returnStageId = beat.stageId;
+              _returnCue = null;
+            });
+          }
+        }
       }
       // Unverified close: stay on same TaskCue (soft status from script).
       if (mounted) _refresh();
@@ -329,6 +421,18 @@ class _ChapterShellState extends State<ChapterShell> {
       ),
     );
     if (!mounted) return;
+    // After first medal, lifetime returners land on Welcome back — not replay.
+    final progress = session.journey;
+    if (progress != null &&
+        shouldUseChaptersReturnLane(
+          progress: progress,
+          chaptersBootstrapped: progress.chaptersBootstrapped,
+        )) {
+      setState(() {
+        _returnPhase = 'welcome';
+        _returnCue = null;
+      });
+    }
     _refresh();
   }
 
@@ -443,8 +547,30 @@ class _ChapterShellState extends State<ChapterShell> {
   }
 
   Widget _buildBeat(ChapterBeat beat) {
+    final progress = session.journey;
     return switch (beat) {
       BootstrapBeat() => _bootstrapUi(),
+      WelcomeBackBeat(:final betweenStagesHint) => ChapterWelcomeBackCard(
+          betweenStagesHint: betweenStagesHint,
+          onContinue: _enterReturnStagePick,
+          onOverview: _closeToOverview,
+        ),
+      StagePickBeat() => progress == null
+          ? const SizedBox.shrink()
+          : ChapterStagePicker(
+              progress: progress,
+              isPlus: _isPlus,
+              onPickStage: _pickReturnStage,
+              onBack: _returnToWelcome,
+            ),
+      StepPickBeat(:final stageId) => progress == null
+          ? const SizedBox.shrink()
+          : ChapterStepPicker(
+              progress: progress,
+              stageId: stageId,
+              onPickStep: _pickReturnStep,
+              onBack: _enterReturnStagePick,
+            ),
       StageIntroBeat() => ChapterCopyCard(
           title: 'Stage ${beat.stageNumber} · ${beat.stageTitle} ✨',
           body: GudgideJourneyVoice.chaptersStageIntroBody,

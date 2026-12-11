@@ -8,6 +8,26 @@ final class BootstrapBeat extends ChapterBeat {
   const BootstrapBeat();
 }
 
+/// Returning member — lifetime re-entry (no medal replay).
+final class WelcomeBackBeat extends ChapterBeat {
+  const WelcomeBackBeat({this.betweenStagesHint});
+
+  /// Optional one-line ACT wait hint (peer/wait stays off the medal).
+  final String? betweenStagesHint;
+}
+
+/// Choose a stage to continue (return lane).
+final class StagePickBeat extends ChapterBeat {
+  const StagePickBeat();
+}
+
+/// Choose a step inside [stageId] (return lane).
+final class StepPickBeat extends ChapterBeat {
+  const StepPickBeat({required this.stageId});
+
+  final String stageId;
+}
+
 final class StageIntroBeat extends ChapterBeat {
   const StageIntroBeat({
     required this.stageId,
@@ -94,6 +114,9 @@ final class StageLockedBeat extends ChapterBeat {
 
 String chapterBeatTypeName(ChapterBeat beat) => switch (beat) {
       BootstrapBeat() => 'bootstrap',
+      WelcomeBackBeat() => 'welcome_back',
+      StagePickBeat() => 'stage_pick',
+      StepPickBeat() => 'step_pick',
       StageIntroBeat() => 'stage_intro',
       TaskCueBeat() => 'task_cue',
       WaitingBeat() => 'waiting',
