@@ -50,6 +50,10 @@ void main() {
       expect(session.onboardingComplete, isTrue);
       expect(session.profile.uid, 'recovered-uid');
       expect(session.profile.emailVerified, isTrue);
+      // Why: timeout recovery must not unlock guide merges until Firestore
+      // hydrate (or a user edit) sets guideHydrated — otherwise persist wipes.
+      expect(session.guideHydrated, isFalse);
+      expect(session.nationalities, isEmpty);
     },
   );
 

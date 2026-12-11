@@ -46,6 +46,70 @@ FirebaseAuthException authErrorFromCallable(FirebaseFunctionsException e) {
   return FirebaseAuthException(code: code, message: e.message);
 }
 
+/// Guide / intake fields for a `users/{uid}` merge write.
+///
+/// Why keys are omitted (not written as null/`[]`): Firestore `set(..., merge:
+/// true)` overwrites listed keys. An unhydrated session still has empty lists
+/// and null scalars; writing those wipes stored nationalities/pathway. Absent
+/// key => leave the stored value alone. Pass [includeEmptyGuideLists] only for
+/// an intentional clear of list fields.
+@visibleForTesting
+Map<String, Object?> guideFieldsForPersist(
+  SessionState session, {
+  bool includeEmptyGuideLists = false,
+}) {
+  final out = <String, Object?>{
+    'corridor': session.corridor.name,
+  };
+  final pathway = session.pathway?.name;
+  if (pathway != null) out['pathway'] = pathway;
+  final readiness = session.readinessStage;
+  if (readiness != null && readiness.isNotEmpty) {
+    out['readinessStage'] = readiness;
+  }
+  final helpFocus = session.citizenHelpFocus;
+  if (helpFocus != null && helpFocus.isNotEmpty) {
+    out['citizenHelpFocus'] = helpFocus;
+  }
+  final helpSecondary = session.citizenHelpSecondary;
+  if (helpSecondary != null && helpSecondary.isNotEmpty) {
+    out['citizenHelpSecondary'] = helpSecondary;
+  }
+  final entryStage = session.journeyEntryStageId;
+  if (entryStage != null && entryStage.isNotEmpty) {
+    out['journeyEntryStageId'] = entryStage;
+  }
+  if (session.nationalities.isNotEmpty || includeEmptyGuideLists) {
+    out['nationalities'] = session.nationalities;
+  }
+  if (session.travelPassports.isNotEmpty || includeEmptyGuideLists) {
+    out['travelPassportNationalities'] = session.travelPassports;
+    // Why: mirror the primary travel passport for older readers / prompts.
+    out['travelPassportNationality'] = session.travelPassportNationality;
+    out['passportNationality'] = session.travelPassportNationality;
+  } else if (session.travelPassportNationality != null) {
+    out['travelPassportNationality'] = session.travelPassportNationality;
+    out['passportNationality'] = session.travelPassportNationality;
+  }
+  final residence = session.currentResidenceCountry;
+  if (residence != null && residence.isNotEmpty) {
+    out['currentResidenceCountry'] = residence;
+  }
+  final destination = session.destinationCountry;
+  if (destination != null && destination.isNotEmpty) {
+    out['destinationCountry'] = destination;
+  }
+  final household = session.householdStatus?.name;
+  if (household != null) out['householdStatus'] = household;
+  final family = session.futureFamilySponsorship?.name;
+  if (family != null) out['futureFamilySponsorship'] = family;
+  final note = session.locationContextNote;
+  if (note != null && note.isNotEmpty) {
+    out['locationContextNote'] = note;
+  }
+  return out;
+}
+
 /// Account create + email OTP used by onboarding (and Fake for widget tests).
 abstract class AccountAuthClient {
   Future<void> registerWithEmailPassword({
@@ -910,26 +974,16 @@ class AuthService implements AccountAuthClient {
   }
 
   /// Corridor / pathway / explicit nationality & household for users/{uid}.
-  Map<String, Object?> _guideFields(SessionState session) {
-    return {
-      'corridor': session.corridor.name,
-      'pathway': session.pathway?.name,
-      'readinessStage': session.readinessStage,
-      'citizenHelpFocus': session.citizenHelpFocus,
-      'citizenHelpSecondary': session.citizenHelpSecondary,
-      'journeyEntryStageId': session.journeyEntryStageId,
-      'nationalities': session.nationalities,
-      'travelPassportNationalities': session.travelPassports,
-      // Why: mirror the primary travel passport for older readers / prompts.
-      'travelPassportNationality': session.travelPassportNationality,
-      'passportNationality': session.travelPassportNationality,
-      'currentResidenceCountry': session.currentResidenceCountry,
-      'destinationCountry': session.destinationCountry,
-      'householdStatus': session.householdStatus?.name,
-      'futureFamilySponsorship': session.futureFamilySponsorship?.name,
-      'locationContextNote': session.locationContextNote,
-    };
-  }
+  ///
+  /// Delegates to [guideFieldsForPersist] — omit null/empty unloaded values.
+  Map<String, Object?> _guideFields(
+    SessionState session, {
+    bool includeEmptyGuideLists = false,
+  }) =>
+      guideFieldsForPersist(
+        session,
+        includeEmptyGuideLists: includeEmptyGuideLists,
+      );
 
   /// Saves the profile to `users/{uid}`.
   ///
@@ -967,7 +1021,9 @@ class AuthService implements AccountAuthClient {
     final stamps = stampFields.toSet();
     await _db.collection('users').doc(uid).set({
       ...session.profile.toFirestore(),
-      ..._guideFields(session),
+      // Why: restore-timeout can mark the shell complete before guide hydrate.
+      // Merging empty nationalities/null pathway would wipe stored fields.
+      if (session.guideHydrated) ..._guideFields(session),
       'identityLevel': session.identityLevel,
       'onboardingComplete': session.onboardingComplete,
       // Why: stuck login→register accounts must resume location / 18+ / VPN on
@@ -1481,6 +1537,9 @@ class AuthService implements AccountAuthClient {
       ),
       locationContextNote: data['locationContextNote'] as String?,
     );
+    // Why: even when the doc has no nationalities key, we have observed server
+    // state — further persists may include guide fields without wiping unknowns.
+    session.guideHydrated = true;
     if (data['roles'] is List) {
       final roles = (data['roles'] as List).map((e) => '$e').toList();
       session.applyAdminAccess(

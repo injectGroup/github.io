@@ -14,6 +14,14 @@ enum OnboardingBlocker { location, legalAge, vpnCheck, emailVerification }
 /// In-memory session for MVP flows (Firestore-backed per uid when signed in).
 class SessionState extends ChangeNotifier {
   bool onboardingComplete = false;
+
+  /// True after guide fields were loaded from Firestore or set by the user.
+  ///
+  /// Why: restore-timeout can open the shell before `users/{uid}` hydrates.
+  /// [AuthService.persistProfile] must not merge empty in-memory nationalities
+  /// (etc.) over stored values while this is still false.
+  bool guideHydrated = false;
+
   bool vpnLocked = false;
   bool locationGranted = false;
   bool legalAgeConfirmed = false;
@@ -223,6 +231,7 @@ class SessionState extends ChangeNotifier {
     // Why: account + email OTP happen in onboarding; remaining ID is Profile-only.
     if (!profile.emailVerified) return;
     onboardingComplete = true;
+    guideHydrated = true;
     paymentRegion = corridor == Corridor.uk ? 'UK' : 'NG';
     registrationStep = RegistrationChatStep.idle;
     registrationFlowStarted = false;
@@ -286,9 +295,17 @@ class SessionState extends ChangeNotifier {
   }) =>
       storedOnboardingComplete;
 
+  /// Whether post-auth resume may re-enter nationality / pathway intake.
+  ///
+  /// Why: empty session arrays after restore timeout mean "not hydrated", not
+  /// "member still owes intake". Finished accounts stay in the shell.
+  static bool shouldResumeGuideIntake({required bool onboardingComplete}) =>
+      !onboardingComplete;
+
   /// Clear in-memory progress after sign-out so the next visitor sees onboarding.
   void resetForSignedOut() {
     onboardingComplete = false;
+    guideHydrated = false;
     locationGranted = false;
     legalAgeConfirmed = false;
     legalAgeRejected = false;
@@ -362,6 +379,10 @@ class SessionState extends ChangeNotifier {
     if (preferredCompanion != null) {
       profile.preferredCompanion = preferredCompanion;
     }
+    // Why: user (or hydrate) touched guide fields — safe to persist them.
+    if (corridor != null || pathway != null || readinessStage != null) {
+      guideHydrated = true;
+    }
     _syncIdentityLevel();
     notifyListeners();
   }
@@ -432,6 +453,8 @@ class SessionState extends ChangeNotifier {
     } else if (futureFamilySponsorship != null) {
       this.futureFamilySponsorship = futureFamilySponsorship;
     }
+    // Why: intake / Profile edits are intentional — unlock guide merges.
+    guideHydrated = true;
     notifyListeners();
   }
 

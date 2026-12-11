@@ -753,6 +753,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// while location / 18+ / VPN were still open, which trapped people in a
   /// “finish the location step” loop with no gate buttons on screen.
   void _resumeAfterAuth({required String lead}) {
+    if (!SessionState.shouldResumeGuideIntake(
+      onboardingComplete: widget.session.onboardingComplete,
+    )) {
+      return;
+    }
     _hydrateIntakeFromSession();
     final gate = _pendingAccessGateStage;
     if (gate != null) {
@@ -767,6 +772,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   /// Next step once location / 18+ / VPN are satisfied.
   void _continueAfterAccessGate({String? lead}) {
+    if (!SessionState.shouldResumeGuideIntake(
+      onboardingComplete: widget.session.onboardingComplete,
+    )) {
+      return;
+    }
+
     final prefix = (lead ?? '').trim();
 
     void say(String body) {
