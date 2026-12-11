@@ -197,7 +197,9 @@ void main() {
 
     expect(session.profile.emailLoginOtpEnabled, isTrue);
     expect(session.loginOtpPending, isTrue);
-    expect(session.onboardingComplete, isFalse);
+    // Why: durable complete stays true through Email OTP; only loginOtpPending
+    // holds the shell (hello.haldu re-intake bug).
+    expect(session.onboardingComplete, isTrue);
 
     await auth.sendLoginOtp(session);
     final ok = await auth.verifyLoginOtp(

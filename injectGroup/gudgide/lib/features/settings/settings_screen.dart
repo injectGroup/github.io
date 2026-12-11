@@ -194,6 +194,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (session.guideIntakeIncomplete)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: AppIcon(
+                          GudgideIcon.info,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        title: const Text('Finish your Guide details'),
+                        subtitle: Text(
+                          session.needsPassportNationality
+                              ? 'Profile readiness can be 100% while Guide '
+                                  'fields are still missing. Add nationalities, '
+                                  'travel passports, residence, household, '
+                                  'pathway, and readiness below.'
+                              : 'Some Guide fields are missing (pathway, '
+                                  'readiness, residence, or household). Profile '
+                                  'readiness only covers identity — fill these '
+                                  'so your Journey stays accurate.',
+                        ),
+                      ),
                     if (session.needsPassportNationality)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -274,7 +294,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 deleteButtonTooltipMessage:
                                     'Remove ${IsoCountries.labelFor(code)} '
                                     'passport',
-                                onDeleted: () => _removeTravelPassport(code),
+                                onDeleted: () =>
+                                    _removeTravelPassport(context, code),
                               ),
                           ],
                         ),
@@ -985,6 +1006,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _removeNationality(BuildContext context, String code) async {
     final next = session.nationalities.where((c) => c != code).toList();
+    // Why: Firestore rules refuse emptying a filled nationalities list (wipe
+    // backstop). Keep at least one held nationality once set.
+    if (next.isEmpty) {
+      if (!context.mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Keep at least one nationality. Add another before removing this one.',
+          ),
+        ),
+      );
+      return;
+    }
     // Why: the session drops the removed nationality's passport with it.
     session.updateStructuredProfile(
       nationalities: next,
@@ -992,7 +1026,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     await _persistGuide();
     if (!context.mounted) return;
-    if (next.isNotEmpty && session.travelPassports.isEmpty) {
+    if (session.travelPassports.isEmpty) {
       await _addTravelPassport(context);
     }
   }
@@ -1028,12 +1062,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _persistGuide();
   }
 
-  Future<void> _removeTravelPassport(String code) async {
-    session.updateStructuredProfile(
-      travelPassports: session.travelPassports
-          .where((c) => c != code)
-          .toList(growable: false),
-    );
+  Future<void> _removeTravelPassport(
+    BuildContext context,
+    String code,
+  ) async {
+    final next = session.travelPassports
+        .where((c) => c != code)
+        .toList(growable: false);
+    // Why: rules refuse emptying travelPassportNationalities once filled.
+    if (next.isEmpty) {
+      if (!context.mounted) return;
+      TopNoticeMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Keep at least one travel passport. Add another before removing this one.',
+          ),
+        ),
+      );
+      return;
+    }
+    session.updateStructuredProfile(travelPassports: next);
     await _persistGuide();
   }
 

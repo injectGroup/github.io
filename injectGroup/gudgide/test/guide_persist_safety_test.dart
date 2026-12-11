@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/services/auth_service.dart';
 
@@ -87,6 +88,61 @@ void main() {
         SessionState.shouldResumeGuideIntake(onboardingComplete: false),
         isTrue,
       );
+    });
+
+    test('login OTP pending skips intake even when complete is false', () {
+      expect(
+        SessionState.shouldResumeGuideIntake(
+          onboardingComplete: false,
+          loginOtpPending: true,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('login OTP challenge', () {
+    test('beginLoginOtpChallenge does not clear onboardingComplete', () {
+      final session = SessionState()..restoreCompletedOnboarding();
+      expect(session.onboardingComplete, isTrue);
+
+      session.beginLoginOtpChallenge();
+
+      expect(session.loginOtpPending, isTrue);
+      expect(session.onboardingComplete, isTrue);
+    });
+
+    test('clearLoginOtpChallenge leaves finished accounts complete', () {
+      final session = SessionState()..restoreCompletedOnboarding();
+      session.beginLoginOtpChallenge();
+
+      session.clearLoginOtpChallenge(restoreShell: true);
+
+      expect(session.loginOtpPending, isFalse);
+      expect(session.onboardingComplete, isTrue);
+    });
+  });
+
+  group('guideIntakeIncomplete', () {
+    test('identity-complete empty guide reports incomplete', () {
+      final session = SessionState()..restoreCompletedOnboarding();
+      expect(session.guideIntakeIncomplete, isTrue);
+    });
+
+    test('filled guide reports complete', () {
+      final session = SessionState()
+        ..restoreCompletedOnboarding()
+        ..updateGuide(
+          pathway: MigrationPathway.students,
+          readinessStage: 'Exploring universities & courses',
+        )
+        ..updateStructuredProfile(
+          nationalities: ['NG'],
+          travelPassports: ['NG'],
+          currentResidenceCountry: 'NG',
+          householdStatus: HouseholdStatus.solo,
+        );
+      expect(session.guideIntakeIncomplete, isFalse);
     });
   });
 }

@@ -208,6 +208,24 @@ service cloud.firestore {
         && emailFieldOk());
     }
 
+    // Why: client merge bugs wrote nationalities: [] / empty travel lists over
+    // real data (hello.haldu). Once a list is non-empty, the owner may replace
+    // it with another non-empty list but not clear it via an empty array wipe.
+    // Intentional last-item removal is blocked in Settings UI instead.
+    function guideListNotEmptied(key) {
+      return !(key in resource.data)
+        || !(resource.data[key] is list)
+        || resource.data[key].size() == 0
+        || (key in request.resource.data
+            && request.resource.data[key] is list
+            && request.resource.data[key].size() > 0);
+    }
+
+    function guideFieldsNotWiped() {
+      return guideListNotEmptied('nationalities')
+        && guideListNotEmptied('travelPassportNationalities');
+    }
+
     match /users/{userId} {
       // Why: App Store gate — staff must use getCustomerSafe/listCustomersSafe;
       // only the owner or superAdmin may client-read the raw user doc.
@@ -241,6 +259,7 @@ service cloud.firestore {
         hasRole('superAdmin')
         || (uid() == userId
             && protectedProfileFieldsOk()
+            && guideFieldsNotWiped()
             // Why: see the create rule — partnerId is Functions-owned, and this
             // clause sits outside the invite branch below so an invite cannot
             // be used to set it alongside roles.

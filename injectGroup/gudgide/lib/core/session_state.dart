@@ -85,6 +85,20 @@ class SessionState extends ChangeNotifier {
   bool get needsPassportNationality =>
       onboardingComplete &&
       (nationalities.isEmpty || travelPassports.isEmpty);
+
+  /// Guide intake gaps that Settings must surface even when identity is 100%.
+  ///
+  /// Why: Profile readiness is identity-only; a wiped pathway/household still
+  /// showed 100% while Settings looked empty (hello.haldu incident).
+  bool get guideIntakeIncomplete =>
+      onboardingComplete &&
+      (pathway == null ||
+          (readinessStage == null || readinessStage!.isEmpty) ||
+          nationalities.isEmpty ||
+          travelPassports.isEmpty ||
+          currentResidenceCountry == null ||
+          currentResidenceCountry!.isEmpty ||
+          householdStatus == null);
   int identityLevel = 0;
   int banStrikes = 0;
   bool banned = false;
@@ -298,9 +312,13 @@ class SessionState extends ChangeNotifier {
   /// Whether post-auth resume may re-enter nationality / pathway intake.
   ///
   /// Why: empty session arrays after restore timeout mean "not hydrated", not
-  /// "member still owes intake". Finished accounts stay in the shell.
-  static bool shouldResumeGuideIntake({required bool onboardingComplete}) =>
-      !onboardingComplete;
+  /// "member still owes intake". Finished accounts stay in the shell. Email
+  /// OTP is session-only and must never re-open intake either.
+  static bool shouldResumeGuideIntake({
+    required bool onboardingComplete,
+    bool loginOtpPending = false,
+  }) =>
+      !onboardingComplete && !loginOtpPending;
 
   /// Clear in-memory progress after sign-out so the next visitor sees onboarding.
   void resetForSignedOut() {
@@ -340,18 +358,26 @@ class SessionState extends ChangeNotifier {
   }
 
   /// Hold the shell after password auth until [clearLoginOtpChallenge].
+  ///
+  /// Why: never mutate durable [onboardingComplete] for a transient Email OTP
+  /// challenge — that made finished accounts look incomplete, let
+  /// [AuthService.persistProfile] write `onboardingComplete: false`, and
+  /// re-entered nationality intake after OTP.
   void beginLoginOtpChallenge() {
     loginOtpPending = true;
-    onboardingComplete = false;
     notifyListeners();
   }
 
-  /// Login email code matched — restore shell access for finished accounts.
+  /// Login email code matched — clear the session-only challenge flag.
   void clearLoginOtpChallenge({required bool restoreShell}) {
     loginOtpPending = false;
     pendingDebugOtp = null;
     pendingLoginOtpPassword = null;
-    if (restoreShell) {
+    // Why: restoreShell keeps the historical API for AuthService callers;
+    // finished accounts already keep onboardingComplete true through the
+    // challenge, so this only re-asserts shell entry for incomplete ones
+    // that verified during login.
+    if (restoreShell && !onboardingComplete) {
       restoreCompletedOnboarding();
     } else {
       notifyListeners();

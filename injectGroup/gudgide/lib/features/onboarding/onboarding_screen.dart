@@ -755,6 +755,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _resumeAfterAuth({required String lead}) {
     if (!SessionState.shouldResumeGuideIntake(
       onboardingComplete: widget.session.onboardingComplete,
+      loginOtpPending: widget.session.loginOtpPending,
     )) {
       return;
     }
@@ -774,6 +775,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _continueAfterAccessGate({String? lead}) {
     if (!SessionState.shouldResumeGuideIntake(
       onboardingComplete: widget.session.onboardingComplete,
+      loginOtpPending: widget.session.loginOtpPending,
     )) {
       return;
     }

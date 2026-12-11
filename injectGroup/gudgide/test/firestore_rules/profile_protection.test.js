@@ -298,3 +298,28 @@ test("members can read but never write their AI usage balance", async () => {
   );
   await assertFails(getDoc(other));
 });
+
+// Why: hello.haldu wipe wrote nationalities: [] over a filled list.
+test("owner cannot empty a filled nationalities list", async () => {
+  await seed({
+    fullLegalName: "Ada Lovelace",
+    nationalities: ["NG", "GB"],
+    travelPassportNationalities: ["NG"],
+  });
+  await assertFails(updateDoc(userDoc(), { nationalities: [] }));
+  await assertFails(updateDoc(userDoc(), { travelPassportNationalities: [] }));
+});
+
+test("owner may replace nationalities with another non-empty list", async () => {
+  await seed({
+    fullLegalName: "Ada Lovelace",
+    nationalities: ["NG"],
+    travelPassportNationalities: ["NG"],
+  });
+  await assertSucceeds(
+    updateDoc(userDoc(), {
+      nationalities: ["NG", "GB"],
+      travelPassportNationalities: ["GB"],
+    }),
+  );
+});

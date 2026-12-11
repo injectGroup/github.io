@@ -525,24 +525,31 @@ class _AppShellState extends State<AppShell> {
             onComplete: _onBrandSplashComplete,
           );
         }
-        if (session.onboardingComplete) {
+        if (session.onboardingComplete && !session.loginOtpPending) {
           _hadCompletedOnboarding = true;
           _syncHapticsFromProfile();
           unawaited(_primeOsNotifications());
-        } else if (_hadCompletedOnboarding) {
+        } else if (_hadCompletedOnboarding &&
+            !session.onboardingComplete &&
+            !session.loginOtpPending) {
           // Why: return to the branded landing after sign-out, not straight
           // into OnboardingScreen (which auto-opens sign-in for remembered
           // accounts). Explicit Log in on landing still sets `_logInFromLaunch`.
+          // Login Email OTP keeps onboardingComplete true and uses
+          // loginOtpPending only — do not treat that as sign-out.
           _aiLaunchSeen = false;
           _logInFromLaunch = false;
           _hadCompletedOnboarding = false;
         }
 
-        if (!session.onboardingComplete) {
+        // Why: Email OTP is session-only; keep the onboarding composer visible
+        // without flipping durable onboardingComplete (wipe / re-intake bug).
+        final holdForLoginOtp = session.loginOtpPending;
+        if (!session.onboardingComplete || holdForLoginOtp) {
           // Why: sign-out can leave tab index on Profile/Admin; tabs are hidden
           // now, so reset quietly for the next authenticated session.
-          index = 0;
-          if (!_aiLaunchSeen) {
+          if (!holdForLoginOtp) index = 0;
+          if (!_aiLaunchSeen && !holdForLoginOtp) {
             return AiLaunchScreen(
               key: const ValueKey('gudgide-ai-launch'),
               onContinue: () => setState(() => _aiLaunchSeen = true),
@@ -556,7 +563,7 @@ class _AppShellState extends State<AppShell> {
             key: const ValueKey('gudgide-onboarding'),
             session: session,
             themeController: widget.themeController,
-            startInSignIn: _logInFromLaunch,
+            startInSignIn: _logInFromLaunch || holdForLoginOtp,
             locationGate: widget.locationGate,
             // Why: VPN check needs Functions; offline/widget runs use a clear fake.
             vpnRiskClient: widget.vpnRiskClient ??

@@ -290,7 +290,9 @@ class FakeAccountAuth implements AccountAuthClient {
       storedOnboardingComplete: _onboardingComplete[key] == true,
     );
     if (finished && verified && loginOtpOn) {
-      // Why: password alone is not enough when the member opted into email codes.
+      // Why: mirror AuthService — load finished state first, then hold the shell
+      // with loginOtpPending only (do not clear durable onboardingComplete).
+      session.restoreCompletedOnboarding();
       session.beginLoginOtpChallenge();
       final gate = _accessGate[key];
       session.applyAccessGateFromProfile(
@@ -1025,7 +1027,10 @@ class AuthService implements AccountAuthClient {
       // Merging empty nationalities/null pathway would wipe stored fields.
       if (session.guideHydrated) ..._guideFields(session),
       'identityLevel': session.identityLevel,
-      'onboardingComplete': session.onboardingComplete,
+      // Why: write-once-to-true. Never merge `onboardingComplete: false` from a
+      // transient session state (Email OTP used to flip it off in memory and a
+      // later persist could erase durable completion on the user doc).
+      if (session.onboardingComplete) 'onboardingComplete': true,
       // Why: stuck login→register accounts must resume location / 18+ / VPN on
       // the next sign-in; without these flags email+pathway looked "done".
       'locationGranted': session.locationGranted,
@@ -1583,6 +1588,49 @@ class AuthService implements AccountAuthClient {
       await JourneyService(auth: _auth, firestore: _db).ensureSeeded(session);
     } catch (e) {
       debugPrint('journey_seed_on_restore_failed: $e');
+    }
+
+    // Why: hello.haldu-class wipes emptied users/{uid} pathway while journeys
+    // still held the truth — mirror recoverable scalars back (never invent
+    // nationalities / household).
+    await _healGuideScalarsFromJourney(session, user.uid);
+  }
+
+  /// Copies pathway / readiness from `journeys/{uid}` onto the user doc when
+  /// the profile guide scalars are missing after a client wipe.
+  Future<void> _healGuideScalarsFromJourney(
+    SessionState session,
+    String uid,
+  ) async {
+    final needsPathway = session.pathway == null;
+    final needsReadiness =
+        session.readinessStage == null || session.readinessStage!.isEmpty;
+    if (!needsPathway && !needsReadiness) return;
+    try {
+      final snap = await _db.collection('journeys').doc(uid).get();
+      final data = snap.data();
+      if (data == null) return;
+      final journeyPathway = _pathwayFromName(data['pathway'] as String?);
+      final journeyReadiness = (data['readinessStage'] as String?)?.trim();
+      final patch = <String, Object?>{};
+      if (needsPathway && journeyPathway != null) {
+        session.updateGuide(pathway: journeyPathway);
+        patch['pathway'] = journeyPathway.name;
+      }
+      if (needsReadiness &&
+          journeyReadiness != null &&
+          journeyReadiness.isNotEmpty) {
+        session.updateGuide(readinessStage: journeyReadiness);
+        patch['readinessStage'] = journeyReadiness;
+      }
+      if (patch.isEmpty) return;
+      patch['updatedAt'] = FieldValue.serverTimestamp();
+      await _db.collection('users').doc(uid).set(
+            patch,
+            SetOptions(merge: true),
+          );
+    } catch (e, st) {
+      debugPrint('heal_guide_from_journey_failed: $e\n$st');
     }
   }
 
