@@ -101,7 +101,7 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 
 ## UI IA
 
-- Experience toggle (flag `FeatureFlags.journeyGuidedPath`): **Overview** (default list / canonical route) | **Chapters** (JRN-002: Overview-native story beats → existing `TaskWorkspaceSheet`; advance only on verified; Between Stages WaitingBeat; resume strip on Overview). Firestore `experienceMode` values remain `overview` \| `guided`. See [journey-chapters.md](./journey-chapters.md). Member copy in `GudgideJourneyVoice`.
+- Experience toggle (flag `FeatureFlags.journeyGuidedPath`): **Overview** (default list / canonical route) | **Chapters** (JRN-002: Overview-native story beats → existing `TaskWorkspaceSheet`; advance only on verified; Between Stages WaitingBeat; toggle opens ChapterShell — no Overview resume strip). Firestore `experienceMode` values remain `overview` \| `guided`. See [journey-chapters.md](./journey-chapters.md). Member copy in `GudgideJourneyVoice`.
 - Header: pathway · corridor; **Share dossier** lives under Actions (invite + link primary; Markdown export secondary)
 - Overview intro: active stage title only; optional target relocation label when set (no readiness dump or phase strip)
 - Full-bleed expandable stage rows (heading on scaffold): Expand/Collapse stacked above the stage title; status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon

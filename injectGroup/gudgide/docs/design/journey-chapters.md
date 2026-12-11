@@ -31,8 +31,8 @@ B2 title: **When do you plan to travel?**
 
 | Surface | Job |
 | --- | --- |
-| **Overview** | Canonical `/journey` map — stage rows, Actions, Badges, Between Stages card |
-| **Chapters** | Mode within Journey (`experienceMode: guided` in Firestore); resume strip + toggle |
+| **Overview** | Canonical `/journey` map — stage rows, Actions, Badges, Between Stages card (no Chapters resume strip; no Stage/Target/Progress summary chrome) |
+| **Chapters** | Mode within Journey (`experienceMode: guided` in Firestore); Overview \| Chapters toggle opens ChapterShell |
 
 Close (X) always returns to Overview. Deep links to a task still open `TaskWorkspaceSheet` directly.
 

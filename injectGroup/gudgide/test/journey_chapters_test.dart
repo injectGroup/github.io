@@ -174,17 +174,4 @@ void main() {
     );
   });
 
-  test('Resume strip for returners', () {
-    final progress = _stage1Progress();
-    progress.stageStatus['stage-1'] = JourneyStageUiStatus.completed;
-    progress.badges.add(stageCompleteMedalLabel(1));
-    expect(
-      chaptersResumeStripLabel(
-        progress: progress,
-        chaptersBootstrapped: true,
-        isPlus: true,
-      ),
-      contains('Welcome back'),
-    );
-  });
 }

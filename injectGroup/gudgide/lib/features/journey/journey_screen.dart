@@ -15,9 +15,6 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/between_stages.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_focus.dart';
-import 'package:gudgide/features/journey/chapters/chapter_script.dart';
-import 'package:gudgide/features/journey/chapters/chapters_cursor.dart';
-import 'package:gudgide/features/journey/chapters/widgets/resume_strip.dart';
 import 'package:gudgide/features/journey/journey_guided_flow_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
@@ -237,9 +234,6 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final activeStage = JourneyCatalog.stageById(progress.activeStageId);
-    final targetLabel = progress.targetRelocationLabel?.trim();
-    final hasTarget = targetLabel != null && targetLabel.isNotEmpty;
 
     return Stack(
       children: [
@@ -257,73 +251,10 @@ class _JourneyScreenState extends State<JourneyScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _experienceModeToggle(context, progress),
               ),
-              if (shouldShowChaptersResumeStrip(
-                progress: progress,
-                chaptersBootstrapped: progress.chaptersBootstrapped,
-              )) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ChaptersResumeStrip(
-                    label: chaptersResumeStripLabel(
-                      progress: progress,
-                      chaptersBootstrapped: progress.chaptersBootstrapped,
-                      cursor: ChaptersCursor.fromFirestore(
-                        progress.chaptersCursor,
-                      ),
-                      isPlus: isPlusMember(
-                        session.profile,
-                        roles: session.roles,
-                      ),
-                    ),
-                    onContinue: () => unawaited(_openChapters()),
-                  ),
-                ),
-              ],
             ],
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AppSectionIntro(
-                title: GudgideJourneyVoice.overviewLabel,
-                // Why: live stage/target status — not one-shot about copy.
-                hideAfterFirstOpen: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Stage ${activeStage.number} · ${activeStage.title}'),
-                    if (hasTarget) Text('Target: $targetLabel'),
-                    if (isJourneyPathwayChatAssisted(session.pathway)) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        journeyPathwayDepthBanner(session.pathway),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if ((session.destinationCountry ?? 'GB')
-                            .toUpperCase() ==
-                        'NG') ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Destination Nigeria: Stages 1–4 plus a thin Stage 5–7 '
-                        'education pack. UK routes stay the deepest Journey spine.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if ((progress.lastRerouteSummary ?? '')
-                        .trim()
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        progress.lastRerouteSummary!,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    ..._overviewStageProgressLines(context, progress),
-                  ],
-                ),
-              ),
-            ),
+            // Why: no Stage/Target/Progress summary — Between Stages + stage
+            // rows cover status; pathway/NG/reroute notices only when needed.
+            ..._overviewPathwayNotices(context, progress),
             ..._betweenStagesSection(context, progress),
             if ((progress.lastImpactAdvisory ?? '').trim().isNotEmpty) ...[
               Padding(
@@ -644,17 +575,51 @@ class _JourneyScreenState extends State<JourneyScreen>
     );
   }
 
-  List<Widget> _overviewStageProgressLines(
+  List<Widget> _overviewPathwayNotices(
     BuildContext context,
     JourneyProgress progress,
   ) {
-    final snap = progress.stageProgress[progress.activeStageId];
-    if (snap == null || snap.total <= 0) return const [];
+    final notices = <Widget>[];
+    if (isJourneyPathwayChatAssisted(session.pathway)) {
+      notices.add(
+        Text(
+          journeyPathwayDepthBanner(session.pathway),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
+    }
+    if ((session.destinationCountry ?? 'GB').toUpperCase() == 'NG') {
+      if (notices.isNotEmpty) notices.add(const SizedBox(height: 8));
+      notices.add(
+        Text(
+          'Destination Nigeria: Stages 1–4 plus a thin Stage 5–7 '
+          'education pack. UK routes stay the deepest Journey spine.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
+    }
+    if ((progress.lastRerouteSummary ?? '').trim().isNotEmpty) {
+      if (notices.isNotEmpty) notices.add(const SizedBox(height: 8));
+      notices.add(
+        Text(
+          progress.lastRerouteSummary!,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
+    }
+    if (notices.isEmpty) return const [];
     return [
-      const SizedBox(height: 8),
-      Text(
-        'Progress: ${snap.completed}/${snap.total} · ${snap.verificationState}',
-        style: Theme.of(context).textTheme.bodySmall,
+      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: AppSectionIntro(
+          title: GudgideJourneyVoice.overviewLabel,
+          hideAfterFirstOpen: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: notices,
+          ),
+        ),
       ),
     ];
   }
