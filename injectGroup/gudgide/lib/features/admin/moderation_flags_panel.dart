@@ -151,7 +151,7 @@ class _ModerationFlagsPanelState extends State<ModerationFlagsPanel> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         return SafeArea(
           child: Padding(

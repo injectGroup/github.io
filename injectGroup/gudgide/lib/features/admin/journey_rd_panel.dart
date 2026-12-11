@@ -77,7 +77,7 @@ class _JourneyRdPanelState extends State<JourneyRdPanel> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setLocal) {

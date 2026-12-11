@@ -161,7 +161,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   void _showVerifiedSheet() {
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         final checked = listing.verifiedAt;
         return SafeArea(

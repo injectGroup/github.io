@@ -205,7 +205,7 @@ abstract final class WorkspaceDocumentGuidedCapture {
   }) {
     return showModalBottomSheet<bool>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: false,
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: _StepGuideBody(

@@ -13,7 +13,7 @@ Future<void> showChangeLockedSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    showDragHandle: false,
     builder: (sheetContext) {
       final scheme = Theme.of(sheetContext).colorScheme;
       final textTheme = Theme.of(sheetContext).textTheme;

@@ -45,7 +45,7 @@ class LegalFooter extends StatelessWidget {
 Future<void> _showLegalSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    showDragHandle: false,
     builder: (sheetContext) {
       // Why: close the sheet first so the document opens on the page the user
       // came from and Back returns there, not to an open sheet.

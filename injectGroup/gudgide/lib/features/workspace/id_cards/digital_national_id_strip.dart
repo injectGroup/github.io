@@ -23,7 +23,7 @@ class DigitalNationalIdStrip extends StatelessWidget {
     final messenger = TopNoticeMessenger.of(context);
     final kind = await showModalBottomSheet<DigitalNationalIdKind>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         return SafeArea(
           child: Column(

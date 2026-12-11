@@ -152,7 +152,7 @@ class TagSearchSheet extends StatefulWidget {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (_) => TagSearchSheet(
         trigger: trigger,
         memberHandles: memberHandles,

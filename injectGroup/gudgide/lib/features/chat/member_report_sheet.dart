@@ -194,7 +194,7 @@ class MemberReportSheet extends StatelessWidget {
     return showModalBottomSheet<MemberReportOutcome>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
         return SafeArea(

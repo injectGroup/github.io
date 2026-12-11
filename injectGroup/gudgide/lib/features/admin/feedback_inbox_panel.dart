@@ -93,7 +93,7 @@ class _FeedbackInboxPanelState extends State<FeedbackInboxPanel> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         return SafeArea(
           child: Padding(

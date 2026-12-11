@@ -76,7 +76,7 @@ class _MemberReportsPanelState extends State<MemberReportsPanel> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         final theme = Theme.of(ctx);
         return SafeArea(

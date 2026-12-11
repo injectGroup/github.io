@@ -18,7 +18,7 @@ Future<void> showStaffTutorialSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    showDragHandle: false,
     builder: (ctx) => _StaffTutorialSheet(
       tutorial: tutorial,
       uid: uid,

@@ -155,7 +155,7 @@ Future<void> openWorkspaceEvent(
   final monthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
   await showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    showDragHandle: false,
     builder: (ctx) {
       final scheme = Theme.of(ctx).colorScheme;
       return SafeArea(

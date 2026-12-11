@@ -32,7 +32,7 @@ class ShareDossierSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) => ShareDossierSheet(session: session, progress: progress),
     );
   }

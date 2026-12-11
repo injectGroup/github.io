@@ -91,7 +91,7 @@ class _EscalationQueuePanelState extends State<EscalationQueuePanel> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         final theme = Theme.of(ctx);
         final briefing = CustomerTicketSummary.fromUserMap(

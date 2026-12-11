@@ -117,7 +117,7 @@ class JourneyInsightsPanel extends StatelessWidget {
                   onOpen: () {
                     showModalBottomSheet<void>(
                       context: context,
-                      showDragHandle: true,
+                      showDragHandle: false,
                       builder: (ctx) => SafeArea(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),

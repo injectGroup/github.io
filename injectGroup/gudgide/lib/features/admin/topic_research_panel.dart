@@ -58,7 +58,7 @@ class _TopicResearchPanelState extends State<TopicResearchPanel> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (ctx) {
         final theme = Theme.of(ctx);
         final r = research;
