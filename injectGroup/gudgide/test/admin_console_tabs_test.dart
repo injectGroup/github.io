@@ -141,6 +141,40 @@ void main() {
     AdminFocus.pending.value = null;
   });
 
+  test('AdminItemOpenGate keeps pending while queue is still empty', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final gate = AdminItemOpenGate();
+    AdminItemFocus.clear();
+    AdminItemFocus.request(
+      const AdminItemFocusTarget(kind: AdminItemKind.feedback, id: 'f1'),
+    );
+    gate.accept(AdminItemKind.feedback);
+    expect(gate.pendingId, 'f1');
+
+    var opened = false;
+    gate.tryOpen<String>(
+      items: const [],
+      idOf: (e) => e,
+      open: (_) async {
+        opened = true;
+      },
+      mounted: () => true,
+    );
+    expect(gate.pendingId, 'f1');
+    expect(opened, isFalse);
+
+    gate.tryOpen<String>(
+      items: const ['f1', 'f2'],
+      idOf: (e) => e,
+      open: (_) async {
+        opened = true;
+      },
+      mounted: () => true,
+    );
+    expect(gate.pendingId, isNull);
+    // Why: open is scheduled post-frame; pending is cleared once matched.
+  });
+
   test('FakeAdminAccess revokeInvite removes email', () async {
     final store = InMemoryAdminStore();
     store.reset();

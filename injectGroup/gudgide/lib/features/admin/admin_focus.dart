@@ -79,7 +79,10 @@ class AdminItemOpenGate {
     if (target != null) pendingId = target.id;
   }
 
-  /// Opens once when [items] contains [pendingId]. Clears pending even if missing.
+  /// Opens once when [items] contains [pendingId].
+  ///
+  /// Why: keep [pendingId] while [items] is still empty (first StreamBuilder
+  /// frame before Firestore) so alert taps are not discarded as "missing".
   void tryOpen<T>({
     required List<T> items,
     required String Function(T item) idOf,
@@ -89,6 +92,7 @@ class AdminItemOpenGate {
   }) {
     final id = pendingId?.trim();
     if (id == null || id.isEmpty || _opening) return;
+    if (items.isEmpty) return;
     T? match;
     for (final item in items) {
       if (idOf(item) == id) {

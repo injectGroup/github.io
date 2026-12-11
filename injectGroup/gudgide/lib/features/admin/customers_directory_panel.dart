@@ -79,17 +79,33 @@ class _CustomersDirectoryPanelState extends State<CustomersDirectoryPanel> {
     super.initState();
     _statsFuture = _loadStats();
     _directoryFuture = _service.listDirectory(limit: 50);
-    final openUid = widget.initialOpenUid?.trim();
-    if (openUid != null && openUid.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _openedDeepLinkUid == openUid) return;
-        _openedDeepLinkUid = openUid;
-        _openProfile(
-          openUid,
-          openPrivateAi: widget.initialOpenPrivateAi,
-        );
-      });
+    _scheduleDeepLinkOpen();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomersDirectoryPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final uid = widget.initialOpenUid?.trim() ?? '';
+    final oldUid = oldWidget.initialOpenUid?.trim() ?? '';
+    final paiChanged =
+        widget.initialOpenPrivateAi != oldWidget.initialOpenPrivateAi;
+    if (uid.isNotEmpty && (uid != oldUid || paiChanged)) {
+      _openedDeepLinkUid = null;
+      _scheduleDeepLinkOpen();
     }
+  }
+
+  void _scheduleDeepLinkOpen() {
+    final openUid = widget.initialOpenUid?.trim();
+    if (openUid == null || openUid.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _openedDeepLinkUid == openUid) return;
+      _openedDeepLinkUid = openUid;
+      _openProfile(
+        openUid,
+        openPrivateAi: widget.initialOpenPrivateAi,
+      );
+    });
   }
 
   @override

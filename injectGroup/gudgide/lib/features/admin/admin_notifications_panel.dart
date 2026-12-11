@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/theme.dart';
@@ -51,16 +53,19 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   Future<void> _onTap(AdminActivityNotice item) async {
+    // Why: match member inbox — never block open on Firestore mark-read.
     if (item.isUnread) {
-      try {
-        await _service.markRead(item.id);
-      } catch (_) {
-        // Still allow navigation if mark-read fails.
-      }
+      // Why: mark-read is best-effort; never block or fail the open path.
+      unawaited((() async {
+        try {
+          await _service.markRead(item.id);
+        } catch (_) {}
+      })());
     }
-    if (!mounted) return;
     final link = item.deepLink.trim();
-    Navigator.of(context).pop();
+    // Why: await pop so AdminFocus destination pushes (customer dossier /
+    // detail sheets) are not dropped while Navigator is still locked.
+    await Navigator.of(context).maybePop();
     if (link.isEmpty) return;
     // Why: pass documentId / sourceId so the destination opens the exact row.
     AdminFocus.requestFromNotice(item);

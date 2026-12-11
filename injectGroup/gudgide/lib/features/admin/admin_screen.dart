@@ -172,57 +172,14 @@ class _AdminScreenState extends State<AdminScreen> {
     _focusListener = () {
       final target = AdminFocus.pending.value;
       if (target == null || !mounted) return;
-      final i = _visible.indexOf(target.tab);
-      if (i < 0) return;
-      final openInbox = target.openNotifications;
-      var module = target.module;
-      String? unavailableNotice;
-      // Why: remap Organization / super-only Team modules so chips never open empty.
-      if (!openInbox &&
-          target.tab == AdminConsoleTab.team &&
-          module != null &&
-          module != 'security') {
-        final resolved = AdminNavCatalog.resolveDeepLink(
-          'admin.team.$module',
-          privileges: widget.session.adminPrivileges,
-          isSuperAdmin: _isSuper,
-        );
-        unavailableNotice = resolved.notice;
-        final parts = resolved.link.split('.');
-        module = parts.length >= 3 ? parts.sublist(2).join('.') : 'departments';
-      }
-      final openSecurity = module == 'security' || target.module == 'security';
-      setState(() {
-        _index = i;
-        _module = openInbox || openSecurity ? null : module;
-        _customerUid = openInbox || openSecurity ? null : target.customerUid;
-        _openCustomerPrivateAi =
-            !openInbox && !openSecurity && target.openPrivateAi;
-      });
+      // Why: Alerts pop + focus can land mid-frame; apply after the frame so
+      // setState and follow-up pushes (dossier / sheets) are navigator-safe.
+      final captured = target;
       AdminFocus.pending.value = null;
-      if (unavailableNotice != null) {
-        final notice = unavailableNotice;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          TopNoticeMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(notice)),
-          );
-        });
-      }
-      // Why: deep link admin.notifications pushes Alerts like the Profile bell.
-      if (openInbox) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) AdminNotificationsScreen.open(context);
-        });
-      }
-      // Why: admin.team.security opens Staff Settings (Security section), not a Team chip.
-      if (openSecurity) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            StaffSettingsScreen.open(context, session: widget.session);
-          }
-        });
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _applyAdminFocus(captured);
+      });
     };
     AdminFocus.pending.addListener(_focusListener!);
     // Consume any pending focus set before this screen mounted.
@@ -253,6 +210,59 @@ class _AdminScreenState extends State<AdminScreen> {
     }
     _guide.dispose();
     super.dispose();
+  }
+
+  void _applyAdminFocus(AdminFocusTarget target) {
+    final i = _visible.indexOf(target.tab);
+    if (i < 0) return;
+    final openInbox = target.openNotifications;
+    var module = target.module;
+    String? unavailableNotice;
+    // Why: remap Organization / super-only Team modules so chips never open empty.
+    if (!openInbox &&
+        target.tab == AdminConsoleTab.team &&
+        module != null &&
+        module != 'security') {
+      final resolved = AdminNavCatalog.resolveDeepLink(
+        'admin.team.$module',
+        privileges: widget.session.adminPrivileges,
+        isSuperAdmin: _isSuper,
+      );
+      unavailableNotice = resolved.notice;
+      final parts = resolved.link.split('.');
+      module = parts.length >= 3 ? parts.sublist(2).join('.') : 'departments';
+    }
+    final openSecurity = module == 'security' || target.module == 'security';
+    setState(() {
+      _index = i;
+      _module = openInbox || openSecurity ? null : module;
+      _customerUid = openInbox || openSecurity ? null : target.customerUid;
+      _openCustomerPrivateAi =
+          !openInbox && !openSecurity && target.openPrivateAi;
+    });
+    if (unavailableNotice != null) {
+      final notice = unavailableNotice;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        TopNoticeMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(notice)),
+        );
+      });
+    }
+    // Why: deep link admin.notifications pushes Alerts like the Profile bell.
+    if (openInbox) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AdminNotificationsScreen.open(context);
+      });
+    }
+    // Why: admin.team.security opens Staff Settings (Security section), not a Team chip.
+    if (openSecurity) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          StaffSettingsScreen.open(context, session: widget.session);
+        }
+      });
+    }
   }
 
   void _openNotifications() {
