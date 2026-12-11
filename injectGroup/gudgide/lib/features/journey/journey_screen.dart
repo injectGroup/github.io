@@ -6,6 +6,7 @@ import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/core/gudgide_voice.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
@@ -14,6 +15,7 @@ import 'package:gudgide/core/iso_countries.dart';
 import 'package:gudgide/features/journey/between_stages.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_focus.dart';
+import 'package:gudgide/features/journey/journey_guided_flow_screen.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
@@ -57,6 +59,7 @@ class _JourneyScreenState extends State<JourneyScreen>
   bool _openingFocusTask = false;
   Map<String, dynamic>? _relocationMilestones;
   bool _betweenStagesInstrumented = false;
+  bool _guidedAutoOpened = false;
 
   SessionState get session => widget.session;
 
@@ -161,6 +164,22 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
   }
 
+  void _maybeOpenGuidedPath(JourneyProgress progress) {
+    if (_guidedAutoOpened || !FeatureFlags.journeyGuidedPath) return;
+    if (progress.experienceMode != JourneyExperienceMode.guided) return;
+    _guidedAutoOpened = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await JourneyGuidedFlowScreen.open(
+        context,
+        session: session,
+        journeyService: _journeyService,
+        relocationMilestones: _relocationMilestones,
+      );
+      if (mounted) setState(() {});
+    });
+  }
+
   void _instrumentBetweenStagesIfNeeded(JourneyProgress progress) {
     if (_betweenStagesInstrumented || !FeatureFlags.betweenStages) return;
     final state = buildBetweenStagesState(
@@ -202,6 +221,7 @@ class _JourneyScreenState extends State<JourneyScreen>
       });
       _tryOpenFocusedTask();
       _instrumentBetweenStagesIfNeeded(progress);
+      _maybeOpenGuidedPath(progress);
     } catch (e) {
       debugPrint('journey_bootstrap_failed: $e');
       if (!mounted) return;
@@ -235,11 +255,18 @@ class _JourneyScreenState extends State<JourneyScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: _header(context, progress),
             ),
+            if (FeatureFlags.journeyGuidedPath) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _experienceModeToggle(context, progress),
+              ),
+            ],
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: AppSectionIntro(
-                title: 'Overview',
+                title: GudgideJourneyVoice.overviewLabel,
                 // Why: live stage/target status — not one-shot about copy.
                 hideAfterFirstOpen: false,
                 child: Column(
@@ -629,19 +656,18 @@ class _JourneyScreenState extends State<JourneyScreen>
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: AppSectionCard(
-          title: 'Between Stages',
+          title: GudgideJourneyVoice.betweenStagesTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'In-app work for this stage is clear. Use the wait for '
-                'real-world dates — this is not fake progress.',
+                GudgideJourneyVoice.betweenStagesBody,
                 style: theme.textTheme.bodyMedium,
               ),
               if (state.openAct != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Open ACT: ${state.openAct!.label}',
+                  '${GudgideJourneyVoice.betweenStagesOpenActPrefix} ${state.openAct!.label}',
                   style: theme.textTheme.titleSmall,
                 ),
                 if (state.openAct!.targetWindow != null)
@@ -652,12 +678,13 @@ class _JourneyScreenState extends State<JourneyScreen>
                 if (state.daysUntilAct != null)
                   Text(
                     state.daysUntilAct! >= 0
-                        ? 'About ${state.daysUntilAct} day(s) until the reminder.'
-                        : 'Reminder date has passed — update Workspace if needed.',
+                        ? GudgideJourneyVoice.betweenStagesDaysAhead
+                            .replaceFirst('{days}', '${state.daysUntilAct}')
+                        : GudgideJourneyVoice.betweenStagesDaysPast,
                     style: theme.textTheme.bodySmall,
                   ),
                 const SizedBox(height: 8),
-                    OutlinedButton(
+                OutlinedButton(
                   onPressed: () {
                     unawaited(
                       _journeyService.recordBetweenStagesEvent(
@@ -666,33 +693,36 @@ class _JourneyScreenState extends State<JourneyScreen>
                         status: state.openAct!.milestoneKey,
                       ),
                     );
-                    // Why: Workspace owns remindAt / calendar — Journey only deep-links.
                     TopNoticeMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Open Workspace → Calendar to adjust this ACT reminder.',
+                          GudgideJourneyVoice.betweenStagesWorkspaceHint,
                         ),
                       ),
                     );
                   },
-                  child: const Text('Review reminder in Workspace'),
+                  child: const Text(
+                    GudgideJourneyVoice.betweenStagesReviewReminder,
+                  ),
                 ),
               ],
               if (state.prepare != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Prepare (no unlock): ${state.prepare!.title}',
+                  '${GudgideJourneyVoice.betweenStagesPreparePrefix} ${state.prepare!.title}',
                   style: theme.textTheme.titleSmall,
                 ),
                 Text(
-                  'Optional next-stage prep — does not skip the wait.',
+                  GudgideJourneyVoice.betweenStagesPrepareHint,
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: () =>
                       _openImpactTask(state.prepare!.taskId, progress),
-                  child: const Text('Open prepare step'),
+                  child: const Text(
+                    GudgideJourneyVoice.betweenStagesPrepareCta,
+                  ),
                 ),
               ],
               if ((state.peerTeaser ?? '').isNotEmpty) ...[
@@ -714,6 +744,42 @@ class _JourneyScreenState extends State<JourneyScreen>
         ),
       ),
     ];
+  }
+
+  Widget _experienceModeToggle(
+    BuildContext context,
+    JourneyProgress progress,
+  ) {
+    final selected = <JourneyExperienceMode>{progress.experienceMode};
+    return SegmentedButton<JourneyExperienceMode>(
+      segments: const [
+        ButtonSegment(
+          value: JourneyExperienceMode.overview,
+          label: Text(GudgideJourneyVoice.overviewLabel),
+        ),
+        ButtonSegment(
+          value: JourneyExperienceMode.guided,
+          label: Text(GudgideJourneyVoice.guidedLabel),
+        ),
+      ],
+      selected: selected,
+      onSelectionChanged: (next) async {
+        final mode = next.first;
+        await _journeyService.setExperienceMode(session, mode);
+        if (!mounted) return;
+        setState(() {});
+        if (mode == JourneyExperienceMode.guided) {
+          await JourneyGuidedFlowScreen.open(
+            context,
+            session: session,
+            journeyService: _journeyService,
+            relocationMilestones: _relocationMilestones,
+          );
+          if (!mounted) return;
+          setState(() {});
+        }
+      },
+    );
   }
 
   String _impactTaskLabel(String taskId, JourneyProgress progress) {

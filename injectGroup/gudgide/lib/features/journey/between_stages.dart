@@ -1,4 +1,5 @@
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/core/gudgide_voice.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 
@@ -163,8 +164,7 @@ BetweenStagesState buildBetweenStagesState({
     visible: true,
     openAct: openAct,
     prepare: _prepareTask(progress),
-    peerTeaser:
-        'Members in your corridor are also waiting on logistics — open Lounge when you want company in the wait.',
+    peerTeaser: GudgideJourneyVoice.betweenStagesPeerTeaser,
     daysUntilAct: days,
   );
 }

@@ -101,6 +101,7 @@ See architecture: `journeys/{uid}` + `journeys/{uid}/tasks/{taskId}`.
 
 ## UI IA
 
+- Experience toggle (flag `FeatureFlags.journeyGuidedPath`): **Overview** (default list) | **Guided path** (fullscreen step beats: intro → stage door → active-stage tasks via companion → Between Stages or stage-clear). Preference on `journeys/{uid}.experienceMode`. Member copy in `GudgideJourneyVoice`.
 - Header: pathway · corridor; **Share dossier** lives under Actions (invite + link primary; Markdown export secondary)
 - Overview intro: active stage title only; optional target relocation label when set (no readiness dump or phase strip)
 - Full-bleed expandable stage rows (heading on scaffold): Expand/Collapse stacked above the stage title; status pills: Completed / Active / Locked / Skipped (Unverified) / Coming soon

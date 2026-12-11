@@ -871,6 +871,18 @@ class JourneyService {
     await syncHonourBadgesToProfile(session, progress);
   }
 
+  /// Persist Overview vs Guided path preference on the journey parent doc.
+  Future<void> setExperienceMode(
+    SessionState session,
+    JourneyExperienceMode mode,
+  ) async {
+    final progress = session.journey ?? await ensureSeeded(session);
+    if (progress.experienceMode == mode) return;
+    progress.experienceMode = mode;
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+  }
+
   /// Member dismissed the Journey impact banner.
   Future<void> dismissImpactAdvisory(SessionState session) async {
     final progress = session.journey;
@@ -1459,6 +1471,8 @@ class JourneyService {
       ),
       if (progress.lifetimeMedalMoments.isNotEmpty)
         'lifetimeMedalMoments': progress.lifetimeMedalMoments,
+      'experienceMode':
+          journeyExperienceModeFirestore(progress.experienceMode),
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
           ? Timestamp.fromDate(progress.arrivedAt!)
@@ -1544,6 +1558,8 @@ class JourneyService {
           (data['lifetimeMedalMoments'] as List).map((e) => '$e'),
         );
     }
+    progress.experienceMode =
+        parseJourneyExperienceMode('${data['experienceMode'] ?? ''}');
 
     // Rebuild task list with track filters after loading tracks.
     final defs = JourneyCatalog.tasksFor(

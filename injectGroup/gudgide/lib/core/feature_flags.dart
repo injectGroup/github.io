@@ -44,5 +44,8 @@ abstract final class FeatureFlags {
   /// Tier 2 confirmation scaffolding (booking/clinic ref shape checks).
   /// Why: partners are not live — validate refs client/server without clinic APIs.
   static const bool journeyTier2Scaffolding = true;
+
+  /// Optional full-screen Guided path on Journey (Overview remains default).
+  static const bool journeyGuidedPath = true;
 }
 

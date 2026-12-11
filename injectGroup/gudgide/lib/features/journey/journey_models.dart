@@ -33,6 +33,23 @@ enum JourneyStageUiStatus {
   skippedUnverified,
 }
 
+/// Journey tab experience preference (Overview list vs Guided path).
+enum JourneyExperienceMode {
+  overview,
+  guided,
+}
+
+JourneyExperienceMode parseJourneyExperienceMode(String? raw) {
+  switch ((raw ?? '').trim().toLowerCase()) {
+    case 'guided':
+      return JourneyExperienceMode.guided;
+    default:
+      return JourneyExperienceMode.overview;
+  }
+}
+
+String journeyExperienceModeFirestore(JourneyExperienceMode m) => m.name;
+
 /// Read-only role for someone invited to view a live Relocation dossier.
 enum DossierShareRole { advisor, family, partner }
 
@@ -504,6 +521,7 @@ class JourneyProgress {
     List<String>? lastImpactTaskIds,
     Map<String, StageProgressSnapshot>? stageProgress,
     List<String>? lifetimeMedalMoments,
+    this.experienceMode = JourneyExperienceMode.overview,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
@@ -517,6 +535,9 @@ class JourneyProgress {
   Corridor corridor;
   String? readinessStage;
   String activeStageId;
+
+  /// Overview list (default) or Guided path full-screen flow.
+  JourneyExperienceMode experienceMode;
   Map<String, JourneyStageUiStatus> stageStatus;
   Map<String, String> selectedTracks;
   DateTime? arrivedAt;

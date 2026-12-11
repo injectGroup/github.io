@@ -99,3 +99,57 @@ abstract final class GudgideTourVoice {
       'Want this tour again? Open Help from Profile → Account and tap Take a tour. '
       'Complete your profile details to continue.';
 }
+
+/// Journey Overview / Guided path / Between Stages member copy.
+///
+/// Why: keep Journey tone in one place — never engineering meta-phrases in UI.
+abstract final class GudgideJourneyVoice {
+  static const String overviewLabel = 'Overview';
+  static const String guidedLabel = 'Guided path';
+
+  static const String guidedIntroTitle = 'Let’s go step by step 🗺️';
+  static const String guidedIntroBody =
+      'One screen at a time — talk with your guide, finish the step, then move on. '
+      'You can switch back to Overview whenever you like.';
+  static const String guidedIntroContinue = 'Start Guided path';
+
+  static const String stageDoorContinue = 'Continue';
+  static const String stageDoorBody =
+      'This stage’s next open steps are waiting. Take them one by one.';
+  static const String taskBeatBody =
+      'Open this step with your guide — finish it, then we move on.';
+  static const String taskBeatOpen = 'Open step';
+
+  static const String plusLockedTitle = 'Plus unlocks the next stages';
+  static const String plusLockedBody =
+      'Stage 1 stays free. Stages 2–7 are part of gudgide Plus — see the plan when you are ready.';
+  static const String plusLockedCta = 'See Plus';
+
+  static const String comingSoonTitle = 'Coming soon';
+  static const String comingSoonBody =
+      'This stage is not open yet. Head back to Overview for what’s ready today.';
+
+  static const String stageClearTitle = 'Nice work on this stage';
+  static const String stageClearBody =
+      'You’ve cleared the in-app steps here. Overview shows the full path whenever you want it.';
+  static const String switchToOverview = 'Back to Overview';
+
+  static const String betweenStagesTitle = 'Between Stages';
+  static const String betweenStagesBody =
+      'Your stage work is clear for now. While you wait on real-world dates, '
+      'keep one ACT warm — or peek at a prepare step.';
+  static const String betweenStagesOpenActPrefix = 'Coming up:';
+  static const String betweenStagesDaysAhead =
+      'About {days} day(s) until your reminder.';
+  static const String betweenStagesDaysPast =
+      'That reminder date has passed — update it in Workspace if you still need it.';
+  static const String betweenStagesReviewReminder = 'Review reminder in Workspace';
+  static const String betweenStagesPreparePrefix = 'Prepare quietly:';
+  static const String betweenStagesPrepareHint =
+      'Optional next-stage prep — it won’t skip the wait.';
+  static const String betweenStagesPrepareCta = 'Open prepare step';
+  static const String betweenStagesPeerTeaser =
+      'Others on your corridor are waiting on logistics too — open Lounge when you want company.';
+  static const String betweenStagesWorkspaceHint =
+      'Open Workspace → Calendar to adjust this reminder.';
+}

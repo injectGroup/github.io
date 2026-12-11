@@ -101,6 +101,29 @@ class TaskWorkspaceSheet extends StatefulWidget {
     );
   }
 
+  /// Full-screen Guided path host — same sheet body, no modal chrome.
+  ///
+  /// Returns `true` when the member completed verify/briefing this open.
+  static Future<bool?> openFullscreen(
+    BuildContext context, {
+    required SessionState session,
+    required JourneyTaskState task,
+    required JourneyService journeyService,
+    bool isBackfill = false,
+  }) {
+    return Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        fullscreenDialog: true,
+        builder: (ctx) => TaskWorkspaceSheet(
+          session: session,
+          task: task,
+          journeyService: journeyService,
+          isBackfill: isBackfill,
+        ),
+      ),
+    );
+  }
+
   @override
   State<TaskWorkspaceSheet> createState() => _TaskWorkspaceSheetState();
 }
