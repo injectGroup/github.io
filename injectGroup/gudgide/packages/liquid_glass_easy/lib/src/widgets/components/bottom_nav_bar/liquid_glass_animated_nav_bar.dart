@@ -167,6 +167,13 @@ class LiquidGlassAnimatedNavBar extends StatefulWidget {
   /// Keep `false` when [body] is the live page inside a scaffold.
   final bool passThroughBackgroundHits;
 
+  /// Whether the bar (glass + OverlayPortal sharp icons) is shown.
+  ///
+  /// Why (gudgide): keyboard hide must remove the OverlayPortal copy, not
+  /// only the Impeller capture — otherwise sharp icons float as a second
+  /// menubar above the keyboard.
+  final bool visibility;
+
   const LiquidGlassAnimatedNavBar({
     super.key,
     required this.body,
@@ -176,6 +183,7 @@ class LiquidGlassAnimatedNavBar extends StatefulWidget {
     required this.layout,
     this.itemStyle = const LiquidGlassNavItemStyle(),
     this.showSelectionPill = true,
+    this.visibility = true,
     this.outerLenses = const [],
     this.outerChild,
     this.backgroundColor,
@@ -346,11 +354,28 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
   /// layout's `bottomMargin`).
   double _effBottomMargin = 0;
 
+  /// Painted bar width after clamping to the LayoutBuilder parent.
+  double _barWidth = 0;
+
   /// Why (gudgide): Impeller liquid lenses sit above Stack siblings; sharp
   /// icons/labels must paint in the root Overlay (same as coach-tour).
   final OverlayPortalController _sharpIconsPortal = OverlayPortalController();
 
-  LiquidGlassBottomNavBarLayout get _layout => widget.layout;
+  /// Why (gudgide): OverlayPortal builds before LayoutBuilder assigns
+  /// `_barLeft` / `_effBottomMargin`. Showing at (0, 0) floats sharp icons
+  /// off the glass capsule → duplicated / clipped menubar. Wait for layout.
+  bool _geometryReady = false;
+  bool _geometrySyncScheduled = false;
+
+  /// Live layout including clamped width / resolved bottom after measure.
+  LiquidGlassBottomNavBarLayout get _layout {
+    final base = widget.layout;
+    return base.copyWith(
+      width: _barWidth > 0 ? _barWidth : base.width,
+      bottomMargin:
+          _geometryReady ? _effBottomMargin : base.bottomMargin,
+    );
+  }
 
   @override
   void initState() {
@@ -368,7 +393,9 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
     _glassAppear = 1.0;
     _staticOpacity = 0.0;
     _ticker = createTicker(_onTick);
-    _sharpIconsPortal.show();
+    // Why: do not show OverlayPortal until first LayoutBuilder geometry —
+    // show() during init left icons at left:0/bottom:0 for a frame (or
+    // longer if nothing setState'd), reading as a second menubar.
   }
 
   /// Starts the shared ticker if it isn't already running. The ticker's
@@ -390,14 +417,66 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
         widget.selectedIndex != oldWidget.selectedIndex) {
       _animateTo(widget.selectedIndex, notify: false);
     }
+    if (widget.visibility != oldWidget.visibility) {
+      _syncSharpIconsPortal();
+    }
   }
 
   @override
   void dispose() {
+    // Why: orphan OverlayPortal entries survive remount and look like a
+    // duplicated menubar on the next AppShell paint.
+    if (_sharpIconsPortal.isShowing) {
+      _sharpIconsPortal.hide();
+    }
     _ticker?.dispose();
     _outerViewController.detach();
     _innerViewController.detach();
     super.dispose();
+  }
+
+  /// Shows/hides the sharp-icon OverlayPortal to match [visibility] once
+  /// bar geometry has been measured. Must not run during build.
+  void _syncSharpIconsPortal() {
+    final wantShow = widget.visibility && _geometryReady;
+    if (wantShow) {
+      if (!_sharpIconsPortal.isShowing) {
+        _sharpIconsPortal.show();
+      }
+    } else if (_sharpIconsPortal.isShowing) {
+      _sharpIconsPortal.hide();
+    }
+  }
+
+  /// Applies LayoutBuilder-resolved bar placement and rebuilds the
+  /// OverlayPortal on the next frame when it changes.
+  void _applyBarGeometry({
+    required double left,
+    required double bottom,
+    required double width,
+  }) {
+    final changed = liquidGlassNavBarGeometryNeedsSync(
+      geometryReady: _geometryReady,
+      currentLeft: _barLeft,
+      currentBottom: _effBottomMargin,
+      currentWidth: _barWidth,
+      nextLeft: left,
+      nextBottom: bottom,
+      nextWidth: width,
+    );
+    if (!changed) return;
+    _barLeft = left;
+    _effBottomMargin = bottom;
+    _barWidth = width;
+    _geometryReady = true;
+    if (_geometrySyncScheduled) return;
+    _geometrySyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _geometrySyncScheduled = false;
+      if (!mounted) return;
+      _syncSharpIconsPortal();
+      setState(() {});
+    });
   }
 
   // ── Capture lifecycle ────────────────────────────────────────────
@@ -667,6 +746,10 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       controller: _sharpIconsPortal,
       overlayChildBuilder: (context) {
         // Sharp glyphs above Impeller; under-lens copy feeds liquid morph.
+        // Why: skip until geometry is ready so we never paint a (0,0) ghost.
+        if (!_geometryReady || !widget.visibility) {
+          return const SizedBox.shrink();
+        }
         return IgnorePointer(
           key: const ValueKey('lg-animated-nav-sharp-icons'),
           child: Material(
@@ -675,7 +758,7 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
               items: widget.items,
               selectedIndex: _tabIndexCommitted,
               itemStyle: widget.itemStyle,
-              layout: _layout.copyWith(bottomMargin: _effBottomMargin),
+              layout: _layout,
               left: _barLeft,
               bottom: _effBottomMargin,
             ),
@@ -685,24 +768,46 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
       child: LayoutBuilder(builder: (context, constraints) {
       final parentWidth = constraints.maxWidth;
       final parentHeight = constraints.maxHeight;
+      // Why (gudgide): always start from widget.layout.width (not the last
+      // clamped `_barWidth`) so a briefly narrow parent cannot permanently
+      // shrink the capsule to Chat+Discover-only after the window recovers.
+      final barWidth = liquidGlassNavBarWidthForParent(
+        desiredWidth: widget.layout.width,
+        parentWidth: parentWidth,
+      );
 
       // Resolve the bar's placement. A custom position is honored by the
       // capsule, pill, shell, rest pill, and gesture overlay; otherwise
       // the bar is bottom-center anchored via the layout's bottomMargin.
-      final centeredLeft = (parentWidth - _layout.width) / 2;
+      final centeredLeft = (parentWidth - barWidth) / 2;
+      final double nextLeft;
+      final double nextBottom;
       if (widget.barPosition != null) {
         final off = widget.barPosition!.resolve(
           Size(parentWidth, parentHeight),
-          Size(_layout.width, _layout.height),
+          Size(barWidth, widget.layout.height),
         );
-        _barLeft = off.dx;
-        _effBottomMargin = parentHeight - off.dy - _layout.height;
+        nextLeft = off.dx;
+        nextBottom = parentHeight - off.dy - widget.layout.height;
       } else {
-        _barLeft = centeredLeft;
-        _effBottomMargin = _layout.bottomMargin;
+        nextLeft = centeredLeft;
+        nextBottom = widget.layout.bottomMargin;
+      }
+      // Why: OverlayPortal already built this frame with stale geometry —
+      // sync left/bottom then rebuild portal next frame (gudgide).
+      // Skip zero-size frames so we never lock a collapsed placement.
+      if (parentWidth > 0 && parentHeight > 0) {
+        _applyBarGeometry(
+          left: nextLeft,
+          bottom: nextBottom,
+          width: barWidth,
+        );
       }
       final dx = _barLeft - centeredLeft;
-      final layout = _layout.copyWith(bottomMargin: _effBottomMargin);
+      final layout = _layout.copyWith(
+        width: barWidth,
+        bottomMargin: _effBottomMargin,
+      );
 
       final cellW = layout.cellWidth;
 
@@ -880,71 +985,84 @@ class _LiquidGlassAnimatedNavBarState extends State<LiquidGlassAnimatedNavBar>
         child: widget.outerChild,
       );
 
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          // OUTER view: body + bar + icons under the morph pill (liquid
-          // content). Sharp OverlayPortal copy sits above Impeller.
-          // Bodyless withImpeller overlays must IgnorePointer here so the
-          // empty expand body does not steal Chat/composer taps.
-          if (widget.passThroughBackgroundHits)
-            IgnorePointer(child: outerView)
-          else
-            outerView,
-          // Static rest pill — only once the glass pill has fully faded
-          // out. It fades IN (via _staticOpacity, 0→1) so the hand-off
-          // reads as two sequential fades.
-          if (!_pillGlassActive && !_tabDragging && widget.showSelectionPill)
-            Positioned(
-              key: const ValueKey('lg-animated-nav-pill-static'),
-              left: staticPillLeft,
-              bottom: staticBottom,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: _staticOpacity.clamp(0.0, 1.0),
-                  child: LiquidGlassBottomNavPillStatic(
-                    width: layout.pillWidth,
-                    height: layout.cellHeight,
-                    color: widget.restStyle.appearance.color,
-                    shape: widget.restStyle.shape,
+      // Why (gudgide): honour visibility on Impeller — fade glass + drop
+      // gestures when the keyboard is up (portal hide is separate).
+      return IgnorePointer(
+        ignoring: !widget.visibility,
+        child: AnimatedOpacity(
+          opacity: widget.visibility ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // OUTER view: body + bar + icons under the morph pill (liquid
+              // content). Sharp OverlayPortal copy sits above Impeller.
+              // Bodyless withImpeller overlays must IgnorePointer here so the
+              // empty expand body does not steal Chat/composer taps.
+              if (widget.passThroughBackgroundHits)
+                IgnorePointer(child: outerView)
+              else
+                outerView,
+              // Static rest pill — only once the glass pill has fully faded
+              // out. It fades IN (via _staticOpacity, 0→1) so the hand-off
+              // reads as two sequential fades.
+              if (!_pillGlassActive &&
+                  !_tabDragging &&
+                  widget.showSelectionPill)
+                Positioned(
+                  key: const ValueKey('lg-animated-nav-pill-static'),
+                  left: staticPillLeft,
+                  bottom: staticBottom,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: _staticOpacity.clamp(0.0, 1.0),
+                      child: LiquidGlassBottomNavPillStatic(
+                        width: layout.pillWidth,
+                        height: layout.cellHeight,
+                        color: widget.restStyle.appearance.color,
+                        shape: widget.restStyle.shape,
+                      ),
+                    ),
                   ),
+                ),
+              // Unified gesture overlay: a quick tap on any cell selects it;
+              // a press-and-hold on the *selected* pill lifts it to drag.
+              // Both recognizers share one arena — tap wins a quick release,
+              // the long-press wins once the hold deadline passes.
+              Positioned(
+                key: const ValueKey('lg-animated-nav-gesture-overlay'),
+                left: _barLeft + layout.padding,
+                bottom: staticBottom,
+                width: layout.width - 2 * layout.padding,
+                height: layout.cellHeight,
+                child: RawGestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  gestures: {
+                    TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<
+                        TapGestureRecognizer>(
+                      () => TapGestureRecognizer(),
+                      (instance) => instance.onTapUp = _onTabBarTapUp,
+                    ),
+                    LongPressGestureRecognizer:
+                        GestureRecognizerFactoryWithHandlers<
+                            LongPressGestureRecognizer>(
+                      () => LongPressGestureRecognizer(
+                        duration: const Duration(milliseconds: 100),
+                      ),
+                      (instance) => instance
+                        ..onLongPressStart = _onTabPillLongPressStart
+                        ..onLongPressMoveUpdate =
+                            _onTabPillLongPressMoveUpdate
+                        ..onLongPressEnd = _onTabPillLongPressEnd
+                        ..onLongPressCancel = _onTabPillLongPressCancel,
+                    ),
+                  },
                 ),
               ),
-            ),
-          // Unified gesture overlay: a quick tap on any cell selects it;
-          // a press-and-hold on the *selected* pill lifts it to drag.
-          // Both recognizers share one arena — tap wins a quick release,
-          // the long-press wins once the hold deadline passes.
-          Positioned(
-            key: const ValueKey('lg-animated-nav-gesture-overlay'),
-            left: _barLeft + layout.padding,
-            bottom: staticBottom,
-            width: layout.width - 2 * layout.padding,
-            height: layout.cellHeight,
-            child: RawGestureDetector(
-              behavior: HitTestBehavior.opaque,
-              gestures: {
-                TapGestureRecognizer:
-                    GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                  () => TapGestureRecognizer(),
-                  (instance) => instance.onTapUp = _onTabBarTapUp,
-                ),
-                LongPressGestureRecognizer:
-                    GestureRecognizerFactoryWithHandlers<
-                        LongPressGestureRecognizer>(
-                  () => LongPressGestureRecognizer(
-                    duration: const Duration(milliseconds: 100),
-                  ),
-                  (instance) => instance
-                    ..onLongPressStart = _onTabPillLongPressStart
-                    ..onLongPressMoveUpdate = _onTabPillLongPressMoveUpdate
-                    ..onLongPressEnd = _onTabPillLongPressEnd
-                    ..onLongPressCancel = _onTabPillLongPressCancel,
-                ),
-              },
-            ),
+            ],
           ),
-        ],
+        ),
       );
     }),
     );

@@ -260,6 +260,9 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
       barPosition: resolveBarPosition(bottomInset: bottomInset),
       itemStyle: itemStyle,
       showSelectionPill: pillStyle.show,
+      // Why (gudgide): Impeller path used to ignore [visibility], so keyboard
+      // hide left OverlayPortal sharp icons floating as a second menubar.
+      visibility: visibility,
       outerChild: outerChild,
       backgroundColor: backgroundColor,
       barShape: barStyle.shape,

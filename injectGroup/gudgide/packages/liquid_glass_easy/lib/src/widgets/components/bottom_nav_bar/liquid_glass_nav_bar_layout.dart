@@ -1,3 +1,37 @@
+/// Capsule width that fits inside a [LayoutBuilder] parent.
+///
+/// Why (gudgide): a MediaQuery-wide bar painted into a briefly narrow
+/// parent clips the right tabs — the glass reads as Chat+Discover only.
+/// Always clamp from the *desired* width (never from a prior clamp) so
+/// the bar recovers when the parent widens again.
+double liquidGlassNavBarWidthForParent({
+  required double desiredWidth,
+  required double parentWidth,
+}) {
+  if (parentWidth <= 0) return desiredWidth;
+  return desiredWidth < parentWidth ? desiredWidth : parentWidth;
+}
+
+/// Whether OverlayPortal sharp-icon geometry must be rebuilt.
+///
+/// Why (gudgide): first OverlayPortal paint used left/bottom 0 before
+/// LayoutBuilder ran — sharp icons floated off the glass capsule
+/// (duplicated menubar). Sync whenever placement or width changes.
+bool liquidGlassNavBarGeometryNeedsSync({
+  required bool geometryReady,
+  required double currentLeft,
+  required double currentBottom,
+  required double currentWidth,
+  required double nextLeft,
+  required double nextBottom,
+  required double nextWidth,
+}) {
+  return !geometryReady ||
+      currentLeft != nextLeft ||
+      currentBottom != nextBottom ||
+      currentWidth != nextWidth;
+}
+
 /// Geometry shared between the bar shell, the bar lens, and the
 /// moving selection pill of the liquid-glass bottom nav bar.
 ///
