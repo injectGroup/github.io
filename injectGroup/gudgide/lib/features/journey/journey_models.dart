@@ -1,5 +1,7 @@
 import 'package:gudgide/core/constants.dart';
 import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/features/journey/journey_proof.dart';
+import 'package:gudgide/features/journey/journey_stage_progress.dart';
 
 /// Journey task kinds (learn → submit → AI verify, or advisor HITL).
 enum JourneyTaskKind {
@@ -16,6 +18,9 @@ enum JourneyTaskStatus {
   submitted,
   verified,
   needsRevision,
+
+  /// Stage/task self-report without proof (no Axis A medal weight).
+  selfAttested,
 }
 
 enum JourneyStageUiStatus {
@@ -382,6 +387,10 @@ class JourneyTaskState {
     this.aiAuditFeedback = '',
     this.completedAt,
     this.companionHostStarted = false,
+    this.proofTier = JourneyProofTier.tier1,
+    this.revisionSeverity,
+    this.revisionReason,
+    this.externalConfirmationRef = '',
     List<JourneyCompanionTurn>? companionHistory,
   }) : companionHistory = companionHistory ?? [];
 
@@ -398,6 +407,16 @@ class JourneyTaskState {
   /// Why: avoids re-bootstrapping from punctuation heuristics on reopen.
   bool companionHostStarted;
 
+  /// JRN-001 proof tier when verified / self-attested.
+  JourneyProofTier proofTier;
+
+  /// Set when [status] is needsRevision.
+  RevisionSeverity? revisionSeverity;
+  String? revisionReason;
+
+  /// Tier 2 booking/clinic reference when provided.
+  String externalConfirmationRef;
+
   /// Per-task companion thread (survives refresh). Cap when appending.
   List<JourneyCompanionTurn> companionHistory;
 
@@ -405,6 +424,8 @@ class JourneyTaskState {
     Map<String, dynamic> data,
     JourneyTaskDef def,
   ) {
+    final rev = data['revision'];
+    final revMap = rev is Map ? Map<String, dynamic>.from(rev) : null;
     return JourneyTaskState(
       id: def.id,
       def: def,
@@ -414,6 +435,12 @@ class JourneyTaskState {
       aiAuditFeedback: '${data['aiAuditFeedback'] ?? ''}',
       completedAt: _parseTime(data['completedAt']),
       companionHostStarted: data['companionHostStarted'] == true,
+      proofTier: parseProofTier('${data['proofTier'] ?? ''}'),
+      revisionSeverity: revMap == null
+          ? null
+          : parseRevisionSeverity('${revMap['severity'] ?? ''}'),
+      revisionReason: revMap == null ? null : '${revMap['reason'] ?? ''}',
+      externalConfirmationRef: '${data['externalConfirmationRef'] ?? ''}',
       companionHistory: _parseCompanionHistory(data['companionHistory']),
     );
   }
@@ -424,10 +451,19 @@ class JourneyTaskState {
         'trackId': def.trackId,
         'title': def.title,
         'kind': def.kind.name,
-        'status': status.name,
+        'status': journeyTaskStatusFirestore(status),
         'submissionText': submissionText,
         'attachedFileUrl': attachedFileUrl,
         'aiAuditFeedback': aiAuditFeedback,
+        'proofTier': proofTierFirestore(proofTier),
+        if (externalConfirmationRef.trim().isNotEmpty)
+          'externalConfirmationRef': externalConfirmationRef.trim(),
+        if (revisionSeverity != null)
+          'revision': {
+            'severity': revisionSeverityFirestore(revisionSeverity!),
+            if ((revisionReason ?? '').trim().isNotEmpty)
+              'reason': revisionReason!.trim(),
+          },
         if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
         'companionHostStarted': companionHostStarted,
         'companionHistory': [
@@ -466,12 +502,16 @@ class JourneyProgress {
     this.lastImpactAdvisory,
     this.lastImpactCompanionAdvisory,
     List<String>? lastImpactTaskIds,
+    Map<String, StageProgressSnapshot>? stageProgress,
+    List<String>? lifetimeMedalMoments,
   })  : stageStatus = stageStatus ?? {},
         selectedTracks = selectedTracks ?? {},
         badges = badges ?? [],
         tasks = tasks ?? [],
         sharedStageWinIds = sharedStageWinIds ?? [],
-        lastImpactTaskIds = lastImpactTaskIds ?? [];
+        lastImpactTaskIds = lastImpactTaskIds ?? [],
+        stageProgress = stageProgress ?? {},
+        lifetimeMedalMoments = lifetimeMedalMoments ?? [];
 
   MigrationPathway? pathway;
   Corridor corridor;
@@ -486,6 +526,12 @@ class JourneyProgress {
   DateTime? targetArrivalAt;
   List<String> badges;
   List<JourneyTaskState> tasks;
+
+  /// Denormalized per-stage counters (JRN-001) for Overview single-doc reads.
+  Map<String, StageProgressSnapshot> stageProgress;
+
+  /// Lifetime medal ids already celebrated as identity moments (not nags).
+  List<String> lifetimeMedalMoments;
   bool shareStageWinInChat;
 
   /// Stage ids already posted to Journey chat (dedupe re-toggle / retries).
@@ -546,6 +592,8 @@ JourneyTaskStatus _parseTaskStatus(String? raw) {
   switch (raw) {
     case 'needs_revision':
       return JourneyTaskStatus.needsRevision;
+    case 'self_attested':
+      return JourneyTaskStatus.selfAttested;
     default:
       return JourneyTaskStatus.locked;
   }
@@ -564,6 +612,7 @@ DateTime? _parseTime(dynamic value) {
 
 String journeyTaskStatusFirestore(JourneyTaskStatus s) => switch (s) {
       JourneyTaskStatus.needsRevision => 'needs_revision',
+      JourneyTaskStatus.selfAttested => 'self_attested',
       _ => s.name,
     };
 

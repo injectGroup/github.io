@@ -188,11 +188,15 @@ class _AppShellState extends State<AppShell> {
   /// Seed journey before leaving BrandColdStart so the first shell paint is
   /// not an empty spinner. Photo hydrate stays in AuthService's background path.
   Future<void> _awaitPrimaryShellContent() async {
-    if (widget.session.journey != null) return;
+    if (widget.session.journey != null) {
+      unawaited(JourneyService().reconcileScheduledNotices(widget.session));
+      return;
+    }
     try {
       await JourneyService()
           .ensureSeeded(widget.session)
           .timeout(_contentReadyTimeout);
+      unawaited(JourneyService().reconcileScheduledNotices(widget.session));
     } catch (e, st) {
       // Why: timeout / offline must still dismiss splash; tabs keep their own
       // loading / error UI rather than trapping on the brand beat.

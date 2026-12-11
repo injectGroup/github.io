@@ -73,6 +73,17 @@ service cloud.firestore {
       return taskId.matches('^s1-.*');
     }
 
+    // Why: JRN-001 — only Cloud Functions (Admin SDK) may promote to Verified /
+    // self_attested. Clients may keep an existing verified status unchanged.
+    function journeyTaskStatusClientOk() {
+      let next = request.resource.data.get('status', '');
+      let prev = resource == null ? '' : resource.data.get('status', '');
+      return !(
+        (next == 'verified' || next == 'self_attested')
+        && next != prev
+      );
+    }
+
     // Why: Lounge + Journey catalog ids — keep in step with kDefaultChatRooms.
     function isLoungeChatRoom(roomId) {
       return roomId in ['uk_general', 'ng_general'];
@@ -682,14 +693,29 @@ service cloud.firestore {
         allow read: if signedIn() && (uid() == userId || isStaff() || hasDossierInvite(userId));
         // Why: Stage 2+ tasks are Plus-only. Free members may keep them `locked`
         // (onboarding seeds every stage) but cannot open or progress them.
+        // Verified / self_attested promotions are Functions-owned (JRN-001).
         allow write: if signedIn() && (
           isStaff()
-          || (uid() == userId && (
-            isPlusMember()
-            || isStage1TaskId(taskId)
-            || request.resource.data.get('status', '') == 'locked'
-          ))
+          || (uid() == userId
+            && journeyTaskStatusClientOk()
+            && (
+              isPlusMember()
+              || isStage1TaskId(taskId)
+              || request.resource.data.get('status', '') == 'locked'
+            ))
         );
+      }
+
+      // Durable reminder mirror for device-switch / reinstall (local OS still fires).
+      match /scheduledNotices/{noticeId} {
+        allow read, write: if signedIn() && (uid() == userId || isStaff());
+      }
+
+      // Funnel / Between Stages instrumentation (member write; staff read).
+      match /events/{eventId} {
+        allow read: if signedIn() && (uid() == userId || isStaff());
+        allow create: if signedIn() && uid() == userId;
+        allow update, delete: if false;
       }
 
       match /dossierShares/{shareId} {

@@ -1,18 +1,24 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/profile_gate_notices.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/core/theme_controller.dart';
 import 'package:gudgide/core/iso_countries.dart';
+import 'package:gudgide/features/journey/between_stages.dart';
 import 'package:gudgide/features/journey/journey_catalog.dart';
 import 'package:gudgide/features/journey/journey_focus.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_pathway_completeness.dart';
 import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
+import 'package:gudgide/features/journey/journey_proof.dart';
 import 'package:gudgide/features/journey/share_dossier_sheet.dart';
 import 'package:gudgide/features/journey/stage_congrats_sheet.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
@@ -49,6 +55,8 @@ class _JourneyScreenState extends State<JourneyScreen>
   String? _bootstrappedDestination;
   String? _pendingFocusTaskKey;
   bool _openingFocusTask = false;
+  Map<String, dynamic>? _relocationMilestones;
+  bool _betweenStagesInstrumented = false;
 
   SessionState get session => widget.session;
 
@@ -138,6 +146,38 @@ class _JourneyScreenState extends State<JourneyScreen>
     setState(() {});
   }
 
+  Future<void> _loadRelocationMilestones() async {
+    final uid = session.profile.uid;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      final snap =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final raw = snap.data()?['relocationMilestones'];
+      if (raw is Map) {
+        _relocationMilestones = Map<String, dynamic>.from(raw);
+      }
+    } catch (e) {
+      debugPrint('relocation_milestones_load: $e');
+    }
+  }
+
+  void _instrumentBetweenStagesIfNeeded(JourneyProgress progress) {
+    if (_betweenStagesInstrumented || !FeatureFlags.betweenStages) return;
+    final state = buildBetweenStagesState(
+      progress: progress,
+      relocationMilestones: _relocationMilestones,
+    );
+    if (!state.visible) return;
+    _betweenStagesInstrumented = true;
+    unawaited(
+      _journeyService.recordBetweenStagesEvent(
+        session,
+        eventType: 'between_stages_shown',
+        status: state.openAct?.milestoneKey ?? 'prepare',
+      ),
+    );
+  }
+
   Future<void> _bootstrap() async {
     // Why: keep painting seeded progress (from AppShell cold start) while a
     // refresh runs; only show the full-tab spinner when we have nothing yet.
@@ -147,6 +187,12 @@ class _JourneyScreenState extends State<JourneyScreen>
     }
     try {
       final progress = await _journeyService.ensureSeeded(session);
+      await _loadRelocationMilestones();
+      unawaited(_journeyService.reconcileScheduledNotices(session));
+      unawaited(_journeyService.recordBetweenStagesEvent(
+        session,
+        eventType: 'journey_open',
+      ));
       if (!mounted) return;
       setState(() {
         _bootstrappedDestination =
@@ -155,6 +201,7 @@ class _JourneyScreenState extends State<JourneyScreen>
         _loading = false;
       });
       _tryOpenFocusedTask();
+      _instrumentBetweenStagesIfNeeded(progress);
     } catch (e) {
       debugPrint('journey_bootstrap_failed: $e');
       if (!mounted) return;
@@ -226,10 +273,12 @@ class _JourneyScreenState extends State<JourneyScreen>
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
+                    ..._overviewStageProgressLines(context, progress),
                   ],
                 ),
               ),
             ),
+            ..._betweenStagesSection(context, progress),
             if ((progress.lastImpactAdvisory ?? '').trim().isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -547,6 +596,124 @@ class _JourneyScreenState extends State<JourneyScreen>
           ),
       ],
     );
+  }
+
+  List<Widget> _overviewStageProgressLines(
+    BuildContext context,
+    JourneyProgress progress,
+  ) {
+    final snap = progress.stageProgress[progress.activeStageId];
+    if (snap == null || snap.total <= 0) return const [];
+    return [
+      const SizedBox(height: 8),
+      Text(
+        'Progress: ${snap.completed}/${snap.total} · ${snap.verificationState}',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ];
+  }
+
+  List<Widget> _betweenStagesSection(
+    BuildContext context,
+    JourneyProgress progress,
+  ) {
+    if (!FeatureFlags.betweenStages) return const [];
+    final state = buildBetweenStagesState(
+      progress: progress,
+      relocationMilestones: _relocationMilestones,
+    );
+    if (!state.visible) return const [];
+    final theme = Theme.of(context);
+    return [
+      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: AppSectionCard(
+          title: 'Between Stages',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'In-app work for this stage is clear. Use the wait for '
+                'real-world dates — this is not fake progress.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (state.openAct != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Open ACT: ${state.openAct!.label}',
+                  style: theme.textTheme.titleSmall,
+                ),
+                if (state.openAct!.targetWindow != null)
+                  Text(
+                    state.openAct!.targetWindow!,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (state.daysUntilAct != null)
+                  Text(
+                    state.daysUntilAct! >= 0
+                        ? 'About ${state.daysUntilAct} day(s) until the reminder.'
+                        : 'Reminder date has passed — update Workspace if needed.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                const SizedBox(height: 8),
+                    OutlinedButton(
+                  onPressed: () {
+                    unawaited(
+                      _journeyService.recordBetweenStagesEvent(
+                        session,
+                        eventType: 'between_stages_return',
+                        status: state.openAct!.milestoneKey,
+                      ),
+                    );
+                    // Why: Workspace owns remindAt / calendar — Journey only deep-links.
+                    TopNoticeMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Open Workspace → Calendar to adjust this ACT reminder.',
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Review reminder in Workspace'),
+                ),
+              ],
+              if (state.prepare != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Prepare (no unlock): ${state.prepare!.title}',
+                  style: theme.textTheme.titleSmall,
+                ),
+                Text(
+                  'Optional next-stage prep — does not skip the wait.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () =>
+                      _openImpactTask(state.prepare!.taskId, progress),
+                  child: const Text('Open prepare step'),
+                ),
+              ],
+              if ((state.peerTeaser ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  state.peerTeaser!,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+              if (progress.lifetimeMedalMoments.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Lifetime moments: ${progress.lifetimeMedalMoments.join(' · ')}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 
   String _impactTaskLabel(String taskId, JourneyProgress progress) {
@@ -964,6 +1131,7 @@ class _StageCard extends StatelessWidget {
   GudgideIcon _taskIcon(JourneyTaskStatus status) {
     switch (status) {
       case JourneyTaskStatus.verified:
+      case JourneyTaskStatus.selfAttested:
         return GudgideIcon.checkCircle;
       case JourneyTaskStatus.submitted:
       case JourneyTaskStatus.needsRevision:
@@ -983,7 +1151,17 @@ class _StageCard extends StatelessWidget {
     switch (task.status) {
       case JourneyTaskStatus.verified:
         return '$base · checked';
+      case JourneyTaskStatus.selfAttested:
+        return '$base · self-attested (no medal weight)';
       case JourneyTaskStatus.needsRevision:
+        // Why: cosmetic revisions stay non-blocking — member can keep other steps.
+        final sev = task.revisionSeverity;
+        if (sev == RevisionSeverity.cosmetic) {
+          return '$base · small tweak (you can keep going)';
+        }
+        if (sev == RevisionSeverity.corrective) {
+          return '$base · needs a careful rewrite';
+        }
         return '$base · needs more detail';
       case JourneyTaskStatus.submitted:
         return '$base · checking';

@@ -388,6 +388,13 @@ const {
   buildPathAGateResponse,
 } = require("./lib/pathAIntentGate");
 const { evaluateJourneyTaskAudit } = require("./lib/journeyTaskAudit");
+const journeyFinalize = require("./lib/journeyFinalize");
+const {
+  evaluateVaultUploadMeta,
+} = require("./lib/journeyProofDlp");
+const {
+  queryJourneyFunnelStuck,
+} = require("./lib/journeyFunnelBq");
 
 async function writeEscalation(uid, reason, snippet, mailPassValue, extra = {}) {
   const safeExtra =
@@ -1453,6 +1460,10 @@ exports.ragChat = onCall(
       read_journey_rd: async () => {
         if (!isStaffInsights) return { ok: false, error: "unavailable" };
         return staffInsightsTools.readJourneyRd(db);
+      },
+      read_journey_funnel: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.readJourneyFunnel(args || {});
       },
       list_emerging_signals: async (args) => {
         if (!isStaffInsights) return { ok: false, error: "unavailable" };
@@ -4111,6 +4122,44 @@ exports.auditJourneyTask = onCall(
 );
 
 /**
+ * Functions-owned Journey Verified / needs_revision / self_attested (JRN-001).
+ * Why: clients may not promote task status to verified in Firestore rules.
+ */
+exports.finalizeJourneyTaskSubmission = onCall(
+  {
+    timeoutSeconds: 60,
+    memory: "512MiB",
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Sign in required");
+    }
+    try {
+      return await journeyFinalize.finalizeJourneyTaskSubmission(
+        db,
+        request.auth.uid,
+        request.data || {}
+      );
+    } catch (err) {
+      const code = err?.code === "invalid-argument" ? "invalid-argument" : "internal";
+      throw new HttpsError(code, err?.message || "finalize_failed");
+    }
+  }
+);
+
+/** Between Stages / binge-wait return events → Firestore + journey_funnel BQ. */
+exports.recordJourneyFunnelEvent = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required");
+  }
+  return journeyFinalize.recordJourneyFunnelEvent(
+    db,
+    request.auth.uid,
+    request.data || {}
+  );
+});
+
+/**
  * Relocation vault upload for Journey task attachments (web-safe Admin write).
  */
 exports.uploadJourneyVaultFile = onCall(
@@ -4152,6 +4201,17 @@ exports.uploadJourneyVaultFile = onCall(
     }
     if (!buffer.length) {
       throw new HttpsError("invalid-argument", "Empty file data");
+    }
+    const dlp = evaluateVaultUploadMeta({
+      contentType,
+      fileName,
+      byteLength: buffer.length,
+    });
+    if (!dlp.ok) {
+      throw new HttpsError(
+        "invalid-argument",
+        `upload_blocked:${dlp.reason || "dlp"}`
+      );
     }
     const path = `journeys/${uid}/vault/${taskId}/${randomUUID()}_${fileName}`;
     try {

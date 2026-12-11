@@ -115,6 +115,14 @@ async function readJourneyRd(db) {
   return journeyRd.readJourneyRdBoard(db);
 }
 
+/**
+ * Staff Insights: journey_funnel BigQuery stuck-points (hashed uids only).
+ */
+async function readJourneyFunnel(args = {}) {
+  const { queryJourneyFunnelStuck } = require("./journeyFunnelBq");
+  return queryJourneyFunnelStuck(args);
+}
+
 async function listEmergingSignals(db, args = {}) {
   const limit = Math.min(Number(args.limit) || 20, 40);
   const snap = await db
@@ -261,6 +269,7 @@ module.exports = {
   readSafetyFlags,
   readJourneyInsights,
   readJourneyRd,
+  readJourneyFunnel,
   listEmergingSignals,
   getRelocationGapAggregate,
   queryAnalyticsVerified,

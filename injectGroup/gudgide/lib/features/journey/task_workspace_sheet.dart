@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/ai_message_format.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
 import 'package:gudgide/core/constants.dart';
+import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_act_contracts.dart';
@@ -17,6 +18,7 @@ import 'package:gudgide/features/journey/journey_known_profile.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/journey_opening_script.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
+import 'package:gudgide/features/journey/journey_proof.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
 import 'package:gudgide/features/workspace/workspace_action_card.dart';
 import 'package:gudgide/features/workspace/workspace_document_capture.dart';
@@ -103,6 +105,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     with WidgetsBindingObserver {
   late final TextEditingController _text;
   late final TextEditingController _companionInput;
+  late final TextEditingController _tier2Ref;
   late final FocusNode _companionFocus;
   String? _fileUrl;
   String? _trackChoice;
@@ -196,6 +199,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
   bool get _submissionStepDone =>
       _submissionCompletedThisOpen ||
       widget.task.status == JourneyTaskStatus.verified ||
+      widget.task.status == JourneyTaskStatus.selfAttested ||
       widget.task.status == JourneyTaskStatus.submitted;
 
   /// Shared draft body or file (AI-filled and/or member-edited).
@@ -329,6 +333,9 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _formDraftSentToCompanion = widget.task.submissionText.trim();
     _formDraftPersisted = widget.task.submissionText;
     _companionInput = TextEditingController();
+    _tier2Ref = TextEditingController(
+      text: widget.task.externalConfirmationRef,
+    );
     _companionFocus = FocusNode(debugLabel: 'journey_reply_here');
     _fileUrl = widget.task.attachedFileUrl.isEmpty
         ? null
@@ -978,6 +985,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     _aiUsageSub?.cancel();
     _text.dispose();
     _companionInput.dispose();
+    _tier2Ref.dispose();
     _companionFocus.dispose();
     super.dispose();
   }
@@ -1193,6 +1201,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                       ),
                       Text(
                         scrubJourneyAiAuditFeedback(widget.task.aiAuditFeedback),
+                        style: GudGideChromeText.description(context),
+                      ),
+                    ],
+                    if (widget.task.status ==
+                        JourneyTaskStatus.needsRevision) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _revisionBannerCopy(),
                         style: GudGideChromeText.description(context),
                       ),
                     ],
@@ -1987,10 +2003,60 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
                 // Why: keep Submit under the draft fields, away from Reply here.
                 const SizedBox(height: 12),
                 _primaryActionButton(),
+                if (_canSelfAttest) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: (_busy || _submissionStepDone)
+                        ? null
+                        : _onSelfAttest,
+                    child: const Text('Self-attest this step (no medal weight)'),
+                  ),
+                ],
               ],
             ),
           ),
         ];
+    }
+  }
+
+  bool get _canSelfAttest =>
+      FeatureFlags.journeySelfAttest &&
+      (widget.isBackfill ||
+          widget.session.journey?.statusFor(def.stageId) ==
+              JourneyStageUiStatus.skippedUnverified);
+
+  String _revisionBannerCopy() {
+    final sev = widget.task.revisionSeverity;
+    if (sev == RevisionSeverity.cosmetic) {
+      return 'Small tweak suggested — you can keep working other steps.';
+    }
+    if (sev == RevisionSeverity.corrective) {
+      return 'Rewrite carefully as what you completed, then submit again.';
+    }
+    return 'Add more detail, then submit again. Other Journey steps stay open.';
+  }
+
+  Future<void> _onSelfAttest() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.journeyService.selfAttestTask(
+        session: widget.session,
+        task: widget.task,
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _submissionCompletedThisOpen = true;
+      });
+    } catch (e) {
+      setState(() {
+        _busy = false;
+        _error = 'Could not self-attest. Check your connection and try again.';
+      });
+      debugPrint('self_attest_failed: $e');
     }
   }
 
@@ -2056,6 +2122,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               border: const OutlineInputBorder(),
             ),
           ),
+          ..._tier2ConfirmationFields(readOnly),
         ];
       case JourneyTaskKind.submitFile:
         return [
@@ -2084,8 +2151,36 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               padding: const EdgeInsets.only(top: 8),
               child: Text('Attached', style: theme.textTheme.bodySmall),
             ),
+          ..._tier2ConfirmationFields(readOnly),
         ];
     }
+  }
+
+  List<Widget> _tier2ConfirmationFields(bool readOnly) {
+    if (!FeatureFlags.journeyTier2Scaffolding) return const [];
+    return [
+      const SizedBox(height: 12),
+      TextField(
+        controller: _tier2Ref,
+        readOnly: readOnly,
+        maxLength: 24,
+        textCapitalization: TextCapitalization.characters,
+        decoration: const InputDecoration(
+          labelText: 'Booking / clinic ref (optional)',
+          helperText:
+              'Airline PNR or VAC/clinic style reference — Tier 2 scaffold',
+          border: OutlineInputBorder(),
+        ),
+        onChanged: (v) {
+          if (FeatureFlags.journeyTier2Scaffolding &&
+              v.trim().isNotEmpty &&
+              !looksLikeAirlineBookingRef(v) &&
+              !looksLikeClinicOrVacRef(v)) {
+            // Soft hint only — finalize still validates.
+          }
+        },
+      ),
+    ];
   }
 
   List<(String, String)> _trackOptions() {
@@ -2236,12 +2331,14 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
           submissionText: _text.text.trim(),
           attachedFileUrl: _fileUrl,
           calculatorChoiceTrackValue: _trackChoice,
+          externalConfirmationRef: _tier2Ref.text.trim(),
         );
       }
       if (!mounted) return;
       // Why: only verified earns Step complete + list checkmark. needsRevision
       // must keep Submit usable — never pretend the step finished as (…).
-      final verified = widget.task.status == JourneyTaskStatus.verified;
+      final verified = widget.task.status == JourneyTaskStatus.verified ||
+          widget.task.status == JourneyTaskStatus.selfAttested;
       setState(() {
         _busy = false;
         if (verified) {

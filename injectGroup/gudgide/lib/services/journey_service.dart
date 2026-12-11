@@ -16,6 +16,10 @@ import 'package:gudgide/features/journey/journey_pathway_reroute.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/journey/journey_progress_repair.dart';
 import 'package:gudgide/features/journey/journey_upstream_impact.dart';
+import 'package:gudgide/core/feature_flags.dart';
+import 'package:gudgide/features/journey/journey_proof.dart';
+import 'package:gudgide/features/journey/journey_stage_progress.dart';
+import 'package:gudgide/services/journey_scheduled_notices.dart';
 import 'package:gudgide/services/auth_service.dart';
 import 'package:gudgide/services/community_chat_service.dart';
 import 'package:gudgide/services/reputation_scoring.dart';
@@ -552,6 +556,7 @@ class JourneyService {
     String? submissionText,
     String? attachedFileUrl,
     String? calculatorChoiceTrackValue,
+    String? externalConfirmationRef,
   }) async {
     final progress = session.journey ?? await ensureSeeded(session);
     if (progress.statusFor(task.def.stageId) ==
@@ -569,6 +574,9 @@ class JourneyService {
 
     if (submissionText != null) task.submissionText = submissionText;
     if (attachedFileUrl != null) task.attachedFileUrl = attachedFileUrl;
+    if (externalConfirmationRef != null) {
+      task.externalConfirmationRef = externalConfirmationRef.trim();
+    }
 
     if (task.def.kind == JourneyTaskKind.calculator &&
         task.def.setsTrackKey != null) {
@@ -580,52 +588,45 @@ class JourneyService {
 
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
 
-    if (task.def.kind == JourneyTaskKind.learn) {
-      task.status = JourneyTaskStatus.verified;
-      task.completedAt = DateTime.now();
-      task.aiAuditFeedback = 'Briefing acknowledged.';
+    // Why: client may write submitted draft fields; Verified is Functions-owned.
+    task.status = JourneyTaskStatus.submitted;
+    if (uid != null) {
+      await _tasksRef(uid).doc(task.id).set({
+        'submissionText': task.submissionText,
+        'attachedFileUrl': task.attachedFileUrl,
+        if (task.externalConfirmationRef.trim().isNotEmpty)
+          'externalConfirmationRef': task.externalConfirmationRef.trim(),
+        'status': journeyTaskStatusFirestore(JourneyTaskStatus.submitted),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+
+    final finalized = await _finalizeTaskRemote(
+      session: session,
+      task: task,
+      selfAttested: false,
+    );
+    _applyFinalizeToTask(task, finalized);
+
+    final passed = task.status == JourneyTaskStatus.verified;
+    if (passed) {
+      task.completedAt ??= DateTime.now();
       _awardBadge(progress, task.def.badgeOnVerify);
       _stampArrivedIfConfirmTask(progress, task);
-      await _saveTask(session, progress, task);
       if (uid != null) {
         await _closeActMilestoneForVerifiedTask(uid, task.id);
       }
-      await _cascadeAfterUpstreamRevisit(
-        session: session,
-        progress: progress,
-        task: task,
-        priorStatus: priorStatus,
-        priorSubmission: priorSubmission,
-      );
-      await _clearImpactIdIfResolved(session, progress, task);
-      await _maybeCompleteStage(session, progress, task.def.stageId);
-      // Why: Workspace calendar must reflect verified deliverables without a manual Refresh.
-      unawaited(_syncWorkspaceQuietly(session));
-      return;
     }
 
-    task.status = JourneyTaskStatus.submitted;
-    final audit = await _auditTask(session, task);
-    task.aiAuditFeedback = scrubJourneyAiAuditFeedback(audit.feedback);
-    task.status = audit.verified
-        ? JourneyTaskStatus.verified
-        : JourneyTaskStatus.needsRevision;
-    if (audit.verified) {
-      task.completedAt = DateTime.now();
-      _awardBadge(progress, task.def.badgeOnVerify);
-      _stampArrivedIfConfirmTask(progress, task);
-    }
-    await _saveTask(session, progress, task);
-    if (audit.verified && uid != null) {
-      await _closeActMilestoneForVerifiedTask(uid, task.id);
-    }
+    _refreshStageProgressLocal(progress);
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
 
-    // Why: funding track may inject track-scoped tasks after calculator.
     if (task.def.kind == JourneyTaskKind.calculator) {
       await _mergeMissingTrackTasks(session, progress);
     }
 
-    if (audit.verified) {
+    if (passed) {
       await _cascadeAfterUpstreamRevisit(
         session: session,
         progress: progress,
@@ -635,12 +636,236 @@ class JourneyService {
       );
       await _clearImpactIdIfResolved(session, progress, task);
       await _maybeCompleteStage(session, progress, task.def.stageId);
-      // Why: fire-and-forget cheap extract — never block the user on harvest.
-      unawaited(_harvestInsight(session, task, backfill: false));
+      if (task.def.kind != JourneyTaskKind.learn) {
+        unawaited(_harvestInsight(session, task, backfill: false));
+      }
+      unawaited(_maybeAwardLifetimeMedals(session, progress));
     }
-    // Why: verified or needsRevision both change calendar colorState / streak.
     unawaited(_syncWorkspaceQuietly(session));
     session.applyJourneyProgress(progress);
+  }
+
+  /// Veteran / skipped-stage self-report — no Axis A medal weight (JRN-001).
+  Future<void> selfAttestTask({
+    required SessionState session,
+    required JourneyTaskState task,
+  }) async {
+    if (!FeatureFlags.journeySelfAttest) {
+      throw StateError('self_attest_disabled');
+    }
+    final progress = session.journey ?? await ensureSeeded(session);
+    final finalized = await _finalizeTaskRemote(
+      session: session,
+      task: task,
+      selfAttested: true,
+    );
+    _applyFinalizeToTask(task, finalized);
+    _refreshStageProgressLocal(progress);
+    await _persistJourneyMeta(session, progress);
+    await _maybeCompleteStage(session, progress, task.def.stageId);
+    session.applyJourneyProgress(progress);
+    unawaited(_syncWorkspaceQuietly(session));
+  }
+
+  /// Between Stages return / shown instrumentation (P0).
+  Future<void> recordBetweenStagesEvent(
+    SessionState session, {
+    required String eventType,
+    String? status,
+  }) async {
+    final progress = session.journey;
+    if (progress == null) return;
+    try {
+      final callable = _functions.httpsCallable(
+        'recordJourneyFunnelEvent',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
+      );
+      await callable.call(<String, dynamic>{
+        'eventType': eventType,
+        'stageId': progress.activeStageId,
+        'pathway': session.pathway?.name,
+        'corridor': session.corridor.name,
+        if (status != null) 'status': status,
+      });
+    } catch (e) {
+      debugPrint('between_stages_event_skip: $e');
+    }
+  }
+
+  /// Reinstall / app-open reconcile for mirrored ACT notices.
+  Future<void> reconcileScheduledNotices(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    final enabled = session.profile.notificationsEnabled != false;
+    await JourneyScheduledNotices().reconcileOnDevice(
+      uid,
+      notificationsEnabled: enabled,
+    );
+  }
+
+  /// Overview-only parent doc read (stageProgress without task fan-out).
+  Future<Map<String, StageProgressSnapshot>> loadStageProgressOnly(
+    String uid,
+  ) async {
+    final snap = await _journeyRef(uid).get();
+    final data = snap.data() ?? {};
+    final raw = data['stageProgress'];
+    if (raw is! Map) return {};
+    return {
+      for (final e in raw.entries)
+        '${e.key}': StageProgressSnapshot.fromFirestore(
+          e.value is Map ? Map<String, dynamic>.from(e.value as Map) : null,
+        ),
+    };
+  }
+
+  void _refreshStageProgressLocal(JourneyProgress progress) {
+    progress.stageProgress
+      ..clear()
+      ..addAll(computeStageProgressMap(progress));
+  }
+
+  void _applyFinalizeToTask(
+    JourneyTaskState task,
+    Map<String, dynamic> data,
+  ) {
+    final status = _parseStatus('${data['status'] ?? ''}');
+    task.status = status;
+    task.aiAuditFeedback = scrubJourneyAiAuditFeedback(
+      '${data['feedback'] ?? task.aiAuditFeedback}',
+    );
+    task.proofTier = parseProofTier('${data['proofTier'] ?? ''}');
+    final rev = data['revision'];
+    if (rev is Map) {
+      task.revisionSeverity =
+          parseRevisionSeverity('${rev['severity'] ?? ''}');
+      task.revisionReason = '${rev['reason'] ?? ''}';
+    } else {
+      task.revisionSeverity = null;
+      task.revisionReason = null;
+    }
+    if (status == JourneyTaskStatus.verified ||
+        status == JourneyTaskStatus.selfAttested) {
+      task.completedAt ??= DateTime.now();
+    }
+  }
+
+  Future<Map<String, dynamic>> _finalizeTaskRemote({
+    required SessionState session,
+    required JourneyTaskState task,
+    required bool selfAttested,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable(
+        'finalizeJourneyTaskSubmission',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+      );
+      final result = await callable.call(<String, dynamic>{
+        'taskId': task.id,
+        'title': task.def.title,
+        'kind': task.def.kind.name,
+        'stageId': task.def.stageId,
+        'pathway': session.pathway?.name,
+        'corridor': session.corridor.name,
+        'submissionText': task.submissionText,
+        'attachedFileUrl': task.attachedFileUrl,
+        'externalConfirmationRef': task.externalConfirmationRef,
+        'selfAttested': selfAttested,
+      });
+      return Map<String, dynamic>.from(result.data as Map);
+    } catch (e) {
+      debugPrint('finalizeJourneyTask_fallback: $e');
+      // Why: offline must not promote Verified in Firestore — keep submitted
+      // locally with clear feedback; cloud finalize on next online submit.
+      if (selfAttested) {
+        return {
+          'status': 'submitted',
+          'feedback':
+              'Self-attest needs a connection. Stay online and try again.',
+          'proofTier': 'self_attested',
+        };
+      }
+      if (task.def.kind == JourneyTaskKind.learn) {
+        // Learn ack is low-stakes; allow local verified only when Function fails
+        // — rules block the write, so persist as submitted and mark local.
+        return {
+          'status': 'verified',
+          'feedback':
+              'Briefing acknowledged locally. Cloud sync will confirm shortly.',
+          'proofTier': 'tier0',
+        };
+      }
+      final thin = task.submissionText.trim().length < 12 &&
+          task.attachedFileUrl.isEmpty &&
+          task.def.kind != JourneyTaskKind.calculator;
+      if (thin) {
+        return {
+          'status': 'needs_revision',
+          'feedback':
+              'Add more detail or an attachment, then submit again for verification.',
+          'proofTier': 'tier1',
+          'revision': {'severity': 'cosmetic', 'reason': 'thin'},
+        };
+      }
+      return {
+        'status': 'submitted',
+        'feedback':
+            'Submission saved. Cloud verification unavailable — submit again when online.',
+        'proofTier': 'tier1',
+      };
+    }
+  }
+
+  Future<void> _maybeAwardLifetimeMedals(
+    SessionState session,
+    JourneyProgress progress,
+  ) async {
+    final now = DateTime.now();
+    var changed = false;
+    final arrived = progress.arrivedAt;
+    if (arrived != null &&
+        now.difference(arrived).inDays >= 90 &&
+        !progress.badges.contains('First 90 Days')) {
+      _awardBadge(progress, 'First 90 Days');
+      if (!progress.lifetimeMedalMoments.contains('First 90 Days')) {
+        progress.lifetimeMedalMoments.add('First 90 Days');
+      }
+      changed = true;
+      unawaited(
+        recordBetweenStagesEvent(
+          session,
+          eventType: 'lifetime_medal',
+          status: 'First 90 Days',
+        ),
+      );
+    }
+    // Why: 1 Year clocks from first Journey activity (earliest completedAt).
+    DateTime? earliest;
+    for (final t in progress.tasks) {
+      final at = t.completedAt;
+      if (at == null) continue;
+      if (earliest == null || at.isBefore(earliest)) earliest = at;
+    }
+    if (earliest != null &&
+        now.difference(earliest).inDays >= 365 &&
+        !progress.badges.contains('1 Year on Journey')) {
+      _awardBadge(progress, '1 Year on Journey');
+      if (!progress.lifetimeMedalMoments.contains('1 Year on Journey')) {
+        progress.lifetimeMedalMoments.add('1 Year on Journey');
+      }
+      changed = true;
+      unawaited(
+        recordBetweenStagesEvent(
+          session,
+          eventType: 'lifetime_medal',
+          status: '1 Year on Journey',
+        ),
+      );
+    }
+    if (!changed) return;
+    await _persistJourneyMeta(session, progress);
+    session.applyJourneyProgress(progress);
+    await syncHonourBadgesToProfile(session, progress);
   }
 
   /// Member dismissed the Journey impact banner.
@@ -764,24 +989,31 @@ class JourneyService {
     }
     task.submissionText = submissionText;
     task.status = JourneyTaskStatus.submitted;
-    final audit = await _auditTask(session, task);
-    task.aiAuditFeedback = scrubJourneyAiAuditFeedback(audit.feedback);
-    task.status = audit.verified
-        ? JourneyTaskStatus.verified
-        : JourneyTaskStatus.needsRevision;
-    if (audit.verified) {
-      task.completedAt = DateTime.now();
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid != null) {
+      await _tasksRef(uid).doc(task.id).set({
+        'submissionText': task.submissionText,
+        'status': journeyTaskStatusFirestore(JourneyTaskStatus.submitted),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+    final finalized = await _finalizeTaskRemote(
+      session: session,
+      task: task,
+      selfAttested: false,
+    );
+    _applyFinalizeToTask(task, finalized);
+    _refreshStageProgressLocal(progress);
+    await _persistJourneyMeta(session, progress);
+    if (task.status == JourneyTaskStatus.verified) {
       _awardBadge(progress, task.def.badgeOnVerify);
-      await _saveTask(session, progress, task);
-      final uid = session.profile.uid ?? _auth.currentUser?.uid;
       if (uid != null) {
         await _closeActMilestoneForVerifiedTask(uid, task.id);
       }
       await _maybeResolveSkippedStage(session, progress, task.def.stageId);
       unawaited(_harvestInsight(session, task, backfill: true));
-    } else {
-      await _saveTask(session, progress, task);
     }
+    session.applyJourneyProgress(progress);
     unawaited(_syncWorkspaceQuietly(session));
   }
 
@@ -1217,6 +1449,13 @@ class JourneyService {
               ? progress.lastImpactCompanionAdvisory
               : FieldValue.delete(),
       'lastImpactTaskIds': progress.lastImpactTaskIds,
+      'stageProgress': stageProgressToFirestore(
+        progress.stageProgress.isEmpty
+            ? computeStageProgressMap(progress)
+            : progress.stageProgress,
+      ),
+      if (progress.lifetimeMedalMoments.isNotEmpty)
+        'lifetimeMedalMoments': progress.lifetimeMedalMoments,
       // Why: merge must clear stale arrivedAt when repair nulls it (leftover pin).
       'arrivedAt': progress.arrivedAt != null
           ? Timestamp.fromDate(progress.arrivedAt!)
@@ -1283,6 +1522,26 @@ class JourneyService {
       }
     }
 
+    if (data['stageProgress'] is Map) {
+      progress.stageProgress
+        ..clear()
+        ..addAll({
+          for (final e in (data['stageProgress'] as Map).entries)
+            '${e.key}': StageProgressSnapshot.fromFirestore(
+              e.value is Map
+                  ? Map<String, dynamic>.from(e.value as Map)
+                  : null,
+            ),
+        });
+    }
+    if (data['lifetimeMedalMoments'] is List) {
+      progress.lifetimeMedalMoments
+        ..clear()
+        ..addAll(
+          (data['lifetimeMedalMoments'] as List).map((e) => '$e'),
+        );
+    }
+
     // Rebuild task list with track filters after loading tracks.
     final defs = JourneyCatalog.tasksFor(
       pathway: session.pathway,
@@ -1315,18 +1574,22 @@ class JourneyService {
     for (final task in progress.tasks) {
       final raw = byId[task.id];
       if (raw == null) continue;
-      task.status = _parseStatus(raw['status'] as String?);
-      task.submissionText = '${raw['submissionText'] ?? ''}';
-      task.attachedFileUrl = '${raw['attachedFileUrl'] ?? ''}';
-      final rawAudit = '${raw['aiAuditFeedback'] ?? ''}';
+      final hydrated = JourneyTaskState.fromFirestore(raw, task.def);
+      task.status = hydrated.status;
+      task.submissionText = hydrated.submissionText;
+      task.attachedFileUrl = hydrated.attachedFileUrl;
+      final rawAudit = hydrated.aiAuditFeedback;
       final scrubbedAudit = scrubJourneyAiAuditFeedback(rawAudit);
       task.aiAuditFeedback = scrubbedAudit;
-      task.completedAt = _parseTime(raw['completedAt']);
+      task.completedAt = hydrated.completedAt;
+      task.proofTier = hydrated.proofTier;
+      task.revisionSeverity = hydrated.revisionSeverity;
+      task.revisionReason = hydrated.revisionReason;
+      task.externalConfirmationRef = hydrated.externalConfirmationRef;
+      task.companionHostStarted = hydrated.companionHostStarted;
       task.companionHistory
         ..clear()
-        ..addAll(
-          JourneyTaskState.fromFirestore(raw, task.def).companionHistory,
-        );
+        ..addAll(hydrated.companionHistory);
       // Why: persist cleared Path A verify boilerplate so sheets stay clean.
       if (scrubbedAudit != rawAudit.trim()) {
         unawaited(
@@ -1474,11 +1737,22 @@ class JourneyService {
   ) async {
     final uid = session.profile.uid ?? _auth.currentUser?.uid;
     if (uid != null) {
-      await _tasksRef(uid).doc(task.id).set({
+      // Why: never promote verified/self_attested from the client — rules deny.
+      final payload = {
         ...task.toFirestore(),
-        'status': journeyTaskStatusFirestore(task.status),
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+      if (task.status == JourneyTaskStatus.verified ||
+          task.status == JourneyTaskStatus.selfAttested) {
+        payload.remove('status');
+      } else {
+        payload['status'] = journeyTaskStatusFirestore(task.status);
+      }
+      await _tasksRef(uid).doc(task.id).set(
+            payload,
+            SetOptions(merge: true),
+          );
+      _refreshStageProgressLocal(progress);
       await _persistJourneyMeta(session, progress);
     }
     session.applyJourneyProgress(progress);
@@ -1576,12 +1850,24 @@ class JourneyService {
 
     final tasks = progress.tasksForStage(stageId);
     if (tasks.isEmpty) return;
-    final allDone = tasks.every((t) => t.status == JourneyTaskStatus.verified);
+    final allDone = tasks.every(
+      (t) =>
+          t.status == JourneyTaskStatus.verified ||
+          t.status == JourneyTaskStatus.selfAttested,
+    );
     if (!allDone) return;
 
     progress.stageStatus[stageId] = JourneyStageUiStatus.completed;
-    final badge = 'Stage ${stage.number} complete';
-    _awardBadge(progress, badge);
+    // Why: self-attest must not move Axis A stage medals (JRN-001).
+    final anySelf = tasks.any(
+      (t) =>
+          t.status == JourneyTaskStatus.selfAttested ||
+          t.proofTier == JourneyProofTier.selfAttested,
+    );
+    if (!anySelf) {
+      final badge = 'Stage ${stage.number} complete';
+      _awardBadge(progress, badge);
+    }
 
     // Unlock next non-coming-soon stage. Stage 3 ends with confirm-arrived
     // (stamps arrivedAt); Stage 4 opens when Stage 3 is fully verified.
@@ -1721,49 +2007,6 @@ class JourneyService {
     }
   }
 
-  Future<({bool verified, String feedback})> _auditTask(
-    SessionState session,
-    JourneyTaskState task,
-  ) async {
-    try {
-      final callable = _functions.httpsCallable(
-        'auditJourneyTask',
-        options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
-      );
-      final result = await callable.call(<String, dynamic>{
-        'taskId': task.id,
-        'title': task.def.title,
-        'kind': task.def.kind.name,
-        'pathway': session.pathway?.name,
-        'corridor': session.corridor.name,
-        'submissionText': task.submissionText,
-        'attachedFileUrl': task.attachedFileUrl,
-      });
-      final data = Map<String, dynamic>.from(result.data as Map);
-      return (
-        verified: data['verified'] == true,
-        feedback: '${data['feedback'] ?? 'Reviewed.'}',
-      );
-    } catch (e) {
-      debugPrint('auditJourneyTask_fallback: $e');
-      // Why: offline / missing function still lets scaffold progress with a clear note.
-      final thin =
-          task.submissionText.trim().length < 12 &&
-          task.attachedFileUrl.isEmpty &&
-          task.def.kind != JourneyTaskKind.calculator;
-      if (thin) {
-        return (
-          verified: false,
-          feedback: 'Add more detail or an attachment, then submit again for verification.',
-        );
-      }
-      return (
-        verified: true,
-        feedback: 'Local verification: submission recorded. Cloud AI audit unavailable — re-submit later for a full check against current guidance.',
-      );
-    }
-  }
-
   /// True when a retired combined landing-plan Firestore task was verified.
   bool _legacyLandingPlanVerified(Map<String, Map<String, dynamic>> byId) {
     for (final id in const ['s3-landing-plan', 's3-citizen-landing-plan']) {
@@ -1778,6 +2021,7 @@ class JourneyService {
 
   JourneyTaskStatus _parseStatus(String? raw) {
     if (raw == 'needs_revision') return JourneyTaskStatus.needsRevision;
+    if (raw == 'self_attested') return JourneyTaskStatus.selfAttested;
     for (final v in JourneyTaskStatus.values) {
       if (v.name == raw) return v;
     }

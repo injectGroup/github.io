@@ -33,4 +33,16 @@ abstract final class FeatureFlags {
   /// Server: `GUDGIDE_FEATURE_ADMIN_ASK_INSIGHTS` (default on unless set to 0).
   /// Why true: staff-only; gated by insights privilege on the callable.
   static const bool adminAskInsights = true;
+
+  /// Journey Between Stages wait-room (JRN-001 P0). True ships the daily job
+  /// for members who cleared in-app tasks and wait on real-world dates.
+  static const bool betweenStages = true;
+
+  /// Allow stage-level self_attested completion (veterans). No Axis A weight.
+  static const bool journeySelfAttest = true;
+
+  /// Tier 2 confirmation scaffolding (booking/clinic ref shape checks).
+  /// Why: partners are not live — validate refs client/server without clinic APIs.
+  static const bool journeyTier2Scaffolding = true;
 }
+

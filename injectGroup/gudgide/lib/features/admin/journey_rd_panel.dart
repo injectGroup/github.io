@@ -399,9 +399,11 @@ class _JourneyRdPanelState extends State<JourneyRdPanel> {
             AppSectionCard(
               title: 'What this section is not',
               child: Text(
-                'Member Journey is not rewritten here. Between Stages, proof tiers, '
-                'scheduledNotices, and DLP stay as Phase 0–2 delivery work tracked on '
-                'this board. Insights → Journey remains the anonymised insight feed.',
+                'This board tracks R&D status and gated funnel metrics. Member '
+                'Between Stages, stageProgress, Functions Verified, journey_funnel, '
+                'revision/proof tiers, and lifetime medal moments ship on the live '
+                'Journey stack — not as a Riverpod rewrite. Insights → Journey remains '
+                'the anonymised insight feed.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
