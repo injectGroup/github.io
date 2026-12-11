@@ -171,6 +171,14 @@ class _JourneyScreenState extends State<JourneyScreen>
       journeyService: _journeyService,
       relocationMilestones: _relocationMilestones,
     );
+    // Why: Chapters is a full-screen session; dismiss returns Journey to Overview
+    // nav — do not leave experienceMode stuck on guided.
+    if (session.journey?.experienceMode != JourneyExperienceMode.overview) {
+      await _journeyService.setExperienceMode(
+        session,
+        JourneyExperienceMode.overview,
+      );
+    }
     if (mounted) setState(() {});
   }
 
@@ -201,6 +209,14 @@ class _JourneyScreenState extends State<JourneyScreen>
     try {
       final progress = await _journeyService.ensureSeeded(session);
       await _loadRelocationMilestones();
+      // Why: Chapters is not a sticky tab — heal leftover guided mode so the
+      // Overview | Chapters control matches the closed Overview surface.
+      if (progress.experienceMode == JourneyExperienceMode.guided) {
+        await _journeyService.setExperienceMode(
+          session,
+          JourneyExperienceMode.overview,
+        );
+      }
       unawaited(_journeyService.reconcileScheduledNotices(session));
       unawaited(_journeyService.recordBetweenStagesEvent(
         session,
