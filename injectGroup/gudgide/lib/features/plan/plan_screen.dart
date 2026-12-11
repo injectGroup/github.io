@@ -361,6 +361,9 @@ class _PlanScreenState extends State<PlanScreen> {
                         '${AiAllowance.starterCredits} starter AI credits.',
                       ),
                       isThreeLine: true,
+                      // Why: three-line tiles default trailing to top; keep
+                      // Active / Switch centered with the plan copy.
+                      titleAlignment: ListTileTitleAlignment.center,
                       trailing: _PlanActionSwap(
                         duration: animDuration,
                         // Why: paid Plus must still see Free — hide only the
@@ -387,6 +390,9 @@ class _PlanScreenState extends State<PlanScreen> {
                         'document checks, Smart Notes · $priceLine',
                       ),
                       isThreeLine: true,
+                      // Why: three-line tiles default trailing to top; keep
+                      // Active / Upgrade centered with the plan copy.
+                      titleAlignment: ListTileTitleAlignment.center,
                       trailing: _PlanActionSwap(
                         duration: animDuration,
                         child: isPlus
