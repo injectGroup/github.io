@@ -111,7 +111,7 @@ service cloud.firestore {
     }
     // Room meta (unread): account-ready for PAI + Lounge/Journey badge rows.
     // Message bodies: PAI at account-ready; community at community-ready.
-    function chatIdentityAllowsRoomMeta(roomId) {
+    function chatIdentityAllowsRoomMeta() {
       return isAccountReady();
     }
     function chatIdentityAllowsMessages(roomId) {
@@ -484,7 +484,7 @@ service cloud.firestore {
     }
 
     match /chatRooms/{roomId} {
-      allow read: if signedIn() && chatIdentityAllowsRoomMeta(roomId)
+      allow read: if signedIn() && chatIdentityAllowsRoomMeta()
         && canReadChatRoomMeta(roomId);
       allow write: if isStaff();
 
