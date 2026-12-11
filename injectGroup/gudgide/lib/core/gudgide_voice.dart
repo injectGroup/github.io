@@ -105,7 +105,8 @@ abstract final class GudgideTourVoice {
 /// Why: keep Journey tone in one place — never engineering meta-phrases in UI.
 abstract final class GudgideJourneyVoice {
   static const String overviewLabel = 'Overview';
-  static const String guidedLabel = 'Chapters';
+  /// Guided story lane — same product noun as Overview stage rows (not “Chapters”).
+  static const String guidedLabel = 'Stages';
 
   static const String chaptersClose = 'Back to Overview';
   static const String chaptersContinue = 'Continue';
@@ -117,7 +118,7 @@ abstract final class GudgideJourneyVoice {
 
   static const String chaptersB1Title = 'Welcome to your Journey 🗺️';
   static const String chaptersB1Body =
-      'Chapters walks you stage by stage. Want the full map anytime? '
+      'Stages walks you one at a time. Want the full map anytime? '
       'Overview is one tap away.';
   static const String chaptersB1PathPrefix = 'You’re on the';
 
@@ -126,17 +127,17 @@ abstract final class GudgideJourneyVoice {
   static const String chaptersWelcomeBackTitle =
       'Welcome back, you overachiever 😏';
   static const String chaptersWelcomeBackBody =
-      'Choose a chapter on the rail above and continue whenever you’re ready — '
+      'Choose a stage on the rail above and continue whenever you’re ready — '
       'this Journey stays with you.';
-  static const String chaptersPickStageTitle = 'Pick a chapter 🗺️';
+  static const String chaptersPickStageTitle = 'Pick a stage 🗺️';
   static const String chaptersPickStageBody =
-      'Tap any chapter on the list — or use the rail above — and keep moving.';
+      'Tap any stage on the list — or use the rail above — and keep moving.';
   static const String chaptersPickStepTitle = 'Pick a step';
   static const String chaptersPickStepBody =
-      'Open any step you need. New ones move your chapter forward.';
-  /// Seek tap on a past chapter — no “you cleared this” recap.
+      'Open any step you need. New ones move your stage forward.';
+  /// Past-stage rail peek — no “you cleared this” recap.
   static const String chaptersSeekPastBody =
-      'Still yours anytime. Continue to open a step, or pick another chapter '
+      'Still yours anytime. Continue to open a step, or pick another stage '
       'on the rail.';
   static const String chaptersStepDone = 'Done · open again';
   static const String chaptersStepContinue = 'Continue';

@@ -70,9 +70,6 @@ class _ChapterShellState extends State<ChapterShell> {
   var _openingTask = false;
   var _loggedBeat = '';
 
-  /// Past-stage seek (story only — does not open chat).
-  String? _seekStageId;
-
   /// Return lane: `welcome` | `stage_pick` | `step_pick` | `cue` | null (first-run).
   String? _returnPhase;
   String? _returnStageId;
@@ -81,7 +78,6 @@ class _ChapterShellState extends State<ChapterShell> {
   SessionState get session => widget.session;
 
   String get _focusStageId =>
-      _seekStageId ??
       _returnStageId ??
       session.journey?.activeStageId ??
       'stage-1';
@@ -178,27 +174,9 @@ class _ChapterShellState extends State<ChapterShell> {
     Navigator.of(context).maybePop();
   }
 
-  void _seekPastStage(String stageId) {
-    _autoStart?.cancel();
-    setState(() => _seekStageId = stageId);
-  }
-
-  void _clearSeek() {
-    setState(() => _seekStageId = null);
-    _refresh();
-  }
-
-  void _enterReturnStagePick() {
-    setState(() {
-      _returnPhase = 'stage_pick';
-      _returnStageId = null;
-      _returnCue = null;
-      _seekStageId = null;
-    });
-    _refresh();
-  }
-
+  /// Rail or list pick → open that stage’s steps (never snap back to activeStageId).
   void _pickReturnStage(String stageId) {
+    _autoStart?.cancel();
     unawaited(
       widget.journeyService.recordChapterFunnelEvent(
         session,
@@ -209,6 +187,15 @@ class _ChapterShellState extends State<ChapterShell> {
     setState(() {
       _returnPhase = 'step_pick';
       _returnStageId = stageId;
+      _returnCue = null;
+    });
+    _refresh();
+  }
+
+  void _enterReturnStagePick() {
+    setState(() {
+      _returnPhase = 'stage_pick';
+      _returnStageId = null;
       _returnCue = null;
     });
     _refresh();
@@ -227,7 +214,6 @@ class _ChapterShellState extends State<ChapterShell> {
       _returnPhase = 'cue';
       _returnStageId = task.def.stageId;
       _returnCue = taskCueForStep(task);
-      _seekStageId = null;
     });
     _refresh();
   }
@@ -456,7 +442,6 @@ class _ChapterShellState extends State<ChapterShell> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final progress = session.journey;
     final beat = _beat;
-    final seeking = _seekStageId != null;
 
     return Scaffold(
       body: SafeArea(
@@ -489,8 +474,7 @@ class _ChapterShellState extends State<ChapterShell> {
                 progress: progress,
                 focusStageId: _focusStageId,
                 isPlus: _isPlus,
-                onSeekPastStage: _seekPastStage,
-                onTapPresent: _seekStageId != null ? _clearSeek : null,
+                onSelectStage: _pickReturnStage,
               ),
               const SizedBox(height: 4),
             ],
@@ -501,48 +485,26 @@ class _ChapterShellState extends State<ChapterShell> {
                     : const Duration(milliseconds: 280),
                 child: KeyedSubtree(
                   key: ValueKey(
-                    seeking
-                        ? 'seek-$_seekStageId'
-                        : beat == null
-                            ? 'empty'
-                            : '${chapterBeatTypeName(beat)}-$_bootstrapStep',
+                    beat == null
+                        ? 'empty'
+                        : '${chapterBeatTypeName(beat)}-$_bootstrapStep-$_returnStageId',
                   ),
-                  child: seeking
-                      ? _seekUi(_seekStageId!)
-                      : beat == null
-                          ? Center(
-                              child: TextButton(
-                                onPressed: _closeToOverview,
-                                child: const Text(
-                                  GudgideJourneyVoice.switchToOverview,
-                                ),
-                              ),
-                            )
-                          : _buildBeat(beat),
+                  child: beat == null
+                      ? Center(
+                          child: TextButton(
+                            onPressed: _closeToOverview,
+                            child: const Text(
+                              GudgideJourneyVoice.switchToOverview,
+                            ),
+                          ),
+                        )
+                      : _buildBeat(beat),
                 ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _seekUi(String stageId) {
-    final stage = JourneyCatalog.stageById(stageId);
-    final progress = session.journey;
-    final completed = progress?.statusFor(stageId) ==
-        JourneyStageUiStatus.completed;
-    return ChapterCopyCard(
-      title: 'Stage ${stage.number} · ${stage.title}',
-      body: completed
-          ? GudgideJourneyVoice.chaptersSeekPastBody
-          : GudgideJourneyVoice.chaptersStageIntroBody,
-      primaryLabel: GudgideJourneyVoice.chaptersContinue,
-      onPrimary: _clearSeek,
-      secondaryLabel: GudgideJourneyVoice.switchToOverview,
-      onSecondary: _closeToOverview,
-      eyebrow: 'Earlier in your path',
     );
   }
 

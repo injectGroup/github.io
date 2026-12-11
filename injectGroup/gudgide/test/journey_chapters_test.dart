@@ -37,8 +37,8 @@ JourneyProgress _stage1Progress({
 }
 
 void main() {
-  test('Chapters label and travel copy', () {
-    expect(GudgideJourneyVoice.guidedLabel, 'Chapters');
+  test('Stages label and travel copy', () {
+    expect(GudgideJourneyVoice.guidedLabel, 'Stages');
     expect(
       GudgideJourneyVoice.chaptersB2Title,
       'When do you plan to travel? 📅',
@@ -50,12 +50,31 @@ void main() {
     );
     expect(
       GudgideJourneyVoice.chaptersWelcomeBackBody.toLowerCase(),
+      isNot(contains('chapter')),
+    );
+    expect(
+      GudgideJourneyVoice.chaptersWelcomeBackBody.toLowerCase(),
       isNot(contains('cleared')),
     );
     expect(
       GudgideJourneyVoice.chaptersSeekPastBody.toLowerCase(),
       isNot(contains('cleared')),
     );
+  });
+
+  test('Return lane step_pick keeps chosen stageId', () {
+    final progress = _stage1Progress();
+    progress.stageStatus['stage-1'] = JourneyStageUiStatus.completed;
+    progress.badges.add(stageCompleteMedalLabel(1));
+    final beat = resolveChapterBeat(
+      progress: progress,
+      isPlus: true,
+      chaptersBootstrapped: true,
+      returnPhase: 'step_pick',
+      returnStageId: 'stage-3',
+    );
+    expect(beat, isA<StepPickBeat>());
+    expect((beat as StepPickBeat).stageId, 'stage-3');
   });
 
   test('Bootstrap beat when not bootstrapped', () {

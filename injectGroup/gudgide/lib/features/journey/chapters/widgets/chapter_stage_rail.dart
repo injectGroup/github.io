@@ -9,26 +9,22 @@ import 'package:gudgide/widgets/top_notice.dart';
 
 enum ChapterStageRailKind { past, present, future }
 
-/// Interactive past / present / future stage chips for Chapters chrome.
+/// Interactive past / present / future stage chips for the Stages story lane.
 class ChapterStageRail extends StatefulWidget {
   const ChapterStageRail({
     super.key,
     required this.progress,
     required this.focusStageId,
     required this.isPlus,
-    required this.onSeekPastStage,
-    this.onTapPresent,
+    required this.onSelectStage,
   });
 
   final JourneyProgress progress;
   final String focusStageId;
   final bool isPlus;
 
-  /// Tap a completed/past stage → show that stage’s story (not chat).
-  final ValueChanged<String> onSeekPastStage;
-
-  /// Tap the focused/present chip (e.g. leave seek mode).
-  final VoidCallback? onTapPresent;
+  /// Tap an unlocked stage → open that stage’s steps / content.
+  final ValueChanged<String> onSelectStage;
 
   @override
   State<ChapterStageRail> createState() => _ChapterStageRailState();
@@ -36,6 +32,9 @@ class ChapterStageRail extends StatefulWidget {
 
 class _ChapterStageRailState extends State<ChapterStageRail> {
   final _scroll = ScrollController();
+  late final Map<String, GlobalKey> _chipKeys = {
+    for (final s in JourneyCatalog.stages) s.id: GlobalKey(),
+  };
 
   @override
   void initState() {
@@ -58,14 +57,11 @@ class _ChapterStageRailState extends State<ChapterStageRail> {
   }
 
   void _scrollToFocus() {
-    if (!_scroll.hasClients) return;
-    final stages = JourneyCatalog.stages;
-    final i = stages.indexWhere((s) => s.id == widget.focusStageId);
-    if (i < 0) return;
-    const chipWidth = 108.0;
-    final target = (i * chipWidth) - 24;
-    _scroll.animateTo(
-      target.clamp(0.0, _scroll.position.maxScrollExtent),
+    final ctx = _chipKeys[widget.focusStageId]?.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.35,
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 280),
@@ -98,10 +94,18 @@ class _ChapterStageRailState extends State<ChapterStageRail> {
           final stage = JourneyCatalog.stages[index];
           final kind = _kindFor(stage);
           final completed = _isCompleted(stage.id);
-          final locked = !journeyStageUnlockedFor(
+          final unlocked = journeyStageUnlockedFor(
             stageId: stage.id,
             isPlus: widget.isPlus,
           );
+          final status = effectiveJourneyStageStatus(
+            stored: widget.progress.statusFor(stage.id),
+            stageId: stage.id,
+            isPlus: widget.isPlus,
+          );
+          final selectable = unlocked &&
+              status != JourneyStageUiStatus.comingSoon &&
+              status != JourneyStageUiStatus.locked;
           final short = stage.title.split(' ').take(2).join(' ');
 
           Color bg;
@@ -121,6 +125,7 @@ class _ChapterStageRailState extends State<ChapterStageRail> {
           }
 
           return Semantics(
+            key: _chipKeys[stage.id],
             button: true,
             selected: kind == ChapterStageRailKind.present,
             label: 'Stage ${stage.number} ${stage.title}',
@@ -130,22 +135,19 @@ class _ChapterStageRailState extends State<ChapterStageRail> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
                 onTap: () {
-                  switch (kind) {
-                    case ChapterStageRailKind.past:
-                      widget.onSeekPastStage(stage.id);
-                    case ChapterStageRailKind.present:
-                      widget.onTapPresent?.call();
-                    case ChapterStageRailKind.future:
-                      TopNoticeMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            locked
-                                ? GudgideJourneyVoice.chaptersLockedPlusBody
-                                : GudgideJourneyVoice.chaptersFutureLocked,
-                          ),
-                        ),
-                      );
+                  if (selectable) {
+                    widget.onSelectStage(stage.id);
+                    return;
                   }
+                  TopNoticeMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        !unlocked
+                            ? GudgideJourneyVoice.chaptersLockedPlusBody
+                            : GudgideJourneyVoice.chaptersFutureLocked,
+                      ),
+                    ),
+                  );
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

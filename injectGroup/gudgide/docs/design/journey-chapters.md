@@ -32,9 +32,9 @@ B2 title: **When do you plan to travel?**
 | Surface | Job |
 | --- | --- |
 | **Overview** | Canonical `/journey` map — stage rows, Actions, Badges, Between Stages card (no Chapters resume strip; no Stage/Target/Progress summary chrome) |
-| **Chapters** | Transient full-screen session; Overview \| Chapters toggle opens ChapterShell (`experienceMode: guided` only while open) |
+| **Stages** (guided lane) | Transient full-screen session; Overview \| Stages toggle opens ChapterShell (`experienceMode: guided` only while open). Member copy uses **Stages** — not “Chapters”. |
 
-Close (X) always returns to Overview and resets `experienceMode` to `overview`. Deep links to a task still open `TaskWorkspaceSheet` directly.
+Close (X) always returns to Overview and resets `experienceMode` to `overview`. Deep links to a task still open `TaskWorkspaceSheet` directly. Rail / list stage pick opens that stage’s steps (does not snap to `activeStageId`).
 
 ## Advance contract
 

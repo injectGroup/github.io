@@ -124,6 +124,18 @@ ChapterBeat? resolveChapterBeat({
     );
   }
 
+  // Shell-driven stage navigation always wins — do not fall through to
+  // activeStageId (e.g. stage-7) after the member picked another stage.
+  if (returnPhase == 'stage_pick') {
+    return const StagePickBeat();
+  }
+  if (returnPhase == 'step_pick') {
+    if (returnStageId != null && returnStageId.isNotEmpty) {
+      return StepPickBeat(stageId: returnStageId);
+    }
+    return const StagePickBeat();
+  }
+
   final useReturn = shouldUseChaptersReturnLane(
     progress: progress,
     chaptersBootstrapped: chaptersBootstrapped,
@@ -139,21 +151,7 @@ ChapterBeat? resolveChapterBeat({
       waitHint =
           '${between.openAct!.label}${between.daysUntilAct != null ? ' · ~${between.daysUntilAct}d' : ''}';
     }
-
-    switch (returnPhase) {
-      case 'stage_pick':
-        return const StagePickBeat();
-      case 'step_pick':
-        if (returnStageId != null && returnStageId.isNotEmpty) {
-          return StepPickBeat(stageId: returnStageId);
-        }
-        return const StagePickBeat();
-      case 'welcome':
-      case null:
-        return WelcomeBackBeat(betweenStagesHint: waitHint);
-      default:
-        return WelcomeBackBeat(betweenStagesHint: waitHint);
-    }
+    return WelcomeBackBeat(betweenStagesHint: waitHint);
   }
 
   final stageId = returnStageId ?? progress.activeStageId;
