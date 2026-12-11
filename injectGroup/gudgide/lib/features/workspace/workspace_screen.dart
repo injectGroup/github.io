@@ -195,6 +195,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         title: draft.title,
         dueAt: draft.due,
         remindAt: draft.remindAt,
+        notes: draft.notes,
       );
       if (!mounted) return;
       setState(() {

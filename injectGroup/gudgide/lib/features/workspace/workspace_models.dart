@@ -20,6 +20,7 @@ class WorkspaceCalendarEvent {
     this.colorState = 'normal',
     this.delayCause,
     this.remindAt,
+    this.notes,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class WorkspaceCalendarEvent {
   /// Optional member/AI override for when the local reminder fires.
   /// Null → default lead (~2d critical / 12h non-critical) before [dueAt].
   final DateTime? remindAt;
+
+  /// Member free-text context (what / where / why). Sticky across rebuild.
+  final String? notes;
 
   bool get isMissed =>
       status == WorkspaceEventStatus.missed || colorState == 'missed';
@@ -59,9 +63,11 @@ class WorkspaceCalendarEvent {
         if (delayCause != null && delayCause!.isNotEmpty)
           'delayCause': delayCause,
         if (remindAt != null) 'remindAt': remindAt!.toUtc().toIso8601String(),
+        if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
       };
 
   static WorkspaceCalendarEvent fromMap(Map<String, dynamic> data) {
+    final rawNotes = data['notes'] == null ? null : '${data['notes']}'.trim();
     return WorkspaceCalendarEvent(
       id: '${data['id'] ?? ''}',
       title: '${data['title'] ?? ''}',
@@ -76,6 +82,7 @@ class WorkspaceCalendarEvent {
           ? null
           : '${data['delayCause']}'.trim(),
       remindAt: _parseTime(data['remindAt']),
+      notes: (rawNotes == null || rawNotes.isEmpty) ? null : rawNotes,
     );
   }
 
@@ -91,8 +98,10 @@ class WorkspaceCalendarEvent {
     String? colorState,
     String? delayCause,
     DateTime? remindAt,
+    String? notes,
     bool clearRemindAt = false,
     bool clearDelayCause = false,
+    bool clearNotes = false,
   }) {
     return WorkspaceCalendarEvent(
       id: id ?? this.id,
@@ -106,6 +115,7 @@ class WorkspaceCalendarEvent {
       colorState: colorState ?? this.colorState,
       delayCause: clearDelayCause ? null : (delayCause ?? this.delayCause),
       remindAt: clearRemindAt ? null : (remindAt ?? this.remindAt),
+      notes: clearNotes ? null : (notes ?? this.notes),
     );
   }
 }

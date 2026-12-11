@@ -102,9 +102,12 @@ Owner-only under `users/{uid}`:
   id, title, dueAt (ISO), source: journey|ai_rule|manual,
   journeyTaskId?, ruleKey?, status: pending|done|missed,
   critical: bool, colorState: normal|missed|done,
-  remindAt?: ISO (optional local-reminder override; omit = default lead)
+  remindAt?: ISO (optional local-reminder override; omit = default lead),
+  notes?: string (member context; sticky across rebuild / Journey mirror)
 }
 ```
+
+**Task tap:** detail-first sheet (status, due, reminder, source, Journey stage/step when linked, notes) then Edit / Mark done / Open Journey / Delete. Add/Edit includes optional notes.
 
 ### Workspace document
 

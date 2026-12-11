@@ -401,7 +401,7 @@ class WorkspaceService {
               ? 'done'
               : 'normal';
       final prev = idx >= 0 ? merged[idx] : null;
-      // Why: keep member title/due/remind edits across mirror refresh;
+      // Why: keep member title/due/remind/notes edits across mirror refresh;
       // status/critical still track the Journey task.
       final event = WorkspaceCalendarEvent(
         id: eventId,
@@ -415,6 +415,7 @@ class WorkspaceService {
         colorState: color,
         delayCause: prev?.delayCause,
         remindAt: prev?.remindAt,
+        notes: prev?.notes,
       );
       if (idx >= 0) {
         merged[idx] = event;
@@ -1001,6 +1002,7 @@ class WorkspaceService {
     required String title,
     required DateTime dueAt,
     DateTime? remindAt,
+    String? notes,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
@@ -1014,6 +1016,7 @@ class WorkspaceService {
         throw ArgumentError('remindAt must be before dueAt and in the future');
       }
     }
+    final trimmedNotes = notes?.trim();
     final monthId = WorkspaceMonthDoc.monthIdFor(due);
     final ref = _monthRef(uid, monthId);
     final event = WorkspaceCalendarEvent(
@@ -1025,6 +1028,9 @@ class WorkspaceService {
       critical: false,
       colorState: 'normal',
       remindAt: remind,
+      notes: (trimmedNotes == null || trimmedNotes.isEmpty)
+          ? null
+          : trimmedNotes,
     );
     final snap = await ref.get();
     final existing = <WorkspaceCalendarEvent>[];
@@ -1096,6 +1102,8 @@ class WorkspaceService {
     required DateTime dueAt,
     DateTime? remindAt,
     bool clearRemindAt = false,
+    String? notes,
+    bool clearNotes = false,
   }) async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in required');
@@ -1113,11 +1121,18 @@ class WorkspaceService {
     if (remind != null && !isValidRemindAt(dueAt: due, remindAt: remind)) {
       throw ArgumentError('remindAt must be before dueAt and in the future');
     }
+    final trimmedNotes = notes?.trim();
     final next = event.copyWith(
       title: trimmed,
       dueAt: due,
       remindAt: remind,
       clearRemindAt: clearRemindAt || remind == null,
+      notes: clearNotes
+          ? null
+          : ((trimmedNotes == null || trimmedNotes.isEmpty)
+              ? event.notes
+              : trimmedNotes),
+      clearNotes: clearNotes,
     );
 
     final oldMonthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);

@@ -6,6 +6,7 @@ import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_agenda.dart';
+import 'package:gudgide/features/workspace/workspace_event_detail.dart';
 import 'package:gudgide/features/workspace/workspace_event_editor.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
@@ -125,7 +126,7 @@ class _WorkspaceCalendarSectionState extends State<WorkspaceCalendarSection> {
   }
 }
 
-/// Opens calendar event actions: edit, delete, mark done, optional Journey.
+/// Opens calendar event details first, then edit / done / Journey / delete.
 Future<void> openWorkspaceEvent(
   BuildContext context,
   SessionState session,
@@ -134,71 +135,242 @@ Future<void> openWorkspaceEvent(
 }) async {
   final workspace = service ?? WorkspaceService();
   final monthId = WorkspaceMonthDoc.monthIdFor(event.dueAt);
+  final journeyCtx = resolveWorkspaceEventJourneyContext(
+    event: event,
+    progress: session.journey,
+  );
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: false,
+    isScrollControlled: true,
     builder: (ctx) {
       final scheme = Theme.of(ctx).colorScheme;
+      final dueLocal = event.dueAt.toLocal();
+      final remindLocal = event.remindAt?.toLocal();
+      final notes = event.notes?.trim();
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  event.title,
-                  style: Theme.of(ctx).textTheme.titleMedium,
+          padding: EdgeInsets.only(
+            left: 8,
+            right: 8,
+            bottom: MediaQuery.viewInsetsOf(ctx).bottom + 16,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: Text(
+                    event.title,
+                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: AppIcon(GudgideIcon.editCalendar, color: scheme.primary),
-                title: const Text('Edit'),
-                subtitle: const Text('Change title, date, or reminder time'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _editWorkspaceEvent(context, session, workspace, event);
-                },
-              ),
-              if (event.status == WorkspaceEventStatus.pending)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _DetailChip(
+                        label: workspaceEventStatusLabel(event),
+                        color: event.isMissed
+                            ? scheme.error
+                            : event.status == WorkspaceEventStatus.done
+                                ? scheme.tertiary
+                                : scheme.primary,
+                      ),
+                      _DetailChip(
+                        label: workspaceEventSourceLabel(event.source),
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      if (event.critical)
+                        _DetailChip(
+                          label: 'Critical',
+                          color: GudGideColors.goldBright,
+                        ),
+                    ],
+                  ),
+                ),
                 ListTile(
-                  leading: AppIcon(GudgideIcon.checkCircle, color: scheme.tertiary),
-                  title: const Text('Mark done'),
+                  leading: AppIcon(GudgideIcon.schedule, color: scheme.primary),
+                  title: const Text('Due'),
+                  subtitle: Text(_formatDetailDateTime(dueLocal)),
+                ),
+                if (remindLocal != null)
+                  ListTile(
+                    leading: AppIcon(GudgideIcon.alarm, color: scheme.primary),
+                    title: const Text('Reminder'),
+                    subtitle: Text(_formatDetailDateTime(remindLocal)),
+                  ),
+                if (journeyCtx != null) ...[
+                  ListTile(
+                    leading: AppIcon(
+                      GudgideIcon.navJourney,
+                      color: scheme.primary,
+                    ),
+                    title: Text(journeyCtx.stageLine),
+                    subtitle: Text(journeyCtx.stepTitle),
+                  ),
+                  if (journeyCtx.blurb != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        journeyCtx.blurb!,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                ] else if (event.source == WorkspaceEventSource.aiRule &&
+                    (event.ruleKey?.trim().isNotEmpty ?? false))
+                  ListTile(
+                    leading: AppIcon(GudgideIcon.layers, color: scheme.primary),
+                    title: const Text('Rule deadline'),
+                    subtitle: Text(event.ruleKey!.trim()),
+                  ),
+                if (notes != null && notes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Notes',
+                          style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(notes, style: Theme.of(ctx).textTheme.bodyMedium),
+                      ],
+                    ),
+                  )
+                else if (event.source == WorkspaceEventSource.manual)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(
+                      'No notes yet — tap Edit to add what this task is for.',
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: AppIcon(
+                    GudgideIcon.editCalendar,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('Edit'),
+                  subtitle: const Text('Change title, notes, date, or reminder'),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await workspace.markEventDone(monthId, event.id);
-                    if (context.mounted) {
-                      TopNoticeMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Marked done.')),
-                      );
-                    }
+                    await _editWorkspaceEvent(
+                      context,
+                      session,
+                      workspace,
+                      event,
+                    );
                   },
                 ),
-              if (event.journeyTaskId != null)
+                if (event.status == WorkspaceEventStatus.pending)
+                  ListTile(
+                    leading: AppIcon(
+                      GudgideIcon.checkCircle,
+                      color: scheme.tertiary,
+                    ),
+                    title: const Text('Mark done'),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await workspace.markEventDone(monthId, event.id);
+                      if (context.mounted) {
+                        TopNoticeMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Marked done.')),
+                        );
+                      }
+                    },
+                  ),
+                if (event.journeyTaskId != null)
+                  ListTile(
+                    leading: AppIcon(
+                      GudgideIcon.navJourney,
+                      color: scheme.primary,
+                    ),
+                    title: const Text('Open Journey step'),
+                    subtitle: journeyCtx == null
+                        ? null
+                        : Text(journeyCtx.stepTitle),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await _openJourneyForEvent(context, session, event);
+                    },
+                  ),
                 ListTile(
-                  leading: AppIcon(GudgideIcon.navJourney, color: scheme.primary),
-                  title: const Text('Open Journey step'),
+                  leading: AppIcon(GudgideIcon.delete, color: scheme.error),
+                  title: Text(
+                    'Delete',
+                    style: TextStyle(color: scheme.error),
+                  ),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await _openJourneyForEvent(context, session, event);
+                    await _deleteWorkspaceEvent(
+                      context,
+                      session,
+                      workspace,
+                      event,
+                    );
                   },
                 ),
-              ListTile(
-                leading: AppIcon(GudgideIcon.delete, color: scheme.error),
-                title: Text('Delete', style: TextStyle(color: scheme.error)),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _deleteWorkspaceEvent(context, session, workspace, event);
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
     },
   );
+}
+
+String _formatDetailDateTime(DateTime local) {
+  final y = local.year.toString().padLeft(4, '0');
+  final m = local.month.toString().padLeft(2, '0');
+  final d = local.day.toString().padLeft(2, '0');
+  final h = local.hour.toString().padLeft(2, '0');
+  final min = local.minute.toString().padLeft(2, '0');
+  return '$y-$m-$d $h:$min';
+}
+
+class _DetailChip extends StatelessWidget {
+  const _DetailChip({
+    required this.label,
+    required this.color,
+  });
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
 }
 
 Future<void> _openJourneyForEvent(
@@ -236,6 +408,7 @@ Future<void> _editWorkspaceEvent(
     initialTitle: event.title,
     initialDue: event.dueAt.toLocal(),
     initialRemindAt: event.remindAt?.toLocal(),
+    initialNotes: event.notes ?? '',
     isEdit: true,
   );
   if (draft == null || !context.mounted) return;
@@ -247,6 +420,8 @@ Future<void> _editWorkspaceEvent(
       dueAt: draft.due,
       remindAt: draft.remindAt,
       clearRemindAt: draft.clearRemindAt,
+      notes: draft.notes,
+      clearNotes: draft.clearNotes,
     );
     if (!context.mounted) return;
     TopNoticeMessenger.of(context).showSnackBar(
@@ -481,6 +656,18 @@ class _EventTile extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                   ),
                         ),
+                        if (event.notes?.trim().isNotEmpty == true) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            event.notes!.trim(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Wrap(
                           spacing: 6,

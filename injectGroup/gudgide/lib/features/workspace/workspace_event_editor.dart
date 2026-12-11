@@ -13,12 +13,16 @@ class WorkspaceEventEditorDraft {
     required this.due,
     this.remindAt,
     this.clearRemindAt = false,
+    this.notes = '',
+    this.clearNotes = false,
   });
 
   final String title;
   final DateTime due;
   final DateTime? remindAt;
   final bool clearRemindAt;
+  final String notes;
+  final bool clearNotes;
 }
 
 Future<WorkspaceEventEditorDraft?> showWorkspaceEventEditor({
@@ -26,6 +30,7 @@ Future<WorkspaceEventEditorDraft?> showWorkspaceEventEditor({
   String initialTitle = '',
   required DateTime initialDue,
   DateTime? initialRemindAt,
+  String initialNotes = '',
   bool isEdit = false,
 }) {
   return showWorkspaceTallSheet<WorkspaceEventEditorDraft>(
@@ -34,6 +39,7 @@ Future<WorkspaceEventEditorDraft?> showWorkspaceEventEditor({
       initialTitle: initialTitle,
       initialDue: initialDue,
       initialRemindAt: initialRemindAt,
+      initialNotes: initialNotes,
       isEdit: isEdit,
     ),
   );
@@ -44,12 +50,14 @@ class _WorkspaceEventEditorSheet extends StatefulWidget {
     required this.initialTitle,
     required this.initialDue,
     this.initialRemindAt,
+    this.initialNotes = '',
     required this.isEdit,
   });
 
   final String initialTitle;
   final DateTime initialDue;
   final DateTime? initialRemindAt;
+  final String initialNotes;
   final bool isEdit;
 
   @override
@@ -59,6 +67,7 @@ class _WorkspaceEventEditorSheet extends StatefulWidget {
 
 class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> {
   late final TextEditingController _title;
+  late final TextEditingController _notes;
   late DateTime _due;
   DateTime? _remindAt;
   bool _useCustomRemind = false;
@@ -68,6 +77,7 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.initialTitle);
+    _notes = TextEditingController(text: widget.initialNotes);
     _due = widget.initialDue;
     _remindAt = widget.initialRemindAt;
     _useCustomRemind = widget.initialRemindAt != null;
@@ -76,6 +86,7 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
   @override
   void dispose() {
     _title.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
@@ -150,6 +161,9 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
     }
     final clearRemindAt =
         widget.isEdit && widget.initialRemindAt != null && !_useCustomRemind;
+    final notes = _notes.text.trim();
+    final hadNotes = widget.initialNotes.trim().isNotEmpty;
+    final clearNotes = widget.isEdit && hadNotes && notes.isEmpty;
     Navigator.pop(
       context,
       WorkspaceEventEditorDraft(
@@ -157,6 +171,8 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
         due: _due,
         remindAt: _useCustomRemind ? _remindAt : null,
         clearRemindAt: clearRemindAt,
+        notes: notes,
+        clearNotes: clearNotes,
       ),
     );
   }
@@ -184,9 +200,10 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
             children: [
               Text(
                 widget.isEdit
-                    ? 'Update the title or when the alarm should ring.'
-                    : 'The alarm rings at the event date and time. Turn on an '
-                        'earlier custom reminder only if you want a heads-up first.',
+                    ? 'Update the title, notes, or when the alarm should ring.'
+                    : 'Add a clear title and optional notes so you remember what '
+                        'this deadline is for. The alarm rings at the date and time '
+                        'below — turn on an earlier reminder only if you want a heads-up.',
                 style: GudGideChromeText.description(context),
               ),
               const SizedBox(height: 20),
@@ -212,6 +229,22 @@ class _WorkspaceEventEditorSheetState extends State<_WorkspaceEventEditorSheet> 
                   if (_error != null) setState(() => _error = null);
                 },
                 onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _notes,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 500,
+                buildCounter: nearLimitCounter,
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
+                  hintText:
+                      'What is this for? Clinic name, document needed, who to call…',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 12),
               ListTile(

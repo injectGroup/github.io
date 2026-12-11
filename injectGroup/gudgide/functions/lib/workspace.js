@@ -184,7 +184,7 @@ async function rebuildWorkspaceCalendar(db, uid) {
       if (!id) continue;
       const idx = rebuilt.findIndex((e) => e && e.id === id);
       if (idx >= 0) {
-        // Why: keep member/AI remindAt + due/title edits across journey/rule rebuild.
+        // Why: keep member/AI remindAt + due/title/notes edits across journey/rule rebuild.
         const cur = rebuilt[idx];
         rebuilt[idx] = {
           ...cur,
@@ -192,6 +192,9 @@ async function rebuildWorkspaceCalendar(db, uid) {
           ...(ev.dueAt ? { dueAt: ev.dueAt } : {}),
           ...(ev.remindAt ? { remindAt: ev.remindAt } : {}),
           ...(ev.delayCause ? { delayCause: ev.delayCause } : {}),
+          ...(typeof ev.notes === "string" && ev.notes.trim()
+            ? { notes: String(ev.notes).trim().slice(0, 500) }
+            : {}),
         };
         continue;
       }
