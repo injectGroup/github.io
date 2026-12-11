@@ -245,6 +245,12 @@ void main() {
       reason: 'Submit/calculator must not Navigator.pop after submitTask',
     );
     expect(
+      source.contains('useSafeArea: true'),
+      isTrue,
+      reason:
+          'Modal must keep top safe area — Flutter 3.50+ strips padding.top when useSafeArea is false',
+    );
+    expect(
       source.contains('ScrollRevealHeaderBody'),
       isTrue,
       reason: 'Back/Close must use scroll-reveal (not a permanently pinned header)',

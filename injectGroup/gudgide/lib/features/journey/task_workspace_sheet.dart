@@ -81,10 +81,14 @@ class TaskWorkspaceSheet extends StatefulWidget {
     required JourneyService journeyService,
     bool isBackfill = false,
   }) {
+    // Why: Flutter 3.50+ defaults useSafeArea to false and strips
+    // MediaQuery.padding.top on the sheet — the inner SafeArea then no-ops
+    // and Back/title sit under the Dynamic Island / status bar.
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
+      useSafeArea: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: TaskWorkspaceSheet(
