@@ -14,12 +14,16 @@ class IapConfirmResult {
     this.planTier,
     this.expiresAtMs,
     this.message,
+    this.revoked = false,
   });
 
   final bool ok;
   final String? planTier;
   final int? expiresAtMs;
   final String? message;
+
+  /// True when Apple reported an expired subscription and Functions set Free.
+  final bool revoked;
 }
 
 /// StoreKit / Play Billing wrapper for gudgide Plus.
@@ -266,6 +270,7 @@ class IapService {
         planTier: data['planTier'] as String?,
         expiresAtMs: (data['expiresAtMs'] as num?)?.toInt(),
         message: data['message'] as String?,
+        revoked: data['revoked'] == true,
       );
     } on FirebaseFunctionsException catch (e) {
       debugPrint('confirmApplePurchase_failed: ${e.code} ${e.message}');

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/icons/gudgide_icons.dart';
@@ -10,6 +10,7 @@ import 'package:gudgide/core/inline_notice_manager.dart';
 import 'package:gudgide/core/plus_plan_benefits.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
+import 'package:gudgide/core/user_profile.dart';
 import 'package:gudgide/features/journey/journey_plan_access.dart';
 import 'package:gudgide/features/legal/legal_document_screen.dart';
 import 'package:gudgide/services/ai_usage_service.dart';
@@ -79,6 +80,10 @@ class _PlanScreenState extends State<PlanScreen> {
         if (!_iap.canPurchasePlus && err != null && err.isNotEmpty) {
           _notices.error(_upgradeSlot, err);
         }
+        // Why: renewals extend planExpiresAt; cancelled+expired must revoke Free.
+        if (session.profile.planTier == PlanTier.plus) {
+          await _refreshAppleEntitlement();
+        }
       });
     }
   }
@@ -128,6 +133,14 @@ class _PlanScreenState extends State<PlanScreen> {
       await _auth.loadProfileInto(session);
       if (!mounted) return;
       setState(() => _busy = false);
+      if (confirmed.ok && confirmed.revoked) {
+        _notices.info(
+          _upgradeSlot,
+          confirmed.message ??
+              'Your Plus period ended. You are on Free again.',
+        );
+        return;
+      }
       final message = confirmed.ok
           ? (confirmed.message ?? 'Plus is active on your account.')
           : (confirmed.message ?? 'Could not activate Plus.');
@@ -137,6 +150,46 @@ class _PlanScreenState extends State<PlanScreen> {
         _notices.error(_upgradeSlot, message);
       }
     }
+  }
+
+  /// Quiet StoreKit restore so renewals refresh expiry and lapses revoke Free.
+  Future<void> _refreshAppleEntitlement() async {
+    if (!_iosStore) return;
+    try {
+      await _iap.restorePurchases();
+      await _auth.loadProfileInto(session);
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('plan_refresh_entitlement_failed: $e');
+    }
+  }
+
+  /// Plus → Free is Apple-owned cancel; this sheet explains then opens Manage.
+  Future<void> _openSwitchToFree() async {
+    if (_busy) return;
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: (ctx) => const _SwitchToFreeConfirmSheet(),
+    );
+    if (confirmed != true || !mounted) return;
+    if (_iosStore) {
+      await _openManageSubscriptions();
+      if (!mounted) return;
+      _notices.info(
+        _upgradeSlot,
+        'After you cancel in Apple Subscriptions, Plus stays until the '
+        'period ends — then Free unlocks here automatically.',
+      );
+      return;
+    }
+    _notices.info(
+      _upgradeSlot,
+      'Plus is managed in the iOS App Store. Open Plan on your iPhone to '
+      'cancel, or use Manage subscription after Upgrade there.',
+    );
   }
 
   /// Why: the start-now / 14-day cooling-off ack belongs in the payment step
@@ -260,6 +313,9 @@ class _PlanScreenState extends State<PlanScreen> {
       builder: (context, _) {
         final gateway = PaymentsService.gatewayForRegion(session.paymentRegion);
         final isPlus = isPlusMember(session.profile, roles: session.roles);
+        // Why: staff dual-hat can be Plus without a paid tier — Switch to Free
+        // only applies when the stored plan is Plus (Apple / pass).
+        final billingPlus = session.profile.planTier == PlanTier.plus;
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
         final animDuration =
             reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
@@ -307,9 +363,14 @@ class _PlanScreenState extends State<PlanScreen> {
                       isThreeLine: true,
                       trailing: _PlanActionSwap(
                         duration: animDuration,
-                        child: isPlus
-                            ? const SizedBox.shrink(
-                                key: ValueKey('free-hidden'),
+                        // Why: paid Plus must still see Free — hide only the
+                        // Active badge, never the path back via Apple cancel.
+                        child: billingPlus
+                            ? _inactivePlanCta(
+                                key: const ValueKey('free-switch'),
+                                label: 'Switch to Free',
+                                onPressed: _busy ? null : _openSwitchToFree,
+                                scheme: Theme.of(context).colorScheme,
                               )
                             : _activePlanButton(
                                 key: const ValueKey('free-active'),
@@ -560,6 +621,72 @@ class _PlanActionSwap extends StatelessWidget {
         );
       },
       child: child,
+    );
+  }
+}
+
+/// Explains Apple-owned cancel before opening Manage subscription.
+class _SwitchToFreeConfirmSheet extends StatelessWidget {
+  const _SwitchToFreeConfirmSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Material(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppSheetHeader(
+                  title: 'Switch to Free',
+                  subtitle: 'Cancel Plus in Apple Subscriptions',
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Apple manages Plus billing. To move back to Free:',
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '1. Open Apple Subscriptions and cancel gudgide Plus.\n'
+                        '2. Keep Plus features until the current period ends.\n'
+                        '3. After that, Plan shows Free as Active — Stage 1, '
+                        'Discover, Lounge, and starter AI stay available.',
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('Open Apple Subscriptions'),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('Keep Plus'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

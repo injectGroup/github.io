@@ -60,11 +60,15 @@ async function verifyAppleReceipt({ receiptData, sharedSecret }) {
   }
   const expiresMs = Number(latest.expires_date_ms || 0);
   const now = Date.now();
+  const originalTransactionId = String(
+    latest.original_transaction_id || latest.transaction_id || ""
+  );
   if (expiresMs && expiresMs < now) {
     return {
       ok: false,
       reason: "subscription_expired",
       expiresAtMs: expiresMs,
+      originalTransactionId,
       body,
     };
   }
@@ -72,9 +76,7 @@ async function verifyAppleReceipt({ receiptData, sharedSecret }) {
     ok: true,
     productId: String(latest.product_id || PLUS_PRODUCT_ID),
     expiresAtMs: expiresMs || null,
-    originalTransactionId: String(
-      latest.original_transaction_id || latest.transaction_id || ""
-    ),
+    originalTransactionId,
     environment: body.environment || null,
   };
 }

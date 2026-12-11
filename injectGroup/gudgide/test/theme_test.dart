@@ -178,6 +178,29 @@ void main() {
     );
   });
 
+  test('sheet header Back/Close contrast clears AA in light and dark', () {
+    // Why: AppSheetHeader uses surfaceContainerHighest strip + onSurface glyphs
+    // (and IconButton fill = surface). Gray glass previously washed dark mode.
+    final dark = GudGideTheme.darkScheme;
+    final light = GudGideTheme.lightScheme;
+    expect(
+      _contrastRatio(dark.onSurface, dark.surfaceContainerHighest),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrastRatio(dark.onSurface, dark.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrastRatio(light.onSurface, light.surfaceContainerHighest),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrastRatio(dark.onSurfaceVariant, dark.surfaceContainerHighest),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   testWidgets('forceLightSurface re-pairs onSurface under dark ambient theme',
       (tester) async {
     late Color onSurface;

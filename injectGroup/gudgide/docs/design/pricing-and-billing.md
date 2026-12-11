@@ -83,7 +83,7 @@ Refunds: web payments follow [legal-and-subscriptions.md](./legal-and-subscripti
 
 Tracked as Yuzu tasks: web Paystack/Stripe, Play Billing, App Check. iOS IAP client + receipt confirm are in tree; ASC product + Secret Manager `APPLE_IAP_SHARED_SECRET` (see [`asc_media/IAP_SETUP.md`](../../asc_media/IAP_SETUP.md)) must be live before Sandbox purchases succeed.
 
-Plan shows CCR-style start-now acknowledgement before Upgrade; Privacy Policy + Terms of Use; Restore purchases; Manage subscription opens Apple’s subscription page. DMCCA renewal reminders and web rails remain open.
+Plan shows CCR-style start-now acknowledgement before Upgrade; Privacy Policy + Terms of Use; Restore purchases; Manage subscription opens Apple’s subscription page. **Free stays listed after Plus** with Switch to Free → Apple Manage (cancel is store-owned; Plus remains until period end). Opening Plan refreshes Apple entitlement; `confirmApplePurchase` revokes to Free when Apple reports `subscription_expired`. DMCCA renewal reminders and web rails remain open.
 
 ## Hidden until the Apple gate is passed
 

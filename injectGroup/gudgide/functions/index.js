@@ -3296,6 +3296,31 @@ exports.confirmApplePurchase = onCall(
       receiptData: verificationData,
       sharedSecret,
     });
+    const userRef = db.collection("users").doc(uid);
+    // Why: Restore / refresh after cancel must drop Plus when Apple says the
+    // period ended — otherwise Plan stays Plus forever with no path to Free.
+    if (!verified.ok && verified.reason === "subscription_expired") {
+      console.warn("confirmApplePurchase_revoked", { uid });
+      await userRef.set(
+        {
+          planTier: "free",
+          planExpiresAt: FieldValue.delete(),
+          planUpdatedAt: FieldValue.serverTimestamp(),
+          planSource: "apple_iap",
+          appleOriginalTransactionId:
+            verified.originalTransactionId || FieldValue.delete(),
+        },
+        { merge: true }
+      );
+      return {
+        ok: true,
+        planTier: "free",
+        revoked: true,
+        expiresAtMs: verified.expiresAtMs || null,
+        message:
+          "Your Plus period ended. You are on Free again — Stage 1 stays open.",
+      };
+    }
     if (!verified.ok) {
       console.warn("confirmApplePurchase_denied", {
         uid,
@@ -3309,7 +3334,6 @@ exports.confirmApplePurchase = onCall(
       );
     }
 
-    const userRef = db.collection("users").doc(uid);
     const patch = {
       planTier: "plus",
       planUpdatedAt: FieldValue.serverTimestamp(),
