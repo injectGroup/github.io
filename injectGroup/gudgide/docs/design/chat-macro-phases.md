@@ -111,3 +111,15 @@ flowchart LR
 - Hard-deleting legacy Firestore message history
 - Paid mentorship / monetization hooks in Wealth or Lounge
 - Cross-corridor room visibility
+
+## Deferred — Phase 2 affinity cohorts
+
+**Board:** `task-1796999583506` · Decision: park until Phase 2 (do not ship in current Lounge + Journey topology).
+
+School / employer / similar real-world affinity can raise engagement, but early density will recreate the quiet-room problem that killed topic rooms. `#` tags and reply threads are **topic / reply** tools — not audience membership.
+
+| Phase 2 order | Deliverable |
+| --- | --- |
+| 1 | Opt-in profile affinity (school / employer / city) + people-like-me directory / match |
+| 2 | Cohort rooms only when active identity-100 Plus density clears a threshold |
+| — | Keep Plus + identity-100 write gates; never auto-join named workplace chats without opt-in |
