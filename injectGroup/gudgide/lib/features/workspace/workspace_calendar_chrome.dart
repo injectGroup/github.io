@@ -17,6 +17,7 @@ class WorkspaceCalendarChrome extends StatelessWidget {
     required this.onViewChanged,
     this.streakLabel,
     this.streakPaused = false,
+    this.highlightSelectedDay = true,
   });
 
   final DateTime selectedDay;
@@ -26,6 +27,9 @@ class WorkspaceCalendarChrome extends StatelessWidget {
   final ValueChanged<WorkspaceCalendarView> onViewChanged;
   final String? streakLabel;
   final bool streakPaused;
+
+  /// When false (month overview), no day cell looks “pinned”.
+  final bool highlightSelectedDay;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +150,7 @@ class WorkspaceCalendarChrome extends StatelessWidget {
               selectedDay: selectedDay,
               events: events,
               onSelectDay: onSelectDay,
+              highlightSelectedDay: highlightSelectedDay,
             )
           else
             _WeekStrip(
@@ -217,11 +222,13 @@ class _MonthGrid extends StatelessWidget {
     required this.selectedDay,
     required this.events,
     required this.onSelectDay,
+    this.highlightSelectedDay = true,
   });
 
   final DateTime selectedDay;
   final List<WorkspaceCalendarEvent> events;
   final ValueChanged<DateTime> onSelectDay;
+  final bool highlightSelectedDay;
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +279,9 @@ class _MonthGrid extends StatelessWidget {
                         final inMonth = dayNum >= 1 && dayNum <= daysInMonth;
                         return _DayCell(
                           day: day,
-                          selected: inMonth && _sameDay(day, selectedDay),
+                          selected: highlightSelectedDay &&
+                              inMonth &&
+                              _sameDay(day, selectedDay),
                           hasEvents: eventDays.contains(_dayKey(day)),
                           scheme: scheme,
                           compact: true,
@@ -359,49 +368,6 @@ class _DayCell extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact schedule chips under the date strip for the selected day.
-class WorkspaceSelectedDaySchedule extends StatelessWidget {
-  const WorkspaceSelectedDaySchedule({
-    super.key,
-    required this.events,
-    this.onEventTap,
-  });
-
-  final List<WorkspaceCalendarEvent> events;
-  final ValueChanged<WorkspaceCalendarEvent>? onEventTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (events.isEmpty) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: SizedBox(
-        height: 36,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: events.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, i) {
-            final e = events[i];
-            final accent = e.isMissed
-                ? scheme.error
-                : e.status == WorkspaceEventStatus.done
-                    ? scheme.tertiary
-                    : scheme.primary;
-            return ActionChip(
-              avatar: AppIcon(GudgideIcon.schedule, size: 16, color: accent),
-              label: Text(e.title, overflow: TextOverflow.ellipsis),
-              onPressed: onEventTap == null ? null : () => onEventTap!(e),
-            );
-          },
         ),
       ),
     );

@@ -5,41 +5,51 @@ import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/core/theme.dart';
 import 'package:gudgide/features/journey/journey_models.dart';
 import 'package:gudgide/features/journey/task_workspace_sheet.dart';
+import 'package:gudgide/features/workspace/workspace_calendar_agenda.dart';
 import 'package:gudgide/features/workspace/workspace_event_editor.dart';
 import 'package:gudgide/features/workspace/workspace_models.dart';
 import 'package:gudgide/services/journey_service.dart';
 import 'package:gudgide/services/workspace_service.dart';
 import 'package:gudgide/widgets/top_notice.dart';
 
-/// Flat agenda body for Workspace (stats, actions, event tiles) — no card chrome.
-class WorkspaceCalendarSection extends StatelessWidget {
+/// Flat agenda body for Workspace — filter chips then scoped tiles (no card chrome).
+///
+/// Why: chips sit directly under the calendar and filter the Day/Week/Month
+/// scope; tasks never render above the counters.
+class WorkspaceCalendarSection extends StatefulWidget {
   const WorkspaceCalendarSection({
     super.key,
     required this.session,
     required this.doc,
-    required this.visibleEvents,
+    required this.scopedEvents,
     required this.service,
   });
 
   final SessionState session;
   final WorkspaceMonthDoc doc;
-  final List<WorkspaceCalendarEvent> visibleEvents;
+
+  /// Events already scoped to Day / Week / Month (± day pin).
+  final List<WorkspaceCalendarEvent> scopedEvents;
   final WorkspaceService service;
+
+  @override
+  State<WorkspaceCalendarSection> createState() =>
+      _WorkspaceCalendarSectionState();
+}
+
+class _WorkspaceCalendarSectionState extends State<WorkspaceCalendarSection> {
+  // Why: default attention lens — what’s due, not the full dump.
+  WorkspaceAgendaFilter _filter = WorkspaceAgendaFilter.dueSoon;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dueSoon = visibleEvents
-        .where(
-          (e) =>
-              e.status == WorkspaceEventStatus.pending &&
-              e.dueAt.difference(DateTime.now()).inDays <= 7,
-        )
-        .toList();
-    final missed = visibleEvents.where((e) => e.isMissed).length;
-    final done = visibleEvents
-        .where((e) => e.status == WorkspaceEventStatus.done)
-        .length;
+    final scoped = widget.scopedEvents;
+    final counts = workspaceAgendaCounts(scoped);
+    final visible = filterWorkspaceAgendaEvents(
+      scoped: scoped,
+      filter: _filter,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,67 +58,35 @@ class WorkspaceCalendarSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _StatChip(
+            _FilterChip(
               icon: GudgideIcon.event,
-              label: '${visibleEvents.length} items',
+              label: '${counts.items} items',
               color: scheme.primary,
+              selected: _filter == WorkspaceAgendaFilter.items,
+              onTap: () => setState(() => _filter = WorkspaceAgendaFilter.items),
             ),
-            if (dueSoon.isNotEmpty)
-              _StatChip(
-                icon: GudgideIcon.alarm,
-                label: '${dueSoon.length} due soon',
-                color: GudGideColors.goldBright,
-              ),
-            if (missed > 0)
-              _StatChip(
-                icon: GudgideIcon.error,
-                label: '$missed missed',
-                color: scheme.error,
-              ),
-            if (done > 0)
-              _StatChip(
-                icon: GudgideIcon.checkCircle,
-                label: '$done done',
-                color: scheme.tertiary,
-              ),
+            _FilterChip(
+              icon: GudgideIcon.alarm,
+              label: '${counts.dueSoon} due soon',
+              color: GudGideColors.goldBright,
+              selected: _filter == WorkspaceAgendaFilter.dueSoon,
+              onTap: () =>
+                  setState(() => _filter = WorkspaceAgendaFilter.dueSoon),
+            ),
+            _FilterChip(
+              icon: GudgideIcon.checkCircle,
+              label: '${counts.done} done',
+              color: scheme.tertiary,
+              selected: _filter == WorkspaceAgendaFilter.done,
+              onTap: () => setState(() => _filter = WorkspaceAgendaFilter.done),
+            ),
           ],
         ),
-        if (dueSoon.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Coming up',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: dueSoon.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final e = dueSoon[i];
-                return ActionChip(
-                  avatar: AppIcon(GudgideIcon.alarm, size: 16, color: e.isMissed ? scheme.error : scheme.primary),
-                  label: Text(e.title, overflow: TextOverflow.ellipsis),
-                  onPressed: () => openWorkspaceEvent(
-                    context,
-                    session,
-                    e,
-                    service: service,
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
-        if (visibleEvents.isEmpty)
-          _EmptyCalendar(scheme: scheme)
+        if (visible.isEmpty)
+          _EmptyCalendar(scheme: scheme, filter: _filter)
         else
-          ...visibleEvents.asMap().entries.map((entry) {
+          ...visible.asMap().entries.map((entry) {
             final i = entry.key;
             final e = entry.value;
             return TweenAnimationBuilder<double>(
@@ -129,12 +107,15 @@ class WorkspaceCalendarSection extends StatelessWidget {
                 scheme: scheme,
                 onTap: () => openWorkspaceEvent(
                   context,
-                  session,
+                  widget.session,
                   e,
-                  service: service,
+                  service: widget.service,
                 ),
                 onDone: e.status == WorkspaceEventStatus.pending
-                    ? () => service.markEventDone(doc.monthId, e.id)
+                    ? () => widget.service.markEventDone(
+                          widget.doc.monthId,
+                          e.id,
+                        )
                     : null,
               ),
             );
@@ -325,50 +306,87 @@ Future<void> _deleteWorkspaceEvent(
   }
 }
 
-class _StatChip extends StatelessWidget {
-  const _StatChip({
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
     required this.icon,
     required this.label,
     required this.color,
+    required this.selected,
+    required this.onTap,
   });
 
   final GudgideIcon icon;
   final String label;
   final Color color;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? color.withValues(alpha: 0.22)
+          : color.withValues(alpha: 0.1),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected
+              ? color.withValues(alpha: 0.75)
+              : scheme.outlineVariant.withValues(alpha: 0.35),
+          width: selected ? 1.5 : 1,
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppIcon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIcon(icon, size: 15, color: color),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _EmptyCalendar extends StatelessWidget {
-  const _EmptyCalendar({required this.scheme});
+  const _EmptyCalendar({
+    required this.scheme,
+    required this.filter,
+  });
 
   final ColorScheme scheme;
+  final WorkspaceAgendaFilter filter;
 
   @override
   Widget build(BuildContext context) {
+    final (title, body) = switch (filter) {
+      WorkspaceAgendaFilter.dueSoon => (
+          'Nothing due soon in this range',
+          'Switch to Items to see everything, or add a deadline for this day.',
+        ),
+      WorkspaceAgendaFilter.done => (
+          'No completed items here yet',
+          'Mark a task done and it will show under this filter.',
+        ),
+      WorkspaceAgendaFilter.items => (
+          'No deadlines in this range yet',
+          'Set an arrival target or finish Journey tasks — they appear here automatically.',
+        ),
+    };
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
       decoration: BoxDecoration(
@@ -380,17 +398,20 @@ class _EmptyCalendar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          AppIcon(GudgideIcon.calendarMonth, size: 36, color: scheme.primary.withValues(alpha: 0.7),
+          AppIcon(
+            GudgideIcon.calendarMonth,
+            size: 36,
+            color: scheme.primary.withValues(alpha: 0.7),
           ),
           const SizedBox(height: 10),
           Text(
-            'No deadlines in this range yet',
+            title,
             style: Theme.of(context).textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
-            'Set an arrival target or finish Journey tasks — they appear here automatically.',
+            body,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

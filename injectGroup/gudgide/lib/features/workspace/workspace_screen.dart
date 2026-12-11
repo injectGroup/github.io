@@ -12,6 +12,7 @@ import 'package:gudgide/widgets/app_icon.dart';
 import 'package:gudgide/core/feature_flags.dart';
 import 'package:gudgide/core/session_state.dart';
 import 'package:gudgide/features/plan/plan_screen.dart';
+import 'package:gudgide/features/workspace/workspace_calendar_agenda.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_chrome.dart';
 import 'package:gudgide/features/workspace/workspace_calendar_section.dart';
 import 'package:gudgide/features/workspace/workspace_day_chat_pane.dart';
@@ -45,6 +46,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   bool _bootstrapped = false;
   bool _refreshing = false;
   bool _dayChatOpen = false;
+  // Why: month overview shows the whole month until the member pins a day.
+  bool _monthDayFilterActive = false;
 
   SessionState get session => widget.session;
 
@@ -125,8 +128,29 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   void _selectDay(DateTime day) {
     final next = DateTime(day.year, day.month, day.day);
-    setState(() => _selectedDay = next);
+    setState(() {
+      if (_view == WorkspaceCalendarView.month) {
+        // Tap selected day again → clear day pin and show the whole month.
+        if (_monthDayFilterActive &&
+            workspaceSameCivilDay(_selectedDay, next)) {
+          _monthDayFilterActive = false;
+        } else {
+          _monthDayFilterActive = true;
+          _selectedDay = next;
+        }
+      } else {
+        _selectedDay = next;
+      }
+    });
     _ensureMonthFor(next);
+  }
+
+  void _setView(WorkspaceCalendarView view) {
+    setState(() {
+      _view = view;
+      // Day / week always scope to the focused day; month starts unpinned.
+      _monthDayFilterActive = false;
+    });
   }
 
   Future<void> _refreshTimeline() async {
@@ -251,18 +275,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  List<WorkspaceCalendarEvent> _eventsForDay(
-    List<WorkspaceCalendarEvent> all,
-    DateTime day,
-  ) {
-    return all.where((e) {
-      final local = e.dueAt.toLocal();
-      return local.year == day.year &&
-          local.month == day.month &&
-          local.day == day.day;
-    }).toList();
-  }
-
   Widget _buildCalendar() {
     return StreamBuilder<WorkspaceMetaState>(
       stream: _service.watchMeta(),
@@ -275,7 +287,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 WorkspaceMonthDoc(
                   monthId: WorkspaceMonthDoc.monthIdFor(_month),
                 );
-            final dayEvents = _eventsForDay(doc.events, _selectedDay);
+            final dayEvents = doc.events
+                .where((e) => workspaceEventOnDay(e, _selectedDay))
+                .toList();
+            final scopedEvents = scopeWorkspaceAgendaEvents(
+              all: doc.events,
+              view: _view,
+              selectedDay: _selectedDay,
+              monthDayFilterActive: _monthDayFilterActive,
+            );
             final streakLabel = meta.consistencyStreak > 0 || meta.streakPaused
                 ? (meta.streakPaused
                     ? 'Paused · ${meta.consistencyStreak}d'
@@ -304,18 +324,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                     events: doc.events,
                                     streakLabel: streakLabel,
                                     streakPaused: meta.streakPaused,
+                                    highlightSelectedDay: _view !=
+                                            WorkspaceCalendarView.month ||
+                                        _monthDayFilterActive,
                                     onSelectDay: _selectDay,
-                                    onViewChanged: (v) =>
-                                        setState(() => _view = v),
-                                  ),
-                                  WorkspaceSelectedDaySchedule(
-                                    events: dayEvents,
-                                    onEventTap: (e) => openWorkspaceEvent(
-                                      context,
-                                      session,
-                                      e,
-                                      service: _service,
-                                    ),
+                                    onViewChanged: _setView,
                                   ),
                                   if (meta.isFallingBehind)
                                     Padding(
@@ -379,7 +392,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                     child: WorkspaceCalendarSection(
                                       session: session,
                                       doc: doc,
-                                      visibleEvents: doc.events,
+                                      scopedEvents: scopedEvents,
                                       service: _service,
                                     ),
                                   ),

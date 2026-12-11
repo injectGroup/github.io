@@ -33,10 +33,9 @@ Bottom nav: **Chat · Discover · Journey · Workspace · Profile** (+ Admin whe
 | Section | Widget | Content |
 | --- | --- | --- |
 | Calendar chrome | `WorkspaceCalendarChrome` (page background) | Day (default) / Week / Month; month label + streak only (Notes lives in the bottom bar) |
-| Day schedule | `WorkspaceSelectedDaySchedule` | Selected-day event chips under date numbers |
 | Falling behind | `AppSectionCard` (conditional) | Rescue CTA → `PlanScreen` |
 | Day AI | `WorkspaceDayChatPane` | Day-scoped conversation (`surface: workspace`); collapsed by default — Bot head in the action bar toggles it |
-| Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Stat chips, Coming up, event tiles; red = missed |
+| Agenda | `WorkspaceCalendarSection` (flat, not card-wrapped) | Filter chips (Items · Due soon · Done) then scoped tiles — **no tasks above chips**. Day = selected day; Week = that week; Month = whole month until a day is pinned (tap again to clear). Default filter = Due soon. Pure helpers in `workspace_calendar_agenda.dart`. |
 | Calendar actions | `WorkspaceScreen` one-line icon bar | **Bot** (day conversation) · **+** (add task) · **Flag** (arrival target) · **Refresh** — tooltips carry full labels |
 | Goals | `WorkspaceGoalsSection` | Path A planning: relocation savings / house / car / holiday — strategy + assumptions + check-ins; not immigration advice |
 
