@@ -316,140 +316,7 @@ class _JourneyScreenState extends State<JourneyScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: AppSectionCard(
                 title: 'Actions',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: widget.themeController == null
-                              ? null
-                              : () => SettingsScreen.open(
-                                  context,
-                                  session: session,
-                                  themeController: widget.themeController!,
-                                ),
-                          icon: const AppIcon(GudgideIcon.swap),
-                          label: const Text('Change guide / pathway'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final now = DateTime.now();
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate:
-                                  progress.targetArrivalAt ??
-                                  DateTime(now.year, now.month + 6, 1),
-                              firstDate: DateTime(now.year, now.month, now.day),
-                              lastDate: DateTime(now.year + 5),
-                              helpText: 'Target arrival / intake',
-                            );
-                            if (picked == null || !mounted) return;
-                            await _journeyService.setTargetArrival(
-                              session,
-                              arrivalAt: DateTime.utc(
-                                picked.year,
-                                picked.month,
-                                picked.day,
-                                12,
-                              ),
-                              label:
-                                  progress.targetRelocationLabel ??
-                                  'Relocation target',
-                            );
-                            if (!context.mounted) return;
-                            TopNoticeMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Arrival target saved. Open Workspace to refresh the timeline.',
-                                ),
-                              ),
-                            );
-                            setState(() {});
-                          },
-                          icon: const AppIcon(GudgideIcon.event),
-                          label: const Text('Set arrival target'),
-                        ),
-                        FilledButton.tonalIcon(
-                          onPressed: () => ShareDossierSheet.open(
-                            context,
-                            session: session,
-                            progress: progress,
-                          ),
-                          icon: const AppIcon(GudgideIcon.share),
-                          label: const Text('Share dossier'),
-                        ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Share stage wins in community chat'),
-                      subtitle: Text(
-                        progress.journeyCredibilityReady
-                            ? 'Posts a short note in that stage’s Journey chat room when you finish.'
-                            : 'Finish catching up on skipped stages before you can share wins.',
-                      ),
-                      value: progress.shareStageWinInChat,
-                      onChanged: (v) async {
-                        final messenger = TopNoticeMessenger.of(context);
-                        final scheme = Theme.of(context).colorScheme;
-                        try {
-                          final posted =
-                              await _journeyService.setShareStageWinInChat(
-                            session,
-                            v,
-                          );
-                          if (!context.mounted) return;
-                          if (v && !session.canJoinCommunityChat) {
-                            ProfileGateNotices.show(
-                              context,
-                              session: session,
-                              reason: ProfileGateReason.postInChat,
-                              scheme: scheme,
-                            );
-                            return;
-                          }
-                          final String body;
-                          if (!v) {
-                            body =
-                                'Sharing is off. Stage progress stays on your Journey only.';
-                          } else if (posted) {
-                            body =
-                                'Shared your latest stage win to its Journey chat room. Future stage finishes will post too.';
-                          } else {
-                            body =
-                                'Sharing is on. Your next new stage finish will post to its Journey chat room.';
-                          }
-                          messenger.showSnackBar(
-                            inlineNoticeSnackBarFromScheme(
-                              scheme,
-                              message: body,
-                              kind: InlineNoticeKind.success,
-                            ),
-                          );
-                        } catch (_) {
-                          messenger.showSnackBar(
-                            inlineNoticeSnackBarFromScheme(
-                              scheme,
-                              message:
-                                  'Finish catching up on skipped stages before you can share wins in chat.',
-                              kind: InlineNoticeKind.error,
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => PlanScreen.open(context, session),
-                        child: const Text('View Plan & Plus billing'),
-                      ),
-                    ),
-                  ],
-                ),
+                child: _buildActionsCard(context, progress),
               ),
             ),
             // Why: Stages heading on scaffold; rows edge-to-edge (shell exception).
@@ -744,6 +611,163 @@ class _JourneyScreenState extends State<JourneyScreen>
         ),
       ),
     ];
+  }
+
+  /// Compact Actions: short labels + tooltips; stage-wins toggle without a
+  /// long subtitle (SnackBars carry the detail).
+  Widget _buildActionsCard(BuildContext context, JourneyProgress progress) {
+    const chipStyle = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Tooltip(
+              message: 'Change guide / pathway',
+              child: OutlinedButton.icon(
+                style: chipStyle,
+                onPressed: widget.themeController == null
+                    ? null
+                    : () => SettingsScreen.open(
+                        context,
+                        session: session,
+                        themeController: widget.themeController!,
+                      ),
+                icon: const AppIcon(GudgideIcon.swap),
+                label: const Text('Guide'),
+              ),
+            ),
+            Tooltip(
+              message: 'Set arrival / intake target',
+              child: OutlinedButton.icon(
+                style: chipStyle,
+                onPressed: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: progress.targetArrivalAt ??
+                        DateTime(now.year, now.month + 6, 1),
+                    firstDate: DateTime(now.year, now.month, now.day),
+                    lastDate: DateTime(now.year + 5),
+                    helpText: 'Target arrival / intake',
+                  );
+                  if (picked == null || !mounted) return;
+                  await _journeyService.setTargetArrival(
+                    session,
+                    arrivalAt: DateTime.utc(
+                      picked.year,
+                      picked.month,
+                      picked.day,
+                      12,
+                    ),
+                    label: progress.targetRelocationLabel ?? 'Relocation target',
+                  );
+                  if (!context.mounted) return;
+                  TopNoticeMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Arrival target saved. Open Workspace to refresh the timeline.',
+                      ),
+                    ),
+                  );
+                  setState(() {});
+                },
+                icon: const AppIcon(GudgideIcon.event),
+                label: const Text('Arrival'),
+              ),
+            ),
+            Tooltip(
+              message: 'Share dossier',
+              child: FilledButton.tonalIcon(
+                style: chipStyle,
+                onPressed: () => ShareDossierSheet.open(
+                  context,
+                  session: session,
+                  progress: progress,
+                ),
+                icon: const AppIcon(GudgideIcon.share),
+                label: const Text('Dossier'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          title: const Text('Share stage wins'),
+          value: progress.shareStageWinInChat,
+          onChanged: (v) async {
+            final messenger = TopNoticeMessenger.of(context);
+            final scheme = Theme.of(context).colorScheme;
+            try {
+              final posted = await _journeyService.setShareStageWinInChat(
+                session,
+                v,
+              );
+              if (!context.mounted) return;
+              if (v && !session.canJoinCommunityChat) {
+                ProfileGateNotices.show(
+                  context,
+                  session: session,
+                  reason: ProfileGateReason.postInChat,
+                  scheme: scheme,
+                );
+                return;
+              }
+              final String body;
+              if (!v) {
+                body =
+                    'Sharing is off. Stage progress stays on your Journey only.';
+              } else if (posted) {
+                body =
+                    'Shared your latest stage win to its Journey chat room. Future stage finishes will post too.';
+              } else {
+                body =
+                    'Sharing is on. Your next new stage finish will post to its Journey chat room.';
+              }
+              messenger.showSnackBar(
+                inlineNoticeSnackBarFromScheme(
+                  scheme,
+                  message: body,
+                  kind: InlineNoticeKind.success,
+                ),
+              );
+            } catch (_) {
+              messenger.showSnackBar(
+                inlineNoticeSnackBarFromScheme(
+                  scheme,
+                  message:
+                      'Finish catching up on skipped stages before you can share wins in chat.',
+                  kind: InlineNoticeKind.error,
+                ),
+              );
+            }
+          },
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => PlanScreen.open(context, session),
+            child: const Text('Plan & Plus'),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _experienceModeToggle(
