@@ -136,7 +136,8 @@ class CoachTourController extends ChangeNotifier {
     onFinished?.call();
     if (!persistOnComplete) return;
     try {
-      await (auth ?? AuthService()).persistProfile(session);
+      // Why: tour completion must not re-merge the full profile / guide map.
+      await (auth ?? AuthService()).persistShellTourComplete(session);
     } catch (e, st) {
       debugPrint('coach_tour_persist_failed: $e\n$st');
     }

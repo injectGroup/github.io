@@ -145,4 +145,34 @@ void main() {
       expect(session.guideIntakeIncomplete, isFalse);
     });
   });
+
+  group('accessGateFieldsForPersist', () {
+    test('writes gate flags without guide keys', () {
+      final session = SessionState()
+        ..applyAccessGateFromProfile(
+          locationGranted: true,
+          legalAgeConfirmed: true,
+          vpnAttestedClear: false,
+        );
+      final patch = accessGateFieldsForPersist(session);
+
+      expect(patch['locationGranted'], isTrue);
+      expect(patch['legalAgeConfirmed'], isTrue);
+      expect(patch['vpnAttestedClear'], isFalse);
+      expect(patch.containsKey('nationalities'), isFalse);
+      expect(patch.containsKey('pathway'), isFalse);
+      expect(patch.containsKey('identityLevel'), isFalse);
+      expect(patch.containsKey('onboardingComplete'), isFalse);
+    });
+
+    test('includes onboardingComplete only when true', () {
+      final incomplete = accessGateFieldsForPersist(SessionState());
+      expect(incomplete.containsKey('onboardingComplete'), isFalse);
+
+      final complete = accessGateFieldsForPersist(
+        SessionState()..restoreCompletedOnboarding(),
+      );
+      expect(complete['onboardingComplete'], isTrue);
+    });
+  });
 }

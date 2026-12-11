@@ -1715,7 +1715,7 @@ class JourneyService {
     }
     session.patchProfile((cur) => cur.copyWith(pinnedBadgeIds: next));
     try {
-      await AuthService().persistProfile(session);
+      await AuthService().persistPinnedBadgeIds(session);
     } catch (e) {
       debugPrint('honour_badges_sync_failed: $e');
     }

@@ -1328,11 +1328,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     if (reply.profileChanges.isNotEmpty) {
       // Why: the server wrote the profile directly. Reload it so the identity
-      // percentage moves, then save that percentage back to the member's record.
+      // percentage moves, then lean-write that percentage only — never a full
+      // persistProfile (guide wipe / locked-field risk).
       final auth = AuthService();
       try {
         await auth.loadProfileInto(session);
-        await auth.persistProfile(session);
+        await auth.persistIdentityLevelForChat(session);
       } catch (e, st) {
         debugPrint(
           'setup_refresh_failed fields=${reply.profileChanges} '

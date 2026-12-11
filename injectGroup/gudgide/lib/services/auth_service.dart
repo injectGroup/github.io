@@ -46,6 +46,21 @@ FirebaseAuthException authErrorFromCallable(FirebaseFunctionsException e) {
   return FirebaseAuthException(code: code, message: e.message);
 }
 
+/// Access-gate flags for a lean `users/{uid}` merge (no guide / identity).
+@visibleForTesting
+Map<String, Object?> accessGateFieldsForPersist(SessionState session) {
+  final out = <String, Object?>{
+    'locationGranted': session.locationGranted,
+    'legalAgeConfirmed': session.legalAgeConfirmed,
+    'vpnAttestedClear': session.vpnAttestedClear,
+  };
+  // Why: write-once-to-true — never merge false from a transient session.
+  if (session.onboardingComplete) {
+    out['onboardingComplete'] = true;
+  }
+  return out;
+}
+
 /// Guide / intake fields for a `users/{uid}` merge write.
 ///
 /// Why keys are omitted (not written as null/`[]`): Firestore `set(..., merge:
@@ -1069,6 +1084,49 @@ class AuthService implements AccountAuthClient {
     if (uid == null) return;
     await _db.collection('users').doc(uid).set({
       'identityLevel': session.identityLevel.clamp(0, 100),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Access-gate checkpoint only — never touches guide / identity / contact.
+  ///
+  /// Why: onboarding used full [persistProfile] after location / 18+ / VPN,
+  /// which could merge unhydrated guide empties or hit protected-field rules.
+  Future<void> persistAccessGateFlags(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      ...accessGateFieldsForPersist(session),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Coach-tour completion flag only.
+  Future<void> persistShellTourComplete(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      'shellTourComplete': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Discover saved-listing ids only.
+  Future<void> persistSavedListingIds(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      'savedListingIds': session.profile.savedListingIds,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Journey / reputation honour-badge shelf only.
+  Future<void> persistPinnedBadgeIds(SessionState session) async {
+    final uid = session.profile.uid ?? _auth.currentUser?.uid;
+    if (uid == null) return;
+    await _db.collection('users').doc(uid).set({
+      'pinnedBadgeIds': session.profile.pinnedBadgeIds.take(24).toList(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

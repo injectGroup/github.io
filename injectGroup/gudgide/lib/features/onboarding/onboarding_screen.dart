@@ -741,7 +741,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (auth is! AuthService) return;
     if ((widget.session.profile.uid ?? '').isEmpty) return;
     try {
-      await auth.persistProfile(widget.session);
+      // Why: lean flags only — full persistProfile could wipe unhydrated guide
+      // fields or fail on locked identity stamps mid-registration.
+      await auth.persistAccessGateFlags(widget.session);
     } catch (e, st) {
       debugPrint('persist_access_gate_failed: $e\n$st');
     }

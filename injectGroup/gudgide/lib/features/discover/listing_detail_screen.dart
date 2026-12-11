@@ -68,9 +68,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     }
     session.patchProfile((cur) => cur.copyWith(savedListingIds: ids));
     try {
-      await AuthService().persistProfile(session);
+      await AuthService().persistSavedListingIds(session);
     } catch (_) {
-      // Local save still useful offline; next profile persist will retry.
+      // Local save still useful offline; next lean save will retry.
     }
     if (!mounted) return;
     setState(() {});
