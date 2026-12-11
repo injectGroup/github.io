@@ -66,12 +66,28 @@ class TaskWorkspaceSheet extends StatefulWidget {
     required this.task,
     required this.journeyService,
     this.isBackfill = false,
+    this.embedded = false,
+    this.hideSheetHeader = false,
+    this.onEmbeddedClose,
+    this.onEmbeddedStepCompleted,
   });
 
   final SessionState session;
   final JourneyTaskState task;
   final JourneyService journeyService;
   final bool isBackfill;
+
+  /// When true, lives inside Guided path shell (no Navigator.pop on close).
+  final bool embedded;
+
+  /// Guided chrome owns escape — hide AppSheetHeader Back/Close.
+  final bool hideSheetHeader;
+
+  /// Embedded: member left without completing (or after complete).
+  final VoidCallback? onEmbeddedClose;
+
+  /// Embedded: verify/briefing succeeded this open — Guided may celebrate.
+  final ValueChanged<bool>? onEmbeddedStepCompleted;
 
   /// Returns `true` when submit succeeded (Journey confetti / Trailblazer prompt).
   static Future<bool?> open(
@@ -1123,7 +1139,17 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     }
     final completedThisOpen =
         _learnCompletedThisOpen || _submissionCompletedThisOpen;
+    if (widget.embedded) {
+      widget.onEmbeddedClose?.call();
+      return;
+    }
     Navigator.of(context).pop(completedThisOpen ? true : null);
+  }
+
+  void _notifyEmbeddedCompletedIfNeeded() {
+    if (!widget.embedded) return;
+    if (!_learnCompletedThisOpen && !_submissionCompletedThisOpen) return;
+    widget.onEmbeddedStepCompleted?.call(true);
   }
 
   String get _headerSubtitle {
@@ -1152,22 +1178,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
     // long chats do not force a trip back to the top (not permanently sticky).
     // Why: drag-dismiss also needs the unsubmitted-draft guard (Back alone is not enough).
     // Why: nav always shows the real step title + kind — not catch-up jargon.
-    final sheetHeader = AppSheetHeader(
-      title: def.title,
-      subtitle: _headerSubtitle,
-      onBack: () {
-        unawaited(_close());
-      },
-    );
-    return PopScope(
-      canPop: !_hasUnsubmittedReadyDraft,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        await _close();
-      },
-      child: SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    final sheetHeader = widget.hideSheetHeader
+        ? const SizedBox.shrink()
+        : AppSheetHeader(
+            title: def.title,
+            subtitle: _headerSubtitle,
+            onBack: () {
+              unawaited(_close());
+            },
+          );
+    // Why: Guided embed fills the path shell; modal/fullscreen keep min height.
+    final sheetColumn = Column(
+        mainAxisSize: widget.embedded ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
@@ -1284,8 +1306,18 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
               ),
             ),
         ],
-      ),
-      ),
+      );
+    return PopScope(
+      // Why: Guided shell owns the route — never pop the Path screen from here.
+      canPop: widget.embedded ? false : !_hasUnsubmittedReadyDraft,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _close();
+      },
+      // Why: shell already SafeAreas; embed skips a second inset.
+      child: widget.embedded
+          ? sheetColumn
+          : SafeArea(child: sheetColumn),
     );
   }
 
@@ -1960,6 +1992,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _briefingReopened = false;
         _learnCompletedThisOpen = true;
       });
+      _notifyEmbeddedCompletedIfNeeded();
       _maybeShowImpactNotice();
     } catch (e) {
       setState(() {
@@ -2078,6 +2111,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         _busy = false;
         _submissionCompletedThisOpen = true;
       });
+      _notifyEmbeddedCompletedIfNeeded();
     } catch (e) {
       setState(() {
         _busy = false;
@@ -2379,6 +2413,7 @@ class _TaskWorkspaceSheetState extends State<TaskWorkspaceSheet>
         }
       });
       if (!verified) return;
+      _notifyEmbeddedCompletedIfNeeded();
       unawaited(_handoffDraftToWorkspaceNotes());
       _maybeShowImpactNotice();
     } catch (e) {

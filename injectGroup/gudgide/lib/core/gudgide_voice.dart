@@ -107,18 +107,19 @@ abstract final class GudgideJourneyVoice {
   static const String overviewLabel = 'Overview';
   static const String guidedLabel = 'Guided path';
 
-  static const String guidedIntroTitle = 'Let’s go step by step 🗺️';
+  static const String guidedIntroTitle = 'Ready when you are';
   static const String guidedIntroBody =
-      'One screen at a time — talk with your guide, finish the step, then move on. '
-      'You can switch back to Overview whenever you like.';
-  static const String guidedIntroContinue = 'Start Guided path';
+      'I’ll walk you through this stage one step at a time. '
+      'Talk with me, finish each step, and watch your path light up.';
+  static const String guidedIntroContinue = 'Let’s go';
 
-  static const String stageDoorContinue = 'Continue';
+  static const String stageDoorContinue = 'Enter this stage';
   static const String stageDoorBody =
-      'This stage’s next open steps are waiting. Take them one by one.';
-  static const String taskBeatBody =
-      'Open this step with your guide — finish it, then we move on.';
-  static const String taskBeatOpen = 'Open step';
+      'Your next open steps are on this stretch of the path.';
+
+  static const String celebrationTitle = 'Step cleared';
+  static const String celebrationBody = 'Nice — your path just moved forward.';
+  static const String celebrationContinue = 'Next';
 
   static const String plusLockedTitle = 'Plus unlocks the next stages';
   static const String plusLockedBody =
@@ -127,12 +128,13 @@ abstract final class GudgideJourneyVoice {
 
   static const String comingSoonTitle = 'Coming soon';
   static const String comingSoonBody =
-      'This stage is not open yet. Head back to Overview for what’s ready today.';
+      'This stage is not open yet. Open the map for what’s ready today.';
 
-  static const String stageClearTitle = 'Nice work on this stage';
+  static const String stageClearTitle = 'Stage stretch clear';
   static const String stageClearBody =
-      'You’ve cleared the in-app steps here. Overview shows the full path whenever you want it.';
-  static const String switchToOverview = 'Back to Overview';
+      'You’ve cleared the in-app steps here. The map shows the full Journey whenever you want it.';
+  static const String switchToOverview = 'Open map';
+  static const String mapTooltip = 'Journey map';
 
   static const String betweenStagesTitle = 'Between Stages';
   static const String betweenStagesBody =
