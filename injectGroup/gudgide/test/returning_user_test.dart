@@ -308,6 +308,37 @@ void main() {
       expect(session.profile.email, _ada);
     });
 
+    testWidgets(
+        'login Email OTP after password opens the code step (not shell)',
+        (tester) async {
+      // Why: AuthService sets onboardingComplete + loginOtpPending together;
+      // returning sign-in used to early-return on complete and leave the
+      // password composer (customer stuck / skip digits).
+      final auth = FakeAccountAuth()
+        ..seedAccount(
+          email: _ada,
+          password: _adaPassword,
+          emailVerified: true,
+          emailLoginOtpEnabled: true,
+        );
+      final session = await _openSignIn(tester, auth: auth);
+
+      await _send(tester, _adaPassword);
+
+      expect(session.onboardingComplete, isTrue);
+      expect(session.loginOtpPending, isTrue);
+      expect(find.textContaining('confirmation number'), findsOneWidget);
+      expect(
+        find.textContaining('Enter the password'),
+        findsNothing,
+      );
+
+      await _send(tester, FakeAccountAuth.debugOtp);
+
+      expect(session.loginOtpPending, isFalse);
+      expect(session.onboardingComplete, isTrue);
+    });
+
     testWidgets('the password is masked in the chat bubble', (tester) async {
       await _openSignIn(tester, auth: _authWithAda());
 

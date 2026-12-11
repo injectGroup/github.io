@@ -675,6 +675,9 @@ class JourneyService {
   }) async {
     final progress = session.journey;
     if (progress == null) return;
+    // Why: shell/OTP races can mount Journey briefly without Auth — skip the
+    // callable instead of flooding unauthenticated errors in the debug console.
+    if (_auth.currentUser == null) return;
     try {
       final callable = _functions.httpsCallable(
         'recordJourneyFunnelEvent',

@@ -2339,6 +2339,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _afterReturningSignIn() async {
     TextInput.finishAutofillContext(shouldSave: true);
+    // Why: Email OTP hold sets onboardingComplete true with loginOtpPending in
+    // the same notify so AppShell keeps this OnboardingScreen mounted (same
+    // key — no remount / no _resumePendingLoginOtpHold). Early-returning on
+    // complete alone skipped sendLoginOtp and left the password composer.
+    if (widget.session.loginOtpPending) {
+      await _afterSignedInExistingAccount();
+      return;
+    }
     // Why: sign-in already restored a completed account, so AppShell is
     // replacing this screen with the app; nothing more to say here.
     if (widget.session.onboardingComplete) return;
@@ -2595,48 +2603,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       );
     }
-    final text = await _narrateAuth(
-      stage: 'accountAuth',
-      guidanceMessage: !verified
-          ? 'User signed in successfully but email is not verified yet. '
-              'Tell them they are signed in and must enter the email confirmation number.'
-          : loginOtpRequired
-              ? 'User signed in with password; they enabled email sign-in codes. '
-                  'Tell them to enter the confirmation number we email next.'
-              : 'User signed in successfully to an existing verified account. '
-                  'Tell them they are signed in and we continue onboarding.',
-      authEvent: {
-        'outcome': 'signed_in',
-        'email': email,
-        'emailVerified': verified ? 'true' : 'false',
-        if (loginOtpRequired) 'loginOtp': 'required',
-      },
-      fallback: !verified
-          ? 'Welcome back — you’re signed in. Enter the confirmation number from your email next.'
-          : loginOtpRequired
-              ? 'Welcome back — password accepted. We emailed a sign-in confirmation '
-                  'number to $email. Type or paste it here to finish signing in.'
-              : 'Welcome back — you’re signed in. Let’s keep going with your guide.',
-    );
-    if (!mounted) return;
 
-    if (verified && !loginOtpRequired) {
-      _resumeAfterAuth(lead: text);
-      return;
-    }
-
+    // Why: open the code step and unlock before guide narrate / mail — same
+    // lock risk as register. Returning Log in used to await narrate first and
+    // look stuck on the password box when Email OTP was already pending.
     if (loginOtpRequired && verified) {
       if (!widget.session.loginOtpPending) {
         widget.session.beginLoginOtpChallenge();
       }
-      // Why: pre-auth Email OTP path already emailed a code while Auth MFA
-      // factors remain enrolled — do not call sendLoginOtp (needs a session).
-      final preAuthPending =
-          (widget.session.pendingLoginOtpPassword ?? '').isNotEmpty;
-      final debugCode = preAuthPending
-          ? widget.session.pendingDebugOtp
-          : await _auth.sendLoginOtp(widget.session);
-      if (!mounted) return;
       setState(() {
         _awaitingLoginOtp = true;
         _accountCreated = true;
@@ -2644,11 +2618,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _gateStage = _AccessGateStage.awaitOtp;
       });
       _unlockAccountComposer();
-      _pushAi(
-        debugCode == null
-            ? text
-            : '$text (Dev preview code: $debugCode)',
+      // Why: pre-auth Email OTP path already emailed a code while Auth MFA
+      // factors remain enrolled — do not call sendLoginOtp (needs a session).
+      final preAuthPending =
+          (widget.session.pendingLoginOtpPassword ?? '').isNotEmpty;
+      String? debugCode;
+      try {
+        debugCode = preAuthPending
+            ? widget.session.pendingDebugOtp
+            : await _auth.sendLoginOtp(widget.session);
+      } catch (e, st) {
+        debugPrint('login_otp_send_failed: $e\n$st');
+      }
+      if (!mounted) return;
+      final fallback =
+          'Welcome back — password accepted. We emailed a sign-in confirmation '
+          'number to $email. Type or paste it here to finish signing in.';
+      final text = await _narrateAuth(
+        stage: 'accountAuth',
+        guidanceMessage:
+            'User signed in with password; they enabled email sign-in codes. '
+            'Tell them to enter the confirmation number we email next.',
+        authEvent: {
+          'outcome': 'signed_in',
+          'email': email,
+          'emailVerified': 'true',
+          'loginOtp': 'required',
+        },
+        fallback: fallback,
       );
+      if (!mounted) return;
+      _pushAi(
+        debugCode == null ? text : '$text (Dev preview code: $debugCode)',
+      );
+      return;
+    }
+
+    final text = await _narrateAuth(
+      stage: 'accountAuth',
+      guidanceMessage: !verified
+          ? 'User signed in successfully but email is not verified yet. '
+              'Tell them they are signed in and must enter the email confirmation number.'
+          : 'User signed in successfully to an existing verified account. '
+              'Tell them they are signed in and we continue onboarding.',
+      authEvent: {
+        'outcome': 'signed_in',
+        'email': email,
+        'emailVerified': verified ? 'true' : 'false',
+      },
+      fallback: !verified
+          ? 'Welcome back — you’re signed in. Enter the confirmation number from your email next.'
+          : 'Welcome back — you’re signed in. Let’s keep going with your guide.',
+    );
+    if (!mounted) return;
+
+    if (verified) {
+      _resumeAfterAuth(lead: text);
       return;
     }
 
@@ -2660,6 +2685,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _chatMode = false;
       _gateStage = _AccessGateStage.awaitOtp;
     });
+    _unlockAccountComposer();
     _pushAi(
       debugCode == null
           ? text
