@@ -9,6 +9,7 @@
 
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { createUserNotification } = require("./notifications");
+const { planExpiringNotificationCopy } = require("./planExpiryCopy");
 
 const REMINDER_LEAD_MS = 3 * 24 * 60 * 60 * 1000;
 const SWEEP_BATCH = 200;
@@ -105,11 +106,12 @@ async function remindExpiringPasses(
     if (!isDue) continue;
 
     try {
+      const notice = planExpiringNotificationCopy();
       await createUserNotification(db, {
         uid: doc.id,
         type: "plan_expiring",
-        title: "Your gudgide Plus pass ends soon",
-        body: "Plus ends in 3 days. Stages 2–7 and the Journey chat rooms pause when it ends. Stage 1 stays free.",
+        title: notice.title,
+        body: notice.body,
         deepLink: REMINDER_DEEP_LINK,
         sourceId: reminderSourceId(expiresMs),
       });

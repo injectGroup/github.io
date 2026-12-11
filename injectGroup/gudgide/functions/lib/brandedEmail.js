@@ -29,6 +29,7 @@ const CID = {
   hero: "gudgide-bots-hero@cid",
   heroSecurity: "gudgide-warriors-hero@cid",
   heroDeletion: "gudgide-panic-office-hero@cid",
+  heroRenew: "gudgide-renew-journey-hero@cid",
   copy: "gudgide-copy-icon@cid",
 };
 
@@ -36,8 +37,9 @@ const CID = {
  * Security mail (reset, email change, confirmation codes) swaps the cube bots
  * for guardian shapes so members can tell account-protection mail apart at a
  * glance. Account-deletion mail has its own looping GIF of the shapes
- * panicking in an office; its first frame is the still, so clients that do not
- * animate (Outlook desktop) show the same picture.
+ * panicking in an office; Plus-expiry renew mail uses a warm continue-the-path
+ * GIF. GIF first frames are the still, so clients that do not animate
+ * (Outlook desktop) show the same picture.
  */
 const HERO_VARIANTS = {
   default: {
@@ -57,6 +59,12 @@ const HERO_VARIANTS = {
     filename: "gudgide-email-panic-office-hero.gif",
     contentType: "image/gif",
     alt: "Red alert: gudgide shapes in Nigerian traditional hats panicking and running around an office with papers flying under a warning sign",
+  },
+  renew: {
+    cid: CID.heroRenew,
+    filename: "gudgide-email-renew-journey-hero.gif",
+    contentType: "image/gif",
+    alt: "gudgide shapes in Nigerian traditional hats packing a suitcase and pointing toward a golden path of stepping stones through an open doorway at sunrise — finish what you started",
   },
 };
 
@@ -117,7 +125,7 @@ function emailAttachments({ includeCopyIcon = false, heroVariant } = {}) {
  *   footerNote?: string,
  *   text: string,
  *   includeCopyIcon?: boolean,
- *   heroVariant?: "default" | "security" | "deletion",
+ *   heroVariant?: "default" | "security" | "deletion" | "renew",
  * }} opts
  */
 function buildBrandedShell(opts) {
@@ -1081,15 +1089,13 @@ function buildCountryLaunchEmail(opts) {
 
 /** Heads-up 3 days before a prepaid Plus pass ends (planExpiry sweep). */
 function buildPlanExpiryReminderEmail(opts) {
+  const { planExpiringEmailCopy } = require("./planExpiryCopy");
   const email = String(opts.email || "").trim().toLowerCase();
-  const expiresLabel = String(opts.expiresLabel || "in 3 days").trim();
-  const subject = "Your gudgide Plus pass ends in 3 days";
+  const copy = planExpiringEmailCopy({
+    expiresLabel: opts.expiresLabel,
+  });
   const text = [
-    "Your Plus pass is ending soon",
-    "",
-    `Your gudgide Plus pass ends ${expiresLabel}.`,
-    "After it ends, your account moves to Free. Stage 1 of the Journey and Private AI stay free. Community Lounge and Journey chat rooms pause until you renew.",
-    "Your progress and past messages are kept.",
+    copy.text,
     email ? `Account: ${email}` : "",
     "",
     `Open the app: ${APP_URL}`,
@@ -1099,23 +1105,30 @@ function buildPlanExpiryReminderEmail(opts) {
     .join("\n");
 
   return buildBrandedShell({
-    subject,
-    headline: "Plus ends soon",
-    lead: `Your Plus pass ends ${expiresLabel}. Renew to keep Stages 2–7 and the Journey chat rooms. Community Lounge peer chat stays on Free.`,
-    metaLine: email ? `Account ${email}` : "Plus pass",
-    highlightTitle: "Pass ending",
+    subject: copy.subject,
+    headline: copy.headline,
+    lead: copy.lead,
+    metaLine: email ? `Account ${email}` : "Plus",
+    highlightTitle: copy.highlightTitle,
     highlightHtml: `<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#ffffff;">3 days left</p>`,
-    highlightHint: "Your progress and past messages are kept after the pass ends.",
+    highlightHint: copy.highlightHint,
     sectionsHtml: `<tr>
             <td style="padding:8px 28px 8px 28px;">
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
-                After the pass ends, your account moves to Free. Stage 1 of the Journey and Private AI stay free. Community Lounge and Journey chat rooms pause until you renew.
+                ${escapeHtml(copy.stays)}
+              </p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                ${escapeHtml(copy.pauses)}
+              </p>
+              <p style="margin:14px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:${GOLD.ink};">
+                ${escapeHtml(copy.softExit)}
               </p>
             </td>
           </tr>`,
-    ctaLabel: "Open gudgide",
+    ctaLabel: copy.ctaLabel,
     ctaUrl: APP_URL,
-    ctaHint: "Renew from Plan before the pass ends.",
+    ctaHint: copy.ctaHint,
+    heroVariant: "renew",
     text,
   });
 }

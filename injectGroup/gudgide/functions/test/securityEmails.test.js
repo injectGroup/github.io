@@ -5,6 +5,7 @@ const {
   buildEmailChangeEmail,
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,
+  buildPlanExpiryReminderEmail,
   buildSignupWelcomeEmail,
 } = require("../lib/brandedEmail");
 const {
@@ -23,6 +24,7 @@ const {
 const WARRIORS = "gudgide-email-warriors-hero.jpg";
 const BOTS = "gudgide-email-bots-hero.jpg";
 const PANIC = "gudgide-email-panic-office-hero.gif";
+const RENEW = "gudgide-email-renew-journey-hero.gif";
 const NOW = Date.parse("2026-11-19T10:00:00Z");
 
 function heroFiles(mail) {
@@ -109,6 +111,29 @@ test("deletion emails use the panic-office GIF hero with a matching CID attachme
     assert.ok(!heroFiles(mail).includes(WARRIORS), mail.subject);
     assert.ok(!heroFiles(mail).includes(BOTS), mail.subject);
   }
+});
+
+test("plan-expiry reminder uses renew GIF and finish-what-you-started copy", () => {
+  const mail = buildPlanExpiryReminderEmail({
+    email: "Ada@Example.com",
+    expiresLabel: "on 11 December 2026 (UTC)",
+  });
+  const hero = mail.attachments.find((a) => a.filename === RENEW);
+  assert.ok(hero, mail.subject);
+  assert.equal(hero.contentType, "image/gif");
+  assert.match(mail.html, /gudgide-renew-journey-hero@cid/);
+  assert.ok(!heroFiles(mail).includes(PANIC));
+  assert.ok(!heroFiles(mail).includes(BOTS));
+  assert.match(mail.subject, /finish what you started/i);
+  assert.match(mail.html, /honest split/i);
+  assert.match(mail.html, /Stays with you, always/i);
+  assert.match(mail.html, /Pauses without Plus/i);
+  assert.match(mail.html, /pick up whenever you.?re ready/i);
+  assert.match(mail.html, /Renew Plus/);
+  assert.match(mail.text, /Your past is yours|finish what you started/i);
+  assert.doesNotMatch(mail.html, /Renew to keep Stages 2/);
+  assert.doesNotMatch(mail.subject, /Plus ends soon/i);
+  assert.doesNotMatch(mail.html, /Community Lounge peer chat stays on Free/);
 });
 
 test("deletion mail to the member promises a call, and masks the number", () => {

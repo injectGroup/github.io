@@ -49,7 +49,7 @@
 
 All important outbound mail shares the **gold** branded HTML shell (`functions/lib/brandedEmail.js` + registration OTP builder) with CID assets from `functions/assets/email/` (logo, Nigerian cultural-hat travel bots, copy icon).
 
-**Security mail** (reset, email change, confirmation codes, deletion notice) uses a different hero — guardian shapes dressed as African warriors with shields and spears (`gudgide-email-warriors-hero.jpg`, `heroVariant: "security"`). Everything else keeps the bots hero.
+**Security mail** (reset, email change, confirmation codes) uses a different hero — guardian shapes dressed as African warriors with shields and spears (`gudgide-email-warriors-hero.jpg`, `heroVariant: "security"`). **Account deletion** uses the panic-office GIF (`heroVariant: "deletion"`). **Plus expiry renew** uses the continue-the-path GIF (`gudgide-email-renew-journey-hero.gif`, `heroVariant: "renew"` — see [plus-renewal-nudges.md](./design/plus-renewal-nudges.md)). Everything else keeps the bots hero.
 
 Firebase Auth's default templates are **not used**: Functions mint the action link with the Admin SDK (`generatePasswordResetLink`, `generateVerifyAndChangeEmailLink`) and send it through our SMTP. Links open Firebase's hosted action page; only the email is branded. Firebase still sends its own "your email was changed" recovery notice, which cannot be restyled from code.
 

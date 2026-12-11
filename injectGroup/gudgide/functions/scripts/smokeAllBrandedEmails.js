@@ -25,6 +25,7 @@ const {
   buildEmailChangeEmail,
   buildAccountDeletionCoolingOffEmail,
   buildAccountDeletionOpsReportEmail,
+  buildPlanExpiryReminderEmail,
 } = require(path.join(__dirname, "..", "lib", "brandedEmail"));
 
 async function main() {
@@ -85,6 +86,14 @@ async function main() {
         phone: "+447700900123",
       }),
       subjectPrefix: "[preview · account-deletion] ",
+    },
+    {
+      key: "plan-expiry-renew",
+      ...buildPlanExpiryReminderEmail({
+        email: "customer@example.com",
+        expiresLabel: "on 11 December 2026 (UTC)",
+      }),
+      subjectPrefix: "[preview · plan-expiry] ",
     },
     {
       key: "account-deletion-ops",
