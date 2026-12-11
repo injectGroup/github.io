@@ -29,7 +29,16 @@ const {
   parseStaffOutcome,
   withTimeout,
 } = require("./lib/memberReviewDecisions");
-const { ADVISORS_ENABLED } = require("./lib/featureFlags");
+const {
+  ADVISORS_ENABLED,
+  ADMIN_ASK_INSIGHTS_ENABLED,
+} = require("./lib/featureFlags");
+const staffInsightsTools = require("./lib/staffInsightsTools");
+const { logAdminAgentTurn } = require("./lib/adminAgentAnalytics");
+const { insertChatMessageRow } = require("./lib/chatBqStream");
+const { runKeywordLayerBJob } = require("./lib/keywordLayerB");
+const { runRelocationGapAggJob } = require("./lib/relocationGapAgg");
+const { runWeeklyJourneyEnrichment } = require("./lib/journeyEnrichment");
 const {
   PLUS_PRODUCT_ID,
   verifyAppleReceipt,
@@ -891,6 +900,8 @@ exports.ragChat = onCall(
     const isSetup = surface === "setup";
     // Why: Staff AI Guide knows Admin menus — never available to members.
     const isStaffOps = surface === "staff_ops";
+    // Why: Ask Insights analyst — Insights privilege only; not the menu guide.
+    const isStaffInsights = surface === "staff_insights";
 
     // Why: account fields are collected before Auth exists; community requires sign-in.
     if (!request.auth && !isOnboarding) {
@@ -899,7 +910,9 @@ exports.ragChat = onCall(
 
     let staffOpsPrivileges = [];
     let staffOpsIsSuper = false;
-    if (isStaffOps) {
+    let insightsFilters = null;
+    let adminAgentSessionId = null;
+    if (isStaffOps || isStaffInsights) {
       const staffUid = await requireStaffUid(request);
       const staffDoc = (await db.collection("users").doc(staffUid).get()).data() || {};
       const roles = Array.isArray(staffDoc.roles) ? staffDoc.roles.map(String) : [];
@@ -917,6 +930,37 @@ exports.ragChat = onCall(
             "insights",
             "team",
           ];
+      if (isStaffInsights) {
+        if (!ADMIN_ASK_INSIGHTS_ENABLED) {
+          throw new HttpsError(
+            "failed-precondition",
+            "Ask Insights is disabled"
+          );
+        }
+        if (!staffOpsIsSuper && !staffOpsPrivileges.includes("insights")) {
+          throw new HttpsError(
+            "permission-denied",
+            "Insights privilege required"
+          );
+        }
+        const rawFilters = request.data?.insightsFilters;
+        if (rawFilters && typeof rawFilters === "object") {
+          insightsFilters = {
+            corridor: rawFilters.corridor
+              ? String(rawFilters.corridor).slice(0, 16)
+              : null,
+            lifecycle: rawFilters.lifecycle
+              ? String(rawFilters.lifecycle).slice(0, 32)
+              : null,
+            timeframe: rawFilters.timeframe
+              ? String(rawFilters.timeframe).slice(0, 8)
+              : null,
+          };
+        }
+        adminAgentSessionId = String(
+          request.data?.adminAgentSessionId || `insights_${staffUid}`
+        ).slice(0, 120);
+      }
     }
 
     const message = String(request.data?.message || "").trim();
@@ -1297,8 +1341,8 @@ exports.ragChat = onCall(
       const setupTurn = await consumeSetupTurn(db, uid, { message });
       if (!setupTurn.allowed) throw quotaError(setupTurn.reason);
       setupTurnCounted = true;
-    } else if (uid && isStaffOps) {
-      // Why: staff Guide is an ops tool — do not burn member AI credits.
+    } else if (uid && (isStaffOps || isStaffInsights)) {
+      // Why: staff Guide / Ask Insights are ops tools — do not burn member AI credits.
       allowance = null;
     } else if (uid && !isOnboarding) {
       // Why: Journey companion is Stage 1 only for Free members (aiQuota.js).
@@ -1313,17 +1357,19 @@ exports.ragChat = onCall(
     const companionHint = companionHintForMessage(message);
     // Why: setup answers come from the member's own setup status, not the
     // regulatory corpus — skip retrieval (embedding + Firestore reads) entirely.
-    const retrieved = isSetup
-      ? {
-          chunks: [],
-          needsLiveVerify: false,
-          hasFreshHit: false,
-          anyStale: false,
-          hasTier1: false,
-          freshnessDays: null,
-          isoControlBlock: "",
-        }
-      : await retrieveSources(db, { query: message, pathway });
+    // Staff Insights/Guide pull evidence via tools instead of preflight RAG.
+    const retrieved =
+      isSetup || isStaffOps || isStaffInsights
+        ? {
+            chunks: [],
+            needsLiveVerify: false,
+            hasFreshHit: false,
+            anyStale: false,
+            hasTier1: false,
+            freshnessDays: null,
+            isoControlBlock: "",
+          }
+        : await retrieveSources(db, { query: message, pathway });
     let seedChunks = retrieved.chunks;
     // Why: two-speed — live Search only on miss / expired volatility TTL.
     // Journey used to always enable Search; with JSON mime that often hit
@@ -1376,8 +1422,48 @@ exports.ragChat = onCall(
       }),
       get_app_guide: async (args) => getAppGuide(args?.topic),
       get_admin_guide: async (args) => {
-        if (!isStaffOps) return { ok: false, error: "unavailable" };
+        if (!isStaffOps && !isStaffInsights) {
+          return { ok: false, error: "unavailable" };
+        }
         return getAdminGuide(args?.topic);
+      },
+      read_problem_clusters: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.readProblemClusters(db, {
+          ...(args || {}),
+          corridor: args?.corridor || insightsFilters?.corridor,
+        });
+      },
+      read_safety_flags: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.readSafetyFlags(db, args || {});
+      },
+      read_journey_insights: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.readJourneyInsights(db, {
+          ...(args || {}),
+          corridor: args?.corridor || insightsFilters?.corridor,
+        });
+      },
+      list_emerging_signals: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.listEmergingSignals(db, args || {});
+      },
+      get_relocation_gap_aggregate: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.getRelocationGapAggregate(db, args || {});
+      },
+      query_analytics_verified: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.queryAnalyticsVerified(db, args || {});
+      },
+      propose_build_spec: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.proposeBuildSpec(args || {});
+      },
+      propose_knowledge_review: async (args) => {
+        if (!isStaffInsights) return { ok: false, error: "unavailable" };
+        return staffInsightsTools.proposeKnowledgeReview(args || {});
       },
       create_escalation: async (args) => {
         const id = await writeEscalation(
@@ -1468,7 +1554,12 @@ exports.ragChat = onCall(
     const profileChanges = [];
     // Why: setup always edits profile; other surfaces need AI app help on.
     const allowProfileEdit = Boolean(
-      uid && (isSetup || (!isOnboarding && !isStaffOps && allowAppAgency))
+      uid &&
+        (isSetup ||
+          (!isOnboarding &&
+            !isStaffOps &&
+            !isStaffInsights &&
+            allowAppAgency))
     );
     handlers.update_profile_field = async (args) => {
       if (!allowProfileEdit) {
@@ -1509,7 +1600,11 @@ exports.ragChat = onCall(
           futureFamilySponsorship,
           locationContextNote,
           roomId,
-          allowAppAgency: !isOnboarding && !isStaffOps && allowAppAgency,
+          allowAppAgency:
+            !isOnboarding &&
+            !isStaffOps &&
+            !isStaffInsights &&
+            allowAppAgency,
           allowProfileEdit,
           roomContext: roomId
             ? [
@@ -1546,10 +1641,11 @@ exports.ragChat = onCall(
           relocationProfile,
           relocationMilestones,
           priorJourneyAnswers,
-          enableGoogleSearch,
+          enableGoogleSearch: isStaffInsights ? false : enableGoogleSearch,
           isoControlBlock: retrieved.isoControlBlock || "",
           hasFreshHit: Boolean(retrieved.hasFreshHit),
           setupStatus,
+          insightsFilters,
         },
         handlers
       );
@@ -1792,6 +1888,28 @@ exports.ragChat = onCall(
       });
     }
 
+    let adminSessionMeta = null;
+    if (isStaffInsights && uid) {
+      try {
+        adminSessionMeta = await logAdminAgentTurn(db, {
+          sessionId: adminAgentSessionId,
+          adminUid: uid,
+          surface: "staff_insights",
+          prompt: message,
+          responseSummary: companionText,
+          toolsUsed: agent.toolsUsed || [],
+          citations,
+          filters: insightsFilters,
+          model: agent.model || null,
+        });
+      } catch (err) {
+        console.warn(
+          "staff_insights_log_failed",
+          err?.message || String(err)
+        );
+      }
+    }
+
     return withOptionalRoomPublish(
       roomId,
       {
@@ -1801,12 +1919,13 @@ exports.ragChat = onCall(
         text: companionText,
         checklist: agent.checklist || [],
         citations,
-        appActions: isStaffOps
-          ? normalizeAdminAppActions(agent.appActions, {
-              privileges: staffOpsPrivileges,
-              isSuperAdmin: staffOpsIsSuper,
-            })
-          : normalizeAppActions(agent.appActions),
+        appActions:
+          isStaffOps || isStaffInsights
+            ? normalizeAdminAppActions(agent.appActions, {
+                privileges: staffOpsPrivileges,
+                isSuperAdmin: staffOpsIsSuper,
+              })
+            : normalizeAppActions(agent.appActions),
         verifiedBadge,
         documentControl,
         hitl: Boolean(agent.hitl),
@@ -1818,6 +1937,7 @@ exports.ragChat = onCall(
           ? agent.onboardingActions
           : [],
         toolsUsed: agent.toolsUsed || [],
+        proposals: Array.isArray(agent.proposals) ? agent.proposals : [],
         workspaceActions: Array.isArray(agent.workspaceActions)
           ? agent.workspaceActions
           : [],
@@ -1832,6 +1952,8 @@ exports.ragChat = onCall(
         model: agent.model || null,
         // Why: surfaced only when Vertex fails so ops can see SERVICE_DISABLED / NOT_FOUND without log diving.
         vertexError: agent.vertexError || null,
+        adminAgentSessionId: adminSessionMeta?.sessionId || null,
+        adminAgentTurnId: adminSessionMeta?.turnId || null,
       },
       roomPublishOpts
     );
@@ -6002,6 +6124,85 @@ exports.onChatMessageKeywordLayerA = onDocumentCreated(
     }
   }
 );
+
+/** Tier 2: mirror chat messages to BigQuery for analytics / Layer B. */
+exports.onChatMessageBigQueryStream = onDocumentCreated(
+  {
+    document: "chatRooms/{roomId}/messages/{messageId}",
+    memory: "256MiB",
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return null;
+    const data = snap.data() || {};
+    try {
+      await insertChatMessageRow(
+        event.params.roomId,
+        event.params.messageId,
+        {
+          ...data,
+          userId: data.authorId || data.userId,
+          corridor: event.params.roomId.startsWith("ng_")
+            ? "NG"
+            : event.params.roomId.startsWith("uk_")
+              ? "UK"
+              : "",
+        },
+        "create"
+      );
+    } catch (err) {
+      console.warn("chat_bq_stream_failed", err?.message || String(err));
+    }
+    return null;
+  }
+);
+
+exports.refreshKeywordLayerB = onSchedule(
+  {
+    schedule: "every monday 04:00",
+    timeZone: "UTC",
+    timeoutSeconds: 300,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await runKeywordLayerBJob(db, { limit: 400 });
+    console.log("refreshKeywordLayerB_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+exports.refreshRelocationGapAgg = onSchedule(
+  {
+    schedule: "every monday 05:00",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await runRelocationGapAggJob(db, { limit: 800 });
+    console.log("refreshRelocationGapAgg_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+exports.refreshJourneyEnrichment = onSchedule(
+  {
+    schedule: "every monday 06:00",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await runWeeklyJourneyEnrichment(db, { limit: 25 });
+    console.log("refreshJourneyEnrichment_complete", JSON.stringify(summary));
+    return summary;
+  }
+);
+
+exports.submitAdminAgentFeedback = onCall(async (request) => {
+  const uid = await requireStaffUid(request);
+  return staffInsightsTools.recordAdminAgentFeedback(db, uid, request.data || {});
+});
 
 exports.updateModerationFlag = onCall(async (request) => {
   const uid = await requireStaffUid(request);

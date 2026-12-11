@@ -492,7 +492,11 @@ async function grantMemberPlan(db, actorUid, { userId, tier, days }) {
   return { ok: true, userId: uid, planTier, days: daysNum };
 }
 
-async function setClusterStatus(db, actorUid, { clusterId, status }) {
+async function setClusterStatus(
+  db,
+  actorUid,
+  { clusterId, status, yuzuTaskId, roadmapNote, shippedRelease }
+) {
   const id = String(clusterId || "").trim();
   if (!id) throw new HttpsError("invalid-argument", "clusterId required");
   const next = String(status || "").trim();
@@ -502,16 +506,32 @@ async function setClusterStatus(db, actorUid, { clusterId, status }) {
   const ref = db.collection("problemClusters").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Cluster not found");
-  await ref.set(
-    {
-      status: next,
-      statusUpdatedByUid: actorUid,
-      statusUpdatedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
-  return { ok: true, clusterId: id, status: next };
+  const patch = {
+    status: next,
+    statusUpdatedByUid: actorUid,
+    statusUpdatedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  // Why: developer Build Solution loop links Yuzu cards without agent writes.
+  if (yuzuTaskId != null) {
+    patch.yuzuTaskId = String(yuzuTaskId).trim().slice(0, 120);
+  }
+  if (roadmapNote != null) {
+    patch.roadmapNote = String(roadmapNote).trim().slice(0, 500);
+  }
+  if (next === "shipped") {
+    patch.shippedAt = FieldValue.serverTimestamp();
+    if (shippedRelease != null) {
+      patch.shippedRelease = String(shippedRelease).trim().slice(0, 80);
+    }
+  }
+  await ref.set(patch, { merge: true });
+  return {
+    ok: true,
+    clusterId: id,
+    status: next,
+    yuzuTaskId: patch.yuzuTaskId || null,
+  };
 }
 
 async function revokeAdminInvite(db, actorUid, { email }) {

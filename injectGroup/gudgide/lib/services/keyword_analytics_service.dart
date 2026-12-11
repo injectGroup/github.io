@@ -83,12 +83,21 @@ class KeywordAnalyticsService {
   Future<AdminOpsResult> setClusterStatus({
     required String clusterId,
     required String status,
+    String? yuzuTaskId,
+    String? roadmapNote,
+    String? shippedRelease,
   }) async {
     try {
       final response =
           await _functions.httpsCallable('setClusterStatus').call({
         'clusterId': clusterId,
         'status': status,
+        if (yuzuTaskId != null && yuzuTaskId.trim().isNotEmpty)
+          'yuzuTaskId': yuzuTaskId.trim(),
+        if (roadmapNote != null && roadmapNote.trim().isNotEmpty)
+          'roadmapNote': roadmapNote.trim(),
+        if (shippedRelease != null && shippedRelease.trim().isNotEmpty)
+          'shippedRelease': shippedRelease.trim(),
       });
       final data = Map<String, dynamic>.from(response.data as Map? ?? {});
       return AdminOpsResult(ok: data['ok'] == true);
@@ -148,6 +157,9 @@ class KeywordAnalyticsService {
         spikePercent: (data['spikePct'] as num?)?.toInt(),
         sampleQuotes: quotes,
         corridorBreakdown: corridor,
+        yuzuTaskId: data['yuzuTaskId']?.toString(),
+        roadmapNote: data['roadmapNote']?.toString(),
+        shippedRelease: data['shippedRelease']?.toString(),
       );
     } catch (e) {
       if (kDebugMode) debugPrint('cluster parse failed: $e');

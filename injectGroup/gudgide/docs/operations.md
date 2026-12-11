@@ -39,6 +39,10 @@
 - HITL escalations → Firestore `escalations` + **Admin → Safety** (member reports + HITL/AI queue)
 - Feedback inbox → **Admin → Overview** (mark reviewed/closed)
 - Keyword Layer A → `keywordHits` / `problemClusters` + **Admin → Insights**
+- Ask Insights (`staff_insights`) → tool-grounded analyst; sessions in `adminAgentSessions` + BigQuery `gudgide_analytics.admin_agent_turns` — [design/admin-intelligence-layer.md](./design/admin-intelligence-layer.md)
+- Chat → BigQuery stream (`onChatMessageBigQueryStream`) → `gudgide_analytics.chat_messages`
+- Weekly: Layer B emerging signals, relocation gap k-anon agg, journey insight enrichment
+- Developer Build Solution: Keywords filter → Yuzu task id on cluster → mark shipped → prove 30d
 - **Reporting email:** `team@gudgide.com` (BCC / dedicated ops copies for signup, payments, alerts, feedback)
 
 ## Branded email + ops reporting

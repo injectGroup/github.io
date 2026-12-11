@@ -21,7 +21,7 @@ Flutter (mobile/web) — cache-first chat + Auth
 Firebase Hosting ← Flutter web build
 ```
 
-See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), and [design/iso-document-control.md](./design/iso-document-control.md) (ISO Document Control matrix for the knowledge IMS).
+See [design/chat-data-tiers.md](./design/chat-data-tiers.md), [design/ai-verification-cache.md](./design/ai-verification-cache.md), [design/iso-document-control.md](./design/iso-document-control.md) (ISO Document Control matrix for the knowledge IMS), and [design/admin-intelligence-layer.md](./design/admin-intelligence-layer.md) (Ask Insights + developer Build Solution loop).
 
 ## Information architecture
 

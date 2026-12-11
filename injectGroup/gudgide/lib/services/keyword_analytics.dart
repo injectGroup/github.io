@@ -21,6 +21,9 @@ class ProblemCluster {
     this.spikePercent,
     this.sampleQuotes = const [],
     this.corridorBreakdown = const {},
+    this.yuzuTaskId,
+    this.roadmapNote,
+    this.shippedRelease,
   });
 
   final String id;
@@ -32,6 +35,11 @@ class ProblemCluster {
   final List<String> sampleQuotes;
   final Map<String, int> corridorBreakdown;
 
+  /// Developer Build Solution loop — linked Yuzu implementation card.
+  final String? yuzuTaskId;
+  final String? roadmapNote;
+  final String? shippedRelease;
+
   int get uniqueCount => uniqueUserIds.length;
 
   double get progressTowardBuild =>
@@ -41,12 +49,20 @@ class ProblemCluster {
       status == ClusterStatus.readyToBuild ||
       uniqueCount >= KeywordTaxonomy.buildSolutionThreshold;
 
+  bool get isBuildQueue =>
+      status == ClusterStatus.readyToBuild ||
+      status == ClusterStatus.inProgress ||
+      isTriggered;
+
   ProblemCluster copyWith({
     Set<String>? uniqueUserIds,
     ClusterStatus? status,
     int? spikePercent,
     List<String>? sampleQuotes,
     Map<String, int>? corridorBreakdown,
+    String? yuzuTaskId,
+    String? roadmapNote,
+    String? shippedRelease,
   }) {
     return ProblemCluster(
       id: id,
@@ -57,6 +73,9 @@ class ProblemCluster {
       spikePercent: spikePercent ?? this.spikePercent,
       sampleQuotes: sampleQuotes ?? this.sampleQuotes,
       corridorBreakdown: corridorBreakdown ?? this.corridorBreakdown,
+      yuzuTaskId: yuzuTaskId ?? this.yuzuTaskId,
+      roadmapNote: roadmapNote ?? this.roadmapNote,
+      shippedRelease: shippedRelease ?? this.shippedRelease,
     );
   }
 }

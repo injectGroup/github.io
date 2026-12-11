@@ -19,6 +19,7 @@ import 'package:gudgide/features/admin/customers_directory_panel.dart';
 import 'package:gudgide/features/admin/escalation_queue_panel.dart';
 import 'package:gudgide/features/admin/feedback_inbox_panel.dart';
 import 'package:gudgide/features/admin/journey_insights_panel.dart';
+import 'package:gudgide/features/admin/ask_insights_panel.dart';
 import 'package:gudgide/features/admin/keyword_analytics_panel.dart';
 import 'package:gudgide/features/admin/knowledge_guide_panel.dart';
 import 'package:gudgide/features/admin/knowledge_library_panel.dart';
@@ -725,7 +726,8 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminConsoleTab.insights => AdminModuleShell(
           key: key,
           title: 'Insights',
-          blurb: 'Keyword analytics, journey insights, relocation gaps.',
+          blurb:
+              'Keyword analytics, journey insights, relocation gaps, Ask Insights.',
           externalModuleId: _module,
           initialModuleId: 'keywords',
           modules: [
@@ -751,6 +753,13 @@ class _AdminScreenState extends State<AdminScreen> {
                 canViewPersonalDetails: _canViewCustomerPii,
               ),
             ),
+            if (FeatureFlags.adminAskInsights)
+              AdminModule(
+                id: 'ask',
+                label: 'Ask',
+                icon: GudgideIcon.chat,
+                builder: (_) => AskInsightsPanel(session: widget.session),
+              ),
           ],
         ),
       AdminConsoleTab.team => AdminModuleShell(

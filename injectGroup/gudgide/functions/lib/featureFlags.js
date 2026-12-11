@@ -16,6 +16,11 @@ const COMPANY_LISTINGS_ENABLED =
 const ORGANIZATION_ENABLED =
   process.env.GUDGIDE_FEATURE_ORGANIZATION === "1";
 
+// Why: Admin Ask Insights (staff_insights). Default on for staff builds;
+// set GUDGIDE_FEATURE_ADMIN_ASK_INSIGHTS=0 to disable server-side.
+const ADMIN_ASK_INSIGHTS_ENABLED =
+  process.env.GUDGIDE_FEATURE_ADMIN_ASK_INSIGHTS !== "0";
+
 // Why: const (not env) so server and app switch together in one reviewed change.
 // Mirrors plusForAllUntilPayments in lib/core/feature_flags.dart and
 // firestore.rules plusForAllUntilPayments() — keep all three in step.
@@ -26,5 +31,6 @@ module.exports = {
   ADVISORS_ENABLED,
   COMPANY_LISTINGS_ENABLED,
   ORGANIZATION_ENABLED,
+  ADMIN_ASK_INSIGHTS_ENABLED,
   PLUS_FOR_ALL_UNTIL_PAYMENTS,
 };

@@ -91,6 +91,10 @@ class RagReply {
     this.workspaceActions = const [],
     this.onboardingActions = const [],
     this.profileChanges = const [],
+    this.toolsUsed = const [],
+    this.proposals = const [],
+    this.adminAgentSessionId,
+    this.adminAgentTurnId,
   });
 
   final String text;
@@ -132,6 +136,15 @@ class RagReply {
   /// client policy ([OnboardingPolicy.review]) accepts them.
   final List<OnboardingAction> onboardingActions;
 
+  /// Staff Insights: tool names used this turn (visible chips).
+  final List<String> toolsUsed;
+
+  /// Staff Insights: draft proposals (build-spec / knowledge review).
+  final List<Map<String, dynamic>> proposals;
+
+  final String? adminAgentSessionId;
+  final String? adminAgentTurnId;
+
   /// Journey companion autofill payload when present on extract.
   String? get autofillText => extract?['autofillText'];
 }
@@ -168,6 +181,8 @@ class RagAskContext {
     this.journeyImpactAdvisory,
     this.roomId,
     this.replyClientId,
+    this.insightsFilters,
+    this.adminAgentSessionId,
   });
 
   final String surface;
@@ -226,6 +241,12 @@ class RagAskContext {
 
   /// Stable id so optimistic AI bubbles merge with the published room doc.
   final String? replyClientId;
+
+  /// Admin Ask Insights: corridor / lifecycle / timeframe filters.
+  final Map<String, String>? insightsFilters;
+
+  /// Admin Ask Insights: stable session id for analytics logging.
+  final String? adminAgentSessionId;
 }
 
 /// A question the member asked before agreeing to AI processing.
@@ -514,6 +535,12 @@ class RagClient {
         if (context.replyClientId != null &&
             context.replyClientId!.trim().isNotEmpty)
           'replyClientId': context.replyClientId!.trim(),
+        if (context.insightsFilters != null &&
+            context.insightsFilters!.isNotEmpty)
+          'insightsFilters': context.insightsFilters,
+        if (context.adminAgentSessionId != null &&
+            context.adminAgentSessionId!.trim().isNotEmpty)
+          'adminAgentSessionId': context.adminAgentSessionId!.trim(),
       };
       final result = await callable.call(payload).timeout(timeout);
       final data = Map<String, dynamic>.from(result.data as Map);
@@ -711,6 +738,25 @@ class RagClient {
       }
     }
 
+    final toolsUsed = <String>[];
+    final rawTools = data['toolsUsed'];
+    if (rawTools is List) {
+      for (final t in rawTools) {
+        final s = t.toString().trim();
+        if (s.isNotEmpty) toolsUsed.add(s);
+      }
+    }
+
+    final proposals = <Map<String, dynamic>>[];
+    final rawProposals = data['proposals'];
+    if (rawProposals is List) {
+      for (final item in rawProposals) {
+        if (item is Map) {
+          proposals.add(Map<String, dynamic>.from(item));
+        }
+      }
+    }
+
     return RagReply(
       text: (text != null && text.isNotEmpty) ? text : 'No reply from the guide.',
       // Why: empty citations is valid — never pad with a shared visas/sponsor pack.
@@ -732,6 +778,10 @@ class RagClient {
       workspaceActions: workspaceActions,
       onboardingActions: onboardingActions,
       profileChanges: profileChanges,
+      toolsUsed: toolsUsed,
+      proposals: proposals,
+      adminAgentSessionId: data['adminAgentSessionId']?.toString(),
+      adminAgentTurnId: data['adminAgentTurnId']?.toString(),
     );
   }
 

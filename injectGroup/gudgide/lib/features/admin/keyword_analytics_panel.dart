@@ -28,6 +28,8 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
   String _timeframe = '30d';
   String _corridor = 'All';
   String _lifecycle = 'All';
+  /// Developer loop: show only ready_to_build / in_progress / triggered.
+  bool _buildQueueOnly = false;
   ProblemCluster? _inspecting;
   bool _live = false;
 
@@ -63,9 +65,54 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
   }
 
   Future<void> _markInProgress(ProblemCluster c) async {
+    final yuzuCtrl = TextEditingController(text: c.yuzuTaskId ?? '');
+    final noteCtrl = TextEditingController(text: c.roadmapNote ?? '');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark In Progress'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Link a Yuzu implementation card (developers close the loop). '
+              'The agent never creates tickets.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: yuzuCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Yuzu task id',
+                hintText: 'task-…',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: noteCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Roadmap note',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final result = await _service.setClusterStatus(
       clusterId: c.id,
       status: 'in_progress',
+      yuzuTaskId: yuzuCtrl.text,
+      roadmapNote: noteCtrl.text,
     );
     if (!mounted) return;
     if (result.ok) {
@@ -73,7 +120,15 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
         final list = [..._data.clusters];
         final i = list.indexWhere((x) => x.id == c.id);
         if (i >= 0) {
-          list[i] = list[i].copyWith(status: ClusterStatus.inProgress);
+          list[i] = list[i].copyWith(
+            status: ClusterStatus.inProgress,
+            yuzuTaskId: yuzuCtrl.text.trim().isEmpty
+                ? null
+                : yuzuCtrl.text.trim(),
+            roadmapNote: noteCtrl.text.trim().isEmpty
+                ? null
+                : noteCtrl.text.trim(),
+          );
           _data = KeywordAnalyticsSnapshot(
             clusters: list,
             safetyQueue: _data.safetyQueue,
@@ -94,6 +149,75 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
         content: Text(
           result.ok
               ? 'Cluster marked In Progress'
+              : (result.message ?? 'Could not update cluster'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _markShipped(ProblemCluster c) async {
+    final releaseCtrl = TextEditingController(text: c.shippedRelease ?? '');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark Shipped'),
+        content: TextField(
+          controller: releaseCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Release / build note',
+            hintText: 'e.g. web 1.0.0+96',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Ship'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await _service.setClusterStatus(
+      clusterId: c.id,
+      status: 'shipped',
+      shippedRelease: releaseCtrl.text,
+    );
+    if (!mounted) return;
+    if (result.ok) {
+      setState(() {
+        final list = [..._data.clusters];
+        final i = list.indexWhere((x) => x.id == c.id);
+        if (i >= 0) {
+          list[i] = list[i].copyWith(
+            status: ClusterStatus.shipped,
+            shippedRelease: releaseCtrl.text.trim().isEmpty
+                ? null
+                : releaseCtrl.text.trim(),
+          );
+          _data = KeywordAnalyticsSnapshot(
+            clusters: list,
+            safetyQueue: _data.safetyQueue,
+            serviceGaps: _data.serviceGaps,
+            activeSolutionTriggers:
+                list.where((x) => x.isTriggered).length,
+            communityHealthScore: _data.communityHealthScore,
+            aiResolutionRate: _data.aiResolutionRate,
+            safetyInterventions: _data.safetyInterventions,
+            heatmap: _data.heatmap,
+          );
+          _inspecting = list[i];
+        }
+      });
+    }
+    TopNoticeMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.ok
+              ? 'Cluster marked Shipped — watch unique mentions for 30d'
               : (result.message ?? 'Could not update cluster'),
         ),
       ),
@@ -165,6 +289,11 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
               value: _timeframe,
               options: const ['7d', '30d', '90d'],
               onChanged: (v) => setState(() => _timeframe = v),
+            ),
+            FilterChip(
+              label: const Text('Build Solution queue'),
+              selected: _buildQueueOnly,
+              onSelected: (v) => setState(() => _buildQueueOnly = v),
             ),
           ],
         ),
@@ -247,6 +376,7 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
             cluster: _inspecting!,
             onClose: () => setState(() => _inspecting = null),
             onMarkInProgress: () => _markInProgress(_inspecting!),
+            onMarkShipped: () => _markShipped(_inspecting!),
           ),
         ],
       ],
@@ -255,16 +385,38 @@ class _KeywordAnalyticsPanelState extends State<KeywordAnalyticsPanel> {
   }
 
   Widget _buildTracker(ThemeData theme, ColorScheme scheme) {
-    final triggered = _data.triggered;
-    final emerging = _data.emerging;
+    final triggered = _buildQueueOnly
+        ? _data.clusters.where((c) => c.isBuildQueue).toList()
+        : _data.triggered;
+    final emerging = _buildQueueOnly ? const <ProblemCluster>[] : _data.emerging;
+    final inProgress = _data.clusters
+        .where((c) => c.status == ClusterStatus.inProgress)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Build Solution tracker', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 4),
+        Text(
+          'Developers: export spec → Yuzu card → ship → mark shipped → prove 30d.',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (inProgress.isNotEmpty && !_buildQueueOnly) ...[
+          const SizedBox(height: 8),
+          Text(
+            'In progress: ${inProgress.map((c) => c.yuzuTaskId ?? c.title).join(' · ')}',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
         const SizedBox(height: 8),
         if (triggered.isEmpty)
-          Text('No clusters at threshold yet.', style: theme.textTheme.bodyMedium)
+          Text(
+            _buildQueueOnly
+                ? 'Build Solution queue is empty.'
+                : 'No clusters at threshold yet.',
+            style: theme.textTheme.bodyMedium,
+          )
         else
           ...triggered.map(
             (c) => Padding(
@@ -570,11 +722,13 @@ class _InspectDrawer extends StatelessWidget {
     required this.cluster,
     required this.onClose,
     required this.onMarkInProgress,
+    required this.onMarkShipped,
   });
 
   final ProblemCluster cluster;
   final VoidCallback onClose;
   final VoidCallback onMarkInProgress;
+  final VoidCallback onMarkShipped;
 
   @override
   Widget build(BuildContext context) {
@@ -609,6 +763,15 @@ class _InspectDrawer extends StatelessWidget {
               '${cluster.uniqueCount} unique users · ${cluster.status.label}',
               style: theme.textTheme.bodySmall,
             ),
+            if (cluster.yuzuTaskId != null &&
+                cluster.yuzuTaskId!.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Yuzu: ${cluster.yuzuTaskId}'
+                '${cluster.roadmapNote != null ? ' · ${cluster.roadmapNote}' : ''}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             if (cluster.corridorBreakdown.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -634,14 +797,22 @@ class _InspectDrawer extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                onPressed: cluster.status == ClusterStatus.inProgress
-                    ? null
-                    : onMarkInProgress,
-                child: const Text('Mark In-Progress'),
-              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: cluster.status == ClusterStatus.shipped
+                      ? null
+                      : onMarkInProgress,
+                  child: const Text('Mark In-Progress'),
+                ),
+                OutlinedButton(
+                  onPressed: cluster.status == ClusterStatus.shipped
+                      ? null
+                      : onMarkShipped,
+                  child: const Text('Mark Shipped'),
+                ),
+              ],
             ),
           ],
         ),

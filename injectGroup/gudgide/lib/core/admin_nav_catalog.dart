@@ -268,6 +268,25 @@ abstract final class AdminNavCatalog {
       requiredPrivilege: AdminPrivilege.insights,
     ),
     AdminNavEntry(
+      id: 'admin.insights.ask',
+      tab: 'insights',
+      module: 'ask',
+      title: 'Ask Insights',
+      whyItExists: 'Grounded analyst over clusters, journey, and safety signals.',
+      howToUse: 'Insights → Ask.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
+      id: 'admin.insights.build',
+      tab: 'insights',
+      module: 'keywords',
+      title: 'Build Solution queue',
+      whyItExists:
+          'Developer loop: ready_to_build / in_progress clusters → Yuzu → ship.',
+      howToUse: 'Insights → Keywords → Build Solution filter.',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    AdminNavEntry(
       id: 'admin.team.invites',
       tab: 'team',
       module: 'invites',

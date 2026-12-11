@@ -28,4 +28,9 @@ abstract final class FeatureFlags {
   /// Server mirror: `GUDGIDE_FEATURE_ORGANIZATION=1` in functions/lib/featureFlags.js.
   /// Flip only after employment-law checklist in docs/design/organization-layer.md.
   static const bool organization = false;
+
+  /// Admin Insights → Ask Insights (staff_insights Vertex surface).
+  /// Server: `GUDGIDE_FEATURE_ADMIN_ASK_INSIGHTS` (default on unless set to 0).
+  /// Why true: staff-only; gated by insights privilege on the callable.
+  static const bool adminAskInsights = true;
 }

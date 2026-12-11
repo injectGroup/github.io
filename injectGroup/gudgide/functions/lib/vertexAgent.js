@@ -475,6 +475,107 @@ const toolDeclarations = [
     },
   },
   {
+    name: "read_problem_clusters",
+    description:
+      "Staff Insights: list problemClusters with unique counts, status, sample quotes, Build Solution threshold (20/30d).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        status: {
+          type: Type.STRING,
+          description: "monitoring | ready_to_build | in_progress | shipped",
+        },
+        corridor: { type: Type.STRING, description: "UK | NG | ALL" },
+        limit: { type: Type.NUMBER },
+      },
+    },
+  },
+  {
+    name: "read_safety_flags",
+    description: "Staff Insights: open moderationFlags (scams, abuse, PII).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: { limit: { type: Type.NUMBER } },
+    },
+  },
+  {
+    name: "read_journey_insights",
+    description:
+      "Staff Insights: anonymised journeyInsights (banks, timelines, summaries — no user ids).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        corridor: { type: Type.STRING },
+        limit: { type: Type.NUMBER },
+      },
+    },
+  },
+  {
+    name: "list_emerging_signals",
+    description:
+      "Staff Insights: Layer B emerging themes not yet in fixed taxonomy.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: { limit: { type: Type.NUMBER } },
+    },
+  },
+  {
+    name: "get_relocation_gap_aggregate",
+    description:
+      "Staff Insights: k-anonymised relocation gap aggregates (k≥20). Never returns individual profiles.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        corridor: { type: Type.STRING },
+        pathway: { type: Type.STRING },
+      },
+    },
+  },
+  {
+    name: "query_analytics_verified",
+    description:
+      "Staff Insights: run an allowlisted BigQuery analytics query (cluster_unique_last_30d | chat_volume_by_day | admin_agent_downvotes).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        queryId: { type: Type.STRING },
+        params: { type: Type.OBJECT },
+      },
+      required: ["queryId"],
+    },
+  },
+  {
+    name: "propose_build_spec",
+    description:
+      "Staff Insights: draft a build-spec JSON for humans (does not create tickets or write Firestore).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        clusterId: { type: Type.STRING },
+        problem: { type: Type.STRING },
+        evidence: { type: Type.STRING },
+        proposedFeature: { type: Type.STRING },
+        successMetric: { type: Type.STRING },
+        risks: { type: Type.STRING },
+        falsifyIf: { type: Type.STRING },
+      },
+      required: ["problem", "proposedFeature"],
+    },
+  },
+  {
+    name: "propose_knowledge_review",
+    description:
+      "Staff Insights: draft a Knowledge HITL review suggestion (does not open the ticket).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        claim: { type: Type.STRING },
+        reason: { type: Type.STRING },
+      },
+      required: ["claim"],
+    },
+  },
+  {
     name: "create_escalation",
     description:
       "Open a support ticket for the gudgide team when personalised immigration advice, distress, or low confidence needs human review.",
@@ -739,6 +840,38 @@ Respond with a single JSON object (no markdown fences):
 Prefer admin.* targets from get_admin_guide. Set hitl=false unless staff ask you to escalate a member case to the HITL queue.`;
 }
 
+function buildStaffInsightsInstruction(insightsFilters = null) {
+  const filterBlock =
+    insightsFilters && typeof insightsFilters === "object"
+      ? `\nACTIVE INSIGHTS FILTERS (from Admin UI — prefer these when calling tools):\n${JSON.stringify(insightsFilters)}\n`
+      : "";
+  return `You are the gudgide Admin Intelligence analyst (Ask Insights).
+You help staff and developers reason over keyword clusters, journey insights, safety flags, emerging Layer B signals, and k-anonymised relocation gaps.
+${filterBlock}
+Tone: concise British English, evidence-first, no emoji walls.
+
+Tools: read_problem_clusters, read_safety_flags, read_journey_insights, list_emerging_signals, get_relocation_gap_aggregate, query_analytics_verified, retrieve_sources, propose_build_spec, propose_knowledge_review, get_admin_guide (for deep links only).
+
+Hard rules (non-negotiable):
+1. Cite before you recommend — every strategic claim must cite a tool result. If you cannot cite it, say "insufficient evidence."
+2. Never invent household or PII. Relocation data is aggregate-only (k≥20). Do not identify individuals.
+3. North-star: a cluster is ready to build at 20 unique members in 30 days. Do not recommend build work below this unless safety thr=1.
+4. Proposals are drafts — use propose_build_spec / propose_knowledge_review; never claim a ticket was created or a cluster was marked shipped.
+5. Safety first — if open safety flags exist, surface them before product recommendations.
+6. For developers: explain Discover → Spec → Yuzu card → ship → mark shipped → prove (30d unique drop). Point appActions at admin.insights.keywords or admin.insights.build.
+
+Respond with a single JSON object (no markdown fences):
+{
+  "companion": "general",
+  "text": string,
+  "appActions": [{"target": string, "label": string}],
+  "citations": [{"title": string, "url": string}],
+  "proposals": [{"type": "build_spec"|"knowledge_review", "payload": object}],
+  "hitl": false
+}
+Put proposal drafts into proposals[] when you call propose_* tools (include the tool result payload).`;
+}
+
 function buildSystemInstruction({
   surface,
   stage,
@@ -777,6 +910,7 @@ function buildSystemInstruction({
   enableGoogleSearch = true,
   setupStatus = null,
   allowAppAgency = true,
+  insightsFilters = null,
 }) {
   void journeyPrimaryAction;
   if (surface === "setup") {
@@ -784,6 +918,9 @@ function buildSystemInstruction({
   }
   if (surface === "staff_ops") {
     return buildStaffOpsInstruction();
+  }
+  if (surface === "staff_insights") {
+    return buildStaffInsightsInstruction(insightsFilters);
   }
   const agencyBlock = allowAppAgency
     ? `
@@ -1542,14 +1679,18 @@ async function runVertexAgent(ctx, handlers) {
     isoControlBlock = "",
     hasFreshHit = false,
     setupStatus = null,
+    insightsFilters = null,
   } = ctx;
 
   const isOnboarding = surface === "onboarding";
   const isJourney = surface === "journey";
   const isSetup = surface === "setup";
   const isStaffOps = surface === "staff_ops";
+  const isStaffInsights = surface === "staff_insights";
   // Why: two-speed gate — Google Search only when internal KB miss/TTL expired.
-  const enableGoogleSearch = ctx.enableGoogleSearch !== false;
+  // Ask Insights stays on verified tools — disable live Google Search by default.
+  const enableGoogleSearch =
+    ctx.enableGoogleSearch !== false && !isStaffInsights;
   const ai = new GoogleGenAI({
     vertexai: true,
     project: PROJECT,
@@ -1563,7 +1704,29 @@ async function runVertexAgent(ctx, handlers) {
   const allowAppAgency = ctx.allowAppAgency === true;
   const allowProfileEdit = ctx.allowProfileEdit === true || isSetup;
   const AGENCY_MUTATE_TOOLS = ["update_profile_field", "propose_workspace_action"];
-  const STAFF_ONLY_TOOLS = ["get_admin_guide"];
+  const STAFF_ONLY_TOOLS = [
+    "get_admin_guide",
+    "read_problem_clusters",
+    "read_safety_flags",
+    "read_journey_insights",
+    "list_emerging_signals",
+    "get_relocation_gap_aggregate",
+    "query_analytics_verified",
+    "propose_build_spec",
+    "propose_knowledge_review",
+  ];
+  const STAFF_INSIGHTS_TOOLS = [
+    "read_problem_clusters",
+    "read_safety_flags",
+    "read_journey_insights",
+    "list_emerging_signals",
+    "get_relocation_gap_aggregate",
+    "query_analytics_verified",
+    "propose_build_spec",
+    "propose_knowledge_review",
+    "retrieve_sources",
+    "get_admin_guide",
+  ];
   const memberAgencyTools = [
     "retrieve_sources",
     "lookup_directory",
@@ -1574,7 +1737,13 @@ async function runVertexAgent(ctx, handlers) {
     "analyse_workspace_document",
     ...(allowAppAgency ? AGENCY_MUTATE_TOOLS : []),
   ];
-  const functionTool = isStaffOps
+  const functionTool = isStaffInsights
+    ? {
+        functionDeclarations: toolDeclarations.filter((t) =>
+          STAFF_INSIGHTS_TOOLS.includes(t.name)
+        ),
+      }
+    : isStaffOps
     ? {
         functionDeclarations: toolDeclarations.filter((t) =>
           [
@@ -1668,9 +1837,18 @@ async function runVertexAgent(ctx, handlers) {
       enableGoogleSearch,
       setupStatus,
       allowAppAgency: allowAppAgency || isSetup,
+      insightsFilters,
     }),
     tools,
-    temperature: isSetup ? 0.3 : isOnboarding ? 0.5 : isJourney ? 0.4 : 0.6,
+    temperature: isSetup
+      ? 0.3
+      : isOnboarding
+        ? 0.5
+        : isJourney
+          ? 0.4
+          : isStaffInsights
+            ? 0.35
+            : 0.6,
     // Why: Search + long Journey JSON still hits MAX_TOKENS mid-"text"; give
     // more headroom, and incomplete-reply retry below recovers the rest.
     maxOutputTokens: isJourney ? (enableGoogleSearch ? 4096 : 2048) : 2048,
@@ -1711,6 +1889,7 @@ async function runVertexAgent(ctx, handlers) {
   ];
 
   const toolsUsed = [];
+  const proposals = [];
   let extract = null;
   let escalationId = null;
   let hitlForced = false;
@@ -1743,6 +1922,16 @@ async function runVertexAgent(ctx, handlers) {
         }
       } catch (e) {
         toolResult = { error: String(e?.message || e) };
+      }
+      if (
+        (name === "propose_build_spec" || name === "propose_knowledge_review") &&
+        toolResult?.ok &&
+        toolResult?.proposal
+      ) {
+        proposals.push({
+          type: toolResult.proposalType || name,
+          payload: toolResult.proposal,
+        });
       }
       if (name === "propose_field_update" && toolResult?.field) {
         const field = String(toolResult.field);
@@ -2015,6 +2204,10 @@ async function runVertexAgent(ctx, handlers) {
     extract: repaired.extract,
     onboardingActions,
     toolsUsed: Array.from(new Set([...(parsed.toolsUsed || []), ...toolsUsed])),
+    proposals: [
+      ...proposals,
+      ...(Array.isArray(parsed.proposals) ? parsed.proposals : []),
+    ].slice(0, 5),
     escalationId,
     workspaceActions,
     model: MODEL,

@@ -451,6 +451,30 @@ abstract final class StaffKnowledgeCatalog {
       adminDeepLink: 'admin.insights.relocation',
       requiredPrivilege: AdminPrivilege.insights,
     ),
+    StaffTutorial(
+      id: 'insights.ask',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Ask Insights',
+      summary: 'Grounded analyst over clusters and journey signals.',
+      body:
+          'Ask Insights cites Firestore tools only. It drafts build-specs and '
+          'knowledge reviews but never marks clusters shipped or creates Yuzu '
+          'tickets. North-star: 20 unique members in 30 days before Build Solution.',
+      adminDeepLink: 'admin.insights.ask',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
+    StaffTutorial(
+      id: 'insights.build',
+      category: StaffKnowledgeCategory.insights,
+      title: 'Build Solution (developers)',
+      summary: 'Turn ready_to_build clusters into shipped features.',
+      body:
+          'Filter Keywords to the Build Solution queue. Export a cluster spec, '
+          'create a Yuzu card, mark the cluster in_progress with the task id, '
+          'ship the feature, mark shipped, then watch unique mentions for 30 days.',
+      adminDeepLink: 'admin.insights.build',
+      requiredPrivilege: AdminPrivilege.insights,
+    ),
 
     // ——— Team ———
     StaffTutorial(
